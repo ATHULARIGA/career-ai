@@ -46,10 +46,10 @@
   }
 
   .theme-dark .auth-card {
-    background: rgba(18, 22, 33, 0.75);
-    border-color: rgba(255, 255, 255, 0.06);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3), 
-                inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    background: rgba(43, 42, 41, 0.94);
+    border-color: #615e5b;
+    border-radius: 8px;
+    box-shadow: none;
   }
 
   @keyframes slide-up {
@@ -95,7 +95,7 @@
   }
 
   .theme-dark .auth-subtitle {
-    color: #e2e8f0;
+    color: #d5d3d1;
   }
 
   .auth-subtitle a {
@@ -106,7 +106,7 @@
   }
 
   .theme-dark .auth-subtitle a {
-    color: #38bdf8 !important;
+    color: #ff4b4b !important;
   }
 
   .auth-subtitle a:hover {
@@ -114,7 +114,7 @@
   }
 
   .theme-dark .auth-subtitle a:hover {
-    color: #7dd3fc !important;
+    color: #ff6b6b !important;
   }
 
   /* ━━━━ NOTION STYLE INPUTS ━━━━ */
@@ -133,7 +133,7 @@
   }
 
   .theme-dark .af-group label {
-    color: #94a3b8;
+    color: #d5d3d1;
   }
 
   .af-group input {
@@ -149,9 +149,10 @@
   }
 
   .theme-dark .af-group input {
-    background: rgba(30, 41, 59, 0.4);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #f1f5f9;
+    background: #252423;
+    border-color: #615e5b;
+    border-radius: 4px;
+    color: #f8fafc;
   }
 
   .af-group input::placeholder {
@@ -166,8 +167,9 @@
   }
 
   .theme-dark .af-group input:focus {
-    background: rgba(30, 41, 59, 0.6);
-    border-color: #10b981;
+    background: #1a1918;
+    border-color: #ff4b4b;
+    box-shadow: none;
   }
 
   /* Password strength bar */
@@ -189,6 +191,10 @@
     border-radius: 4px;
   }
 
+  .theme-dark .pw-strength-bar {
+    background: #3a3836;
+  }
+
   .pw-strength-label {
     font-size: 0.78rem;
     color: #334155;
@@ -196,7 +202,7 @@
   }
 
   .theme-dark .pw-strength-label {
-    color: #cbd5e1;
+    color: #d5d3d1;
   }
 
   /* Google OAuth button */
@@ -230,16 +236,17 @@
   }
 
   .theme-dark .google-auth-btn {
-    background: rgba(30, 41, 59, 0.85);
-    border-color: rgba(255, 255, 255, 0.18);
+    background: #252423;
+    border-color: #615e5b;
+    border-radius: 4px;
     color: #f8fafc;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    box-shadow: none;
   }
 
   .theme-dark .google-auth-btn:hover {
-    background: rgba(51, 65, 85, 0.95);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #ffffff;
+    background: #2f2e2c;
+    border-color: #ff4b4b;
+    color: #ff4b4b;
   }
 
   .google-icon {
@@ -262,7 +269,7 @@
   }
 
   .theme-dark .auth-divider-line {
-    background: rgba(255, 255, 255, 0.12);
+    background: #3a3836;
   }
 
   .auth-divider-text {
@@ -274,7 +281,7 @@
   }
 
   .theme-dark .auth-divider-text {
-    color: #cbd5e1;
+    color: #a8a5a2;
   }
 
   /* ━━━━ SUBMIT BUTTON ━━━━ */
@@ -306,6 +313,21 @@
 
   .af-submit-btn:active {
     transform: translateY(0);
+  }
+
+  .theme-dark .af-submit-btn {
+    background: #ff4b4b;
+    color: #1a1918;
+    border-radius: 4px;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    box-shadow: none;
+  }
+
+  .theme-dark .af-submit-btn:hover {
+    background: #e03e3e;
+    box-shadow: none;
   }
 
   /* Alerts */
@@ -342,7 +364,7 @@
   }
 
   .theme-dark .af-terms {
-    color: #cbd5e1;
+    color: #d5d3d1;
   }
 
   .af-terms a {
@@ -353,11 +375,15 @@
   }
 
   .theme-dark .af-terms a {
-    color: #34d399;
+    color: #ff4b4b;
   }
 
   .af-terms a:hover {
     color: #047857;
+  }
+
+  .theme-dark .af-terms a:hover {
+    color: #ff6b6b;
   }
 
   .af-foot {
@@ -370,8 +396,8 @@
   }
 
   .theme-dark .af-foot {
-    color: #cbd5e1;
-    border-color: rgba(255,255,255,0.08);
+    color: #a8a5a2;
+    border-color: #3a3836;
   }
 
   .af-foot a {
@@ -381,8 +407,16 @@
     text-underline-offset: 3px;
   }
 
+  .theme-dark .af-foot a {
+    color: #ff4b4b;
+  }
+
   .af-foot a:hover {
     color: #047857;
+  }
+
+  .theme-dark .af-foot a:hover {
+    color: #ff6b6b;
   }
 
   @media (max-width: 480px) {
@@ -515,7 +549,8 @@
 (function() {
   const canvas = document.getElementById("auth-canvas");
   const ctx = canvas.getContext("2d");
-  const COLOR_R = 16, COLOR_G = 185, COLOR_B = 129; // Green nodes for Signup
+  const isDark = document.documentElement.classList.contains("theme-dark") || document.body.classList.contains("theme-dark");
+  const COLOR_R = isDark ? 213 : 16, COLOR_G = isDark ? 211 : 185, COLOR_B = isDark ? 209 : 129; // Warm charcoal nodes in dark mode
 
   let W, H, particles = [], mouse = { x: -999, y: -999 };
   const N = 90;
