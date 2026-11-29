@@ -723,8 +723,8 @@ html.theme-dark .stats-bar {
 .theme-dark .mi-panel,
 .theme-dark .rd-panel,
 .theme-dark .rr-form {
-  background: #111827 !important;
-  border-color: #374151 !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .theme-dark .al-title,
@@ -733,11 +733,11 @@ html.theme-dark .stats-bar {
 }
 
 .theme-dark .al-subtitle {
-  color: #cbd5e1 !important;
+  color: #d5d3d1 !important;
 }
 
 .theme-dark .al-eyebrow {
-  color: #60a5fa !important;
+  color: #ff4b4b !important;
 }
 
 
@@ -9691,4 +9691,50 @@ html.theme-dark .theme-toggle {
 }
 .theme-dark .rr-field input[type="datetime-local"] {
   color-scheme: dark;
+}
+
+/* ── Admin Login Page Dark Polish ── */
+.theme-dark .al-page {
+  background: #252423 !important;
+}
+.theme-dark .al-card {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+.theme-dark .al-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .al-field input {
+  background: #252423 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #f8fafc !important;
+  border-radius: 4px !important;
+}
+.theme-dark .al-field input:focus {
+  background: #1a1918 !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  outline: none !important;
+}
+.theme-dark .al-submit {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-dark .al-submit:hover,
+.theme-dark .al-submit:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .al-error {
+  color: #fca5a5 !important;
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
 }
