@@ -7365,8 +7365,8 @@ html.theme-dark .adm-page,
 
 html.theme-dark .adm-btn,
 .theme-dark .adm-btn {
-  background: #111a2c !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7375,15 +7375,35 @@ html.theme-dark .adm-btn,
   color: var(--adm-primary);
 }
 
+html.theme-dark .adm-btn:hover,
+.theme-dark .adm-btn:hover {
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
+}
+
 .adm-btn-danger {
   color: var(--adm-danger) !important;
   border-color: var(--adm-danger) !important;
   font-weight: 700;
 }
 
+html.theme-dark .adm-btn-danger,
+.theme-dark .adm-btn-danger {
+  background: #ff4b4b !important;
+  border-color: #ff4b4b !important;
+  color: #ffffff !important;
+}
+
 .adm-btn-danger:hover {
   background: rgba(127, 29, 29, 0.08) !important;
   border-color: var(--adm-danger) !important;
+}
+
+html.theme-dark .adm-btn-danger:hover,
+.theme-dark .adm-btn-danger:hover {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  color: #ffffff !important;
 }
 
 /* Tab Navigation */
@@ -7411,14 +7431,30 @@ html.theme-dark .adm-btn,
   transition: all 0.15s ease;
 }
 
+html.theme-dark .adm-nav-item,
+.theme-dark .adm-nav-item {
+  color: #d5d3d1 !important;
+}
+
 .adm-nav-item:hover {
   color: var(--adm-text);
+}
+
+html.theme-dark .adm-nav-item:hover,
+.theme-dark .adm-nav-item:hover {
+  color: #f8fafc !important;
 }
 
 .adm-nav-item.active {
   color: var(--adm-primary);
   border-bottom-color: var(--adm-primary);
   font-weight: 700;
+}
+
+html.theme-dark .adm-nav-item.active,
+.theme-dark .adm-nav-item.active {
+  color: #ff4b4b !important;
+  border-bottom-color: #ff4b4b !important;
 }
 
 .adm-nav-badge {
@@ -7438,10 +7474,11 @@ html.theme-dark .adm-btn,
   border-color: #1e3a8a !important;
 }
 
+html.theme-dark .adm-nav-item.active .adm-nav-badge,
 .theme-dark .adm-nav-item.active .adm-nav-badge {
-  background: #1e3a8a !important;
+  background: #ff4b4b !important;
   color: #ffffff !important;
-  border-color: #3b82f6 !important;
+  border-color: #ff4b4b !important;
 }
 
 /* KPI Cards */
@@ -7465,8 +7502,8 @@ html.theme-dark .adm-btn,
 
 html.theme-dark .adm-kpi-card,
 .theme-dark .adm-kpi-card {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-kpi-label {
@@ -7506,8 +7543,8 @@ html.theme-dark .adm-kpi-card,
 
 html.theme-dark .adm-card,
 .theme-dark .adm-card {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-card-head {
@@ -7543,8 +7580,8 @@ html.theme-dark .adm-card,
 
 html.theme-dark .adm-sub-card,
 .theme-dark .adm-sub-card {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7562,8 +7599,8 @@ html.theme-dark .adm-sub-card,
 
 html.theme-dark .adm-funnel-step,
 .theme-dark .adm-funnel-step {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-funnel-step.highlight {
@@ -7584,9 +7621,9 @@ html.theme-dark .adm-funnel-step,
 
 html.theme-dark .adm-step-num,
 .theme-dark .adm-step-num {
-  background: #090d16 !important;
-  border-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background: #252423 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 /* Metric tile */
@@ -7599,8 +7636,8 @@ html.theme-dark .adm-step-num,
 
 html.theme-dark .adm-metric-tile,
 .theme-dark .adm-metric-tile {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 /* Inputs & Form Controls */
@@ -7623,8 +7660,8 @@ html.theme-dark select.adm-input,
 .theme-dark select.adm-input,
 html.theme-dark textarea.adm-input,
 .theme-dark textarea.adm-input {
-  background: #090d16 !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7662,7 +7699,7 @@ html.theme-dark textarea.adm-input,
 
 html.theme-dark .adm-table-container,
 .theme-dark .adm-table-container {
-  border-color: #1e293b !important;
+  border-color: #615e5b !important;
 }
 
 .adm-table {
@@ -7686,8 +7723,8 @@ html.theme-dark .adm-table-container,
 
 html.theme-dark .adm-table th,
 .theme-dark .adm-table th {
-  background: #090d16 !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7701,7 +7738,7 @@ html.theme-dark .adm-table th,
 
 html.theme-dark .adm-table td,
 .theme-dark .adm-table td {
-  border-color: #1e293b !important;
+  border-color: #3a3836 !important;
   color: #f8fafc !important;
 }
 
@@ -7790,8 +7827,8 @@ html.theme-dark .badge-fail,
 
 html.theme-dark .badge-neutral,
 .theme-dark .badge-neutral {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7833,9 +7870,9 @@ html.theme-dark .badge-neutral,
 
 html.theme-dark .adm-filter-pill,
 .theme-dark .adm-filter-pill {
-  background: #111a2c !important;
-  border-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 .adm-filter-pill:hover {
@@ -8227,6 +8264,11 @@ html.theme-dark .adm-bar-track,
   font-weight: 700;
 }
 
+html.theme-dark .adm-link-primary,
+.theme-dark .adm-link-primary {
+  color: #ff4b4b !important;
+}
+
 .adm-ops-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -8399,9 +8441,9 @@ html.theme-dark .adm-metric-tile-val-green {
 
 html.theme-dark .adm-period-pill,
 .theme-dark .adm-period-pill {
-  background: #111a2c !important;
-  border-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 .adm-period-pill:hover {
@@ -8469,8 +8511,8 @@ html.theme-dark .adm-period-pill.active,
 
 html.theme-dark .adm-table-total-row,
 .theme-dark .adm-table-total-row {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 /* Visitor Traffic Classes */
