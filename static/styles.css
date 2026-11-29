@@ -9365,3 +9365,74 @@ html.theme-dark .theme-toggle {
 .theme-dark .cp-sidebar::-webkit-scrollbar-thumb {
   background: #615e5b !important;
 }
+
+.theme-dark .cp-explorer,
+.theme-dark .cp-ide-form,
+.theme-dark .cp-console,
+.theme-dark .cp-sample-item,
+.theme-dark .cp-case {
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .cp-explorer-block,
+.theme-dark .cp-ide-toolbar,
+.theme-dark .cp-active-file-tab {
+  background: #252423 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+}
+
+.theme-dark .cp-file-tree li button {
+  color: #93908d !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .cp-file-tree li.active button {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border: 1px solid #ff4b4b !important;
+  color: #ff4b4b !important;
+}
+
+.theme-dark .cp-sample-item pre,
+.theme-dark .cp-case pre,
+.theme-dark .cp-ide-page pre {
+  background: #1a1918 !important;
+  border: 1px solid #3c3a38 !important;
+  color: #d5d3d1 !important;
+  border-radius: 4px !important;
+}
+
+.cp-explorer-block {
+  min-width: 0;
+}
+
+.cp-explorer .cp-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cp-explorer .cp-problem-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cp-explorer .cp-problem-select select {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cp-explorer .cp-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
