@@ -9738,3 +9738,61 @@ html.theme-dark .theme-toggle {
   background: rgba(255, 75, 75, 0.14) !important;
   border-color: rgba(255, 75, 75, 0.45) !important;
 }
+
+/* ── Cover Letter Page Dark Polish ── */
+.theme-dark .cl-banner {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fbbf24 !important;
+}
+.theme-dark .cl-card,
+.theme-dark .cl-card.tool-card {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+.theme-dark .cl-text,
+.theme-dark .cl-text.tool-text-area {
+  color: #f8fafc !important;
+  background: transparent !important;
+}
+.theme-dark .cl-empty,
+.theme-dark .cl-empty-desc {
+  color: #d5d3d1 !important;
+}
+.theme-dark .cl-empty-icon {
+  color: #a8a5a2 !important;
+}
+.theme-dark .cl-empty-title {
+  color: #f8fafc !important;
+}
+.theme-dark .cl-btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-dark .cl-btn-primary:hover,
+.theme-dark .cl-btn-primary:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .cl-btn-secondary {
+  background: #252423 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
+.theme-dark .cl-btn-secondary:hover,
+.theme-dark .cl-btn-secondary:focus-visible {
+  background: #2f2e2c !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
