@@ -9588,3 +9588,57 @@ html.theme-dark .theme-toggle {
   border-color: #e03e3e !important;
   outline-color: var(--brand-accent, #ff4b4b) !important;
 }
+
+/* ── Pricing Page Boxes (Light + Matte-Charcoal Dark Polish) ── */
+.pr-info-box {
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-bg);
+}
+.pr-request-box {
+  margin-top: 14px;
+  padding: 14px;
+}
+.pr-info-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+.pr-info-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ui-text-muted);
+  line-height: 1.6;
+}
+.pr-request-meta {
+  margin: 2px 0 0;
+  color: var(--ui-text-muted);
+  font-size: 0.9rem;
+}
+.pr-request-status {
+  text-transform: capitalize;
+  color: var(--ui-text);
+}
+.pr-request-reason {
+  margin: 4px 0 0;
+  color: #ef4444;
+  font-size: 0.88rem;
+}
+
+.theme-dark .pr-info-box {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: 8px !important;
+}
+.theme-dark .pr-info-title,
+.theme-dark .pr-request-status {
+  color: #f8fafc !important;
+}
+.theme-dark .pr-info-list,
+.theme-dark .pr-request-meta {
+  color: #d5d3d1 !important;
+}
+.theme-dark .pr-request-reason {
+  color: var(--brand-accent, #ff4b4b) !important;
+}
