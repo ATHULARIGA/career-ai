@@ -158,7 +158,6 @@ def v1_interview_cheatsheet_add(request: Request, body: CheatsheetAddRequest) ->
     )
     if blocked:
         raise RateLimitError(retry_after=retry)
-    record_auth_failure(request, "cheatsheet_add", identity=user_email or "anon", window_sec=300)
 
     clean_tech = re.sub(r"[^\w\s\.\+\#\-\/]", "", body.tech.strip()).strip()
     if not clean_tech:

@@ -330,30 +330,8 @@ def _ensure_interview_tables():
     except Exception:
         conn.rollback()
 
-    try:
-        db.execute(cur, f"""
-            CREATE TABLE IF NOT EXISTS user_cheatsheets(
-                id {id_col},
-                user_email TEXT NOT NULL,
-                tech_name TEXT NOT NULL,
-                is_custom INTEGER DEFAULT 0,
-                revised_indices_json TEXT DEFAULT '[]',
-                cheatsheet_json TEXT NOT NULL,
-                created_ts INTEGER NOT NULL,
-                updated_ts INTEGER NOT NULL
-            )
-        """)
-        conn.commit()
-    except Exception:
-        conn.rollback()
-
-    try:
-        db.execute(cur, "CREATE INDEX IF NOT EXISTS idx_user_cheatsheets ON user_cheatsheets(user_email, tech_name)")
-        conn.commit()
-    except Exception:
-        conn.rollback()
-
     conn.close()
+    ensure_user_cheatsheets_table()
 
 
 from db.repositories.cheatsheets import (

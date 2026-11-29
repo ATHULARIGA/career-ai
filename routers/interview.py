@@ -106,20 +106,21 @@ def interview_start(request: Request):
 
     session_id_val = request.session.get("interview_id")
     if session_id_val:
-        import time
-        for attempt in range(3):
-            try:
-                db_conn = db.get_conn()
-                cur = db_conn.cursor()
-                history = [{"speaker": "interviewer", "text": opener}]
-                db.execute(cur, "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
-                           (json.dumps(history), session_id_val, session_email))
-                db_conn.commit()
-                break # Success
-            except Exception as e:
-                print(f"INTERVIEW START DB ERR (attempt {attempt+1}): {e}")
-                if attempt == 2: pass # last try. don't block start but log error
-                time.sleep(0.1)
+        db_conn = db.get_conn()
+        try:
+            cur = db_conn.cursor()
+            history = [{"speaker": "interviewer", "text": opener}]
+            db.execute(
+                cur,
+                "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
+                (json.dumps(history), session_id_val, session_email),
+            )
+            db_conn.commit()
+        except Exception as exc:
+            db_conn.rollback()
+            logger.warning("interview_start DB update failed: %s", exc)
+        finally:
+            db_conn.close()
 
     request.session["chat_phase"] = "warmup"
     request.session["chat_topics_covered"] = 0
@@ -232,19 +233,20 @@ async def interview_chat_json(request: Request):
     # Persist full (un-trimmed) conversation to DB, keyed by session + email (Gap 1)
     session_id_val = request.session.get("interview_id")
     if session_id_val:
-        for attempt in range(3):
-            try:
-                db_conn = db.get_conn()
-                cur = db_conn.cursor()
-                db.execute(cur,
-                           "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
-                           (json.dumps(conversation_history), session_id_val, session_email))
-                db_conn.commit()
-                break # Success
-            except Exception as e:
-                print(f"CHAT DB SAVE ERR (attempt {attempt+1}): {e}")
-                if attempt == 2: pass # last try; don't return 500 but log error
-                await asyncio.sleep(0.1)
+        db_conn = db.get_conn()
+        try:
+            cur = db_conn.cursor()
+            db.execute(
+                cur,
+                "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
+                (json.dumps(conversation_history), session_id_val, session_email),
+            )
+            db_conn.commit()
+        except Exception as exc:
+            db_conn.rollback()
+            logger.warning("interview_chat_json DB save failed: %s", exc)
+        finally:
+            db_conn.close()
 
     return JSONResponse({"reply": reply, "phase": next_phase, "topics_covered": topics_covered})
 
@@ -325,6 +327,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
                     ideal = await asyncio.to_thread(generate_ideal_answer, last_interviewer_q) if last_interviewer_q else "N/A"
                 except Exception:
                     ideal = "N/A"
+                grading_unavailable = False
                 try:
                     result = await asyncio.to_thread(
                         analyze_answer,
@@ -334,8 +337,10 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
                         round_type=str(config.get("round_type", "technical")),
                         answer_time_sec=0,
                     )
-                except Exception:
-                    result = {"overall": 5.0, "rubric": {}, "strengths": [], "improvements": []}
+                except Exception as exc:
+                    logger.warning("analyze_answer failed on round %s: %s", candidate_count + 1, exc)
+                    grading_unavailable = True
+                    result = {"overall": None, "rubric": {}, "strengths": [], "improvements": ["Automated grading unavailable for this answer."]}
 
                 candidate_count += 1
                 qa_history.append({
@@ -343,12 +348,14 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
                     "question": last_interviewer_q,
                     "user_answer": answer,
                     "ideal_answer": ideal,
-                    "score": result.get("overall", 0),
+                    "score": result.get("overall"),
+                    "grading_unavailable": grading_unavailable,
                     "rubric": result.get("rubric", {}),
                     "strengths": result.get("strengths", []),
                     "improvements": result.get("improvements", []),
                 })
-                scored_timeline.append({"overall": result.get("overall", 0), "score": result.get("overall", 0)})
+                if not grading_unavailable and result.get("overall") is not None:
+                    scored_timeline.append({"overall": result.get("overall", 0), "score": result.get("overall", 0)})
 
     await score_all()
 
@@ -357,8 +364,8 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
     if candidate_questions_text:
         try:
             q_score = await asyncio.to_thread(score_candidate_questions, candidate_questions_text, role, company)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("score_candidate_questions failed: %s", exc)
 
     # Final verdict
     total = sum(float(s.get("overall", s.get("score", 0))) for s in scored_timeline)

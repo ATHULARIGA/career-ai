@@ -9,8 +9,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import html
 import json
+import logging
 import re
 from typing import Any, Optional
+
+_log = logging.getLogger(__name__)
 
 from services.interview.blueprints import (
     card_to_legacy_row,
@@ -924,8 +927,8 @@ def get_cheatsheet_for_technology(
             if cached_global and cached_global.get("deck", {}).get("cards"):
                 blueprint = cached_global.get("blueprint")
                 deck = cached_global.get("deck")
-        except Exception:
-            pass
+        except Exception as exc:
+            _log.warning("Global cheatsheet cache read skipped for %s: %s", norm_key, exc)
 
     # Check whether the user actually used this technology in their resume
     usage_info = check_tech_used_in_resume(resume_text, canonical_name) if resume_text else {
@@ -986,8 +989,8 @@ def get_cheatsheet_for_technology(
                 try:
                     from db.repositories.cheatsheets import save_global_cheatsheet_deck
                     save_global_cheatsheet_deck(norm_key, canonical_name, gen_bp, gen_dk, status="ai_unreviewed")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    _log.warning("Global cheatsheet cache write skipped for %s: %s", norm_key, exc)
 
     base_structured: list[dict[str, Any]] = []
     # Fallback to blueprint JSON deck, curated deck, or domain-aware deterministic

@@ -8,6 +8,7 @@ from fastapi.responses import (
 )
 
 from core import *
+from core.config import PUBLIC_BASE_URL
 
 router = APIRouter()
 
@@ -66,7 +67,7 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://career-ai-psi-dun.vercel.app/sitemap.xml
+Sitemap: {PUBLIC_BASE_URL}/sitemap.xml
 """
     return content
 
@@ -77,7 +78,7 @@ def sitemap_xml():
     from services.roadmap.roadmap_tracks import get_all_tracks
 
     lastmod = datetime.date.today().isoformat()
-    base = "https://career-ai-psi-dun.vercel.app"
+    base = PUBLIC_BASE_URL
     static_urls = [
         ("/", "weekly", "1.0"),
         ("/resume", "weekly", "0.9"),
@@ -161,18 +162,18 @@ def llms_txt():
 ResuMate helps software engineers and job seekers prepare for technical hiring, optimize resumes for ATS parsing, and practice interactive mock interviews with quantitative feedback.
 
 ## Core Services
-- [Resume Review](https://career-ai-psi-dun.vercel.app/resume): Instant ATS resume audit, keyword coverage scoring, and Google XYZ formatted bullet rewrites.
-- [Mock Interviews](https://career-ai-psi-dun.vercel.app/interview/new): Realistic behavioral and technical interview simulator with STAR-framework feedback.
-- [Career Roadmaps](https://career-ai-psi-dun.vercel.app/roadmap): Role-specific skill roadmaps covering Python Developer, React Frontend, Data Science, and DevOps.
-- [Coding Practice](https://career-ai-psi-dun.vercel.app/coding/problems): Algorithmic challenges with automated execution and heuristic code reviews.
-- [Mentorship](https://career-ai-psi-dun.vercel.app/book-call): 1-on-1 career strategy calls with industry mentors.
+- [Resume Review]({PUBLIC_BASE_URL}/resume): Instant ATS resume audit, keyword coverage scoring, and Google XYZ formatted bullet rewrites.
+- [Mock Interviews]({PUBLIC_BASE_URL}/interview/new): Realistic behavioral and technical interview simulator with STAR-framework feedback.
+- [Career Roadmaps]({PUBLIC_BASE_URL}/roadmap): Role-specific skill roadmaps covering Python Developer, React Frontend, Data Science, and DevOps.
+- [Coding Practice]({PUBLIC_BASE_URL}/coding/problems): Algorithmic challenges with automated execution and heuristic code reviews.
+- [Mentorship]({PUBLIC_BASE_URL}/book-call): 1-on-1 career strategy calls with industry mentors.
 
 ## Documentation
-- [System Health](https://career-ai-psi-dun.vercel.app/healthz): Real-time API and platform status.
-- [Privacy Policy](https://career-ai-psi-dun.vercel.app/privacy): User privacy and data protection guidelines.
-- [Terms of Service](https://career-ai-psi-dun.vercel.app/terms): Terms governing platform usage.
-- [Sitemap](https://career-ai-psi-dun.vercel.app/sitemap.xml): Machine-readable index of all public routes.
-- [Full LLM Documentation](https://career-ai-psi-dun.vercel.app/llms-full.txt): Complete reference of all tools and career roadmap tracks.
+- [System Health]({PUBLIC_BASE_URL}/healthz): Real-time API and platform status.
+- [Privacy Policy]({PUBLIC_BASE_URL}/privacy): User privacy and data protection guidelines.
+- [Terms of Service]({PUBLIC_BASE_URL}/terms): Terms governing platform usage.
+- [Sitemap]({PUBLIC_BASE_URL}/sitemap.xml): Machine-readable index of all public routes.
+- [Full LLM Documentation]({PUBLIC_BASE_URL}/llms-full.txt): Complete reference of all tools and career roadmap tracks.
 """
     return Response(content=content, media_type="text/plain; charset=utf-8")
 
@@ -181,7 +182,7 @@ ResuMate helps software engineers and job seekers prepare for technical hiring, 
 def llms_full_txt():
     from services.roadmap.roadmap_tracks import get_all_tracks
 
-    base = "https://career-ai-psi-dun.vercel.app"
+    base = PUBLIC_BASE_URL
     track_lines = "\n".join(
         f"- [{t.get('title', t.get('slug', ''))}]({base}/roadmap/{t.get('slug', '')}): {t.get('tagline', t.get('description', 'Role-specific skill roadmap and interview milestones.'))}"
         for t in get_all_tracks()
@@ -224,11 +225,11 @@ def ai_plugin_manifest():
         "auth": {"type": "none"},
         "api": {
             "type": "openapi",
-            "url": "https://career-ai-psi-dun.vercel.app/openapi.json"
+            "url": f"{PUBLIC_BASE_URL}/openapi.json"
         },
-        "logo_url": "https://career-ai-psi-dun.vercel.app/static/hero-bg.webp",
+        "logo_url": f"{PUBLIC_BASE_URL}/static/hero-bg.webp",
         "contact_email": "athulariga12@gmail.com",
-        "legal_info_url": "https://career-ai-psi-dun.vercel.app/terms"
+        "legal_info_url": f"{PUBLIC_BASE_URL}/terms"
     }
     return JSONResponse(manifest)
 
@@ -238,7 +239,7 @@ def ard_manifest():
     ard = {
         "specVersion": "0.91",
         "name": "ResuMate",
-        "url": "https://career-ai-psi-dun.vercel.app",
+        "url": PUBLIC_BASE_URL,
         "description": "AI-powered career platform for ATS resume review, mock interviews, and career roadmaps.",
         "entries": [
             {
@@ -246,21 +247,21 @@ def ard_manifest():
                 "displayName": "ResuMate AI Career Platform",
                 "type": "application/json",
                 "version": "1.0.0",
-                "url": "https://career-ai-psi-dun.vercel.app/.well-known/agent.json"
+                "url": f"{PUBLIC_BASE_URL}/.well-known/agent.json"
             },
             {
                 "identifier": "urn:air:career-ai-psi-dun.vercel.app:docs:llms",
                 "displayName": "ResuMate LLM Documentation",
                 "type": "text/markdown",
                 "version": "1.0.0",
-                "url": "https://career-ai-psi-dun.vercel.app/llms.txt"
+                "url": f"{PUBLIC_BASE_URL}/llms.txt"
             },
             {
                 "identifier": "urn:air:career-ai-psi-dun.vercel.app:api:openapi",
                 "displayName": "ResuMate OpenAPI Specification",
                 "type": "application/json",
                 "version": "1.0.0",
-                "url": "https://career-ai-psi-dun.vercel.app/openapi.json"
+                "url": f"{PUBLIC_BASE_URL}/openapi.json"
             }
         ]
     }

@@ -507,7 +507,7 @@ def test_api_cheatsheet_add_parses_selected_resume(client):
 def test_two_stage_topic_discovery_and_card_coverage(monkeypatch):
     import services.interview.cheatsheet_generator as cg
 
-    monkeypatch.setattr(cg, "get_ai_providers", lambda: [("dummy_client", ["dummy-model"], "Mock")])
+    monkeypatch.setattr(cg, "get_ai_providers", lambda *args, **kwargs: [("dummy_client", ["dummy-model"], "Mock")])
     captured_prompts = []
 
     def fake_invoke(providers, prompt, max_tokens=4000):
