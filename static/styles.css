@@ -8978,25 +8978,25 @@ html {
 /* ── Context.dev Anime.js-Inspired Design System ── */
 html.theme-dark,
 html.theme-dark body {
-  background: var(--brand-bg, #252423);
-  color: var(--brand-text, #d5d3d1);
+  background: var(--brand-bg, #252423) !important;
+  color: var(--brand-text, #d5d3d1) !important;
 }
 
 .theme-dark .hero::before {
-  background: none;
-  opacity: 0;
+  background: none !important;
+  opacity: 0 !important;
 }
 
 .theme-dark .hero {
-  background-color: var(--brand-bg, #252423);
+  background-color: var(--brand-bg, #252423) !important;
   background-image:
     linear-gradient(to right, rgba(97, 94, 91, 0.18) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(97, 94, 91, 0.18) 1px, transparent 1px);
+    linear-gradient(to bottom, rgba(97, 94, 91, 0.18) 1px, transparent 1px) !important;
 }
 
 .theme-dark .navbar {
-  background: rgba(37, 36, 35, 0.94);
-  border-bottom: 1px solid #3c3a38;
+  background: rgba(37, 36, 35, 0.96) !important;
+  border-bottom: 1px solid #3c3a38 !important;
 }
 
 .nav-links a {
