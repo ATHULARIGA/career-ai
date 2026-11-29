@@ -9796,3 +9796,87 @@ html.theme-dark .theme-toggle {
   color: var(--brand-accent, #ff4b4b) !important;
   outline-color: var(--brand-accent, #ff4b4b) !important;
 }
+
+/* ── Resume Compare Page Dark Polish ── */
+.theme-dark .rc-warning-banner {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fbbf24 !important;
+}
+.theme-dark .rc-neutral-banner {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+}
+.theme-dark .rc-section-heading {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: #f8fafc !important;
+}
+.theme-dark .rc-stat-box,
+.theme-dark .rc-panel {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+}
+.theme-dark .rc-stat-key,
+.theme-dark .rc-prev-score,
+.theme-dark .rc-empty-gap {
+  color: #d5d3d1 !important;
+}
+.theme-dark .rc-curr-score,
+.theme-dark .rc-panel-title {
+  color: #f8fafc !important;
+}
+.theme-dark .rc-panel-title {
+  border-bottom-color: #3a3836 !important;
+}
+.theme-dark .rc-delta-pos,
+.theme-dark .rc-resolved-gap {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #34d399 !important;
+}
+.theme-dark .rc-delta-neg {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .rc-delta-neutral {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+}
+.theme-dark .rc-gap-item {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #f8fafc !important;
+}
+.theme-dark .rc-action-btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-dark .rc-action-btn-primary:hover,
+.theme-dark .rc-action-btn-primary:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .rc-action-btn-secondary {
+  background: #252423 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
+.theme-dark .rc-action-btn-secondary:hover,
+.theme-dark .rc-action-btn-secondary:focus-visible {
+  background: #2f2e2c !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
