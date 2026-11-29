@@ -7237,6 +7237,10 @@ textarea:focus {
 .al-error-code { font-family: 'IBM Plex Mono', monospace; background: var(--ui-surface-subtle, #141d2e); border: 1px solid var(--ui-border, #1e293b); color: var(--ui-text, #f1f5f9); border-radius: 8px; padding: 10px 12px; word-break: break-all; font-size: 1.05rem; }
 .al-error-detail { color: #7f1d1d !important; font-weight: 600; margin-top: 10px; font-size: 1.05rem; }
 .al-return-link { color: #1e3a8a !important; font-weight: 700; text-decoration: none; font-size: 1.05rem; }
+.theme-dark .al-error-code { background: #1a1918 !important; border-color: #615e5b !important; color: #f8fafc !important; }
+.theme-dark .al-error-detail { color: #fca5a5 !important; }
+.theme-dark .al-return-link { color: #ff4b4b !important; }
+.theme-dark .al-return-link:hover { color: #ff6b6b !important; text-decoration: underline; }
 
 
 /* ── Admin Extended & Accessibility Upgraded Classes ──────────────── */
