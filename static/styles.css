@@ -9081,3 +9081,83 @@ html.theme-dark body {
 .theme-dark .hero-telemetry-ring {
   stroke: var(--brand-accent, #ff4b4b);
 }
+
+
+/* ── Page 1: Resume Review (Anime.js-Inspired Dark Tokens) ── */
+.theme-dark .rr-page,
+.theme-dark .rf-page {
+  background: var(--brand-bg, #252423) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+}
+
+.theme-dark .rr-eyebrow,
+.theme-dark .rf-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  letter-spacing: 0.08em;
+}
+
+.theme-dark .rr-form,
+.theme-dark .rr-card,
+.theme-dark .rf-nav,
+.theme-dark .rf-banner,
+.theme-dark .rf-diff-summary,
+.theme-dark .rf-diff-card,
+.theme-dark .rf-upload-label {
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .rr-field input,
+.theme-dark .rr-field select,
+.theme-dark .rr-field textarea {
+  background: #252423 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .rr-field input:focus,
+.theme-dark .rr-field select:focus,
+.theme-dark .rr-field textarea:focus {
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .rr-chip,
+.theme-dark .rf-chip {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  background: #2b2a29 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .rf-chip-active,
+.theme-dark .rf-nav-btn.active {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .rr-submit,
+.theme-dark .rf-btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: none !important;
+}
+
+.theme-dark .rf-btn-secondary {
+  background: transparent !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
