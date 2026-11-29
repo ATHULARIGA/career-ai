@@ -9240,3 +9240,128 @@ html.theme-dark .theme-toggle {
 .theme-dark .rr-premium-note {
   color: #6ee7b7 !important;
 }
+
+/* ── Page 3: Coding Practice (animejs.com dark palette) ── */
+.theme-dark .cp-page {
+  background: var(--brand-bg, #252423) !important;
+}
+
+.theme-dark .cp-summary,
+.theme-dark .cp-panel,
+.theme-dark .cp-advanced {
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .cp-advanced[open] > summary {
+  border-bottom-color: #3c3a38 !important;
+}
+
+.theme-dark .cp-chip,
+.theme-dark .cp-hero-meta span,
+.theme-dark .cp-tags span,
+.theme-dark .cp-badge-muted {
+  background: #2b2a29 !important;
+  border: 1px solid #615e5b !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  font-size: 0.78rem !important;
+}
+
+.theme-dark .cp-difficulty-easy {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.38) !important;
+  color: #6ee7b7 !important;
+}
+
+.theme-dark .cp-difficulty-medium {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  color: #fbbf24 !important;
+}
+
+.theme-dark .cp-difficulty-hard {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: rgba(255, 75, 75, 0.4) !important;
+  color: #ff6b6b !important;
+}
+
+.theme-dark .cp-tab-buttons {
+  background: #252423 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+}
+
+.theme-dark .cp-tab-btn {
+  color: #93908d !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  font-size: 0.8rem !important;
+}
+
+.theme-dark .cp-tab-btn.active {
+  background: #ff4b4b !important;
+  border-color: #ff4b4b !important;
+  color: #1a1918 !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .cp-list-filters input,
+.theme-dark .cp-list-filters select,
+.theme-dark .cp-language-select,
+.theme-dark .cp-custom-input {
+  background: #252423 !important;
+  border: 1px solid #615e5b !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .cp-inline-link,
+.theme-dark .cp-switch-btn,
+.theme-dark .cp-page .btn-secondary {
+  background: #252423 !important;
+  border: 1px solid #615e5b !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  font-size: 0.8rem !important;
+}
+
+.theme-dark .cp-inline-link:hover,
+.theme-dark .cp-switch-btn:hover,
+.theme-dark .cp-page .btn-secondary:hover {
+  background: #2f2e2c !important;
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
+}
+
+.theme-dark .cp-page .btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: none !important;
+}
+
+.theme-dark .cp-ace,
+.theme-dark .cp-mini-head {
+  background: #1a1918 !important;
+  border-color: #3c3a38 !important;
+}
+
+.theme-dark .cp-actions,
+.theme-dark .cp-mastery-row,
+.theme-dark .cp-mini-table,
+.theme-dark .cp-mini-row {
+  border-color: #3c3a38 !important;
+}
+
+.theme-dark .cp-sidebar::-webkit-scrollbar-thumb {
+  background: #615e5b !important;
+}
