@@ -554,13 +554,7 @@ input:-webkit-autofill:focus {
         });
       }
 
-      render();
-      // Zoom out slightly so the full 360-degree tree fits comfortably inside the canvas
-      const fitScale = 0.72;
-      svg.call(
-        zoom.transform,
-        d3.zoomIdentity.translate(cx * (1 - fitScale), (cy - 12) * (1 - fitScale)).scale(fitScale)
-      );
+      render(true);
       statusContainer.style.display = 'block';
       statusEl.className = 'rm-status-badge success';
       statusEl.textContent = `Roadmap generated for ${query}`;
@@ -573,7 +567,22 @@ input:-webkit-autofill:focus {
     }
   };
 
-  function render() {
+  function fitToCanvas() {
+    const curW = viewport.clientWidth || width;
+    const bbox = g.node().getBBox();
+    if (!bbox || !bbox.width || !bbox.height) return;
+    const padX = 48;
+    const padTop = 32;
+    const padBottom = 64; // keep clear of bottom hint bar
+    const availW = Math.max(200, curW - padX * 2);
+    const availH = Math.max(200, height - padTop - padBottom);
+    const scale = Math.min(0.85, Math.max(0.35, Math.min(availW / bbox.width, availH / bbox.height)));
+    const tx = curW / 2 - scale * (bbox.x + bbox.width / 2);
+    const ty = padTop + availH / 2 - scale * (bbox.y + bbox.height / 2);
+    svg.transition().duration(250).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+  }
+
+  function render(shouldAutoFit = false) {
     g.selectAll("*").remove();
     let nodes = [], links = [];
     function flatten(n, p) {
@@ -648,6 +657,7 @@ input:-webkit-autofill:focus {
       return d.w;
     }).attr("x", d => -d.w / 2);
 
+    let fitted = false;
     sim.on("tick", () => {
       link.attr("d", d => {
         const dx = d.target.x - d.source.x;
@@ -656,6 +666,13 @@ input:-webkit-autofill:focus {
         return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
       });
       node.attr("transform", d => `translate(${d.x},${d.y})`);
+      if (shouldAutoFit && !fitted && sim.alpha() < 0.25) {
+        fitted = true;
+        fitToCanvas();
+      }
+    });
+    sim.on("end", () => {
+      if (shouldAutoFit) fitToCanvas();
     });
   }
 
