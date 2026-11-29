@@ -562,7 +562,7 @@ html.theme-dark,
 
 html.theme-dark body,
 .theme-dark body {
-  background: #090d16 !important;
+  background: #252423 !important;
   color: #f8fafc !important;
 }
 
@@ -1408,7 +1408,7 @@ body {
 
 html.theme-dark body,
 .theme-dark body {
-  background: #090d16 !important;
+  background: #252423 !important;
   color: #f8fafc !important;
 }
 
@@ -1502,8 +1502,9 @@ html.theme-dark body,
 }
 
 .theme-dark .rd-tab-btn.rd-tab-active {
-  background: #0f172a !important;
-  color: #f8fafc !important;
+  background: #2b2a29 !important;
+  color: #ff4b4b !important;
+  border-bottom: 2px solid #ff4b4b !important;
 }
 
 /* Tab Content */
@@ -1741,8 +1742,8 @@ html.theme-dark body,
 
 .theme-dark .rd-stat,
 .theme-dark .rd-panel {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .rd-stat {
@@ -1841,8 +1842,8 @@ html.theme-dark body,
   margin-bottom: 8px;
 }
 .theme-dark .rd-tag { 
-  background: rgba(59, 130, 246, 0.15) !important; 
-  color: #60a5fa !important; 
+  background: rgba(255, 75, 75, 0.14) !important; 
+  color: #ff4b4b !important; 
 }
 
 .rd-quote {
@@ -1901,7 +1902,7 @@ html.theme-dark body,
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.theme-dark .rd-priority span { background: #1e293b; color: #f8fafc; }
+.theme-dark .rd-priority span { background: #1a1918; border: 1px solid #615e5b; color: #f8fafc; }
 
 .rd-priority strong {
   display: block;
@@ -4034,8 +4035,8 @@ canvas {
 }
 .rd-score-card-title { color: #111827; font-weight: 600; }
 .rd-score-card-value { color: #000000; }
-.theme-dark .rd-score-card-title { color: #818cf8; }
-.theme-dark .rd-score-card-value { color: #a5b4fc; }
+.theme-dark .rd-score-card-title { color: #d5d3d1 !important; }
+.theme-dark .rd-score-card-value { color: #ff4b4b !important; }
 
 .rd-panel-critical { border: 2px solid #fee2e2; background: #fef2f2; margin-top:24px; padding: 20px; border-radius: 12px; }
 .theme-dark .rd-panel-critical { border-color: #991b1b; background: rgba(153, 27, 27, 0.15); }
@@ -5568,8 +5569,9 @@ textarea:focus {
 }
 
 .theme-dark .legal-doc-card {
-  background: #111827;
-  border-color: #1f2937;
+  background: #2b2a29;
+  border-color: #615e5b;
+  border-radius: 8px;
 }
 
 .legal-section-heading {
@@ -5591,7 +5593,7 @@ textarea:focus {
 }
 
 .theme-dark .legal-section-text {
-  color: #cbd5e1;
+  color: #d5d3d1;
 }
 
 .legal-effective-meta {
@@ -5604,8 +5606,8 @@ textarea:focus {
 }
 
 .theme-dark .legal-effective-meta {
-  border-top-color: #1f2937;
-  color: #94a3b8;
+  border-top-color: #3a3836;
+  color: #a8a5a2;
 }
 
 
