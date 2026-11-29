@@ -683,7 +683,16 @@
     if (n.children) n.children.forEach(c => tag(c, d + 1));
   }
   tag(rootData, 0);
-
+  // Collapse deeper nodes (depth >=2) so they start hidden
+  function collapseBeyond(node, maxDepth) {
+    if (node.depth >= maxDepth && node.children) {
+      node._children = node.children;
+      node.children = null;
+    } else if (node.children) {
+      node.children.forEach(c => collapseBeyond(c, maxDepth));
+    }
+  }
+  collapseBeyond(rootData, 2);
   let nodes = [], links = [];
   function flatten(n, p) {
     nodes.push(n);
