@@ -4147,15 +4147,16 @@ html.theme-dark .app-footer-dot {
 
 .theme-dark .btn-secondary,
 html.theme-dark .btn-secondary {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
-  color: #f8fafc !important;
+  background: #252423 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 .theme-dark .btn-secondary:hover,
 html.theme-dark .btn-secondary:hover {
-  background: #141d2e !important;
-  border-color: #334155 !important;
+  background: #2f2e2c !important;
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
 }
 
 /* Form Input Focus Consistency */
