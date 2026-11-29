@@ -8976,9 +8976,22 @@ html {
 
 
 /* ── Context.dev Anime.js-Inspired Design System ── */
-.theme-dark body {
+html.theme-dark,
+html.theme-dark body {
   background: var(--brand-bg, #252423);
   color: var(--brand-text, #d5d3d1);
+}
+
+.theme-dark .hero::before {
+  background: none;
+  opacity: 0;
+}
+
+.theme-dark .hero {
+  background-color: var(--brand-bg, #252423);
+  background-image:
+    linear-gradient(to right, rgba(97, 94, 91, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(97, 94, 91, 0.18) 1px, transparent 1px);
 }
 
 .theme-dark .navbar {
@@ -9007,6 +9020,7 @@ html {
   -webkit-text-fill-color: var(--brand-accent, #ff4b4b);
 }
 
+.theme-dark .hero-content .buttons .btn-primary,
 .theme-dark .btn-primary,
 .theme-dark .clean-banner-btn {
   background: var(--brand-accent, #ff4b4b);
@@ -9020,6 +9034,7 @@ html {
   box-shadow: none;
 }
 
+.theme-dark .hero-content .buttons .btn-secondary,
 .theme-dark .btn-secondary {
   background: transparent;
   color: var(--brand-text, #d5d3d1);
