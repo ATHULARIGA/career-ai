@@ -9762,6 +9762,7 @@ html.theme-dark .theme-toggle {
 .theme-dark .cl-text.tool-text-area {
   color: #f8fafc !important;
   background: transparent !important;
+  border-color: var(--brand-border, #615e5b) !important;
 }
 .theme-dark .cl-empty,
 .theme-dark .cl-empty-desc {
