@@ -9884,3 +9884,38 @@ html.theme-dark .theme-toggle {
   color: var(--brand-accent, #ff4b4b) !important;
   outline-color: var(--brand-accent, #ff4b4b) !important;
 }
+
+/* ── Resume Fix (Overleaf / LaTeX) Page Dark Polish ── */
+.theme-dark .rf-tabs-bar {
+  border-color: #3a3836 !important;
+}
+.theme-dark .rf-badge-count {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+}
+.theme-dark .rf-diff-section {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .rf-diff-reason-badge {
+  background: #1a1918 !important;
+  color: #d5d3d1 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+.theme-dark .rf-diff-reason-text {
+  color: #d5d3d1 !important;
+  border-color: #3a3836 !important;
+}
+.theme-dark .rf-editor-wrap {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+}
+.theme-dark .rf-editor-toolbar {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+.theme-dark .rf-textarea {
+  background: #252423 !important;
+  color: #f8fafc !important;
+}
