@@ -1,0 +1,124 @@
+{
+  "domain": "animejs.com",
+  "fetched_at_ms": 1795937096762,
+  "cache_hit": false,
+  "tokens": {
+    "colors": {
+      "dark": {
+        "background": "#252423",
+        "text": "#d5d3d1",
+        "accent": "#ff4b4b",
+        "border": "#615e5b"
+      },
+      "light": {
+        "background": "#f8fafc",
+        "text": "#0f172a",
+        "accent": "#ff4b4b",
+        "border": "#e2e8f0"
+      }
+    },
+    "typography": {
+      "display_font": "DIN, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+      "body_font": "DIN, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+      "mono_font": "Mono, ui-monospace, Menlo, Consolas, monospace",
+      "h1_size": "64px",
+      "h2_size": "48px",
+      "p_size": "20px"
+    },
+    "spacing": {
+      "xs": "8px",
+      "sm": "16px",
+      "md": "28px",
+      "lg": "40px",
+      "xl": "64px"
+    },
+    "shadows": {
+      "sm": "none",
+      "md": "none",
+      "lg": "none"
+    },
+    "components": {
+      "button_primary": {
+        "primary": {
+          "backgroundColor": "transparent",
+          "color": "#93908d",
+          "borderColor": "#615e5b",
+          "borderRadius": "4px",
+          "borderWidth": "1px",
+          "borderStyle": "solid",
+          "padding": "18px 16px",
+          "fontSize": "12px",
+          "fontWeight": 600,
+          "minWidth": "127px",
+          "minHeight": "48px",
+          "textDecoration": "none",
+          "boxShadow": "none",
+          "fontFamily": "Mono",
+          "fontFallbacks": [
+            "Mono",
+            "monospace"
+          ],
+          "css": "box-sizing: border-box; display: inline-block; min-width: 127px; min-height: 48px; background-color: transparent; color: #93908d; border: 1px solid #615e5b; border-radius: 4px; padding: 18px 16px; font-size: 12px; font-weight: 600; font-family: Mono, monospace; text-decoration: none;"
+        },
+        "secondary": {
+          "backgroundColor": "transparent",
+          "color": "#93908d",
+          "borderColor": "#93908d",
+          "borderRadius": "0px 4px 0px 0px",
+          "borderWidth": "0px",
+          "borderStyle": "none",
+          "padding": "18px 16px",
+          "fontSize": "12px",
+          "fontWeight": 600,
+          "minWidth": "127px",
+          "minHeight": "48px",
+          "textDecoration": "none",
+          "boxShadow": "none",
+          "fontFamily": "Mono",
+          "fontFallbacks": [
+            "Mono",
+            "monospace"
+          ],
+          "css": "box-sizing: border-box; display: inline-block; min-width: 127px; min-height: 48px; background-color: transparent; color: #93908d; border: 0px none #93908d; border-radius: 0px 4px 0px 0px; padding: 18px 16px; font-size: 12px; font-weight: 600; font-family: Mono, monospace; text-decoration: none;"
+        },
+        "link": {
+          "backgroundColor": "transparent",
+          "color": "#b4b1af",
+          "borderColor": "transparent",
+          "borderRadius": "0px",
+          "borderWidth": "0px",
+          "borderStyle": "none",
+          "padding": "0px",
+          "fontSize": "12px",
+          "fontWeight": 600,
+          "minWidth": "0px",
+          "minHeight": "0px",
+          "textDecoration": "none",
+          "boxShadow": "none",
+          "fontFamily": "DIN",
+          "fontFallbacks": [
+            "DIN",
+            "Helvetica Neue",
+            "Helvetica",
+            "Arial",
+            "sans-serif"
+          ],
+          "css": "color: #b4b1af; font-size: 12px; font-weight: 600; font-family: DIN, \"Helvetica Neue\", Helvetica, Arial, sans-serif; text-decoration: none;"
+        }
+      },
+      "button_secondary": {},
+      "card": {
+        "backgroundColor": "#252423",
+        "borderColor": "#374151",
+        "borderRadius": "8px",
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "padding": "16px",
+        "boxShadow": "none",
+        "textColor": "#d5d3d1",
+        "css": "background-color: #252423; color: #d5d3d1; border: 1px solid #374151; border-radius: 8px; padding: 16px;"
+      }
+    }
+  },
+  "css_variables": ":root {\n  --brand-bg: #f8fafc;\n  --brand-text: #0f172a;\n  --brand-accent: #ff4b4b;\n  --brand-border: #e2e8f0;\n  --brand-font-display: DIN, \"Helvetica Neue\", Helvetica, Arial, sans-serif;\n  --brand-font-body: DIN, \"Helvetica Neue\", Helvetica, Arial, sans-serif;\n  --brand-font-mono: Mono, ui-monospace, Menlo, Consolas, monospace;\n  --brand-h1-size: 64px;\n  --brand-h2-size: 48px;\n  --brand-p-size: 20px;\n  --brand-space-xs: 8px;\n  --brand-space-sm: 16px;\n  --brand-space-md: 28px;\n  --brand-space-lg: 40px;\n  --brand-space-xl: 64px;\n  --brand-shadow-sm: none;\n  --brand-shadow-md: none;\n  --brand-shadow-lg: none;\n  --brand-btn-radius: 4px;\n  --brand-card-radius: 8px;\n}\n\n.theme-dark {\n  --brand-bg: #252423;\n  --brand-text: #d5d3d1;\n  --brand-accent: #ff4b4b;\n  --brand-border: #615e5b;\n  --bg: #252423;\n  --text: #d5d3d1;\n  --ui-bg: #252423;\n  --ui-text: #d5d3d1;\n  --ui-accent: #ff4b4b;\n  --ui-border: #615e5b;\n}\n"
+}

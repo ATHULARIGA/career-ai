@@ -8973,3 +8973,92 @@ html {
 .clean-banner {
   transform-origin: top center;
 }
+
+
+/* ── Context.dev Anime.js-Inspired Design System ── */
+.theme-dark body {
+  background: var(--brand-bg, #252423);
+  color: var(--brand-text, #d5d3d1);
+}
+
+.theme-dark .navbar {
+  background: rgba(37, 36, 35, 0.94);
+  border-bottom: 1px solid #3c3a38;
+}
+
+.nav-links a {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.theme-dark .hero-clean .badge,
+.theme-dark .eyebrow-purple,
+.theme-dark .banner-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color: var(--brand-accent, #ff4b4b);
+  border-color: rgba(255, 75, 75, 0.35);
+  background: rgba(255, 75, 75, 0.08);
+}
+
+.theme-dark .hero-clean h1 span {
+  color: var(--brand-accent, #ff4b4b);
+  -webkit-text-fill-color: var(--brand-accent, #ff4b4b);
+}
+
+.theme-dark .btn-primary,
+.theme-dark .clean-banner-btn {
+  background: var(--brand-accent, #ff4b4b);
+  color: #1a1918;
+  border: 1px solid var(--brand-accent, #ff4b4b);
+  border-radius: var(--brand-btn-radius, 4px);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  box-shadow: none;
+}
+
+.theme-dark .btn-secondary {
+  background: transparent;
+  color: var(--brand-text, #d5d3d1);
+  border: 1px solid var(--brand-border, #615e5b);
+  border-radius: var(--brand-btn-radius, 4px);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  box-shadow: none;
+}
+
+.theme-dark .clean-card,
+.theme-dark .feature-card-detailed,
+.theme-dark .step-row-item,
+.theme-dark .faq-item,
+.theme-dark .clean-banner,
+.theme-dark .resume-sheet {
+  background: #2b2a29;
+  border: 1px solid #3c3a38;
+  border-radius: var(--brand-card-radius, 8px);
+  box-shadow: none;
+}
+
+.theme-dark .clean-card:hover,
+.theme-dark .feature-card-detailed:hover {
+  border-color: var(--brand-accent, #ff4b4b);
+  box-shadow: none;
+}
+
+.theme-dark .skill-pill {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  background: #2b2a29;
+  color: var(--brand-text, #d5d3d1);
+  border: 1px solid var(--brand-border, #615e5b);
+  border-radius: 4px;
+}
+
+.theme-dark .hero-telemetry-ring {
+  stroke: var(--brand-accent, #ff4b4b);
+}
