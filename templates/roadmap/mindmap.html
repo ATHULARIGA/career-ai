@@ -538,15 +538,15 @@ input:-webkit-autofill:focus {
         const cats = rootData.children;
         cats.forEach((cat, i) => {
           const angle = (2 * Math.PI * i) / cats.length - Math.PI / 2;
-          const rCat = 190;
+          const rCat = 210;
           cat.x = cx + Math.cos(angle) * rCat;
           cat.y = cy + Math.sin(angle) * rCat;
           if (cat.children && cat.children.length) {
-            const spread = Math.min(0.95, (2 * Math.PI) / cats.length * 0.85);
+            const spread = Math.min(1.0, (2 * Math.PI) / cats.length * 0.88);
             cat.children.forEach((leaf, j) => {
               const offset = cat.children.length === 1 ? 0 : ((j / (cat.children.length - 1)) - 0.5) * spread;
               const leafAngle = angle + offset;
-              const rLeaf = 330;
+              const rLeaf = 375;
               leaf.x = cx + Math.cos(leafAngle) * rLeaf;
               leaf.y = cy + Math.sin(leafAngle) * rLeaf;
             });
@@ -555,6 +555,12 @@ input:-webkit-autofill:focus {
       }
 
       render();
+      // Zoom out slightly so the full 360-degree tree fits comfortably inside the canvas
+      const fitScale = 0.72;
+      svg.call(
+        zoom.transform,
+        d3.zoomIdentity.translate(cx * (1 - fitScale), (cy - 12) * (1 - fitScale)).scale(fitScale)
+      );
       statusContainer.style.display = 'block';
       statusEl.className = 'rm-status-badge success';
       statusEl.textContent = `Roadmap generated for ${query}`;
@@ -579,11 +585,11 @@ input:-webkit-autofill:focus {
 
     const curW = viewport.clientWidth || width;
     sim = d3.forceSimulation(nodes)
-      .force("link", d3.forceLink(links).id(d => d.id).distance(d => d.source.depth === 0 ? 185 : 125).strength(0.8))
-      .force("charge", d3.forceManyBody().strength(-750))
-      .force("x", d3.forceX(curW / 2).strength(0.03))
-      .force("y", d3.forceY(height / 2).strength(0.04))
-      .force("collision", d3.forceCollide().radius(d => d.depth === 0 ? 85 : (d.depth === 1 ? 68 : 54)).iterations(2));
+      .force("link", d3.forceLink(links).id(d => d.id).distance(d => d.source.depth === 0 ? 210 : 155).strength(0.8))
+      .force("charge", d3.forceManyBody().strength(-950))
+      .force("x", d3.forceX(curW / 2).strength(0.025))
+      .force("y", d3.forceY(height / 2).strength(0.03))
+      .force("collision", d3.forceCollide().radius(d => d.w ? d.w * 0.56 + 10 : (d.depth === 0 ? 95 : 74)).iterations(3));
 
     // Links with curved paths
     const link = g.append("g").selectAll("path").data(links).enter().append("path")
