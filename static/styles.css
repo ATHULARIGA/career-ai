@@ -9053,10 +9053,14 @@ html.theme-dark body {
 .theme-dark .faq-item,
 .theme-dark .clean-banner,
 .theme-dark .resume-sheet {
-  background: #2b2a29;
-  border: 1px solid #3c3a38;
-  border-radius: var(--brand-card-radius, 8px);
-  box-shadow: none;
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .step-num-purple {
+  color: var(--brand-accent, #ff4b4b) !important;
 }
 
 .theme-dark .clean-card:hover,
