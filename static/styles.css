@@ -9499,3 +9499,92 @@ html.theme-dark .theme-toggle {
   border-color: var(--brand-accent, #ff4b4b) !important;
   color: var(--brand-accent, #ff4b4b) !important;
 }
+
+/* ── Account Settings Page Dark Polish ── */
+.theme-dark .acc-chip-upgrade {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .acc-chip-upgrade:hover {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+}
+
+.theme-dark .acc-chip-active {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #34d399 !important;
+}
+
+.theme-dark .acc-status-msg {
+  color: #34d399 !important;
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+.theme-dark .acc-section-title {
+  color: #f8fafc !important;
+}
+
+.theme-dark .acc-stat-box {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+
+.theme-dark .acc-stat-label {
+  color: #d5d3d1 !important;
+}
+
+.theme-dark .acc-stat-value {
+  color: #f8fafc !important;
+}
+
+.theme-dark .acc-action-card {
+  background: #1a1918 !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+}
+
+.theme-dark .acc-action-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .acc-action-text {
+  color: #f8fafc !important;
+}
+
+.theme-dark .acc-streak-text {
+  color: #d5d3d1 !important;
+}
+
+.theme-dark .rr-form.acc-danger-section {
+  background: rgba(255, 75, 75, 0.08) !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+}
+
+.theme-dark .acc-danger-title {
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .acc-danger-desc {
+  color: #d5d3d1 !important;
+}
+
+.theme-dark .acc-delete-btn {
+  background: var(--brand-accent, #ff4b4b) !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.theme-dark .acc-delete-btn:hover,
+.theme-dark .acc-delete-btn:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
