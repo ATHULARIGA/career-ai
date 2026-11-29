@@ -1300,6 +1300,25 @@
 .cs-tier-must { background: rgba(239, 68, 68, 0.12); color: #ef4444; border-color: rgba(239, 68, 68, 0.35); }
 .cs-tier-common { background: rgba(59, 130, 246, 0.12); color: #3b82f6; border-color: rgba(59, 130, 246, 0.35); }
 .cs-tier-advanced { background: rgba(168, 85, 247, 0.12); color: #a855f7; border-color: rgba(168, 85, 247, 0.35); }
+.theme-dark .cs-tier-badge {
+  border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+.theme-dark .cs-tier-must {
+  background: rgba(255, 75, 75, 0.14);
+  color: #ff6b6b;
+  border-color: rgba(255, 75, 75, 0.4);
+}
+.theme-dark .cs-tier-common {
+  background: rgba(213, 211, 209, 0.1);
+  color: #d5d3d1;
+  border-color: #615e5b;
+}
+.theme-dark .cs-tier-advanced {
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.38);
+}
 
 .cs-rate-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .cs-rate-btn { font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 7px; border: 1px solid var(--cs-line); background: var(--cs-card); color: var(--cs-ink); cursor: pointer; }
@@ -1317,6 +1336,28 @@
 .cs-feedback-btn { font-size: 0.74rem; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--cs-line); background: transparent; color: var(--cs-mute); cursor: pointer; }
 .cs-feedback-btn:hover { border-color: var(--cs-ac); color: var(--cs-ink); }
 .cs-feedback-btn.sent { border-color: #10b981; color: #10b981; }
+.theme-dark .cs-feedback-btn {
+  color: #b8b4b0;
+  border-color: #615e5b;
+  border-radius: 4px;
+}
+.theme-dark .cs-resume-select,
+.theme-dark .cs-search-input,
+.theme-dark .cs-jd-input,
+.theme-dark .cs-add-tech-form input {
+  background: #252423 !important;
+  border: 1px solid #615e5b !important;
+  color: #d5d3d1 !important;
+  border-radius: 4px !important;
+}
+.theme-dark .cs-resume-select:focus,
+.theme-dark .cs-search-input:focus,
+.theme-dark .cs-jd-input:focus,
+.theme-dark .cs-add-tech-form input:focus {
+  border-color: #ff4b4b !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
 
 .cs-sec-footer {
   display: flex;
