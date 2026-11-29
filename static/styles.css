@@ -562,7 +562,7 @@ html.theme-dark,
 
 html.theme-dark body,
 .theme-dark body {
-  background: #090d16 !important;
+  background: #252423 !important;
   color: #f8fafc !important;
 }
 
@@ -723,8 +723,8 @@ html.theme-dark .stats-bar {
 .theme-dark .mi-panel,
 .theme-dark .rd-panel,
 .theme-dark .rr-form {
-  background: #111827 !important;
-  border-color: #374151 !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .theme-dark .al-title,
@@ -733,11 +733,11 @@ html.theme-dark .stats-bar {
 }
 
 .theme-dark .al-subtitle {
-  color: #cbd5e1 !important;
+  color: #d5d3d1 !important;
 }
 
 .theme-dark .al-eyebrow {
-  color: #60a5fa !important;
+  color: #ff4b4b !important;
 }
 
 
@@ -1408,7 +1408,7 @@ body {
 
 html.theme-dark body,
 .theme-dark body {
-  background: #090d16 !important;
+  background: #252423 !important;
   color: #f8fafc !important;
 }
 
@@ -1502,8 +1502,9 @@ html.theme-dark body,
 }
 
 .theme-dark .rd-tab-btn.rd-tab-active {
-  background: #0f172a !important;
-  color: #f8fafc !important;
+  background: #2b2a29 !important;
+  color: #ff4b4b !important;
+  border-bottom: 2px solid #ff4b4b !important;
 }
 
 /* Tab Content */
@@ -1741,8 +1742,8 @@ html.theme-dark body,
 
 .theme-dark .rd-stat,
 .theme-dark .rd-panel {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .rd-stat {
@@ -1841,8 +1842,8 @@ html.theme-dark body,
   margin-bottom: 8px;
 }
 .theme-dark .rd-tag { 
-  background: rgba(59, 130, 246, 0.15) !important; 
-  color: #60a5fa !important; 
+  background: rgba(255, 75, 75, 0.14) !important; 
+  color: #ff4b4b !important; 
 }
 
 .rd-quote {
@@ -1901,7 +1902,7 @@ html.theme-dark body,
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.theme-dark .rd-priority span { background: #1e293b; color: #f8fafc; }
+.theme-dark .rd-priority span { background: #1a1918; border: 1px solid #615e5b; color: #f8fafc; }
 
 .rd-priority strong {
   display: block;
@@ -4034,8 +4035,8 @@ canvas {
 }
 .rd-score-card-title { color: #111827; font-weight: 600; }
 .rd-score-card-value { color: #000000; }
-.theme-dark .rd-score-card-title { color: #818cf8; }
-.theme-dark .rd-score-card-value { color: #a5b4fc; }
+.theme-dark .rd-score-card-title { color: #d5d3d1 !important; }
+.theme-dark .rd-score-card-value { color: #ff4b4b !important; }
 
 .rd-panel-critical { border: 2px solid #fee2e2; background: #fef2f2; margin-top:24px; padding: 20px; border-radius: 12px; }
 .theme-dark .rd-panel-critical { border-color: #991b1b; background: rgba(153, 27, 27, 0.15); }
@@ -4147,15 +4148,16 @@ html.theme-dark .app-footer-dot {
 
 .theme-dark .btn-secondary,
 html.theme-dark .btn-secondary {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
-  color: #f8fafc !important;
+  background: #252423 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 .theme-dark .btn-secondary:hover,
 html.theme-dark .btn-secondary:hover {
-  background: #141d2e !important;
-  border-color: #334155 !important;
+  background: #2f2e2c !important;
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
 }
 
 /* Form Input Focus Consistency */
@@ -5567,8 +5569,9 @@ textarea:focus {
 }
 
 .theme-dark .legal-doc-card {
-  background: #111827;
-  border-color: #1f2937;
+  background: #2b2a29;
+  border-color: #615e5b;
+  border-radius: 8px;
 }
 
 .legal-section-heading {
@@ -5590,7 +5593,7 @@ textarea:focus {
 }
 
 .theme-dark .legal-section-text {
-  color: #cbd5e1;
+  color: #d5d3d1;
 }
 
 .legal-effective-meta {
@@ -5603,8 +5606,8 @@ textarea:focus {
 }
 
 .theme-dark .legal-effective-meta {
-  border-top-color: #1f2937;
-  color: #94a3b8;
+  border-top-color: #3a3836;
+  color: #a8a5a2;
 }
 
 
@@ -7236,6 +7239,10 @@ textarea:focus {
 .al-error-code { font-family: 'IBM Plex Mono', monospace; background: var(--ui-surface-subtle, #141d2e); border: 1px solid var(--ui-border, #1e293b); color: var(--ui-text, #f1f5f9); border-radius: 8px; padding: 10px 12px; word-break: break-all; font-size: 1.05rem; }
 .al-error-detail { color: #7f1d1d !important; font-weight: 600; margin-top: 10px; font-size: 1.05rem; }
 .al-return-link { color: #1e3a8a !important; font-weight: 700; text-decoration: none; font-size: 1.05rem; }
+.theme-dark .al-error-code { background: #1a1918 !important; border-color: #615e5b !important; color: #f8fafc !important; }
+.theme-dark .al-error-detail { color: #fca5a5 !important; }
+.theme-dark .al-return-link { color: #ff4b4b !important; }
+.theme-dark .al-return-link:hover { color: #ff6b6b !important; text-decoration: underline; }
 
 
 /* ── Admin Extended & Accessibility Upgraded Classes ──────────────── */
@@ -7262,19 +7269,19 @@ textarea:focus {
 
 html.theme-dark,
 .theme-dark {
-  --adm-bg: #090d16 !important;
-  --adm-surface: #0f172a !important;
-  --adm-surface-subtle: #141d2e !important;
-  --adm-surface-elevated: #111a2c !important;
-  --adm-border: #1e293b !important;
-  --adm-border-subtle: #192438 !important;
+  --adm-bg: #252423 !important;
+  --adm-surface: #2b2a29 !important;
+  --adm-surface-subtle: #1a1918 !important;
+  --adm-surface-elevated: #1a1918 !important;
+  --adm-border: #615e5b !important;
+  --adm-border-subtle: #3a3836 !important;
   --adm-text: #f8fafc !important;
-  --adm-text-muted: #cbd5e1 !important;
-  --adm-text-dim: #cbd5e1 !important;
-  --adm-primary: #60a5fa !important;
+  --adm-text-muted: #d5d3d1 !important;
+  --adm-text-dim: #a8a5a2 !important;
+  --adm-primary: #ff4b4b !important;
   --adm-primary-text: #ffffff !important;
-  --adm-accent: #60a5fa !important;
-  --adm-accent-glow: rgba(96, 165, 250, 0.12);
+  --adm-accent: #ff4b4b !important;
+  --adm-accent-glow: rgba(255, 75, 75, 0.15);
   --adm-danger: #f87171 !important;
   --adm-success: #34d399 !important;
   --adm-warning: #fbbf24 !important;
@@ -7293,7 +7300,7 @@ html.theme-dark,
 
 html.theme-dark .adm-page,
 .theme-dark .adm-page {
-  background-color: #090d16 !important;
+  background-color: #252423 !important;
   color: #f8fafc !important;
 }
 
@@ -7364,8 +7371,8 @@ html.theme-dark .adm-page,
 
 html.theme-dark .adm-btn,
 .theme-dark .adm-btn {
-  background: #111a2c !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7374,15 +7381,35 @@ html.theme-dark .adm-btn,
   color: var(--adm-primary);
 }
 
+html.theme-dark .adm-btn:hover,
+.theme-dark .adm-btn:hover {
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
+}
+
 .adm-btn-danger {
   color: var(--adm-danger) !important;
   border-color: var(--adm-danger) !important;
   font-weight: 700;
 }
 
+html.theme-dark .adm-btn-danger,
+.theme-dark .adm-btn-danger {
+  background: #ff4b4b !important;
+  border-color: #ff4b4b !important;
+  color: #ffffff !important;
+}
+
 .adm-btn-danger:hover {
   background: rgba(127, 29, 29, 0.08) !important;
   border-color: var(--adm-danger) !important;
+}
+
+html.theme-dark .adm-btn-danger:hover,
+.theme-dark .adm-btn-danger:hover {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  color: #ffffff !important;
 }
 
 /* Tab Navigation */
@@ -7410,14 +7437,30 @@ html.theme-dark .adm-btn,
   transition: all 0.15s ease;
 }
 
+html.theme-dark .adm-nav-item,
+.theme-dark .adm-nav-item {
+  color: #d5d3d1 !important;
+}
+
 .adm-nav-item:hover {
   color: var(--adm-text);
+}
+
+html.theme-dark .adm-nav-item:hover,
+.theme-dark .adm-nav-item:hover {
+  color: #f8fafc !important;
 }
 
 .adm-nav-item.active {
   color: var(--adm-primary);
   border-bottom-color: var(--adm-primary);
   font-weight: 700;
+}
+
+html.theme-dark .adm-nav-item.active,
+.theme-dark .adm-nav-item.active {
+  color: #ff4b4b !important;
+  border-bottom-color: #ff4b4b !important;
 }
 
 .adm-nav-badge {
@@ -7437,10 +7480,11 @@ html.theme-dark .adm-btn,
   border-color: #1e3a8a !important;
 }
 
+html.theme-dark .adm-nav-item.active .adm-nav-badge,
 .theme-dark .adm-nav-item.active .adm-nav-badge {
-  background: #1e3a8a !important;
+  background: #ff4b4b !important;
   color: #ffffff !important;
-  border-color: #3b82f6 !important;
+  border-color: #ff4b4b !important;
 }
 
 /* KPI Cards */
@@ -7464,8 +7508,8 @@ html.theme-dark .adm-btn,
 
 html.theme-dark .adm-kpi-card,
 .theme-dark .adm-kpi-card {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-kpi-label {
@@ -7505,8 +7549,8 @@ html.theme-dark .adm-kpi-card,
 
 html.theme-dark .adm-card,
 .theme-dark .adm-card {
-  background: #0f172a !important;
-  border-color: #1e293b !important;
+  background: #2b2a29 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-card-head {
@@ -7542,8 +7586,8 @@ html.theme-dark .adm-card,
 
 html.theme-dark .adm-sub-card,
 .theme-dark .adm-sub-card {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7561,8 +7605,8 @@ html.theme-dark .adm-sub-card,
 
 html.theme-dark .adm-funnel-step,
 .theme-dark .adm-funnel-step {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-funnel-step.highlight {
@@ -7583,9 +7627,9 @@ html.theme-dark .adm-funnel-step,
 
 html.theme-dark .adm-step-num,
 .theme-dark .adm-step-num {
-  background: #090d16 !important;
-  border-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background: #252423 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 /* Metric tile */
@@ -7598,8 +7642,8 @@ html.theme-dark .adm-step-num,
 
 html.theme-dark .adm-metric-tile,
 .theme-dark .adm-metric-tile {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 /* Inputs & Form Controls */
@@ -7622,8 +7666,8 @@ html.theme-dark select.adm-input,
 .theme-dark select.adm-input,
 html.theme-dark textarea.adm-input,
 .theme-dark textarea.adm-input {
-  background: #090d16 !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7661,7 +7705,7 @@ html.theme-dark textarea.adm-input,
 
 html.theme-dark .adm-table-container,
 .theme-dark .adm-table-container {
-  border-color: #1e293b !important;
+  border-color: #615e5b !important;
 }
 
 .adm-table {
@@ -7685,8 +7729,8 @@ html.theme-dark .adm-table-container,
 
 html.theme-dark .adm-table th,
 .theme-dark .adm-table th {
-  background: #090d16 !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7700,7 +7744,7 @@ html.theme-dark .adm-table th,
 
 html.theme-dark .adm-table td,
 .theme-dark .adm-table td {
-  border-color: #1e293b !important;
+  border-color: #3a3836 !important;
   color: #f8fafc !important;
 }
 
@@ -7789,8 +7833,8 @@ html.theme-dark .badge-fail,
 
 html.theme-dark .badge-neutral,
 .theme-dark .badge-neutral {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
   color: #f8fafc !important;
 }
 
@@ -7832,9 +7876,9 @@ html.theme-dark .badge-neutral,
 
 html.theme-dark .adm-filter-pill,
 .theme-dark .adm-filter-pill {
-  background: #111a2c !important;
-  border-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 .adm-filter-pill:hover {
@@ -8064,8 +8108,8 @@ html.theme-dark .adm-alert-warning,
 
 html.theme-dark .adm-trend-bar-track,
 .theme-dark .adm-trend-bar-track {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-trend-bar-fill {
@@ -8126,8 +8170,8 @@ html.theme-dark .adm-trend-bar-track,
 
 html.theme-dark .adm-bar-track,
 .theme-dark .adm-bar-track {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 .adm-bar-fill {
@@ -8224,6 +8268,11 @@ html.theme-dark .adm-bar-track,
   color: var(--adm-primary);
   text-decoration: none;
   font-weight: 700;
+}
+
+html.theme-dark .adm-link-primary,
+.theme-dark .adm-link-primary {
+  color: #ff4b4b !important;
 }
 
 .adm-ops-grid {
@@ -8398,9 +8447,9 @@ html.theme-dark .adm-metric-tile-val-green {
 
 html.theme-dark .adm-period-pill,
 .theme-dark .adm-period-pill {
-  background: #111a2c !important;
-  border-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
+  color: #d5d3d1 !important;
 }
 
 .adm-period-pill:hover {
@@ -8468,8 +8517,8 @@ html.theme-dark .adm-period-pill.active,
 
 html.theme-dark .adm-table-total-row,
 .theme-dark .adm-table-total-row {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
 }
 
 /* Visitor Traffic Classes */
@@ -9080,4 +9129,796 @@ html.theme-dark body {
 
 .theme-dark .hero-telemetry-ring {
   stroke: var(--brand-accent, #ff4b4b);
+}
+
+
+/* ── Page 1: Resume Review (Anime.js-Inspired Dark Tokens) ── */
+.theme-dark .rr-page,
+.theme-dark .rf-page {
+  background: var(--brand-bg, #252423) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+}
+
+.theme-dark .rr-eyebrow,
+.theme-dark .rf-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  letter-spacing: 0.08em;
+}
+
+.theme-dark .rr-form,
+.theme-dark .rr-card,
+.theme-dark .rf-nav,
+.theme-dark .rf-banner,
+.theme-dark .rf-diff-summary,
+.theme-dark .rf-diff-card,
+.theme-dark .rf-upload-label {
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .rr-field input,
+.theme-dark .rr-field select,
+.theme-dark .rr-field textarea {
+  background: #252423 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .rr-field input:focus,
+.theme-dark .rr-field select:focus,
+.theme-dark .rr-field textarea:focus {
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .rr-chip,
+.theme-dark .rf-chip {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  background: #2b2a29 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .rf-chip-active,
+.theme-dark .rf-nav-btn.active {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .rr-submit,
+.theme-dark .rf-btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: none !important;
+}
+
+.theme-dark .rf-btn-secondary {
+  background: transparent !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
+
+
+/* ── Global Footer, Toggle & Resume Upload Dark Polish ── */
+.theme-dark .app-footer,
+html.theme-dark .app-footer {
+  background: var(--brand-bg, #252423) !important;
+  border-top: 1px solid #3c3a38 !important;
+}
+
+.theme-dark .theme-toggle,
+html.theme-dark .theme-toggle {
+  background: #2b2a29 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+
+.theme-dark .rr-source-tabs {
+  background: #252423 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+}
+
+.theme-dark .rr-source-btn {
+  color: #93908d !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem !important;
+}
+
+.theme-dark .rr-source-btn.active {
+  background: #2b2a29 !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border: 1px solid #615e5b !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .rr-saved-card {
+  background: #252423 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+}
+
+.theme-dark .rr-saved-card:hover {
+  background: #2f2e2c !important;
+  border-color: #615e5b !important;
+}
+
+.theme-dark .rr-saved-card.selected {
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  background: rgba(255, 75, 75, 0.08) !important;
+  box-shadow: 0 0 0 1px var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .rr-saved-radio,
+.theme-dark .rr-page input[type="checkbox"] {
+  accent-color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .rr-page input[type="file"]::file-selector-button {
+  background: #2b2a29;
+  color: var(--brand-text, #d5d3d1);
+  border: 1px solid var(--brand-border, #615e5b);
+  border-radius: 4px;
+  padding: 6px 12px;
+  margin-right: 10px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.rr-premium-note {
+  margin-top: 8px;
+  color: #065f46;
+  font-weight: 700;
+}
+
+.theme-dark .rr-premium-note {
+  color: #6ee7b7 !important;
+}
+
+/* ── Page 3: Coding Practice (animejs.com dark palette) ── */
+.theme-dark .cp-page {
+  background: var(--brand-bg, #252423) !important;
+}
+
+.theme-dark .cp-summary,
+.theme-dark .cp-panel,
+.theme-dark .cp-advanced {
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .cp-advanced[open] > summary {
+  border-bottom-color: #3c3a38 !important;
+}
+
+.theme-dark .cp-chip,
+.theme-dark .cp-hero-meta span,
+.theme-dark .cp-tags span,
+.theme-dark .cp-badge-muted {
+  background: #2b2a29 !important;
+  border: 1px solid #615e5b !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  font-size: 0.78rem !important;
+}
+
+.theme-dark .cp-difficulty-easy {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.38) !important;
+  color: #6ee7b7 !important;
+}
+
+.theme-dark .cp-difficulty-medium {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  color: #fbbf24 !important;
+}
+
+.theme-dark .cp-difficulty-hard {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: rgba(255, 75, 75, 0.4) !important;
+  color: #ff6b6b !important;
+}
+
+.theme-dark .cp-tab-buttons {
+  background: #252423 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+}
+
+.theme-dark .cp-tab-btn {
+  color: #93908d !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  font-size: 0.8rem !important;
+}
+
+.theme-dark .cp-tab-btn.active {
+  background: #ff4b4b !important;
+  border-color: #ff4b4b !important;
+  color: #1a1918 !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .cp-list-filters input,
+.theme-dark .cp-list-filters select,
+.theme-dark .cp-language-select,
+.theme-dark .cp-custom-input {
+  background: #252423 !important;
+  border: 1px solid #615e5b !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .cp-inline-link,
+.theme-dark .cp-switch-btn,
+.theme-dark .cp-page .btn-secondary {
+  background: #252423 !important;
+  border: 1px solid #615e5b !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  font-size: 0.8rem !important;
+}
+
+.theme-dark .cp-inline-link:hover,
+.theme-dark .cp-switch-btn:hover,
+.theme-dark .cp-page .btn-secondary:hover {
+  background: #2f2e2c !important;
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
+}
+
+.theme-dark .cp-page .btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: none !important;
+}
+
+.theme-dark .cp-ace,
+.theme-dark .cp-mini-head {
+  background: #1a1918 !important;
+  border-color: #3c3a38 !important;
+}
+
+.theme-dark .cp-actions,
+.theme-dark .cp-mastery-row,
+.theme-dark .cp-mini-table,
+.theme-dark .cp-mini-row {
+  border-color: #3c3a38 !important;
+}
+
+.theme-dark .cp-sidebar::-webkit-scrollbar-thumb {
+  background: #615e5b !important;
+}
+
+.theme-dark .cp-explorer,
+.theme-dark .cp-ide-form,
+.theme-dark .cp-console,
+.theme-dark .cp-sample-item,
+.theme-dark .cp-case {
+  background: #2b2a29 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .cp-explorer-block,
+.theme-dark .cp-ide-toolbar,
+.theme-dark .cp-active-file-tab {
+  background: #252423 !important;
+  border: 1px solid #3c3a38 !important;
+  border-radius: 6px !important;
+}
+
+.theme-dark .cp-file-tree li button {
+  color: #93908d !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .cp-file-tree li.active button {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border: 1px solid #ff4b4b !important;
+  color: #ff4b4b !important;
+}
+
+.theme-dark .cp-sample-item pre,
+.theme-dark .cp-case pre,
+.theme-dark .cp-ide-page pre {
+  background: #1a1918 !important;
+  border: 1px solid #3c3a38 !important;
+  color: #d5d3d1 !important;
+  border-radius: 4px !important;
+}
+
+.cp-explorer-block {
+  min-width: 0;
+}
+
+.cp-explorer .cp-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cp-explorer .cp-problem-select {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cp-explorer .cp-problem-select select {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cp-explorer .cp-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+/* ── Global Secondary Button Dark Polish (Roadmaps & Shared) ── */
+.theme-dark .btn-secondary,
+.theme-dark .rm-audit-btn,
+.theme-dark .rm-canvas-btn {
+  background: #252423 !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .btn-secondary:hover,
+.theme-dark .rm-audit-btn:hover,
+.theme-dark .rm-canvas-btn:hover {
+  background: #2f2e2c !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+/* ── Account Settings Page Dark Polish ── */
+.theme-dark .acc-chip-upgrade {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .acc-chip-upgrade:hover {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+}
+
+.theme-dark .acc-chip-active {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #34d399 !important;
+}
+
+.theme-dark .acc-status-msg {
+  color: #34d399 !important;
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+.theme-dark .acc-section-title {
+  color: #f8fafc !important;
+}
+
+.theme-dark .acc-stat-box {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+
+.theme-dark .acc-stat-label {
+  color: #d5d3d1 !important;
+}
+
+.theme-dark .acc-stat-value {
+  color: #f8fafc !important;
+}
+
+.theme-dark .acc-action-card {
+  background: #1a1918 !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+}
+
+.theme-dark .acc-action-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .acc-action-text {
+  color: #f8fafc !important;
+}
+
+.theme-dark .acc-streak-text {
+  color: #d5d3d1 !important;
+}
+
+.theme-dark .rr-form.acc-danger-section {
+  background: rgba(255, 75, 75, 0.08) !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+}
+
+.theme-dark .acc-danger-title {
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+.theme-dark .acc-danger-desc {
+  color: #d5d3d1 !important;
+}
+
+.theme-dark .acc-delete-btn {
+  background: var(--brand-accent, #ff4b4b) !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.theme-dark .acc-delete-btn:hover,
+.theme-dark .acc-delete-btn:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+
+/* ── Pricing Page Boxes (Light + Matte-Charcoal Dark Polish) ── */
+.pr-info-box {
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-bg);
+}
+.pr-request-box {
+  margin-top: 14px;
+  padding: 14px;
+}
+.pr-info-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+.pr-info-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ui-text-muted);
+  line-height: 1.6;
+}
+.pr-request-meta {
+  margin: 2px 0 0;
+  color: var(--ui-text-muted);
+  font-size: 0.9rem;
+}
+.pr-request-status {
+  text-transform: capitalize;
+  color: var(--ui-text);
+}
+.pr-request-reason {
+  margin: 4px 0 0;
+  color: #ef4444;
+  font-size: 0.88rem;
+}
+
+.theme-dark .pr-info-box {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: 8px !important;
+}
+.theme-dark .pr-info-title,
+.theme-dark .pr-request-status {
+  color: #f8fafc !important;
+}
+.theme-dark .pr-info-list,
+.theme-dark .pr-request-meta {
+  color: #d5d3d1 !important;
+}
+.theme-dark .pr-request-reason {
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+
+/* ── Book Call Page Boxes (Light + Matte-Charcoal Dark Polish) ── */
+.bc-brief-box {
+  margin-top: 14px;
+  text-align: left;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.bc-brief-first {
+  margin-top: 18px;
+}
+.bc-brief-title {
+  margin: 0 0 8px 0;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+.bc-brief-pre {
+  white-space: pre-wrap;
+  margin: 0;
+  font-size: 0.86rem;
+  font-family: inherit;
+  color: var(--ui-text-muted);
+}
+.bc-brief-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+  color: var(--ui-text-muted);
+}
+.bc-brief-list li {
+  margin: 4px 0;
+}
+
+.theme-dark .bc-brief-box {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: 8px !important;
+}
+.theme-dark .bc-brief-title {
+  color: #f8fafc !important;
+}
+.theme-dark .bc-brief-pre,
+.theme-dark .bc-brief-list {
+  color: #d5d3d1 !important;
+}
+.theme-dark .rr-field input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
+/* ── Admin Login Page Dark Polish ── */
+.theme-dark .al-page {
+  background: #252423 !important;
+}
+.theme-dark .al-card {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+.theme-dark .al-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .al-field input {
+  background: #252423 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #f8fafc !important;
+  border-radius: 4px !important;
+}
+.theme-dark .al-field input:focus {
+  background: #1a1918 !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  outline: none !important;
+}
+.theme-dark .al-submit {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-dark .al-submit:hover,
+.theme-dark .al-submit:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .al-error {
+  color: #fca5a5 !important;
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+}
+
+/* ── Cover Letter Page Dark Polish ── */
+.theme-dark .cl-banner {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fbbf24 !important;
+}
+.theme-dark .cl-card,
+.theme-dark .cl-card.tool-card {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+  box-shadow: none !important;
+}
+.theme-dark .cl-text,
+.theme-dark .cl-text.tool-text-area {
+  color: #f8fafc !important;
+  background: transparent !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+.theme-dark .cl-empty,
+.theme-dark .cl-empty-desc {
+  color: #d5d3d1 !important;
+}
+.theme-dark .cl-empty-icon {
+  color: #a8a5a2 !important;
+}
+.theme-dark .cl-empty-title {
+  color: #f8fafc !important;
+}
+.theme-dark .cl-btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-dark .cl-btn-primary:hover,
+.theme-dark .cl-btn-primary:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .cl-btn-secondary {
+  background: #252423 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
+.theme-dark .cl-btn-secondary:hover,
+.theme-dark .cl-btn-secondary:focus-visible {
+  background: #2f2e2c !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+
+/* ── Resume Compare Page Dark Polish ── */
+.theme-dark .rc-warning-banner {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fbbf24 !important;
+}
+.theme-dark .rc-neutral-banner {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+}
+.theme-dark .rc-section-heading {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: #f8fafc !important;
+}
+.theme-dark .rc-stat-box,
+.theme-dark .rc-panel {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+}
+.theme-dark .rc-stat-key,
+.theme-dark .rc-prev-score,
+.theme-dark .rc-empty-gap {
+  color: #d5d3d1 !important;
+}
+.theme-dark .rc-curr-score,
+.theme-dark .rc-panel-title {
+  color: #f8fafc !important;
+}
+.theme-dark .rc-panel-title {
+  border-bottom-color: #3a3836 !important;
+}
+.theme-dark .rc-delta-pos,
+.theme-dark .rc-resolved-gap {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #34d399 !important;
+}
+.theme-dark .rc-delta-neg {
+  background: rgba(255, 75, 75, 0.14) !important;
+  border-color: rgba(255, 75, 75, 0.45) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .rc-delta-neutral {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+}
+.theme-dark .rc-gap-item {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  color: #f8fafc !important;
+}
+.theme-dark .rc-action-btn-primary {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.theme-dark .rc-action-btn-primary:hover,
+.theme-dark .rc-action-btn-primary:focus-visible {
+  background: #e03e3e !important;
+  border-color: #e03e3e !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .rc-action-btn-secondary {
+  background: #252423 !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  color: #d5d3d1 !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
+.theme-dark .rc-action-btn-secondary:hover,
+.theme-dark .rc-action-btn-secondary:focus-visible {
+  background: #2f2e2c !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  outline-color: var(--brand-accent, #ff4b4b) !important;
+}
+
+/* ── Resume Fix (Overleaf / LaTeX) Page Dark Polish ── */
+.theme-dark .rf-tabs-bar {
+  border-color: #3a3836 !important;
+}
+.theme-dark .rf-badge-count {
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+}
+.theme-dark .rf-diff-section {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
+.theme-dark .rf-diff-reason-badge {
+  background: #1a1918 !important;
+  color: #d5d3d1 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+.theme-dark .rf-diff-reason-text {
+  color: #d5d3d1 !important;
+  border-color: #3a3836 !important;
+}
+.theme-dark .rf-editor-wrap {
+  background: #2b2a29 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-card-radius, 8px) !important;
+}
+.theme-dark .rf-editor-toolbar {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+}
+.theme-dark .rf-textarea {
+  background: #252423 !important;
+  color: #f8fafc !important;
 }

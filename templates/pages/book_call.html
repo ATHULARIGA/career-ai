@@ -83,29 +83,29 @@
             {% endif %}
 
             {% if brief %}
-            <div style="margin-top: 18px; text-align: left; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 10px; padding: 16px;">
-                <p style="margin: 0 0 8px 0; font-weight: 700;">Auto-generated pre-session brief</p>
-                <pre style="white-space: pre-wrap; margin: 0; font-size: 0.86rem; font-family: inherit;">{{ brief }}</pre>
+            <div class="bc-brief-box bc-brief-first">
+                <p class="bc-brief-title">Auto-generated pre-session brief</p>
+                <pre class="bc-brief-pre">{{ brief }}</pre>
             </div>
             {% endif %}
 
             {% if checklist %}
-            <div style="margin-top: 14px; text-align: left; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 10px; padding: 16px;">
-                <p style="margin: 0 0 8px 0; font-weight: 700;">Pre-session checklist</p>
-                <ul style="margin: 0; padding-left: 20px; line-height: 1.6;">
+            <div class="bc-brief-box">
+                <p class="bc-brief-title">Pre-session checklist</p>
+                <ul class="bc-brief-list">
                     {% for item in checklist %}
-                    <li style="margin: 4px 0;">{{ item }}</li>
+                    <li>{{ item }}</li>
                     {% endfor %}
                 </ul>
             </div>
             {% endif %}
 
             {% if action_plan %}
-            <div style="margin-top: 14px; text-align: left; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 10px; padding: 16px;">
-                <p style="margin: 0 0 8px 0; font-weight: 700;">Post-session action plan</p>
-                <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
+            <div class="bc-brief-box">
+                <p class="bc-brief-title">Post-session action plan</p>
+                <ol class="bc-brief-list">
                     {% for item in action_plan %}
-                    <li style="margin: 4px 0;">{{ item }}</li>
+                    <li>{{ item }}</li>
                     {% endfor %}
                 </ol>
             </div>

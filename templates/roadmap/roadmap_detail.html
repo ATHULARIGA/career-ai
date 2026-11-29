@@ -59,7 +59,7 @@
   color: #475569;
 }
 .theme-dark .rm-breadcrumb {
-  color: #94a3b8;
+  color: #93908d;
 }
 .rm-breadcrumb a {
   color: #1e3a8a;
@@ -67,7 +67,7 @@
   text-underline-offset: 3px;
 }
 .theme-dark .rm-breadcrumb a {
-  color: #93c5fd;
+  color: #ff4b4b;
 }
 .rm-breadcrumb-sep {
   margin: 0 6px;
@@ -100,7 +100,7 @@
   margin: 0;
 }
 .theme-dark .rm-hero-desc {
-  color: #cbd5e1;
+  color: #d5d3d1;
 }
 
 .rm-meta-bar {
@@ -119,7 +119,9 @@
   color: #475569;
 }
 .theme-dark .rm-meta-item {
-  color: #94a3b8;
+  color: #93908d;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.85rem;
 }
 .rm-meta-item strong {
   color: var(--ui-text);
@@ -143,8 +145,10 @@
   box-shadow: var(--ui-shadow);
 }
 .theme-dark .rm-cta-banner {
-  background: #111827;
-  border-color: #1f2937;
+  background: #2b2a29;
+  border-color: #3c3a38;
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 .rm-cta-title {
@@ -161,7 +165,7 @@
   line-height: 1.5;
 }
 .theme-dark .rm-cta-desc {
-  color: #cbd5e1;
+  color: #d5d3d1;
 }
 
 .rm-cta-actions {
@@ -236,9 +240,11 @@
   margin-bottom: 48px;
 }
 .theme-dark .rm-canvas-container {
-  background-color: #0b0f19;
-  background-image: radial-gradient(#1e293b 1.2px, transparent 1.2px);
-  border-color: #1f2937;
+  background-color: #1a1918;
+  background-image: radial-gradient(#3c3a38 1.2px, transparent 1.2px);
+  border-color: #3c3a38;
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 #detail-svg {
@@ -256,17 +262,17 @@
   pointer-events: none;
   user-select: none;
 }
-.node-root rect { fill: #2563eb; stroke: #60a5fa; stroke-width: 2px; }
-.node-root text { fill: #ffffff; font-weight: 700; font-size: 14px; }
+.node-root rect { fill: #ff4b4b; stroke: #ff6262; stroke-width: 2px; }
+.node-root text { fill: #1a1918; font-weight: 700; font-size: 14px; }
 
-.node-cat rect { fill: #1e293b; stroke: #334155; }
-.node-cat text { fill: #f8fafc; font-weight: 600; font-size: 13px; }
+.node-cat rect { fill: #2b2a29; stroke: #615e5b; }
+.node-cat text { fill: #f5f4f2; font-weight: 600; font-size: 13px; }
 
-.node-leaf rect { fill: #111827; stroke: #1f2937; }
-.node-leaf text { fill: #e2e8f0; font-weight: 500; font-size: 12px; }
+.node-leaf rect { fill: #252423; stroke: #3c3a38; }
+.node-leaf text { fill: #d5d3d1; font-weight: 500; font-size: 12px; }
 
 .link {
-  stroke: #1f2937;
+  stroke: #615e5b;
   stroke-width: 1.5px;
   fill: none;
   opacity: 0.8;
@@ -286,8 +292,10 @@
   box-shadow: var(--ui-shadow);
 }
 .theme-dark .rm-phase-card {
-  background: #111827;
-  border-color: #1f2937;
+  background: #2b2a29;
+  border-color: #3c3a38;
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 .rm-phase-header {
@@ -342,8 +350,9 @@
   justify-content: space-between;
 }
 .theme-dark .rm-skill-item {
-  background: #0b0f19;
-  border-color: #1f2937;
+  background: #252423;
+  border-color: #3c3a38;
+  border-radius: 6px;
 }
 
 .rm-skill-name {
@@ -381,9 +390,10 @@
   margin-top: 6px;
 }
 .theme-dark .rm-tool-tag {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.35);
-  color: #93c5fd;
+  background: rgba(255, 75, 75, 0.12);
+  border-color: rgba(255, 75, 75, 0.35);
+  color: #ff6b6b;
+  border-radius: 4px;
 }
 
 .rm-interview-tip {
@@ -412,8 +422,9 @@
   margin-bottom: 12px;
 }
 .theme-dark .rm-faq-item {
-  background: #111827;
-  border-color: #1f2937;
+  background: #2b2a29;
+  border-color: #3c3a38;
+  border-radius: 6px;
 }
 
 .rm-faq-q {
@@ -458,9 +469,31 @@
   border-color: rgba(30, 64, 175, 0.3);
 }
 .theme-dark .rm-explore-chip-highlight {
-  background: rgba(59, 130, 246, 0.18);
-  color: #93c5fd;
-  border-color: rgba(59, 130, 246, 0.4);
+  background: rgba(255, 75, 75, 0.14);
+  color: #ff4b4b;
+  border-color: rgba(255, 75, 75, 0.4);
+  border-radius: 4px;
+}
+.theme-dark .rm-cta-btn.btn-primary {
+  background: #ff4b4b !important;
+  color: #1a1918 !important;
+  border: 1px solid #ff4b4b !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  text-transform: uppercase;
+}
+.theme-dark .rm-cta-btn.btn-secondary,
+.theme-dark .rm-canvas-btn {
+  background: #252423 !important;
+  color: #d5d3d1 !important;
+  border: 1px solid #615e5b !important;
+  border-radius: 4px !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+}
+.theme-dark .rm-cta-btn.btn-secondary:hover,
+.theme-dark .rm-canvas-btn:hover {
+  border-color: #ff4b4b !important;
+  color: #ff4b4b !important;
 }
 </style>
 {% endblock %}
@@ -650,7 +683,16 @@
     if (n.children) n.children.forEach(c => tag(c, d + 1));
   }
   tag(rootData, 0);
-
+  // Collapse deeper nodes (depth >=2) so they start hidden
+  function collapseBeyond(node, maxDepth) {
+    if (node.depth >= maxDepth && node.children) {
+      node._children = node.children;
+      node.children = null;
+    } else if (node.children) {
+      node.children.forEach(c => collapseBeyond(c, maxDepth));
+    }
+  }
+  collapseBeyond(rootData, 2);
   let nodes = [], links = [];
   function flatten(n, p) {
     nodes.push(n);

@@ -32,9 +32,9 @@
     {% endif %}
 
     <div class="rr-form">
-      <div style="padding: 16px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-bg);">
-        <p style="margin: 0 0 8px; font-weight: 700; color: var(--ui-text);">Premium includes:</p>
-        <ul style="margin: 0; padding-left: 20px; color: var(--ui-text-muted); line-height: 1.6;">
+      <div class="pr-info-box">
+        <p class="pr-info-title">Premium includes:</p>
+        <ul class="pr-info-list">
           <li>Unlimited resume reviews (free plan capped at daily limit)</li>
           <li>Detailed report exports (JSON / Text)</li>
           <li>Mock Interview advanced modes (5–8 rounds + Pressure Test)</li>
@@ -75,12 +75,12 @@
       {% endif %}
 
       {% if latest_request %}
-      <div style="margin-top: 14px; padding: 14px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-bg);">
-        <p style="margin: 0 0 6px; font-weight: 700;">Latest Request</p>
-        <p style="margin: 0; color: var(--ui-text-muted); font-size: 0.9rem;">Status: <strong style="text-transform: capitalize; color: var(--ui-text);">{{ latest_request[5] }}</strong></p>
-        <p style="margin: 2px 0 0; color: var(--ui-text-muted); font-size: 0.9rem;">UPI Ref: {{ latest_request[1] }}</p>
+      <div class="pr-info-box pr-request-box">
+        <p class="pr-info-title">Latest Request</p>
+        <p class="pr-request-meta">Status: <strong class="pr-request-status">{{ latest_request[5] }}</strong></p>
+        <p class="pr-request-meta">UPI Ref: {{ latest_request[1] }}</p>
         {% if latest_request[6] %}
-        <p style="margin: 4px 0 0; color: #ef4444; font-size: 0.88rem;">Reason: {{ latest_request[6] }}</p>
+        <p class="pr-request-reason">Reason: {{ latest_request[6] }}</p>
         {% endif %}
       </div>
       {% endif %}
