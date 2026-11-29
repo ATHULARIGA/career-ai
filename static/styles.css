@@ -9436,3 +9436,23 @@ html.theme-dark .theme-toggle {
   gap: 6px 10px;
   min-width: 0;
 }
+
+/* ── Global Secondary Button Dark Polish (Roadmaps & Shared) ── */
+.theme-dark .btn-secondary,
+.theme-dark .rm-audit-btn,
+.theme-dark .rm-canvas-btn {
+  background: #252423 !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .btn-secondary:hover,
+.theme-dark .rm-audit-btn:hover,
+.theme-dark .rm-canvas-btn:hover {
+  background: #2f2e2c !important;
+  border-color: var(--brand-accent, #ff4b4b) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+}
