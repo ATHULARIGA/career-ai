@@ -40,4 +40,4 @@ def test_robots_txt_disallows_admin():
     assert "Allow: /admin/demo" not in resp.text
     assert "Allow: /admin\n" not in resp.text
     assert "Allow: /admin/\n" not in resp.text
-    assert "Allow: /admin-login" in resp.text
+    assert "Disallow: /admin-login" in resp.text

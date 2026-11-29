@@ -29,6 +29,7 @@ def test_robots_txt_allows_ai_crawlers_and_blocks_private_paths():
     assert "Disallow: /login" in body
     assert "Disallow: /account" in body
     assert "Allow: /admin-login" not in body
+    assert "Sitemap: http" in body
 
 
 def test_sitemap_xml_has_lastmod_and_tracks():

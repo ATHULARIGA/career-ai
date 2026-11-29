@@ -1107,7 +1107,7 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
     recent_visitors = []
     for r in cur.fetchall():
         import datetime
-        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         recent_visitors.append({
             "ts": int(r[0]),
             "ts_str": dt_str,
@@ -1168,7 +1168,7 @@ def export_visitor_traffic_csv(limit: int = 1000) -> str:
     writer = csv.writer(out)
     writer.writerow(["Timestamp_UTC", "IP", "Country", "Region", "City", "Path", "Method", "Status_Code", "User_Agent", "User_ID"])
     for r in rows:
-        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.UTC).strftime("%Y-%m-%d %H:%M:%S")
+        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         writer.writerow([dt_str, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]])
     return out.getvalue()
 
@@ -1195,7 +1195,7 @@ def export_visitor_traffic_json(limit: int = 1000) -> str:
 
     records = []
     for r in rows:
-        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         records.append({
             "timestamp": dt_str,
             "ts": int(r[0]),
