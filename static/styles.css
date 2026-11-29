@@ -9642,3 +9642,53 @@ html.theme-dark .theme-toggle {
 .theme-dark .pr-request-reason {
   color: var(--brand-accent, #ff4b4b) !important;
 }
+
+/* ── Book Call Page Boxes (Light + Matte-Charcoal Dark Polish) ── */
+.bc-brief-box {
+  margin-top: 14px;
+  text-align: left;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.bc-brief-first {
+  margin-top: 18px;
+}
+.bc-brief-title {
+  margin: 0 0 8px 0;
+  font-weight: 700;
+  color: var(--ui-text);
+}
+.bc-brief-pre {
+  white-space: pre-wrap;
+  margin: 0;
+  font-size: 0.86rem;
+  font-family: inherit;
+  color: var(--ui-text-muted);
+}
+.bc-brief-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+  color: var(--ui-text-muted);
+}
+.bc-brief-list li {
+  margin: 4px 0;
+}
+
+.theme-dark .bc-brief-box {
+  background: #1a1918 !important;
+  border-color: var(--brand-border, #615e5b) !important;
+  border-radius: 8px !important;
+}
+.theme-dark .bc-brief-title {
+  color: #f8fafc !important;
+}
+.theme-dark .bc-brief-pre,
+.theme-dark .bc-brief-list {
+  color: #d5d3d1 !important;
+}
+.theme-dark .rr-field input[type="datetime-local"] {
+  color-scheme: dark;
+}
