@@ -9009,42 +9009,42 @@ html.theme-dark body {
 .theme-dark .hero-clean .badge,
 .theme-dark .eyebrow-purple,
 .theme-dark .banner-eyebrow {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  color: var(--brand-accent, #ff4b4b);
-  border-color: rgba(255, 75, 75, 0.35);
-  background: rgba(255, 75, 75, 0.08);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  border-color: rgba(255, 75, 75, 0.35) !important;
+  background: rgba(255, 75, 75, 0.08) !important;
 }
 
 .theme-dark .hero-clean h1 span {
-  color: var(--brand-accent, #ff4b4b);
-  -webkit-text-fill-color: var(--brand-accent, #ff4b4b);
+  color: var(--brand-accent, #ff4b4b) !important;
+  -webkit-text-fill-color: var(--brand-accent, #ff4b4b) !important;
 }
 
 .theme-dark .hero-content .buttons .btn-primary,
 .theme-dark .btn-primary,
 .theme-dark .clean-banner-btn {
-  background: var(--brand-accent, #ff4b4b);
-  color: #1a1918;
-  border: 1px solid var(--brand-accent, #ff4b4b);
-  border-radius: var(--brand-btn-radius, 4px);
+  background: var(--brand-accent, #ff4b4b) !important;
+  color: #1a1918 !important;
+  border: 1px solid var(--brand-accent, #ff4b4b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   text-transform: uppercase;
   font-size: 0.8rem;
   letter-spacing: 0.05em;
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 .theme-dark .hero-content .buttons .btn-secondary,
 .theme-dark .btn-secondary {
-  background: transparent;
-  color: var(--brand-text, #d5d3d1);
-  border: 1px solid var(--brand-border, #615e5b);
-  border-radius: var(--brand-btn-radius, 4px);
+  background: transparent !important;
+  color: var(--brand-text, #d5d3d1) !important;
+  border: 1px solid var(--brand-border, #615e5b) !important;
+  border-radius: var(--brand-btn-radius, 4px) !important;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   text-transform: uppercase;
   font-size: 0.8rem;
   letter-spacing: 0.05em;
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 .theme-dark .clean-card,
