@@ -9063,6 +9063,18 @@ html.theme-dark body {
   color: var(--brand-accent, #ff4b4b) !important;
 }
 
+.theme-dark .card-action {
+  color: var(--brand-accent, #ff4b4b) !important;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+.theme-dark .card-icon-box {
+  background: rgba(255, 75, 75, 0.1) !important;
+  color: var(--brand-accent, #ff4b4b) !important;
+  border: 1px solid rgba(255, 75, 75, 0.28) !important;
+}
+
 .theme-dark .clean-card:hover,
 .theme-dark .feature-card-detailed:hover {
   border-color: var(--brand-accent, #ff4b4b);
