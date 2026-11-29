@@ -37,6 +37,7 @@ PUBLIC_PATHS = {
     "/sitemap",
     "/llms.txt",
     "/llms-full.txt",
+    "/theme-tokens.css",
     "/openapi.json",
     "/google0159a71a230a2359.html",
     "/resume",

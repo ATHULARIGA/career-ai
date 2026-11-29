@@ -12,7 +12,7 @@ from core.config import PUBLIC_BASE_URL
 
 router = APIRouter()
 
-@router.get("/healthz")
+@router.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
     import db.backend as db
 
@@ -178,6 +178,21 @@ ResuMate helps software engineers and job seekers prepare for technical hiring, 
     return Response(content=content, media_type="text/plain; charset=utf-8")
 
 
+@router.api_route("/theme-tokens.css", methods=["GET", "HEAD"])
+def theme_tokens_css(domain: str = "animejs.com", refresh: bool = False):
+    """Serves CSS custom properties extracted via Context.dev Styleguide API (cached locally)."""
+    from services.design.context_dev import extract_design_tokens
+
+    try:
+        payload = extract_design_tokens(domain, force_refresh=refresh)
+        return Response(content=payload["css_variables"], media_type="text/css; charset=utf-8")
+    except ValueError as exc:
+        return Response(content=f"/* {exc} */\n:root {{}}\n", media_type="text/css; charset=utf-8")
+    except Exception as exc:
+        logger.warning("theme_tokens_css fallback for %s: %s", domain, exc)
+        return Response(content=":root {}\n", media_type="text/css; charset=utf-8")
+
+
 @router.api_route("/llms-full.txt", methods=["GET", "HEAD"])
 def llms_full_txt():
     from services.roadmap.roadmap_tracks import get_all_tracks
@@ -211,6 +226,21 @@ def llms_full_txt():
 - [LLMs Index]({base}/llms.txt)
 """
     return Response(content=content, media_type="text/plain; charset=utf-8")
+
+
+@router.api_route("/theme-tokens.css", methods=["GET", "HEAD"])
+def theme_tokens_css(domain: str = "animejs.com", refresh: bool = False):
+    """Serves CSS custom properties extracted via Context.dev Styleguide API (cached locally)."""
+    from services.design.context_dev import extract_design_tokens
+
+    try:
+        payload = extract_design_tokens(domain, force_refresh=refresh)
+        return Response(content=payload["css_variables"], media_type="text/css; charset=utf-8")
+    except ValueError as exc:
+        return Response(content=f"/* {exc} */\n:root {{}}\n", media_type="text/css; charset=utf-8")
+    except Exception as exc:
+        logger.warning("theme_tokens_css fallback for %s: %s", domain, exc)
+        return Response(content=":root {}\n", media_type="text/css; charset=utf-8")
 
 
 @router.api_route("/.well-known/agent.json", methods=["GET", "HEAD"])
