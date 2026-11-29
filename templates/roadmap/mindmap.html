@@ -517,15 +517,41 @@ input:-webkit-autofill:focus {
       }
       tag(rootData, 0);
 
-      // Keep root and depth 1 expanded, collapse deeper
+      // Keep root and depth 1 categories expanded so the skill tree is visible immediately
       const collapse = (n) => {
-        if (n.depth >= 1 && n.children && n.children.length > 5) {
+        if (n.depth >= 2 && n.children && n.children.length > 0) {
           n._children = n.children;
           n.children = null;
         }
+        if (n.children) n.children.forEach(collapse);
       };
-      if (rootData.children) {
-        rootData.children.forEach(collapse);
+      collapse(rootData);
+
+      // Seed clean radial coordinates around viewport center so nodes never bunch on one side
+      const cx = (viewport.clientWidth || width) / 2;
+      const cy = height / 2;
+      rootData.fx = cx;
+      rootData.fy = cy;
+      rootData.x = cx;
+      rootData.y = cy;
+      if (rootData.children && rootData.children.length) {
+        const cats = rootData.children;
+        cats.forEach((cat, i) => {
+          const angle = (2 * Math.PI * i) / cats.length - Math.PI / 2;
+          const rCat = 190;
+          cat.x = cx + Math.cos(angle) * rCat;
+          cat.y = cy + Math.sin(angle) * rCat;
+          if (cat.children && cat.children.length) {
+            const spread = Math.min(0.95, (2 * Math.PI) / cats.length * 0.85);
+            cat.children.forEach((leaf, j) => {
+              const offset = cat.children.length === 1 ? 0 : ((j / (cat.children.length - 1)) - 0.5) * spread;
+              const leafAngle = angle + offset;
+              const rLeaf = 330;
+              leaf.x = cx + Math.cos(leafAngle) * rLeaf;
+              leaf.y = cy + Math.sin(leafAngle) * rLeaf;
+            });
+          }
+        });
       }
 
       render();
@@ -551,11 +577,13 @@ input:-webkit-autofill:focus {
     }
     flatten(rootData, null);
 
+    const curW = viewport.clientWidth || width;
     sim = d3.forceSimulation(nodes)
-      .force("link", d3.forceLink(links).id(d => d.id).distance(d => d.source.depth === 0 ? 190 : 130))
-      .force("charge", d3.forceManyBody().strength(-900))
-      .force("center", d3.forceCenter(width / 2, height / 2))
-      .force("collision", d3.forceCollide().radius(60));
+      .force("link", d3.forceLink(links).id(d => d.id).distance(d => d.source.depth === 0 ? 185 : 125).strength(0.8))
+      .force("charge", d3.forceManyBody().strength(-750))
+      .force("x", d3.forceX(curW / 2).strength(0.03))
+      .force("y", d3.forceY(height / 2).strength(0.04))
+      .force("collision", d3.forceCollide().radius(d => d.depth === 0 ? 85 : (d.depth === 1 ? 68 : 54)).iterations(2));
 
     // Links with curved paths
     const link = g.append("g").selectAll("path").data(links).enter().append("path")
