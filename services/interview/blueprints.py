@@ -104,24 +104,30 @@ def compute_topic_id(tech_key: str, category: str, title: str) -> str:
 
 
 def infer_tier_level_weight(category: str, title: str, idx: int) -> tuple[str, str, int]:
-    """Determines sensible default tier, level, and weight when migrating curated cards."""
+    """Determines balanced tier, level, and weight when generating or migrating cards."""
     cat_l = (category or "").strip().lower()
     title_l = (title or "").strip().lower()
 
-    if cat_l in ("basics", "architecture", "validation", "core") or idx < 5:
+    is_senior_topic = any(
+        k in title_l
+        for k in (
+            "sharding", "distributed", "mvcc", "consensus", "zero-downtime",
+            "canary", "backpressure", "profiling", "cprofile", "semaphore",
+            "internals", "lock",
+        )
+    )
+
+    if cat_l in ("system design", "scaling", "ops") or is_senior_topic:
+        tier = "advanced"
+        weight = 6
+    elif cat_l in ("basics", "core", "validation") or (cat_l == "architecture" and idx % 2 == 0) or idx < 2:
         tier = "must"
         weight = 9 if idx < 3 else 8
-    elif cat_l in ("q&a", "performance", "concurrency", "security", "reliability"):
-        tier = "must" if idx < 8 else "common"
-        weight = 8 if tier == "must" else 6
-    elif cat_l in ("system design", "scaling", "ops"):
-        tier = "advanced"
-        weight = 5
     else:
         tier = "common"
-        weight = 6
+        weight = 7 if cat_l in ("security", "reliability") else 6
 
-    if any(k in title_l for k in ("sharding", "distributed", "mvcc", "consensus", "zero-downtime", "canary", "backpressure")):
+    if is_senior_topic:
         level = "senior"
     elif cat_l in ("basics",):
         level = "junior"
