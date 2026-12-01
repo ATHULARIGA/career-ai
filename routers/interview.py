@@ -1143,7 +1143,7 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
                     and isinstance(cs_obj, dict)
                     and cs_obj.get("cards")
                     and cs_obj.get("source") != "template"
-                    and cs_obj.get("deck_version", 1) >= 3
+                    and cs_obj.get("deck_version", 1) >= 4
                     and len(cs_obj.get("cards", [])) >= 12
                     and cs_obj.get("resume_hash", "") == current_resume_hash
                 ):
