@@ -878,10 +878,12 @@ def get_cheatsheet_for_technology(
                     _log.warning("Global cheatsheet cache write skipped for %s: %s", norm_key, exc)
 
     base_structured: list[dict[str, Any]] = []
+    if deck and deck.get("cards"):
+        base_structured = [dict(c) for c in deck["cards"]]
+
     # Fallback to blueprint JSON deck, curated deck, or domain-aware deterministic
     if not raw_cards or len(raw_cards) < 4:
-        if deck and deck.get("cards"):
-            base_structured = [dict(c) for c in deck["cards"]]
+        if base_structured:
             raw_cards = [card_to_legacy_row(c) for c in base_structured]
         elif norm_key in CURATED_DECKS:
             source = "curated"
@@ -905,6 +907,14 @@ def get_cheatsheet_for_technology(
         for i, c in enumerate(tailored_cards)
     ]
 
+    topic_meta_by_id: dict[str, dict[str, Any]] = {}
+    if blueprint:
+        for area in blueprint.get("areas") or []:
+            for topic in area.get("topics") or []:
+                tid = str(topic.get("id") or "").strip()
+                if tid:
+                    topic_meta_by_id[tid] = topic
+
     structured_cards: list[dict[str, Any]] = []
     for i, c in enumerate(tailored_cards):
         base_c = dict(base_structured[i]) if i < len(base_structured) else {
@@ -918,12 +928,22 @@ def get_cheatsheet_for_technology(
             "code": {"lang": "text", "body": c[3]},
             "pitfalls": [c[5]] if c[5] else [],
             "follow_ups": [],
-            **({"tier": "common", "level": "mid", "weight": 5} if source != "template" else {}),
             "reviewed_on": "",
             "status": "template" if source == "template" else "ai_unreviewed",
         }
         if source == "template":
             base_c.pop("tier", None)
+        else:
+            tid_key = str(base_c.get("topic_id") or base_c.get("id") or "").strip()
+            t_meta = topic_meta_by_id.get(tid_key, {})
+            if not base_c.get("tier") or not base_c.get("level") or base_c.get("weight") is None:
+                inferred_tier, inferred_level, inferred_weight = infer_tier_level_weight(c[0], c[1], i)
+                if not base_c.get("tier"):
+                    base_c["tier"] = t_meta.get("tier") or inferred_tier
+                if not base_c.get("level"):
+                    base_c["level"] = t_meta.get("level") or inferred_level
+                if base_c.get("weight") is None:
+                    base_c["weight"] = t_meta.get("weight") if t_meta.get("weight") is not None else inferred_weight
         base_c.setdefault("partially_covers", [])
         use_val = c[4]
         if str(use_val).startswith(("In ", "Listed in", "Not listed")):
@@ -963,7 +983,7 @@ def get_cheatsheet_for_technology(
         "used_in_resume": bool(usage_info.get("used_in_resume")),
         "resume_match_status": usage_info.get("resume_match_status", "not_found"),
         "resume_hash": compute_resume_hash(resume_text) if resume_text else "",
-        "deck_version": 3,
+        "deck_version": 4,
     }
 
 # ---------------------------------------------------------------------------

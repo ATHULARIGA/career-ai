@@ -393,3 +393,30 @@ def test_jd_weights_are_graded_by_idf_overlap():
     mvcc_w = weights["pg-mvcc"]
     repl_w = weights["pg-replication"]
     assert 1.0 < repl_w < mvcc_w <= 2.0
+
+
+def test_structured_cards_preserve_tiers_for_curated_and_ai_decks(monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+
+    kafka = cg.get_cheatsheet_for_technology("Kafka")
+    kafka_tiers = {c.get("tier") for c in kafka["structured_cards"]}
+    assert "must" in kafka_tiers
+    assert "common" in kafka_tiers
+    assert None not in kafka_tiers
+
+    sample_ai_cards = [
+        ["Basics", "gRPC Overview", "RPC framework.", "service S {}", "Microservices.", "Define schemas."],
+        ["Basics", "Protobuf Encoding", "Binary wire format.", "message M {}", "Payloads.", "Field tags."],
+        ["Architecture", "HTTP/2 Multiplexing", "Single TCP stream.", "", "Low latency.", "Head-of-line."],
+        ["Architecture", "Internals of gRPC Streaming", "Flow control windows.", "", "Backpressure.", "Keepalive."],
+        ["Performance", "Horizontal scaling with sharding", "L7 proxy.", "", "Scale.", "Keepalive."],
+        ["Concurrency", "Async gRPC with asyncio", "Non-blocking.", "", "High QPS.", "Deadlines."],
+    ]
+    monkeypatch.setattr(cg, "get_ai_providers", lambda: [("mock", object())])
+    monkeypatch.setattr(cg, "_generate_custom_cards_via_ai", lambda *a, **kw: sample_ai_cards)
+    import db.repositories.cheatsheets as cs_repo
+    monkeypatch.setattr(cs_repo, "save_global_cheatsheet_deck", lambda *a, **kw: None)
+
+    grpc = cg.get_cheatsheet_for_technology("CustomGrpcTestTech", force_ai=True)
+    grpc_tiers = {c.get("tier") for c in grpc["structured_cards"]}
+    assert grpc_tiers == {"must", "common", "advanced"}
