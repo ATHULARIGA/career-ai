@@ -1,0 +1,206 @@
+{
+  "tech": "System Design",
+  "tech_key": "system_design",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "framework-estimation",
+      "name": "Interview Methodology & Reliability Math",
+      "topics": [
+        {
+          "id": "sd-interview-structure",
+          "title": "Structured 45-minute system design flow (requirements, API, high-level, deep dives)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-capacity-math",
+          "title": "Back-of-the-envelope QPS, bandwidth, storage, and memory estimation",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-sli-slo-sla",
+          "title": "Availability vs reliability, nines math, and SLI / SLO / error budgets",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "traffic-edge",
+      "name": "Load Balancing, Caching & Edge",
+      "topics": [
+        {
+          "id": "sd-load-balancers",
+          "title": "L4 vs L7 load balancing, health checks, and routing algorithms",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "sd-caching-patterns",
+          "title": "Multi-tier caching, eviction (LRU/LFU), cache invalidation, and CDN edge",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sd-rate-limiting",
+          "title": "Distributed rate limiting (Token Bucket, Leaky Bucket, Sliding Window)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-realtime-transport",
+          "title": "WebSockets vs Server-Sent Events (SSE) vs Long Polling",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "distributed-data",
+      "name": "Data Partitioning, Consistency & Consensus",
+      "topics": [
+        {
+          "id": "sd-cap-pacelc",
+          "title": "CAP & PACELC theorems and choosing consistency vs latency",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-consistent-hashing",
+          "title": "Consistent hashing rings, virtual nodes, and bounded-load rebalancing",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-db-scaling",
+          "title": "Read replicas, replication lag, vertical/horizontal sharding, and shard keys",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sd-quorums-consensus",
+          "title": "Leaderless quorums (R+W>N), Raft/Paxos consensus, and split-brain",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "sd-distributed-ids",
+          "title": "Distributed sortable ID generation (Snowflake, ULID, UUIDv7)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd-distributed-tx",
+          "title": "Distributed transactions: 2PC vs Saga (orchestration vs choreography)",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "sd-crdts-clocks",
+          "title": "Logical clocks (Lamport/Vector), conflict resolution, and CRDTs",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "resilience-messaging",
+      "name": "Resilience, Async Processing & Observability",
+      "topics": [
+        {
+          "id": "sd-idempotency-retries",
+          "title": "Idempotency keys, exponential backoff with jitter, and retry amplification",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-circuit-bulkhead",
+          "title": "Circuit breakers, bulkheads, load shedding, and backpressure",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-queues-streaming",
+          "title": "Message queues vs append-only event logs and at-least-once/exactly-once",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-distributed-tracing",
+          "title": "Distributed tracing, tail sampling, and correlation IDs at scale",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "case-studies",
+      "name": "Classic System Design Case Studies",
+      "topics": [
+        {
+          "id": "sd-url-shortener",
+          "title": "URL shortener: key generation, read-heavy caching, and analytics",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-news-feed",
+          "title": "Social feed: fan-out on write vs read and celebrity hybrid model",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd-notifications",
+          "title": "Distributed notification & webhook delivery with retries and prioritization",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd-typeahead-search",
+          "title": "Search autocomplete / typeahead with tries and hot-prefix caching",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "sd-chat-presence",
+          "title": "Real-time chat & presence system at millions of concurrent connections",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "sd-distributed-lock",
+          "title": "Distributed locking & lease service (fencing tokens, clock skew)",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

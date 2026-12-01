@@ -1,0 +1,172 @@
+{
+  "tech": "GraphQL",
+  "tech_key": "graphql",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "schema-protocol",
+      "name": "Schema Design & Protocol Semantics",
+      "topics": [
+        {
+          "id": "gql-sdl-operations",
+          "title": "SDL types, queries, mutations, subscriptions, and nullability design",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "gql-vs-rest-grpc",
+          "title": "GraphQL vs REST vs gRPC: over-fetching, caching, and contract tradeoffs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-errors-modeling",
+          "title": "Transport 200 + errors[] vs typed union/payload error modeling",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "gql-schema-evolution",
+          "title": "Evolving schemas without breaking clients (@deprecated, additive changes)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "gql-fragments-unions",
+          "title": "Fragments, interfaces, union types, and custom directives",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "execution-performance",
+      "name": "Resolver Execution, N+1 & Caching",
+      "topics": [
+        {
+          "id": "gql-resolver-execution",
+          "title": "Resolver chain execution (parent, args, context, info) and async trees",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-dataloader-n1",
+          "title": "The N+1 problem and per-request DataLoader batching/caching",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "gql-pagination",
+          "title": "Relay cursor-based Connections vs offset pagination",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-caching-persisted",
+          "title": "HTTP/CDN caching challenges, normalized client caches, and APQ/persisted queries",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "gql-lookahead-optimization",
+          "title": "Resolver lookahead (info AST inspection) to push projections to SQL/ORM",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "security-governance",
+      "name": "Security, Auth & Governance",
+      "topics": [
+        {
+          "id": "gql-auth-field-authz",
+          "title": "Authentication in context vs field-level/directive authorization",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-dos-protection",
+          "title": "Query depth limiting, cost/complexity analysis, and disabling introspection",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-rate-limiting",
+          "title": "Cost-based rate limiting vs naive request-count limiting",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "architecture-federation",
+      "name": "Federation, Real-Time & Operations",
+      "topics": [
+        {
+          "id": "gql-federation-stitching",
+          "title": "Apollo Federation (subgraphs, entities, @key) vs schema stitching",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "gql-subscriptions-scale",
+          "title": "Scaling subscriptions (WebSockets, Redis pub/sub, GraphQL SSE)",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "gql-file-uploads",
+          "title": "File uploads via presigned S3 URLs vs multipart spec risks",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "gql-observability",
+          "title": "Field-level tracing, error masking, and operation-name metrics",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "gql-codegen-contracts",
+          "title": "Schema-first vs code-first and end-to-end TypeScript codegen",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "gql-defer-stream",
+          "title": "Incremental delivery (@defer and @stream) for slow subtrees",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "gql-gateway-auth-propagation",
+          "title": "Propagating user identity and permissions across federated subgraphs",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

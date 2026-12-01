@@ -1,142 +1,135 @@
 {
-  "tech": "typescript",
-  "version": "2026-11",
+  "tech": "TypeScript",
+  "tech_key": "typescript",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "basics",
-      "name": "Basics",
+      "id": "core-type-system",
+      "name": "Core Type System",
       "topics": [
         {
-          "id": "typesc-d5fa94b210",
-          "title": "Structural Typing vs Nominal Typing",
+          "id": "ts-structural-typing",
+          "title": "Structural Typing vs Nominal Typing & Branded Types",
           "tier": "must",
-          "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "level": "mid",
+          "weight": 9
         },
         {
-          "id": "typesc-8bcc0f9028",
-          "title": "`unknown` vs `any` vs `never`",
+          "id": "ts-unknown-any-never",
+          "title": "unknown vs any vs never",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "typesc-c0128941b4",
-          "title": "Generics, Constraints (`extends`) & `keyof`",
+          "id": "ts-interface-vs-type",
+          "title": "interface vs type & Declaration Merging",
           "tier": "must",
           "level": "junior",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "typesc-3fd8754f9f",
-          "title": "Utility Types (Partial, Required, Pick, Omit, Record, ReturnType)",
+          "id": "ts-enum-vs-union",
+          "title": "enum vs Union of String Literals & as const",
           "tier": "must",
           "level": "junior",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "ts-satisfies-const",
+          "title": "satisfies Operator, as const & readonly",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "narrowing-generics",
+      "name": "Narrowing, Generics & Utility Types",
       "topics": [
         {
-          "id": "typesc-4f1f474161",
-          "title": "Discriminated Unions & Exhaustiveness Checking",
+          "id": "ts-narrowing-predicates",
+          "title": "Type Narrowing, Type Predicates (is) & Assertion Functions",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "typesc-6d248d4dce",
-          "title": "Type Narrowing, Type Predicates & Assertion Functions",
+          "id": "ts-discriminated-unions",
+          "title": "Discriminated Unions & Exhaustiveness Checking (never)",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "typesc-269d748948",
-          "title": "Mapped Types, Conditional Types & Template Literal Types",
+          "id": "ts-generics-keyof",
+          "title": "Generics, Constraints (extends) & keyof / typeof",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 10
+        },
+        {
+          "id": "ts-utility-types",
+          "title": "Utility Types (Partial, Pick, Omit, Record, ReturnType, Awaited)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
         }
       ]
     },
     {
-      "id": "q-a",
-      "name": "Q&A",
+      "id": "advanced-types",
+      "name": "Advanced Type-Level Programming",
       "topics": [
         {
-          "id": "typesc-02d2d48704",
-          "title": "Q: `interface` vs `type` \u2014 when should you use each?",
+          "id": "ts-mapped-conditional",
+          "title": "Mapped Types, Conditional Types (infer) & Template Literals",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "ts-variance",
+          "title": "Covariance & Contravariance in TypeScript Functions",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "ecosystem-config",
+      "name": "Runtime Boundaries, React & Config",
+      "topics": [
+        {
+          "id": "ts-runtime-validation",
+          "title": "Compile-Time Erasure & Runtime Validation (Zod/Valibot)",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "typesc-7545fbf41f",
-          "title": "Q: Why does TypeScript need runtime validation (Zod) if it already checks types?",
-          "tier": "common",
+          "id": "ts-tsconfig-strict",
+          "title": "tsconfig Strictness (strict, noUncheckedIndexedAccess) & Module Resolution",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "typesc-dea03982ac",
-          "title": "Q: What does the `satisfies` operator do compared to `as` or type annotations?",
+          "id": "ts-react-patterns",
+          "title": "Typing React Components, Props & Generic Hooks",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "typesc-bdc22158b8",
-          "title": "Q: What are `const` assertions (`as const`) and `readonly`?",
+          "id": "ts-declaration-files",
+          "title": "Declaration Files (.d.ts) & Module Augmentation",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "typesc-9f43348e62",
-          "title": "Q: What is `noUncheckedIndexedAccess` and why do teams enable it?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "typesc-d207ab01cd",
-          "title": "Q: How do you type a React component or generic hook cleanly in TypeScript?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "typesc-46d5c001c3",
-          "title": "Q: How do Covariance and Contravariance apply to TypeScript functions?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "typesc-d6e68628f1",
-          "title": "Q: Enum vs Union of String Literals \u2014 which is better?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

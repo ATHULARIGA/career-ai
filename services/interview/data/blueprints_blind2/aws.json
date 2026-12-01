@@ -1,0 +1,192 @@
+{
+  "tech": "AWS",
+  "tech_key": "aws",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "iam-security",
+      "name": "IAM, Identity & Encryption",
+      "topics": [
+        {
+          "id": "aws2-iam-roles-sts",
+          "title": "IAM policies, explicit deny, roles, STS AssumeRole, and least privilege",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "aws2-cross-account",
+          "title": "Cross-account access: role assumption vs resource-based policies",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws2-kms-secrets",
+          "title": "KMS envelope encryption vs Secrets Manager vs SSM Parameter Store",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "networking-edge",
+      "name": "VPC Networking & Edge",
+      "topics": [
+        {
+          "id": "aws2-vpc-subnets",
+          "title": "VPC public vs private subnets, route tables, IGW, and NAT Gateway",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "aws2-sg-nacl",
+          "title": "Security Groups (stateful) vs Network ACLs (stateless)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "aws2-alb-cloudfront",
+          "title": "ALB vs NLB, CloudFront edge caching, and Origin Access Control",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws2-privatelink-tgw",
+          "title": "VPC Peering vs Transit Gateway vs PrivateLink / VPC Endpoints",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "aws2-route53-waf",
+          "title": "Route 53 routing/failover policies and WAF/Shield",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "compute-serverless",
+      "name": "Compute & Serverless",
+      "topics": [
+        {
+          "id": "aws2-compute-choices",
+          "title": "EC2 vs ECS/Fargate vs EKS vs Lambda tradeoffs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws2-lambda-coldstarts",
+          "title": "Lambda cold starts, connection pooling (RDS Proxy), and concurrency limits",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws2-api-gateway",
+          "title": "API Gateway (REST vs HTTP), throttling, and authorizers",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "storage-data",
+      "name": "Storage & Databases",
+      "topics": [
+        {
+          "id": "aws2-s3-core",
+          "title": "S3 strong consistency, storage classes/lifecycle, and presigned URLs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws2-s3-scale",
+          "title": "S3 prefix throughput, multipart uploads, and replication",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws2-rds-aurora",
+          "title": "RDS Multi-AZ vs Read Replicas vs Aurora storage-level architecture",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws2-dynamodb",
+          "title": "DynamoDB partition/sort keys, GSIs, single-table design, and hot partitions",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "aws2-elasticache",
+          "title": "ElastiCache Redis vs Memcached and caching architectures",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "messaging-ha-ops",
+      "name": "Messaging, HA, Observability & FinOps",
+      "topics": [
+        {
+          "id": "aws2-sqs-sns-eb",
+          "title": "SQS (Standard vs FIFO) vs SNS vs EventBridge",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws2-sqs-dlq",
+          "title": "SQS visibility timeout, long polling, and Dead Letter Queues",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws2-multi-az-dr",
+          "title": "Multi-AZ high availability vs Multi-Region DR (RPO/RTO)",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "aws2-observability",
+          "title": "CloudWatch Logs/Alarms, X-Ray tracing, and CloudTrail auditing",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws2-finops",
+          "title": "AWS cost optimization (Savings Plans, Spot, NAT Gateway/VPC Endpoints, S3 tiering)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws2-iac",
+          "title": "Infrastructure as Code (Terraform/CDK) and state/drift management",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

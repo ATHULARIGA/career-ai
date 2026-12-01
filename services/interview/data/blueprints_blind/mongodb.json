@@ -1,0 +1,172 @@
+{
+  "tech": "MongoDB",
+  "tech_key": "mongodb",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "document-modeling",
+      "name": "Document Model & Schema Design",
+      "topics": [
+        {
+          "id": "mongo-bson-wiredtiger",
+          "title": "BSON types, ObjectId structure, and WiredTiger concurrency/compression",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "mongo-embed-vs-ref",
+          "title": "Embedding vs referencing, 16MB limit, and unbounded array anti-patterns",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "mongo-modeling-patterns",
+          "title": "Schema patterns: bucket, outlier, computed, and attribute patterns",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "mongo-vs-sql",
+          "title": "MongoDB vs PostgreSQL (JSONB) tradeoffs for transactional workloads",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "indexing-aggregation",
+      "name": "Indexing, Query Plans & Aggregation",
+      "topics": [
+        {
+          "id": "mongo-esr-indexes",
+          "title": "Compound indexes (ESR rule), multikey, TTL, partial, and wildcard indexes",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "mongo-explain-plans",
+          "title": "Interpreting explain(): COLLSCAN vs IXSCAN, FETCH, and covered queries",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "mongo-aggregation-opt",
+          "title": "Aggregation pipeline stages, $match/$sort pushdown, and allowDiskUse",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "mongo-atlas-search",
+          "title": "Text indexes vs Atlas Search (Lucene) and vector search tradeoffs",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "replication-sharding",
+      "name": "Replication, Sharding & Consistency",
+      "topics": [
+        {
+          "id": "mongo-replica-sets",
+          "title": "Replica sets, primary election, oplog sizing, and rollback behavior",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "mongo-read-write-concern",
+          "title": "WriteConcern (w:majority), ReadConcern (local/majority/linearizable), and readPreference",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "mongo-sharding-keys",
+          "title": "Sharded cluster topology (mongos, config servers) and shard key selection",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "mongo-hashed-vs-ranged",
+          "title": "Ranged vs hashed sharding, jumbo chunks, and shard key refinement",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "transactions-ops",
+      "name": "Transactions, Streams & Operations",
+      "topics": [
+        {
+          "id": "mongo-acid-transactions",
+          "title": "Multi-document ACID transactions, 60s limit, and lock contention costs",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "mongo-change-streams",
+          "title": "Change Streams (oplog tailing), resume tokens, and event-driven sync",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "mongo-backups-pitr",
+          "title": "Consistent backups, point-in-time recovery via oplog, and connection pooling",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "mongo-sizing-working-set",
+          "title": "Sizing RAM for working set + indexes and diagnosing WiredTiger cache eviction",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "mongo-schema-validation",
+          "title": "JSON Schema validation ($jsonSchema) and zero-downtime schema migrations",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "mongo-timeseries",
+          "title": "Time-series collections and automatic bucketing internals",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "mongo-zone-sharding",
+          "title": "Zone sharding for data residency and geo-locality",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "mongo-security-auth",
+          "title": "SCRAM/X.509 auth, RBAC, TLS, and Client-Side Field Level Encryption",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "tech": "SQL",
+  "tech_key": "sql",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "core-querying",
+      "name": "Core Querying & Semantics",
+      "topics": [
+        {
+          "id": "sql2-joins",
+          "title": "INNER, LEFT, FULL OUTER, CROSS, and anti-joins (NOT EXISTS vs LEFT JOIN IS NULL)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "sql2-null-logic",
+          "title": "Three-valued NULL logic (= NULL vs IS NULL, NOT IN traps, COALESCE)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "sql2-group-having",
+          "title": "GROUP BY, WHERE vs HAVING, and COUNT(*) vs COUNT(col)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "sql2-execution-order",
+          "title": "Logical SQL clause evaluation order and alias visibility",
+          "tier": "common",
+          "level": "junior",
+          "weight": 7
+        },
+        {
+          "id": "sql2-union-set",
+          "title": "UNION vs UNION ALL, INTERSECT, and EXCEPT",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "analytics-windows",
+      "name": "Window Functions & Subqueries",
+      "topics": [
+        {
+          "id": "sql2-window-functions",
+          "title": "Window functions (ROW_NUMBER, RANK, DENSE_RANK, LAG/LEAD, PARTITION BY)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sql2-top-n-dedup",
+          "title": "Top-N per group, Nth highest value, and row deduplication",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql2-ctes",
+          "title": "CTEs vs subqueries vs temporary tables (including recursive CTEs)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql2-gaps-islands",
+          "title": "Gaps-and-islands, running totals, and rolling window frames (ROWS vs RANGE)",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "sql2-conditional-agg",
+          "title": "Conditional aggregation (CASE WHEN / FILTER) and ROLLUP/CUBE",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "schema-integrity",
+      "name": "Schema Design & Constraints",
+      "topics": [
+        {
+          "id": "sql2-keys-constraints",
+          "title": "Primary, foreign, unique, check constraints and ON DELETE CASCADE/RESTRICT",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "sql2-normalization",
+          "title": "Normalization (1NF-3NF) vs intentional denormalization for read paths",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql2-ddl-ops",
+          "title": "DELETE vs TRUNCATE vs DROP and transactional DDL differences",
+          "tier": "common",
+          "level": "junior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "indexing-performance",
+      "name": "Indexing & Query Tuning",
+      "topics": [
+        {
+          "id": "sql2-btree-sargable",
+          "title": "B-tree indexes, composite leftmost-prefix rule, and SARGable predicates",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sql2-covering-indexes",
+          "title": "Covering indexes (INCLUDE) and index-only scans",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql2-explain-plans",
+          "title": "Reading EXPLAIN/EXPLAIN ANALYZE plans and diagnosing cardinality misestimates",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "sql2-n-plus-one",
+          "title": "N+1 queries in application code and batch/JOIN fixes",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql2-pagination",
+          "title": "Keyset/cursor pagination vs deep OFFSET degradation",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql2-partitioning",
+          "title": "Range/hash table partitioning and partition pruning",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "transactions-concurrency",
+      "name": "Transactions & Concurrency",
+      "topics": [
+        {
+          "id": "sql2-acid-isolation",
+          "title": "ACID, isolation levels, and dirty/non-repeatable/phantom read anomalies",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql2-locking-mvcc",
+          "title": "Row locks (FOR UPDATE/SKIP LOCKED), deadlocks, and MVCC write skew",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 8
+        }
+      ]
+    }
+  ]
+}

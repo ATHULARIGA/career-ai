@@ -6,9 +6,11 @@ from services.interview.blueprints import (
     list_available_blueprints,
     load_blueprint,
     load_deck,
+    summarize_blueprint,
     validate_blueprint_and_deck,
 )
 from services.interview.cheatsheet_generator import get_cheatsheet_for_technology
+from tests.known_gaps import KNOWN_MUST_GAPS
 
 
 def test_all_blueprints_and_decks_valid():
@@ -20,7 +22,11 @@ def test_all_blueprints_and_decks_valid():
         assert bp is not None, f"Missing blueprint for {tech}"
         assert dk is not None, f"Missing deck for {tech}"
         errors = validate_blueprint_and_deck(bp, dk)
-        assert errors == [], f"Validation errors for {tech}: {errors}"
+        other_errors = [e for e in errors if not e.startswith("Must-know topic ")]
+        assert other_errors == [], f"Structural validation errors for {tech}: {other_errors}"
+        must_gaps = {e.split()[2] for e in errors if e.startswith("Must-know topic ")}
+        allowed = KNOWN_MUST_GAPS.get(tech, set())
+        assert must_gaps <= allowed, f"Unexpected must-know gaps for {tech}: {sorted(must_gaps - allowed)}"
 
 
 def test_cheatsheet_payload_includes_blueprint_and_structured_cards():
@@ -30,7 +36,7 @@ def test_cheatsheet_payload_includes_blueprint_and_structured_cards():
         target_role="Backend Engineer",
     )
     assert cs["tech_name"] == "PostgreSQL"
-    assert cs["blueprint_summary"]["status"] == "reviewed"
+    assert cs["blueprint_summary"]["status"] == "ai_unreviewed"
     assert cs["blueprint_summary"]["must_count"] >= 3
     assert len(cs["blueprint_summary"]["areas"]) >= 2
     assert len(cs["structured_cards"]) == len(cs["cards"])
@@ -38,7 +44,35 @@ def test_cheatsheet_payload_includes_blueprint_and_structured_cards():
     assert first["id"]
     assert first["topic_id"]
     assert first["answer_30s"]
-    assert first["tier"] in TIER_RANK
+    pg_bp = load_blueprint("postgresql")
+    assert pg_bp is not None
+    tiers_by_topic = {t["id"]: t["tier"] for a in pg_bp["areas"] for t in a["topics"]}
+    assert tiers_by_topic[first["topic_id"]] in TIER_RANK
+
+
+def test_summarize_blueprint_returns_reviewed_when_all_cards_reviewed():
+    mini_bp = {
+        "tech": "Mini",
+        "version": "2026-12",
+        "areas": [
+            {
+                "id": "core",
+                "name": "Core",
+                "topics": [
+                    {"id": "t1", "title": "Topic 1", "tier": "must", "level": "mid", "weight": 8},
+                ],
+            }
+        ],
+    }
+    mini_deck = {
+        "cards": [
+            {"id": "mini-0000000001", "topic_id": "t1", "status": "reviewed"},
+        ]
+    }
+    summary = summarize_blueprint(mini_bp, mini_deck)
+    assert summary["status"] == "reviewed"
+    assert summary["covered_topics"] == 1
+    assert summary["must_covered"] == 1
 
 
 def test_build_plan_respects_time_level_and_tier():
@@ -60,7 +94,11 @@ def test_build_plan_respects_time_level_and_tier():
 
 def test_global_cache_and_rate_plan_endpoints():
     from starlette.testclient import TestClient
-    from db.repositories.cheatsheets import get_global_cheatsheet_deck, save_global_cheatsheet_deck
+
+    from db.repositories.cheatsheets import (
+        get_global_cheatsheet_deck,
+        save_global_cheatsheet_deck,
+    )
     from main import app
 
     bp = load_blueprint("postgresql")

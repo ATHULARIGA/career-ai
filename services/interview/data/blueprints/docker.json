@@ -1,152 +1,128 @@
 {
-  "tech": "docker",
-  "version": "2026-11",
+  "tech": "Docker",
+  "tech_key": "docker",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "basics",
-      "name": "Basics",
+      "id": "internals-images",
+      "name": "Container Internals & Image Building",
       "topics": [
         {
-          "id": "docker-13ba7fc831",
-          "title": "Containers vs Virtual Machines (Namespaces & cgroups)",
+          "id": "docker-namespaces-cgroups",
+          "title": "Containers vs VMs (Linux Namespaces & cgroups)",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
+        },
+        {
+          "id": "docker-overlayfs-layers",
+          "title": "Union Filesystem (OverlayFS), Layers & Copy-on-Write",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "docker-multistage-cache",
+          "title": "Multi-Stage Builds, Layer Caching & Image Bloat",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "docker-copy-cmd-entrypoint",
+          "title": "COPY vs ADD & CMD vs ENTRYPOINT (Exec vs Shell Form)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "docker-buildkit-secrets",
+          "title": "Docker BuildKit, Cache Mounts & Build-Time Secrets",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "networking-storage",
+      "name": "Networking & Storage",
       "topics": [
         {
-          "id": "docker-65c12efda4",
-          "title": "Union Filesystem (OverlayFS) & Copy-on-Write",
-          "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
-        },
-        {
-          "id": "docker-4006a985f3",
+          "id": "docker-networking",
           "title": "Docker Networking Modes (Bridge, Host, None, Overlay)",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "performance",
-      "name": "Performance",
-      "topics": [
+          "weight": 9
+        },
         {
-          "id": "docker-c3e20f7e07",
-          "title": "Multi-Stage Builds & Layer Caching",
-          "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "security",
-      "name": "Security",
-      "topics": [
-        {
-          "id": "docker-62e04a08d1",
-          "title": "Non-Root Users, Capabilities & Image Scanning",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "reliability",
-      "name": "Reliability",
-      "topics": [
-        {
-          "id": "docker-7fc5be7b1c",
+          "id": "docker-volumes-mounts",
           "title": "Volumes vs Bind Mounts vs tmpfs",
           "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "docker-18da85ff86",
-          "title": "PID 1, Signals (SIGTERM) & Graceful Shutdown",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "docker-d5a00e60a8",
-          "title": "Healthchecks & Compose Dependency Ordering",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 8
         }
       ]
     },
     {
-      "id": "q-a",
-      "name": "Q&A",
+      "id": "runtime-reliability",
+      "name": "Runtime Lifecycle & Debugging",
       "topics": [
         {
-          "id": "docker-ed95b2dcb1",
-          "title": "Q: What is the difference between COPY and ADD, and CMD vs ENTRYPOINT?",
-          "tier": "common",
+          "id": "docker-pid1-signals",
+          "title": "PID 1, Signals (SIGTERM/SIGKILL) & Graceful Shutdown",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "docker-f2c495f576",
-          "title": "Q: What does Exit Code 137 or 139 mean when a container crashes?",
-          "tier": "common",
+          "id": "docker-oom-exit-codes",
+          "title": "Resource Limits, OOM Killer & Exit Codes (137, 139)",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "docker-008fe455ae",
-          "title": "Q: Why did my Docker image end up 1.2GB even though I deleted temp files?",
-          "tier": "common",
+          "id": "docker-healthchecks-compose",
+          "title": "Healthchecks, Compose Dependency Ordering & Profiles",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "docker-2bed4f9b23",
-          "title": "Q: How do you debug a container that crashes immediately or lacks shell tools?",
+          "id": "docker-debugging",
+          "title": "Debugging CrashLooping or Distroless Containers",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "docker-5af4dc90db",
-          "title": "Q: How does Docker BuildKit improve builds and handle build-time secrets safely?",
+          "id": "docker-compose-vs-k8s",
+          "title": "docker run vs Docker Compose vs Kubernetes",
           "tier": "common",
+          "level": "junior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "security-ops",
+      "name": "Container Security & Operations",
+      "topics": [
+        {
+          "id": "docker-security",
+          "title": "Non-Root Users, Capabilities, Read-Only FS & Scanning",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "docker-891fffb42a",
-          "title": "Q: What is the difference between `docker run`, `docker compose`, and Kubernetes?",
+          "id": "docker-logging-drivers",
+          "title": "Container Logging Drivers & Log Rotation",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

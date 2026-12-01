@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from core.exceptions import NotFoundError, RateLimitError, ValidationError
 from core.helpers import get_selectable_resumes_for_user, resolve_resume_context
-from core.security import is_rate_limited, record_auth_failure
+from core.security import is_rate_limited
 from db.repositories.cheatsheets import (
     delete_user_cheatsheet,
     get_user_cheatsheets,
@@ -132,12 +132,12 @@ def v1_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = "
                 cached_payload = dict(cs_obj)
             break
 
-    if cached_payload:
+    if cached_payload and cached_payload.get("source") != "template":
         result = cached_payload
     else:
         result = get_cheatsheet_for_technology(tech_name, resume_text=resume_text, target_role=target_role)
         result["selected_resume_id"] = selected_id
-        if user_email:
+        if user_email and result.get("source") in ("curated", "ai_generated"):
             save_user_cheatsheet(user_email, result["tech_name"], result, is_custom=False, revised_indices=revised_indices)
 
     result["revised_indices"] = revised_indices
@@ -169,7 +169,7 @@ def v1_interview_cheatsheet_add(request: Request, body: CheatsheetAddRequest) ->
     result["revised_indices"] = []
     result["selected_resume_id"] = selected_id
 
-    if user_email:
+    if user_email and result.get("source") in ("curated", "ai_generated"):
         save_user_cheatsheet(user_email, result["tech_name"], result, is_custom=True, revised_indices=[])
     return JSONResponse(result)
 

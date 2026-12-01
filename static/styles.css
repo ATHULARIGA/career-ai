@@ -3946,21 +3946,23 @@ canvas {
 }
 
 .theme-dark .app-loader {
-  background: rgba(11, 15, 25, 0.72);
+  background: rgba(26, 25, 24, 0.78);
 }
 
 .theme-dark .app-loader-card {
-  background: #0f172a;
-  border-color: #243244;
+  background: #2b2a29;
+  border-color: var(--brand-border, #615e5b);
+  border-radius: var(--brand-card-radius, 8px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
 .theme-dark .app-loader-text {
-  color: #dbe5f5;
+  color: #f8fafc;
 }
 
 .theme-dark .app-loader-spinner {
-  border-color: #334155;
-  border-top-color: #a5b4fc;
+  border-color: #3a3836;
+  border-top-color: var(--brand-accent, #ff4b4b);
 }
 
 /* =========================================

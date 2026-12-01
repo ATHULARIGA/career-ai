@@ -1,92 +1,204 @@
 {
-  "tech": "postgresql",
-  "version": "2026-11",
+  "tech": "PostgreSQL",
+  "tech_key": "postgresql",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "fundamentals",
+      "name": "Fundamentals",
       "topics": [
         {
-          "id": "postgr-7faeb87394",
-          "title": "ACID, WAL & MVCC Internals",
+          "id": "pg-sql-core",
+          "title": "Joins, aggregates, window functions and CTEs",
           "tier": "must",
-          "level": "senior",
-          "weight": 9,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 9
         },
         {
-          "id": "postgr-4042f3183c",
-          "title": "Table Partitioning & Sharding Trade-offs",
+          "id": "pg-constraints",
+          "title": "Constraints and keys (PK, FK, UNIQUE, CHECK)",
           "tier": "must",
-          "level": "senior",
-          "weight": 8,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "pg-datatypes",
+          "title": "Choosing data types (timestamptz, numeric, text, uuid, identity)",
+          "tier": "common",
+          "level": "junior",
+          "weight": 6
+        },
+        {
+          "id": "pg-jsonb",
+          "title": "JSONB vs relational modelling",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
         }
       ]
     },
     {
-      "id": "performance",
-      "name": "Performance",
+      "id": "internals",
+      "name": "Internals",
       "topics": [
         {
-          "id": "postgr-e39194a39d",
-          "title": "Indexing Strategies (B-Tree, GIN, GiST, BRIN, Partial)",
+          "id": "pg-mvcc",
+          "title": "MVCC and tuple visibility",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "postgr-ad2fa61a55",
-          "title": "EXPLAIN (ANALYZE, BUFFERS) Query Tuning",
+          "id": "pg-isolation",
+          "title": "Transaction isolation levels and anomalies",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "postgr-5daff758c5",
-          "title": "Connection Pooling & PgBouncer",
+          "id": "pg-wal",
+          "title": "WAL, checkpoints and durability",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "pg-vacuum",
+          "title": "VACUUM, bloat and transaction ID wraparound",
+          "tier": "must",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "pg-update-hot",
+          "title": "What UPDATE does physically (HOT updates, fillfactor)",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "reliability",
-      "name": "Reliability",
+      "id": "indexing",
+      "name": "Indexing and query performance",
       "topics": [
         {
-          "id": "postgr-3ede2be403",
-          "title": "VACUUM, Dead Tuples & Transaction ID Wraparound",
+          "id": "pg-index-types",
+          "title": "Index types: B-tree, GIN, GiST, BRIN, partial",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "postgr-86b348e951",
-          "title": "Streaming Replication, Failover & Read Replicas",
+          "id": "pg-composite-covering",
+          "title": "Composite and covering indexes (leftmost prefix, INCLUDE)",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "pg-explain",
+          "title": "Reading EXPLAIN (ANALYZE, BUFFERS)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "pg-planner-stats",
+          "title": "Planner statistics, ANALYZE and join algorithms",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "pg-pagination",
+          "title": "Keyset vs OFFSET pagination",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
         }
       ]
     },
     {
       "id": "concurrency",
-      "name": "Concurrency",
+      "name": "Concurrency and locking",
       "topics": [
         {
-          "id": "postgr-11ae9458a8",
-          "title": "Explicit Locking, SELECT FOR UPDATE & SKIP LOCKED",
+          "id": "pg-locking",
+          "title": "Row locks, SELECT FOR UPDATE and SKIP LOCKED",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "pg-deadlocks",
+          "title": "Deadlocks: causes, detection, prevention",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "pg-advisory-locks",
+          "title": "Advisory locks",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "Operations and reliability",
+      "topics": [
+        {
+          "id": "pg-pooling",
+          "title": "Connection pooling and PgBouncer",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "pg-replication",
+          "title": "Streaming replication, failover and read replicas",
+          "tier": "must",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "pg-backup-pitr",
+          "title": "Backups and point-in-time recovery",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "pg-monitoring",
+          "title": "Finding slow queries (pg_stat_statements, logs, pg_stat views)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "pg-migrations",
+          "title": "Zero-downtime schema migrations",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "pg-partitioning",
+          "title": "Declarative partitioning vs sharding",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "pg-config-tuning",
+          "title": "Key configuration (shared_buffers, work_mem, max_connections)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
         }
       ]
     },
@@ -95,80 +207,31 @@
       "name": "Security",
       "topics": [
         {
-          "id": "postgr-537c6e01f5",
-          "title": "Row-Level Security (RLS), Roles & TLS",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "basics",
-      "name": "Basics",
-      "topics": [
-        {
-          "id": "postgr-7af2b26f78",
-          "title": "JSONB vs Relational Normalization",
+          "id": "pg-security",
+          "title": "Roles, RLS, TLS and SQL injection",
           "tier": "must",
-          "level": "junior",
-          "weight": 8,
-          "follow_ups": []
+          "level": "mid",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "q-a",
-      "name": "Q&A",
+      "id": "ecosystem",
+      "name": "Ecosystem and trade-offs",
       "topics": [
         {
-          "id": "postgr-23d272af9f",
-          "title": "Q: What happens under the hood when you run UPDATE in PostgreSQL?",
+          "id": "pg-extensions",
+          "title": "Extensions (pg_trgm, PostGIS, pgvector)",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 5
         },
         {
-          "id": "postgr-d9cd0c8e5a",
-          "title": "Q: How do you prevent and resolve deadlocks in PostgreSQL?",
+          "id": "pg-vs-others",
+          "title": "When to choose PostgreSQL vs MySQL or MongoDB",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "postgr-2ae0ce177c",
-          "title": "Q: B-Tree vs Hash vs GIN vs BRIN \u2014 when do you use each?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "postgr-ccc1dcc33c",
-          "title": "Q: Why is OFFSET pagination slow on large tables and how do you fix it?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "postgr-bca7f00fda",
-          "title": "Q: What is the difference between UNION and UNION ALL, and CTEs vs Subqueries?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "postgr-e051d6439d",
-          "title": "Q: How do you perform zero-downtime schema migrations in PostgreSQL?",
-          "tier": "common",
-          "level": "senior",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

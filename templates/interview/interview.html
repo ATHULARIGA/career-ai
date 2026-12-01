@@ -489,6 +489,18 @@
   min-height: 1.2em; font-style: italic; opacity: 0.8;
 }
 .app-loader.hidden { display: none !important; }
+.theme-dark .app-loader { background: rgba(26, 25, 24, 0.78); }
+.theme-dark .app-loader-card {
+  background: #2b2a29;
+  border-color: var(--brand-border, #615e5b);
+  border-radius: var(--brand-card-radius, 8px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+.theme-dark .app-loader-text { color: #f8fafc; }
+.theme-dark .app-loader-spinner {
+  border-color: #3a3836;
+  border-top-color: var(--brand-accent, #ff4b4b);
+}
 
 /* ── Main Tab Navigation ───────────────────────────────── */
 .iv-tab-nav {
@@ -1738,6 +1750,10 @@
               {% if target_role %}Tailored for {{ target_role }} interviews. {% endif %}Tap a card to open it: interview answer, example, use case, and tip.
             </p>
             <div class="cs-trust-row" id="csTrustRow"></div>
+            <div class="cs-template-banner" id="csTemplateBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; border:1px solid var(--cs-line); background:var(--cs-card-subtle); align-items:center; justify-content:space-between; gap:10px;">
+              <span id="csTemplateBannerText" style="font-size:0.86rem; color:var(--cs-mute);">A tailored deck could not be generated for this technology yet.</span>
+              <button type="button" class="cs-ctrl-btn" onclick="retryCheatsheetGeneration()">Retry</button>
+            </div>
           </div>
           <div class="cs-controls-row">
             <button id="csExpandAll" class="cs-ctrl-btn" type="button" title="Expand all cards">Expand all</button>
@@ -2358,6 +2374,7 @@ let currentTech = INITIAL_TECH;
 let cheatsheetCards = (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.cards) || [];
 let structuredCards = (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.structured_cards) || [];
 let blueprintSummary = (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.blueprint_summary) || null;
+let cheatsheetSource = (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.source) || 'curated';
 let cardStates = (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.card_states) || {};
 let activeCategory = 'All';
 let activeTier = 'all';
@@ -2427,18 +2444,45 @@ function renderDashboard() {
   const scoreEl = document.getElementById('csReadinessScore');
   const tiersEl = document.getElementById('csReadinessTiers');
   const tilesEl = document.getElementById('csAreaTiles');
+  const readinessBox = document.getElementById('csReadinessBox');
+  const cramBtn = document.getElementById('csModeCram');
+  const tierChips = document.getElementById('csTierChips');
+  const tplBanner = document.getElementById('csTemplateBanner');
 
   const total = cheatsheetCards.length;
   const bp = blueprintSummary || {};
+  const isTemplate = cheatsheetSource === 'template';
+  const isAiGen = cheatsheetSource === 'ai_generated';
   const isReviewed = bp.status === 'reviewed';
+  const techLabel = currentTech || (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.tech_name) || 'this technology';
+
+  if (readinessBox) readinessBox.style.display = isTemplate ? 'none' : '';
+  if (cramBtn) cramBtn.style.display = isTemplate ? 'none' : '';
+  if (tierChips) tierChips.style.display = isTemplate ? 'none' : '';
+  if (tplBanner) tplBanner.style.display = isTemplate ? 'flex' : 'none';
+  if (isTemplate && csMode === 'cram') {
+    setCheatsheetMode('library');
+  }
 
   if (trustRow) {
     const mustCount = bp.must_count || structuredCards.filter(c => c.tier === 'must').length;
+    let badgeClass = 'cs-trust-reviewed';
+    let badgeText = 'Reviewed Syllabus';
+    if (isTemplate) {
+      badgeClass = 'cs-trust-ai';
+      badgeText = `Generic template, not specific to ${escapeHtml(techLabel)}`;
+    } else if (isAiGen) {
+      badgeClass = 'cs-trust-ai';
+      badgeText = 'AI-generated, unreviewed';
+    } else if (!isReviewed) {
+      badgeClass = 'cs-trust-reviewed';
+      badgeText = 'Curated Syllabus';
+    }
     trustRow.innerHTML = `
-      <span class="cs-trust-badge ${isReviewed ? 'cs-trust-reviewed' : 'cs-trust-ai'}">
-        ${isReviewed ? 'Reviewed Syllabus' : 'AI-generated, unreviewed'}
+      <span class="cs-trust-badge ${badgeClass}">
+        ${badgeText}
       </span>
-      <span class="cs-coverage-meta">Covers ${bp.total_topics || total} topics · ${mustCount} must-know</span>
+      ${isTemplate ? '' : `<span class="cs-coverage-meta">Covers ${bp.total_topics || total} topics · ${mustCount} must-know</span>`}
     `;
   }
 
@@ -2988,6 +3032,28 @@ function renderCheatsheetError(tech, errorMsg) {
   `;
 }
 
+async function retryCheatsheetGeneration() {
+  if (!currentTech) return;
+  showLoader(`Retrying AI generation for ${currentTech}…`);
+  try {
+    const res = await fetch(`/api/interview/cheatsheet?tech=${encodeURIComponent(currentTech)}&force_ai=true`);
+    const data = await res.json();
+    hideLoader();
+    if (res.ok && data && data.cards) {
+      cheatsheetCards = data.cards;
+      structuredCards = data.structured_cards || [];
+      blueprintSummary = data.blueprint_summary || null;
+      cheatsheetSource = data.source || 'template';
+      cardStates = data.card_states || {};
+      revisedIndices = new Set(data.revised_indices || []);
+      renderCards();
+    }
+  } catch (e) {
+    hideLoader();
+    console.warn('Retry failed:', e);
+  }
+}
+
 async function selectTechnology(tech, btn) {
   if (!tech) return;
   currentTech = tech;
@@ -3010,6 +3076,7 @@ async function selectTechnology(tech, btn) {
       cheatsheetCards = data.cards;
       structuredCards = data.structured_cards || [];
       blueprintSummary = data.blueprint_summary || null;
+      cheatsheetSource = data.source || 'curated';
       cardStates = data.card_states || {};
       revisedIndices = new Set(data.revised_indices || []);
       activeCategory = 'All';
@@ -3116,6 +3183,7 @@ async function addCustomTechnology(e) {
       cheatsheetCards = data.cards;
       structuredCards = data.structured_cards || [];
       blueprintSummary = data.blueprint_summary || null;
+      cheatsheetSource = data.source || 'curated';
       cardStates = data.card_states || {};
       revisedIndices = new Set(data.revised_indices || []);
       currentTech = data.tech_name;
@@ -3484,6 +3552,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Expose cheatsheet helpers globally
 window.switchMainTab = switchMainTab;
 window.selectTechnology = selectTechnology;
+window.retryCheatsheetGeneration = retryCheatsheetGeneration;
 window.toggleTechNav = toggleTechNav;
 window.hideTechNav = hideTechNav;
 window.toggleAddTechBar = toggleAddTechBar;

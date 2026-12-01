@@ -1,0 +1,172 @@
+{
+  "tech": "Redis",
+  "tech_key": "redis",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "internals-structures",
+      "name": "Architecture & Data Structures",
+      "topics": [
+        {
+          "id": "redis-single-thread-mux",
+          "title": "Single-threaded execution, I/O multiplexing, and why O(N) commands (KEYS *) stall",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "redis-data-types",
+          "title": "Strings, Hashes, Lists, Sets, ZSets, Bitmaps, HyperLogLog, and Streams",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "redis-pubsub-streams",
+          "title": "Pub/Sub (fire-and-forget) vs Redis Streams (consumer groups, XACK, persistence)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "redis-internal-encodings",
+          "title": "Memory-efficient encodings (listpack, ziplist, intset) and tuning thresholds",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "caching-consistency",
+      "name": "Caching Patterns, Failures & Eviction",
+      "topics": [
+        {
+          "id": "redis-cache-patterns",
+          "title": "Cache-aside, read-through, write-through, and write-behind tradeoffs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "redis-cache-anomalies",
+          "title": "Preventing Cache Stampede (singleflight/jitter), Penetration (Bloom filter), and Avalanche",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "redis-db-consistency",
+          "title": "Keeping Redis and SQL consistent (invalidate vs update, CDC, TTLs)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "redis-eviction-ttl",
+          "title": "maxmemory eviction policies (allkeys-lru, lfu, volatile-*) and active/lazy expiration",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "concurrency-persistence-ha",
+      "name": "Atomicity, Persistence & High Availability",
+      "topics": [
+        {
+          "id": "redis-locks-lua",
+          "title": "Distributed locks (SET NX PX + token), Redlock controversy, and atomic Lua scripts",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "redis-pipeline-multi",
+          "title": "Pipelining vs MULTI/EXEC transactions vs Lua atomicity and rate limiting",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "redis-persistence",
+          "title": "RDB snapshots (fork COW) vs AOF (fsync policies) vs hybrid RDB+AOF",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "redis-replication-sentinel",
+          "title": "Async replication, replication backlog, and Sentinel automatic failover",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "redis-cluster-slots",
+          "title": "Redis Cluster 16384 hash slots, hash tags, resharding, and hot-key mitigation",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "redis-fork-cow-latency",
+          "title": "Diagnosing fork() latency spikes, THP (Transparent Huge Pages), and swap stalls",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "security-operations",
+      "name": "Security & Production Operations",
+      "topics": [
+        {
+          "id": "redis-security-acl",
+          "title": "ACLs, TLS, VPC isolation, and renaming/disabling dangerous commands",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "redis-bigkeys-frag",
+          "title": "Finding big keys (--bigkeys/--memkeys), active defragmentation, and memory fragmentation",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "redis-client-pooling",
+          "title": "Connection pooling, RESP2 vs RESP3, and client-side tracking",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "redis-geospatial-search",
+          "title": "Geospatial indexes (GEOADD/GEOSEARCH) and RediSearch secondary indexing",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "redis-multi-region",
+          "title": "Active-active geo-replication (CRDTs) vs read-replica regional caching",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "redis-valkey-licensing",
+          "title": "Redis vs Valkey ecosystem fork and fork/licensing considerations",
+          "tier": "common",
+          "level": "mid",
+          "weight": 5
+        }
+      ]
+    }
+  ]
+}

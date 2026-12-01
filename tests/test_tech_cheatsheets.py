@@ -574,4 +574,142 @@ def test_two_stage_topic_discovery_and_card_coverage(monkeypatch):
     assert any(c[1].startswith("Q:") for c in cards)
 
 
+def test_get_ai_providers_accepts_timeout_arg(monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+    import services.ai.provider as provider_mod
+
+    seen = {}
+
+    def fake_shared(timeout=25, **kwargs):
+        seen["timeout"] = timeout
+        return [("mock-cli", ["mock-model"], "Mock")]
+
+    monkeypatch.setattr(provider_mod, "get_ai_providers", fake_shared)
+    res = cg.get_ai_providers(timeout=8)
+    assert seen["timeout"] == 8
+    assert res == [("mock-cli", ["mock-model"], "Mock")]
+
+
+def test_ai_generation_failure_logs_warning_and_falls_back(monkeypatch, caplog):
+    import logging
+    from services.interview import cheatsheet_generator as cg
+
+    monkeypatch.setattr(cg, "get_ai_providers", lambda timeout=25: [("mock-cli", ["mock-model"], "Mock")])
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("mock provider failure")
+
+    monkeypatch.setattr(cg, "_generate_custom_cards_via_ai", boom)
+    with caplog.at_level(logging.WARNING):
+        payload = cg.get_cheatsheet_for_technology("CustomTechXYZ", force_ai=True)
+
+    assert any("AI cheatsheet generation failed" in rec.message and rec.exc_info for rec in caplog.records)
+    assert payload["cards"] and len(payload["cards"]) >= 4
+
+
+def test_failed_ai_provider_returns_template_not_cached_and_hides_tiers(monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+    import db.repositories.cheatsheets as repo
+
+    saved_calls = []
+    monkeypatch.setattr(repo, "get_global_cheatsheet_deck", lambda k: None)
+    monkeypatch.setattr(repo, "save_global_cheatsheet_deck", lambda *a, **kw: saved_calls.append(a))
+    monkeypatch.setattr(cg, "get_ai_providers", lambda timeout=25: [("mock-cli", ["mock-model"], "Mock")])
+    monkeypatch.setattr(cg, "_invoke_json_llm", lambda *a, **kw: None)
+
+    payload = cg.get_cheatsheet_for_technology("MCP", resume_text="Skills: Python, SQL", target_role="Data Engineer")
+    assert payload["source"] == "template"
+    assert payload["blueprint_summary"]["status"] == "template"
+    assert payload["blueprint_summary"]["must_count"] == 0
+    assert payload["blueprint_summary"]["areas"] == []
+    assert all("tier" not in c for c in payload["structured_cards"])
+    assert saved_calls == []
+
+
+def test_valid_ai_provider_returns_ai_generated_and_is_cached(monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+    import db.repositories.cheatsheets as repo
+
+    saved_calls = []
+    monkeypatch.setattr(repo, "get_global_cheatsheet_deck", lambda k: None)
+    monkeypatch.setattr(repo, "save_global_cheatsheet_deck", lambda *a, **kw: saved_calls.append((a, kw)))
+    monkeypatch.setattr(cg, "get_ai_providers", lambda timeout=25: [("mock-cli", ["mock-model"], "Mock")])
+
+    counter = {"n": 0}
+
+    def fake_invoke(providers, prompt, max_tokens=2400):
+        counter["n"] += 1
+        n = counter["n"]
+        return {
+            "cards": [
+                {
+                    "category": "Basics",
+                    "title": f"MCP Topic {n}A",
+                    "definition": "Clear answer.",
+                    "code": "print('ok')",
+                    "work_experience": "Used in backend services.",
+                    "interview_tip": "Avoid pitfall.",
+                },
+                {
+                    "category": "Architecture",
+                    "title": f"MCP Arch {n}B",
+                    "definition": "Clear architecture answer.",
+                    "code": "print('arch')",
+                    "work_experience": "Used in distributed services.",
+                    "interview_tip": "Watch latency.",
+                },
+            ]
+        }
+
+    monkeypatch.setattr(cg, "_invoke_json_llm", fake_invoke)
+    payload = cg.get_cheatsheet_for_technology("MCP", resume_text="Skills: Python, SQL", target_role="Data Engineer")
+    assert payload["source"] == "ai_generated"
+    assert payload["blueprint_summary"]["status"] == "ai_unreviewed"
+    assert len(saved_calls) == 1
+    assert saved_calls[0][0][0] == "mcp"
+
+
+def test_ai_timeouts_differ_by_stage(monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+
+    timeouts_seen = []
+
+    def fake_providers(timeout=25):
+        timeouts_seen.append(timeout)
+        return []
+
+    monkeypatch.setattr(cg, "get_ai_providers", fake_providers)
+    cg._discover_interview_topics_via_ai("MCP", "Data Engineer")
+    cg._generate_custom_cards_via_ai("MCP", "Data Engineer")
+    assert timeouts_seen == [8, 30]
+
+
+def test_provider_logs_distinct_warning_for_402_and_429(caplog):
+    import logging
+    from types import SimpleNamespace
+    from services.ai import provider as prov
+
+    class FakeStatusError(Exception):
+        def __init__(self, status_code, msg):
+            super().__init__(msg)
+            self.status_code = status_code
+
+    def make_client(status_code, msg):
+        def create(**kwargs):
+            raise FakeStatusError(status_code, msg)
+
+        return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    providers = [
+        (make_client(402, "insufficient credits"), ["m-402"], "OpenRouter"),
+        (make_client(429, "rate limit exceeded"), ["m-429"], "Gemini"),
+    ]
+    with caplog.at_level(logging.WARNING, logger="services.ai.provider"):
+        res = prov.invoke_json_llm(providers, "Return JSON")
+    assert res is None
+    msgs = [r.message for r in caplog.records]
+    assert any("402" in m and "credits/quota" in m for m in msgs)
+    assert any("429" in m and "rate-limited" in m for m in msgs)
+
+
 

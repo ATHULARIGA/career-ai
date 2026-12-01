@@ -1,10 +1,12 @@
 {
-  "tech": "fastapi",
-  "version": "2026-11",
+  "tech": "FastAPI",
+  "tech_key": "fastapi",
+  "deck_version": 3,
+  "notes": "",
   "cards": [
     {
       "id": "fastap-58c37e0557",
-      "topic_id": "fastap-58c37e0557",
+      "topic_id": "fa-app-http-methods",
       "category": "Basics",
       "title": "App and running",
       "question": "Explain App and running",
@@ -14,20 +16,19 @@
         "lang": "python",
         "body": "from fastapi import FastAPI\napp = FastAPI(title=\"Shop API\")\n\n@app.get(\"/\")\ndef root():\n    return {\"msg\": \"hello\"}\n\n# run: uvicorn main:app --reload"
       },
-      "typical_use": "Any JSON/REST backend: microservices, ML model serving, mobile backends.",
       "pitfalls": [
         "Stack architecture: Uvicorn (ASGI server) -> Starlette (routing, middleware) -> Pydantic (data parsing). FastAPI adds dependency injection and OpenAPI on top."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "junior",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Any JSON/REST backend: microservices, ML model serving, mobile backends.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-eb60749f4a",
-      "topic_id": "fastap-eb60749f4a",
+      "topic_id": "fa-app-http-methods",
       "category": "Basics",
       "title": "HTTP methods",
       "question": "Explain HTTP methods",
@@ -37,20 +38,19 @@
         "lang": "python",
         "body": "@app.post(\"/items\", status_code=201)\ndef create(item: Item): ...\n\n@app.put(\"/items/{id}\")\ndef replace(id: int, item: Item): ...\n\n@app.delete(\"/items/{id}\", status_code=204)\ndef remove(id: int): ..."
       },
-      "typical_use": "CRUD endpoints for any REST resource.",
       "pitfalls": [
         "PUT is an idempotent full replacement; PATCH is partial (use model_dump(exclude_unset=True))."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "junior",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "CRUD endpoints for any REST resource.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-71cc3a892e",
-      "topic_id": "fastap-71cc3a892e",
+      "topic_id": "fa-path-query-params",
       "category": "Requests",
       "title": "Path parameters",
       "question": "Explain Path parameters",
@@ -60,20 +60,19 @@
         "lang": "python",
         "body": "from fastapi import Path\n\n@app.get(\"/users/{user_id}\")\ndef get_user(user_id: int = Path(gt=0)):\n    return {\"id\": user_id}"
       },
-      "typical_use": "Identifying a specific resource, e.g. /users/42.",
       "pitfalls": [
         "Always declare static routes like /users/me before dynamic routes like /users/{user_id}, otherwise 'me' will be parsed as an id."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Identifying a specific resource, e.g. /users/42.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-46ec0b099e",
-      "topic_id": "fastap-46ec0b099e",
+      "topic_id": "fa-path-query-params",
       "category": "Requests",
       "title": "Query parameters",
       "question": "Explain Query parameters",
@@ -83,20 +82,19 @@
         "lang": "python",
         "body": "from fastapi import Query\n\n@app.get(\"/search\")\ndef search(q: str = Query(min_length=2),\n           limit: int = 10,\n           tags: list[str] = Query([])):\n    return {\"q\": q, \"limit\": limit}"
       },
-      "typical_use": "Filtering, sorting, and pagination across collections.",
       "pitfalls": [
         "Path identifies a resource; Query filters or modulates it."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Filtering, sorting, and pagination across collections.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-4f1734fe2c",
-      "topic_id": "fastap-4f1734fe2c",
+      "topic_id": "fa-pydantic-v2",
       "category": "Requests",
       "title": "Request body & Pydantic",
       "question": "Explain Request body & Pydantic",
@@ -106,20 +104,19 @@
         "lang": "python",
         "body": "from pydantic import BaseModel\n\nclass Item(BaseModel):\n    name: str\n    price: float\n    tax: float | None = None\n\n@app.post(\"/items\")\ndef create(item: Item):\n    return item"
       },
-      "typical_use": "Creating or updating resources with structured JSON payloads.",
       "pitfalls": [
         "Rule of thumb: name in path -> path param; Pydantic model -> body; primitive type -> query param."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Creating or updating resources with structured JSON payloads.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-aacf8a77f1",
-      "topic_id": "fastap-aacf8a77f1",
+      "topic_id": "fa-pydantic-v2",
       "category": "Validation",
       "title": "Pydantic V2 validation",
       "question": "Explain Pydantic V2 validation",
@@ -129,20 +126,19 @@
         "lang": "python",
         "body": "from pydantic import BaseModel, Field, field_validator\n\nclass User(BaseModel):\n    name: str = Field(min_length=3)\n    age: int = Field(ge=18, le=100)\n    email: str\n\n    @field_validator(\"email\")\n    @classmethod\n    def chk_email(cls, v):\n        if \"@\" not in v:\n            raise ValueError(\"invalid email\")\n        return v.lower()"
       },
-      "typical_use": "Enforcing business invariants before endpoint execution.",
       "pitfalls": [
         "Key v1 to v2 differences: @validator -> @field_validator, .dict() -> .model_dump(), and orm_mode -> from_attributes."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Enforcing business invariants before endpoint execution.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-04b2ebba2e",
-      "topic_id": "fastap-04b2ebba2e",
+      "topic_id": "fa-response-model",
       "category": "Validation",
       "title": "Response model filtering",
       "question": "Explain Response model filtering",
@@ -152,20 +148,19 @@
         "lang": "python",
         "body": "class UserIn(BaseModel):\n    name: str\n    password: str\n\nclass UserOut(BaseModel):\n    name: str\n\n@app.post(\"/users\", response_model=UserOut)\ndef create(user: UserIn):\n    return user  # password stripped automatically"
       },
-      "typical_use": "Protecting sensitive database fields and guaranteeing API contracts.",
       "pitfalls": [
         "Separate In, Out, and DB schemas. Use response_model_exclude_unset to avoid emitting unassigned defaults."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Protecting sensitive database fields and guaranteeing API contracts.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-f4399431fe",
-      "topic_id": "fastap-f4399431fe",
+      "topic_id": "fa-errors-exceptions",
       "category": "Errors",
       "title": "Status codes & HTTPException",
       "question": "Explain Status codes & HTTPException",
@@ -175,20 +170,19 @@
         "lang": "python",
         "body": "from fastapi import HTTPException\n\n@app.get(\"/items/{id}\")\ndef read(id: int):\n    if id not in db:\n        raise HTTPException(status_code=404, detail=\"Item not found\")\n    return db[id]"
       },
-      "typical_use": "404 for missing resources, 403 for forbidden actions, 409 for unique conflicts.",
       "pitfalls": [
         "Memorize common codes: 200 OK, 201 Created, 204 No Content, 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict, 422 Unprocessable Entity, 500 Internal Error."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "404 for missing resources, 403 for forbidden actions, 409 for unique conflicts.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-e100cbf322",
-      "topic_id": "fastap-e100cbf322",
+      "topic_id": "fa-depends-di",
       "category": "Structure",
       "title": "Dependency injection (Depends)",
       "question": "Explain Dependency injection (Depends)",
@@ -198,20 +192,19 @@
         "lang": "python",
         "body": "from fastapi import Depends\n\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()\n\n@app.get(\"/users\")\ndef list_users(db=Depends(get_db)):\n    return db.query(User).all()"
       },
-      "typical_use": "Managing database transactions, scoped auth credentials, and shared configurations.",
       "pitfalls": [
         "Top interview concept: DI dramatically simplifies unit tests because app.dependency_overrides allows mocking database sessions effortlessly."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Managing database transactions, scoped auth credentials, and shared configurations.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-5ea87839d8",
-      "topic_id": "fastap-5ea87839d8",
+      "topic_id": "fa-apirouter",
       "category": "Structure",
       "title": "APIRouter modularization",
       "question": "Explain APIRouter modularization",
@@ -221,20 +214,19 @@
         "lang": "python",
         "body": "# routers/users.py\nrouter = APIRouter(prefix=\"/users\", tags=[\"users\"])\n\n@router.get(\"/\")\ndef list_users(): ...\n\n# main.py\napp.include_router(router)"
       },
-      "typical_use": "Structuring scalable production codebases into domain services.",
       "pitfalls": [
         "Similar to Blueprints in Flask. Router-level dependencies=[Depends(auth)] protect entire resource groups with a single declaration."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Structuring scalable production codebases into domain services.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-60eb3ddac0",
-      "topic_id": "fastap-60eb3ddac0",
+      "topic_id": "fa-oauth2-jwt",
       "category": "Security",
       "title": "OAuth2 and JWT tokens",
       "question": "Explain OAuth2 and JWT tokens",
@@ -244,20 +236,19 @@
         "lang": "python",
         "body": "from fastapi.security import OAuth2PasswordBearer\nimport jwt\n\noauth2 = OAuth2PasswordBearer(tokenUrl=\"token\")\n\ndef get_current_user(token: str = Depends(oauth2)):\n    try:\n        payload = jwt.decode(token, SECRET, algorithms=[\"HS256\"])\n        return payload[\"sub\"]\n    except jwt.PyJWTError:\n        raise HTTPException(status_code=401, detail=\"Invalid credentials\")"
       },
-      "typical_use": "Securing microservices and single-page application backends.",
       "pitfalls": [
         "Always store passwords hashed with bcrypt or argon2. Never store sensitive roles or credentials inside raw unverified JWT payloads."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Securing microservices and single-page application backends.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-92af515131",
-      "topic_id": "fastap-92af515131",
+      "topic_id": "fa-async-vs-def",
       "category": "Async",
       "title": "async def vs def concurrency",
       "question": "Explain async def vs def concurrency",
@@ -267,20 +258,19 @@
         "lang": "python",
         "body": "@app.get(\"/async\")\nasync def async_fetch():\n    async with httpx.AsyncClient() as client:\n        resp = await client.get(\"https://api.example.com\")\n        return resp.json()\n\n@app.get(\"/sync\")\ndef sync_worker():\n    return time.sleep(1) # runs safely in threadpool"
       },
-      "typical_use": "Choosing between async non-blocking drivers vs legacy synchronous libraries.",
       "pitfalls": [
         "Classic interview trap: Never call blocking I/O (like requests.get or time.sleep) directly inside an async def function, as it freezes the entire event loop."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Choosing between async non-blocking drivers vs legacy synchronous libraries.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-2582ced0ab",
-      "topic_id": "fastap-2582ced0ab",
+      "topic_id": "fa-background-tasks",
       "category": "Async",
       "title": "BackgroundTasks",
       "question": "Explain BackgroundTasks",
@@ -290,20 +280,19 @@
         "lang": "python",
         "body": "from fastapi import BackgroundTasks\n\ndef send_welcome(email: str):\n    # email delivery logic\n    pass\n\n@app.post(\"/register\")\ndef register(email: str, bg: BackgroundTasks):\n    bg.add_task(send_welcome, email)\n    return {\"status\": \"registered\"}"
       },
-      "typical_use": "Sending emails, updating search indexes, or logging audit trails.",
       "pitfalls": [
         "BackgroundTasks runs in-process. For critical, retry-sensitive, or long-running jobs, use dedicated distributed queues like Celery, BullMQ, or Kafka."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Sending emails, updating search indexes, or logging audit trails.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-833af0ae58",
-      "topic_id": "fastap-833af0ae58",
+      "topic_id": "fa-testing",
       "category": "Test and deploy",
       "title": "Testing with TestClient & pytest",
       "question": "Explain Testing with TestClient & pytest",
@@ -313,85 +302,87 @@
         "lang": "python",
         "body": "from fastapi.testclient import TestClient\nfrom main import app, get_db\n\nclient = TestClient(app)\n\ndef test_read_main():\n    response = client.get(\"/\")\n    assert response.status_code == 200\n    assert response.json() == {\"msg\": \"hello\"}"
       },
-      "typical_use": "Unit testing, integration testing, and CI/CD pipelines.",
       "pitfalls": [
         "For testing async endpoints or WebSockets with pytest-asyncio, use httpx.AsyncClient with ASGITransport."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Unit testing, integration testing, and CI/CD pipelines.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-5888f6fca0",
-      "topic_id": "fastap-5888f6fca0",
+      "topic_id": "fa-performance-comparison",
       "category": "Q&A",
       "title": "Why is FastAPI so fast?",
       "question": "Explain Why is FastAPI so fast?",
       "answer_30s": "FastAPI runs on ASGI with Starlette and Uvicorn, which process asynchronous I/O concurrently on Python's event loop. In addition, Pydantic v2 executes all schema parsing and validation in compiled Rust, achieving high throughput with minimal overhead.",
       "deep_dive": "",
       "code": {
-        "lang": "python",
+        "lang": "text",
         "body": ""
       },
-      "typical_use": "Explaining framework performance trade-offs to senior interviewers.",
       "pitfalls": [
         "Performance gains are fully realized when underlying database drivers and HTTP clients are truly non-blocking (e.g. asyncpg, httpx)."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Explaining framework performance trade-offs to senior interviewers.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "fa-async-vs-def"
+      ]
     },
     {
       "id": "fastap-fb6467f133",
-      "topic_id": "fastap-fb6467f133",
+      "topic_id": "fa-performance-comparison",
       "category": "Q&A",
       "title": "FastAPI vs Flask vs Django?",
       "question": "Explain FastAPI vs Flask vs Django?",
       "answer_30s": "Flask is a minimal, synchronous microframework where developers must add validation and API documentation manually. Django is a batteries-included full-stack framework with an integrated ORM and admin interface. FastAPI is purpose-built for APIs: it is async-native, validates inputs via type hints, and automatically generates interactive OpenAPI documentation.",
       "deep_dive": "",
       "code": {
-        "lang": "python",
+        "lang": "text",
         "body": ""
       },
-      "typical_use": "System architectural reviews and technology selection discussions.",
       "pitfalls": [
         "Highlight when to choose each: FastAPI for APIs and microservices, Django for monolithic apps needing admin panels and auth out of the box, Flask for simple scripts."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "System architectural reviews and technology selection discussions.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "fastap-61977765bd",
-      "topic_id": "fastap-61977765bd",
+      "topic_id": "fa-db-sessions",
       "category": "Q&A",
       "title": "How do you handle database sessions per request?",
       "question": "Explain How do you handle database sessions per request?",
       "answer_30s": "I implement a dependency generator with yield that instantiates a scoped session, yields it to the route handler, and closes it inside a finally block. This ensures that every HTTP request has an isolated session that closes even if an unhandled exception occurs.",
       "deep_dive": "",
       "code": {
-        "lang": "python",
+        "lang": "text",
         "body": ""
       },
-      "typical_use": "Data access patterns and resource lifecycle management.",
       "pitfalls": [
         "In modern async FastAPI, use AsyncSession with SQLAlchemy 2.0 and asyncpg for optimal concurrency."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Data access patterns and resource lifecycle management.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "fa-depends-di"
+      ]
     }
   ]
 }

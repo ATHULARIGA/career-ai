@@ -1,0 +1,199 @@
+{
+  "tech": "SQL",
+  "tech_key": "sql",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "query-semantics",
+      "name": "Query Semantics & Relational Algebra",
+      "topics": [
+        {
+          "id": "sql-logical-order",
+          "title": "Logical query evaluation order (FROM through LIMIT)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "sql-join-algebra",
+          "title": "Inner, outer, cross, self, and anti-join semantics",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "sql-three-valued-null",
+          "title": "Three-valued NULL logic across predicates, joins, and IN/NOT IN",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "sql-grouping-having",
+          "title": "GROUP BY, HAVING vs WHERE, and aggregate NULL handling",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "sql-set-ops",
+          "title": "UNION vs UNION ALL, INTERSECT, and EXCEPT",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "analytical-sql",
+      "name": "Window Functions, CTEs & Analytical Patterns",
+      "topics": [
+        {
+          "id": "sql-windows-ranking",
+          "title": "Window frames, ROW_NUMBER vs RANK vs DENSE_RANK, and LAG/LEAD",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sql-top-n-dedup",
+          "title": "Top-N per group, Nth highest values, and deduplication",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql-cte-recursive",
+          "title": "Non-recursive vs recursive CTEs, subqueries, and temp tables",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql-conditional-agg",
+          "title": "Conditional aggregation (FILTER / CASE WHEN), PIVOT, and ROLLUP",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "sql-lateral-joins",
+          "title": "Correlated subqueries vs LATERAL / CROSS APPLY joins",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "schema-constraints",
+      "name": "Schema Design, Keys & Integrity",
+      "topics": [
+        {
+          "id": "sql-normalization-forms",
+          "title": "1NF through BCNF normalization vs intentional denormalization",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql-keys-constraints",
+          "title": "Primary, foreign, unique, check constraints and surrogate vs natural keys",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "sql-dml-ddl-truncate",
+          "title": "DELETE vs TRUNCATE vs DROP and cascading referential actions",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "sql-views-matviews",
+          "title": "Standard views vs materialized views and refresh strategies",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "sql-temporal-scd",
+          "title": "Slowly changing dimensions, soft deletes, and temporal tables",
+          "tier": "common",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "indexing-plans",
+      "name": "Indexing & Query Optimization",
+      "topics": [
+        {
+          "id": "sql-btree-sargable",
+          "title": "B-tree index internals, composite column order, and SARGable predicates",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sql-covering-index-only",
+          "title": "Covering indexes, index-only scans, and heap fetch avoidance",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql-explain-diagnostics",
+          "title": "Reading EXPLAIN/EXPLAIN ANALYZE plans and fixing bad cardinality estimates",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql-n-plus-one-orm",
+          "title": "N+1 query patterns in ORMs and set-based batching",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql-partitioning",
+          "title": "Declarative table partitioning (range, hash, list) and partition pruning",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "concurrency-transactions",
+      "name": "Transactions, Locking & Isolation",
+      "topics": [
+        {
+          "id": "sql-acid-isolation",
+          "title": "ACID properties, isolation levels, and dirty/non-repeatable/phantom reads",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql-locking-deadlocks",
+          "title": "Shared vs exclusive locks, deadlock detection, and optimistic vs pessimistic locking",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "sql-mvcc-snapshot",
+          "title": "MVCC vs lock-based concurrency and write skew under snapshot isolation",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

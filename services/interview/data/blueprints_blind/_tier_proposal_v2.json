@@ -1,0 +1,2134 @@
+{
+  "sql": {
+    "tech": "SQL",
+    "total_topics": 23,
+    "counts": {
+      "must": 10,
+      "common": 8,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "sql-logical-order",
+        "title": "Logical query evaluation order (FROM through LIMIT)",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Useful mental model, but missing exact clause order rarely fails a round if queries are written correctly."
+      },
+      {
+        "id": "sql-join-algebra",
+        "title": "Inner, outer, cross, self, and anti-join semantics",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-three-valued-null",
+        "title": "Three-valued NULL logic across predicates, joins, and IN/NOT IN",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-grouping-having",
+        "title": "GROUP BY, HAVING vs WHERE, and aggregate NULL handling",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-set-ops",
+        "title": "UNION vs UNION ALL, INTERSECT, and EXCEPT",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sql-windows-ranking",
+        "title": "Window frames, ROW_NUMBER vs RANK vs DENSE_RANK, and LAG/LEAD",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-top-n-dedup",
+        "title": "Top-N per group, Nth highest values, and deduplication",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-cte-recursive",
+        "title": "Non-recursive vs recursive CTEs, subqueries, and temp tables",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-conditional-agg",
+        "title": "Conditional aggregation (FILTER / CASE WHEN), PIVOT, and ROLLUP",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sql-lateral-joins",
+        "title": "Correlated subqueries vs LATERAL / CROSS APPLY joins",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "sql-normalization-forms",
+        "title": "1NF through BCNF normalization vs intentional denormalization",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-keys-constraints",
+        "title": "Primary, foreign, unique, check constraints and surrogate vs natural keys",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-dml-ddl-truncate",
+        "title": "DELETE vs TRUNCATE vs DROP and cascading referential actions",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "DELETE vs TRUNCATE vs DROP is routine trivia; weak cascading detail hurts rather than fails."
+      },
+      {
+        "id": "sql-views-matviews",
+        "title": "Standard views vs materialized views and refresh strategies",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sql-temporal-scd",
+        "title": "Slowly changing dimensions, soft deletes, and temporal tables",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sql-btree-sargable",
+        "title": "B-tree index internals, composite column order, and SARGable predicates",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-covering-index-only",
+        "title": "Covering indexes, index-only scans, and heap fetch avoidance",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Index-only scans are a common optimization follow-up rather than baseline fail criteria."
+      },
+      {
+        "id": "sql-explain-diagnostics",
+        "title": "Reading EXPLAIN/EXPLAIN ANALYZE plans and fixing bad cardinality estimates",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Interpreting EXPLAIN ANALYZE nodes and fixing bad cardinality estimates differentiates senior engineers."
+      },
+      {
+        "id": "sql-n-plus-one-orm",
+        "title": "N+1 query patterns in ORMs and set-based batching",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sql-partitioning",
+        "title": "Declarative table partitioning (range, hash, list) and partition pruning",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "sql-acid-isolation",
+        "title": "ACID properties, isolation levels, and dirty/non-repeatable/phantom reads",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sql-locking-deadlocks",
+        "title": "Shared vs exclusive locks, deadlock detection, and optimistic vs pessimistic locking",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Analyzing lock modes, deadlocks, and optimistic vs pessimistic locking differentiates senior engineers."
+      },
+      {
+        "id": "sql-mvcc-snapshot",
+        "title": "MVCC vs lock-based concurrency and write skew under snapshot isolation",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "react": {
+    "tech": "React",
+    "total_topics": 24,
+    "counts": {
+      "must": 11,
+      "common": 8,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "react-reconciliation-keys",
+        "title": "Virtual DOM diffing, reconciliation heuristics, and stable keys",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-render-commit-phases",
+        "title": "Render vs commit phases and what triggers component re-renders",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-fiber-scheduling",
+        "title": "React Fiber architecture, priority lanes, and interruptible rendering",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "react-concurrent-transitions",
+        "title": "useTransition, useDeferredValue, and keeping UI responsive under load",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "useTransition/useDeferredValue scheduling internals differentiate senior React engineers."
+      },
+      {
+        "id": "react-controlled-forms",
+        "title": "Controlled vs uncontrolled inputs, refs, and form validation tradeoffs",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Controlled vs uncontrolled forms is a standard mid-level topic; weak recall hurts but rarely fails."
+      },
+      {
+        "id": "react-hooks-rules",
+        "title": "Rules of Hooks and call-order linked list internals",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-effect-lifecycle",
+        "title": "useEffect dependency arrays, cleanup functions, and async race conditions",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-stale-closures",
+        "title": "Stale closures in hooks, functional state updates, and useRef escape hatches",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-layout-vs-effect",
+        "title": "useEffect vs useLayoutEffect vs useInsertionEffect and browser paint timing",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "react-strict-mode",
+        "title": "StrictMode double-invocation and writing idempotent effects/reducers",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "react-custom-hooks",
+        "title": "Extracting reusable custom hooks and avoiding over-abstraction",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-state-colocation",
+        "title": "State colocation, lifting state, and splitting contexts to avoid cascade renders",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-client-vs-server-state",
+        "title": "Local state vs Context vs external stores (Zustand/Redux) vs TanStack Query",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-optimistic-caching",
+        "title": "Server-state caching, stale-while-revalidate, and optimistic UI updates",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "react-external-store",
+        "title": "useSyncExternalStore and tearing prevention in concurrent rendering",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "react-memoization-cost",
+        "title": "React.memo, useMemo, useCallback, and when memoization hurts",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-code-splitting",
+        "title": "Route/component code splitting, React.lazy, and list virtualization",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "react-profiler-debugging",
+        "title": "Diagnosing slow renders with React DevTools Profiler and flamegraphs",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Profiler flamegraph debugging is a common performance follow-up rather than universal fail criteria."
+      },
+      {
+        "id": "react-ssr-hydration",
+        "title": "CSR vs SSR vs SSG vs ISR and hydration mismatch debugging",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-server-components",
+        "title": "React Server Components (RSC), server actions, and client/server bundle boundaries",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "RSC execution boundaries and server actions differentiate senior full-stack React engineers."
+      },
+      {
+        "id": "react-error-suspense",
+        "title": "Error Boundaries, Suspense boundaries, and streaming SSR",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Error Boundaries and Suspense are asked often; streaming SSR details are a deeper follow-up."
+      },
+      {
+        "id": "react-xss-security",
+        "title": "XSS risks (dangerouslySetInnerHTML, javascript: URLs) and safe escaping",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "react-testing-a11y",
+        "title": "Testing user behavior (React Testing Library) and ARIA/keyboard accessibility",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "react-compiler-internals",
+        "title": "React Compiler automatic memoization and rules of React purity",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "aws": {
+    "tech": "AWS",
+    "total_topics": 26,
+    "counts": {
+      "must": 9,
+      "common": 11,
+      "advanced": 6
+    },
+    "topics": [
+      {
+        "id": "aws-iam-evaluation",
+        "title": "IAM policy evaluation logic (explicit deny, SCPs, boundaries, resource policies)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-sts-roles",
+        "title": "IAM roles, STS AssumeRole, OIDC federation, and instance profiles",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-cross-account",
+        "title": "Cross-account access patterns: role assumption vs resource-based policies",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-kms-envelope",
+        "title": "KMS customer-managed keys, envelope encryption, and key rotation",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Envelope encryption (DEK/KEK) and KMS key policies differentiate senior cloud architects."
+      },
+      {
+        "id": "aws-secrets-ssm",
+        "title": "Secrets Manager (auto-rotation) vs SSM Parameter Store",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Secrets Manager vs SSM Parameter Store is a common operational comparison, rarely a round-ender."
+      },
+      {
+        "id": "aws-vpc-routing",
+        "title": "VPC CIDR design, public/private subnets, route tables, IGW, and NAT Gateways",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-sg-nacl",
+        "title": "Security Groups (stateful) vs Network ACLs (stateless)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-privatelink-peering",
+        "title": "VPC Peering vs Transit Gateway vs PrivateLink / VPC Endpoints",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "aws-alb-nlb-cloudfront",
+        "title": "ALB vs NLB, CloudFront edge caching, and Origin Access Control",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-route53-waf",
+        "title": "Route 53 routing policies, health checks, and AWS WAF / Shield",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-compute-selection",
+        "title": "EC2 vs ECS/Fargate vs EKS vs Lambda selection criteria",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-lambda-execution",
+        "title": "Lambda execution environment, cold starts, concurrency limits, and SnapStart",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Cold starts and SnapStart are asked often for serverless roles, less universally for container roles."
+      },
+      {
+        "id": "aws-api-gateway",
+        "title": "API Gateway (REST vs HTTP APIs), throttling, and Lambda authorizers",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-autoscaling",
+        "title": "Auto Scaling policies, target tracking, and Spot vs On-Demand vs Savings Plans",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-s3-consistency-classes",
+        "title": "S3 strong consistency, storage classes, lifecycle policies, and presigned URLs",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-s3-scale",
+        "title": "S3 prefix partitioning, multipart uploads, and cross-region replication",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-rds-aurora",
+        "title": "RDS Multi-AZ vs Read Replicas vs Aurora storage-level replication",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-dynamodb-modeling",
+        "title": "DynamoDB single-table design, partition/sort keys, GSIs, and hot partitions",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Single-table design, GSIs, and hot-partition mitigation differentiate senior AWS engineers."
+      },
+      {
+        "id": "aws-elasticache",
+        "title": "ElastiCache (Redis vs Memcached) and DynamoDB DAX",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-sqs-sns-eb",
+        "title": "SQS (Standard vs FIFO) vs SNS vs EventBridge",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "aws-sqs-dlq-visibility",
+        "title": "SQS visibility timeout, long polling, and dead-letter queue handling",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Visibility timeout and DLQs are common follow-ups once SQS vs SNS is chosen."
+      },
+      {
+        "id": "aws-multi-az-dr",
+        "title": "Multi-AZ high availability and Multi-Region DR (RPO/RTO patterns)",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Multi-region DR with RPO/RTO tradeoffs differentiates senior architects (Multi-AZ HA alone is baseline)."
+      },
+      {
+        "id": "aws-observability",
+        "title": "CloudWatch Logs/Metrics, X-Ray distributed tracing, and CloudTrail auditing",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-cost-finops",
+        "title": "AWS FinOps: NAT Gateway costs, S3 tiering, right-sizing, and Graviton",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "aws-step-functions",
+        "title": "Step Functions (Standard vs Express) for distributed orchestration",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "aws-iac-drift",
+        "title": "Infrastructure as Code (CDK/Terraform), state locking, and drift management",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "system_design": {
+    "tech": "System Design",
+    "total_topics": 24,
+    "counts": {
+      "must": 10,
+      "common": 9,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "sd-interview-structure",
+        "title": "Structured 45-minute system design flow (requirements, API, high-level, deep dives)",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Meta-framework for pacing the interview rather than a technical concept that fails on its own."
+      },
+      {
+        "id": "sd-capacity-math",
+        "title": "Back-of-the-envelope QPS, bandwidth, storage, and memory estimation",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-sli-slo-sla",
+        "title": "Availability vs reliability, nines math, and SLI / SLO / error budgets",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "SLI/SLO/error budgets are asked often in reliability follow-ups, rarely failing a design round alone."
+      },
+      {
+        "id": "sd-load-balancers",
+        "title": "L4 vs L7 load balancing, health checks, and routing algorithms",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-caching-patterns",
+        "title": "Multi-tier caching, eviction (LRU/LFU), cache invalidation, and CDN edge",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-rate-limiting",
+        "title": "Distributed rate limiting (Token Bucket, Leaky Bucket, Sliding Window)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-realtime-transport",
+        "title": "WebSockets vs Server-Sent Events (SSE) vs Long Polling",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "WebSockets vs SSE vs Long Polling is situational to real-time prompts."
+      },
+      {
+        "id": "sd-cap-pacelc",
+        "title": "CAP & PACELC theorems and choosing consistency vs latency",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-consistent-hashing",
+        "title": "Consistent hashing rings, virtual nodes, and bounded-load rebalancing",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-db-scaling",
+        "title": "Read replicas, replication lag, vertical/horizontal sharding, and shard keys",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-quorums-consensus",
+        "title": "Leaderless quorums (R+W>N), Raft/Paxos consensus, and split-brain",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "sd-distributed-ids",
+        "title": "Distributed sortable ID generation (Snowflake, ULID, UUIDv7)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sd-distributed-tx",
+        "title": "Distributed transactions: 2PC vs Saga (orchestration vs choreography)",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "2PC vs Saga and compensating actions differentiate senior distributed-systems candidates."
+      },
+      {
+        "id": "sd-crdts-clocks",
+        "title": "Logical clocks (Lamport/Vector), conflict resolution, and CRDTs",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "sd-idempotency-retries",
+        "title": "Idempotency keys, exponential backoff with jitter, and retry amplification",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-circuit-bulkhead",
+        "title": "Circuit breakers, bulkheads, load shedding, and backpressure",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-queues-streaming",
+        "title": "Message queues vs append-only event logs and at-least-once/exactly-once",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "sd-distributed-tracing",
+        "title": "Distributed tracing, tail sampling, and correlation IDs at scale",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "sd-url-shortener",
+        "title": "URL shortener: key generation, read-heavy caching, and analytics",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Classic warm-up case study rather than a core distributed-systems primitive."
+      },
+      {
+        "id": "sd-news-feed",
+        "title": "Social feed: fan-out on write vs read and celebrity hybrid model",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Fan-out on write vs read is a common case study rather than universal fail criteria."
+      },
+      {
+        "id": "sd-notifications",
+        "title": "Distributed notification & webhook delivery with retries and prioritization",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sd-typeahead-search",
+        "title": "Search autocomplete / typeahead with tries and hot-prefix caching",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sd-chat-presence",
+        "title": "Real-time chat & presence system at millions of concurrent connections",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "sd-distributed-lock",
+        "title": "Distributed locking & lease service (fencing tokens, clock skew)",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "django": {
+    "tech": "Django",
+    "total_topics": 20,
+    "counts": {
+      "must": 7,
+      "common": 8,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "dj-mvt-middleware",
+        "title": "MVT architecture, middleware ordering, and request/response hooks",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-wsgi-asgi",
+        "title": "WSGI (Gunicorn) vs ASGI (Uvicorn/Daphne) and async views/ORM caveats",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "WSGI vs ASGI and async ORM caveats are asked often, rarely failing a Django round alone."
+      },
+      {
+        "id": "dj-custom-user",
+        "title": "Custom User model (AbstractUser/AbstractBaseUser) and auth backends",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-settings-12factor",
+        "title": "Settings splitting, secrets management, and multi-environment config",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "dj-signals-services",
+        "title": "Django Signals vs overriding save() vs explicit service layer",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "dj-orm-eager",
+        "title": "QuerySet lazy evaluation, select_related (JOIN) vs prefetch_related",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-qs-methods",
+        "title": "len(qs) vs qs.count() vs qs.exists() and iterator() memory usage",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "len(qs) vs count() vs exists() is a common ORM optimization follow-up."
+      },
+      {
+        "id": "dj-field-null-blank",
+        "title": "Model fields: null=True vs blank=True, indexes, and constraints",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "null=True vs blank=True is classic Django trivia; weak recall hurts but does not fail."
+      },
+      {
+        "id": "dj-atomic-locking",
+        "title": "F() expressions, select_for_update(), and transaction.atomic()",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "F() expressions and select_for_update() lock semantics differentiate senior backend engineers."
+      },
+      {
+        "id": "dj-orm-subqueries",
+        "title": "Subquery, OuterRef, Prefetch objects, and raw SQL escape hatches",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "dj-migrations-zerodowntime",
+        "title": "Migrations internals, squashing, and zero-downtime expand/contract changes",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Zero-downtime expand/contract migrations and table-lock avoidance differentiate senior Django engineers."
+      },
+      {
+        "id": "dj-drf-serializers",
+        "title": "DRF Serializers, ModelViewSet, pagination, and throttling",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-drf-permissions",
+        "title": "DRF authentication classes, object-level permissions, and queryset filtering",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-web-security",
+        "title": "CSRF, XSS, SQL injection, clickjacking, and ALLOWED_HOSTS",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-custom-middleware-auth",
+        "title": "Custom DRF/Django middleware for tenant isolation and rate limiting",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "dj-celery-oncommit",
+        "title": "Celery task queues, retries, and transaction.on_commit() race prevention",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "dj-caching-layers",
+        "title": "Django cache framework (Redis backend, per-view, low-level, invalidation)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "dj-testing-queries",
+        "title": "TestCase vs TransactionTestCase, DRF APIClient, and assertNumQueries",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "dj-db-routing-replicas",
+        "title": "Multiple databases, read-replica routing, and connection pooling (PgBouncer)",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "dj-admin-perf",
+        "title": "Scaling Django Admin (raw_id_fields, autocomplete_fields, queryset tuning)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  },
+  "docker": {
+    "tech": "Docker",
+    "total_topics": 20,
+    "counts": {
+      "must": 8,
+      "common": 8,
+      "advanced": 4
+    },
+    "topics": [
+      {
+        "id": "docker-namespaces-cgroups",
+        "title": "Containers vs VMs: Linux namespaces, cgroups v1/v2, and chroot/pivot_root",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-overlayfs-cow",
+        "title": "Union filesystems (OverlayFS), immutable layers, and copy-on-write",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "OverlayFS lowerdir/upperdir CoW internals are asked often, though missing exact layer names rarely fails."
+      },
+      {
+        "id": "docker-multistage-cache",
+        "title": "Multi-stage builds, layer caching order, and eliminating image bloat",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-instructions",
+        "title": "COPY vs ADD, CMD vs ENTRYPOINT, and exec vs shell form",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-buildkit",
+        "title": "BuildKit features: cache mounts, secret mounts, and multi-arch builds",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "docker-oci-runtimes",
+        "title": "OCI image spec, containerd, and runc vs Firecracker/gVisor",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "docker-network-drivers",
+        "title": "Bridge, Host, None, and Overlay networking plus embedded DNS",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-storage-types",
+        "title": "Named volumes vs bind mounts vs tmpfs and filesystem performance on macOS",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-compose-prod",
+        "title": "Docker Compose networking, depends_on healthchecks, and profiles",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Compose healthchecks and profiles are common dev/CI topics rather than production fail criteria."
+      },
+      {
+        "id": "docker-pid1-signals",
+        "title": "PID 1 zombie reaping, tini, SIGTERM vs SIGKILL, and graceful shutdown",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-oom-crashes",
+        "title": "Memory/CPU limits, OOM killer, and Exit Codes (137, 139, 143)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-debugging",
+        "title": "Debugging CrashLoop/distroless containers (docker exec, nsenter, ephemeral debug)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "docker-logging-rotation",
+        "title": "Logging drivers (json-file, journald, fluentd) and disk exhaustion",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "docker-compose-vs-k8s",
+        "title": "docker run vs Docker Compose vs Kubernetes orchestration scope",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "docker-rootless-caps",
+        "title": "Non-root users, dropping Linux capabilities, and read-only rootfs",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "docker-distroless-sbom",
+        "title": "Distroless/scratch images, CVE scanning, SBOMs, and image signing",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Distroless/scratch images, SBOMs, and image signing differentiate senior platform engineers."
+      },
+      {
+        "id": "docker-seccomp-apparmor",
+        "title": "Seccomp/AppArmor profiles and preventing container escape",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "docker-dind-kaniko",
+        "title": "Docker-in-Docker (DinD) risks vs rootless BuildKit/Kaniko in CI",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "docker-registry-gc",
+        "title": "Container registries, digest pinning vs mutable tags, and layer garbage collection",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "docker-healthchecks",
+        "title": "HEALTHCHECK directive design and avoiding cascading restarts",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  },
+  "fastapi": {
+    "tech": "FastAPI",
+    "total_topics": 20,
+    "counts": {
+      "must": 8,
+      "common": 8,
+      "advanced": 4
+    },
+    "topics": [
+      {
+        "id": "fa-asgi-starlette",
+        "title": "FastAPI on Starlette/Uvicorn, ASGI lifecycle, and OpenAPI schema generation",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-params-validation",
+        "title": "Path, query, header, and cookie parameters with Annotated constraints",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Path/query Annotated constraints are routine syntax rather than a fail-the-round concept."
+      },
+      {
+        "id": "fa-pydantic-v2",
+        "title": "Pydantic V2 models, field/model validators, and Rust-core performance",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-response-filtering",
+        "title": "response_model filtering, status codes, and preventing data leaks",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-error-handlers",
+        "title": "HTTPException, RequestValidationError overrides, and structured error payloads",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-depends-yield",
+        "title": "Depends() graph resolution, sub-dependencies, caching, and yield cleanup",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-db-session-async",
+        "title": "Per-request DB sessions (async SQLAlchemy), pooling, and session leaks",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Async SQLAlchemy session lifecycle, pooling, and leak prevention differentiate senior FastAPI engineers."
+      },
+      {
+        "id": "fa-routers-structure",
+        "title": "APIRouter modularization, versioning, and domain-driven layout",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "APIRouter layout is standard project structure rather than a round-ending concept."
+      },
+      {
+        "id": "fa-middleware-cors-lifespan",
+        "title": "ASGI middleware order, CORS, and lifespan context managers",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-custom-asgi-middleware",
+        "title": "Writing pure ASGI middleware vs BaseHTTPMiddleware (streaming caveats)",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "fa-async-vs-sync",
+        "title": "async def vs def endpoints, blocking the event loop, and AnyIO threadpool",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-background-vs-workers",
+        "title": "BackgroundTasks vs Celery/ARQ for durable/heavy jobs",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "fa-oauth2-jwt",
+        "title": "OAuth2PasswordBearer, JWT verification, scopes, and refresh flows",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "fa-websockets-sse",
+        "title": "WebSockets, StreamingResponse, and SSE connection management",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "fa-rate-limit-backpressure",
+        "title": "Rate limiting, request timeouts, and threadpool starvation tuning",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "fa-testing-overrides",
+        "title": "TestClient vs httpx AsyncClient and app.dependency_overrides",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "TestClient and dependency_overrides are asked often, though weak recall rarely fails alone."
+      },
+      {
+        "id": "fa-framework-tradeoffs",
+        "title": "FastAPI vs Flask vs Django vs Litestar tradeoffs",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "fa-gunicorn-uvicorn-workers",
+        "title": "Production deployment: Gunicorn + Uvicorn workers, graceful reload, and healthchecks",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "fa-observability-otel",
+        "title": "Structured logging, correlation IDs, and OpenTelemetry instrumentation",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "fa-file-uploads-streaming",
+        "title": "Large file uploads (UploadFile) and avoiding memory spikes",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  },
+  "git": {
+    "tech": "Git",
+    "total_topics": 20,
+    "counts": {
+      "must": 7,
+      "common": 8,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "git-objects-dag",
+        "title": "Git object model (blob, tree, commit, tag), SHA-1/SHA-256, and the DAG",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Git's content-addressable object model (blob/tree/commit/DAG) differentiates senior engineers."
+      },
+      {
+        "id": "git-refs-head",
+        "title": "Branches as pointers, HEAD, detached HEAD, and symbolic refs",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-index-staging",
+        "title": "Working tree vs staging area (index) vs repository",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-packfiles-gc",
+        "title": "Loose objects, packfiles, delta compression, and git gc",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "git-merge-rebase-squash",
+        "title": "Fast-forward, 3-way merge, rebase, and squash-merge tradeoffs",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-interactive-rebase",
+        "title": "Interactive rebase (squash, fixup, reword, drop), cherry-pick, and stash",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-fetch-pull",
+        "title": "git fetch vs git pull (--rebase vs --ff-only) and remote tracking",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "fetch vs pull is a junior/mid baseline check that rarely fails a senior round."
+      },
+      {
+        "id": "git-force-with-lease",
+        "title": "git push --force vs --force-with-lease and shared-branch safety",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-workflows",
+        "title": "Trunk-Based Development vs GitHub Flow vs GitFlow",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "git-diff-ranges",
+        "title": "git diff, --staged, two-dot (A..B) vs three-dot (A...B) ranges",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "git-reset-revert-restore",
+        "title": "git reset (--soft/--mixed/--hard) vs revert vs restore",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-revert-merge",
+        "title": "Reverting a merge commit (-m 1) and handling future re-merges",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "git-conflicts-rerere",
+        "title": "Resolving merge/rebase conflicts, merge drivers, and git rerere",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "git-reflog-recovery",
+        "title": "git reflog, fsck, and recovering lost commits or deleted branches",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Reflog recovery is a frequent rescue question; weak recall hurts but rarely fails."
+      },
+      {
+        "id": "git-bisect",
+        "title": "git bisect (manual and automated run) for regression hunting",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "git-filter-repo-secrets",
+        "title": "Purging leaked secrets/large files with git filter-repo and BFG",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "History rewriting with filter-repo/BFG for leaked secrets differentiates senior maintainers."
+      },
+      {
+        "id": "git-worktrees",
+        "title": "git worktree for parallel branch checkouts without re-cloning",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "git-hooks-signing",
+        "title": "Client/server hooks (pre-commit) and GPG/SSH commit signing",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "git-partial-sparse",
+        "title": "Shallow clones, partial clones (--filter=blob:none), and sparse-checkout for monorepos",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "git-submodules-subtrees",
+        "title": "Submodules vs subtrees vs package registries",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "graphql": {
+    "tech": "GraphQL",
+    "total_topics": 20,
+    "counts": {
+      "must": 7,
+      "common": 8,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "gql-sdl-operations",
+        "title": "SDL types, queries, mutations, subscriptions, and nullability design",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-vs-rest-grpc",
+        "title": "GraphQL vs REST vs gRPC: over-fetching, caching, and contract tradeoffs",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-errors-modeling",
+        "title": "Transport 200 + errors[] vs typed union/payload error modeling",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "200 + errors[] vs typed union payloads is a common schema-design follow-up."
+      },
+      {
+        "id": "gql-schema-evolution",
+        "title": "Evolving schemas without breaking clients (@deprecated, additive changes)",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Additive evolution and @deprecated telemetry are common API lifecycle topics."
+      },
+      {
+        "id": "gql-fragments-unions",
+        "title": "Fragments, interfaces, union types, and custom directives",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "gql-resolver-execution",
+        "title": "Resolver chain execution (parent, args, context, info) and async trees",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-dataloader-n1",
+        "title": "The N+1 problem and per-request DataLoader batching/caching",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-pagination",
+        "title": "Relay cursor-based Connections vs offset pagination",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-caching-persisted",
+        "title": "HTTP/CDN caching challenges, normalized client caches, and APQ/persisted queries",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "gql-lookahead-optimization",
+        "title": "Resolver lookahead (info AST inspection) to push projections to SQL/ORM",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "gql-auth-field-authz",
+        "title": "Authentication in context vs field-level/directive authorization",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-dos-protection",
+        "title": "Query depth limiting, cost/complexity analysis, and disabling introspection",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "gql-rate-limiting",
+        "title": "Cost-based rate limiting vs naive request-count limiting",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "gql-federation-stitching",
+        "title": "Apollo Federation (subgraphs, entities, @key) vs schema stitching",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Apollo Federation subgraphs/@key vs stitching differentiates senior API architects."
+      },
+      {
+        "id": "gql-subscriptions-scale",
+        "title": "Scaling subscriptions (WebSockets, Redis pub/sub, GraphQL SSE)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "gql-file-uploads",
+        "title": "File uploads via presigned S3 URLs vs multipart spec risks",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "gql-observability",
+        "title": "Field-level tracing, error masking, and operation-name metrics",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "gql-codegen-contracts",
+        "title": "Schema-first vs code-first and end-to-end TypeScript codegen",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "gql-defer-stream",
+        "title": "Incremental delivery (@defer and @stream) for slow subtrees",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "gql-gateway-auth-propagation",
+        "title": "Propagating user identity and permissions across federated subgraphs",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "kafka": {
+    "tech": "Kafka",
+    "total_topics": 20,
+    "counts": {
+      "must": 7,
+      "common": 7,
+      "advanced": 6
+    },
+    "topics": [
+      {
+        "id": "kafka-log-partitions",
+        "title": "Append-only commit log, topics, partitions, segments, and offsets",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-ordering-keys",
+        "title": "Partition key hashing, per-partition ordering, and partition count sizing",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-zero-copy",
+        "title": "Sequential disk I/O, OS page cache, zero-copy (sendfile), and compression",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "kafka-compaction",
+        "title": "Log compaction vs time/size retention and tombstones",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "kafka-kraft-metadata",
+        "title": "KRaft Raft-based controller quorum vs legacy ZooKeeper",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "kafka-tiered-storage",
+        "title": "Tiered storage (offloading older segments to S3/object storage)",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "kafka-producers-acks",
+        "title": "acks=0/1/all, retries, max.in.flight, and idempotent producers",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-consumer-groups",
+        "title": "Consumer groups, partition-to-consumer exclusivity, and offset commits",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-rebalancing",
+        "title": "Eager vs CooperativeStickyAssignor rebalancing and static membership",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Eager vs CooperativeStickyAssignor and static membership internals differentiate senior Kafka engineers."
+      },
+      {
+        "id": "kafka-consumer-lag",
+        "title": "Monitoring consumer lag, slow processing, and scaling strategies",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-hot-partitions",
+        "title": "Hot partitions from skewed keys and key salting tradeoffs",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "kafka-isr-replication",
+        "title": "In-Sync Replicas (ISR), min.insync.replicas, and unclean leader election",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-eos-transactions",
+        "title": "Exactly-Once Semantics (EOS), transactional producers, and read_committed",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Exactly-Once Semantics, transactional producers, and read_committed differentiate senior Kafka engineers."
+      },
+      {
+        "id": "kafka-dlq-retry-topics",
+        "title": "Non-blocking retry topics, exponential backoff, and Dead Letter Queues",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "kafka-split-brain-fencing",
+        "title": "Leader epochs, zombie producer fencing, and log truncation",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "kafka-schema-registry",
+        "title": "Schema Registry (Avro/Protobuf) and BACKWARD/FORWARD/FULL compatibility",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "kafka-outbox-cdc",
+        "title": "Transactional Outbox pattern and Debezium CDC",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "kafka-vs-brokers",
+        "title": "Kafka vs RabbitMQ vs SQS architectural tradeoffs",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Kafka vs RabbitMQ vs SQS is a common architecture comparison rather than a deep Kafka fail point."
+      },
+      {
+        "id": "kafka-streams-ksql",
+        "title": "Kafka Streams stateful processing, RocksDB state stores, and changelog topics",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "kafka-multi-region",
+        "title": "Multi-region replication (MirrorMaker 2), active-active vs active-passive",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "kubernetes": {
+    "tech": "Kubernetes",
+    "total_topics": 20,
+    "counts": {
+      "must": 7,
+      "common": 8,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "k8s-control-plane",
+        "title": "Control plane (API server, etcd, scheduler, controller-manager) and kubelet/kube-proxy",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Reciting every control-plane component is asked often; partial recall hurts rather than fails."
+      },
+      {
+        "id": "k8s-pods-deployments",
+        "title": "Pods, ReplicaSets, Deployments, and self-healing reconciliation",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-workload-selection",
+        "title": "Deployment vs StatefulSet vs DaemonSet vs Job/CronJob",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Deployment vs StatefulSet vs DaemonSet vs Job is a common workload-modeling question."
+      },
+      {
+        "id": "k8s-apply-loop",
+        "title": "Declarative reconciliation, server-side apply, and controller watch loops",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "k8s-stateful-pvc",
+        "title": "StatefulSets, headless services, StorageClasses, and PV/PVC lifecycle",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "k8s-operators-crds",
+        "title": "Custom Resource Definitions (CRDs) and the Operator pattern",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced",
+        "reason": "CRDs and the Operator reconciliation pattern differentiate senior platform engineers."
+      },
+      {
+        "id": "k8s-services-ingress",
+        "title": "ClusterIP, NodePort, LoadBalancer, Ingress, and Gateway API",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-cni-coredns",
+        "title": "Pod-to-pod CNI networking, iptables/IPVS/eBPF kube-proxy, and CoreDNS",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "k8s-scheduling-constraints",
+        "title": "Taints/tolerations, node/pod affinity, and topology spread constraints",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "k8s-probes",
+        "title": "Startup, Readiness, and Liveness probes and cascading failure pitfalls",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-resources-qos",
+        "title": "CPU/memory requests vs limits, CFS throttling, OOMKilled, and QoS classes",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-autoscaling",
+        "title": "HPA, VPA, and node autoscaling (Cluster Autoscaler / Karpenter)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "k8s-zero-downtime",
+        "title": "RollingUpdate maxSurge/maxUnavailable, preStop hooks, terminationGracePeriodSeconds, and PDBs",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Coordinating maxUnavailable, preStop sleep, SIGTERM draining, and PDBs differentiates senior K8s engineers."
+      },
+      {
+        "id": "k8s-troubleshooting",
+        "title": "Debugging Pending, ImagePullBackOff, CrashLoopBackOff, and Evicted pods",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-rbac-netpol",
+        "title": "RBAC, ServiceAccounts, Pod Security Standards, and NetworkPolicies",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-config-secrets",
+        "title": "ConfigMaps, Secrets (base64 != encrypted), KMS, and External Secrets",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "k8s-helm-gitops",
+        "title": "Helm, Kustomize, and GitOps continuous delivery (ArgoCD/Flux)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "k8s-service-mesh",
+        "title": "Service mesh (Istio/Linkerd) mTLS, traffic splitting, and sidecar vs ambient",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "k8s-etcd-backup-upgrade",
+        "title": "etcd backup/restore, control-plane upgrades, and API deprecation",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "k8s-multi-tenancy",
+        "title": "Namespace isolation, ResourceQuotas, LimitRanges, and soft vs hard multi-tenancy",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      }
+    ]
+  },
+  "mongodb": {
+    "tech": "MongoDB",
+    "total_topics": 20,
+    "counts": {
+      "must": 5,
+      "common": 9,
+      "advanced": 6
+    },
+    "topics": [
+      {
+        "id": "mongo-bson-wiredtiger",
+        "title": "BSON types, ObjectId structure, and WiredTiger concurrency/compression",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "BSON types and ObjectId byte layout are common trivia; WiredTiger internals are deeper."
+      },
+      {
+        "id": "mongo-embed-vs-ref",
+        "title": "Embedding vs referencing, 16MB limit, and unbounded array anti-patterns",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "mongo-modeling-patterns",
+        "title": "Schema patterns: bucket, outlier, computed, and attribute patterns",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "mongo-vs-sql",
+        "title": "MongoDB vs PostgreSQL (JSONB) tradeoffs for transactional workloads",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "mongo-esr-indexes",
+        "title": "Compound indexes (ESR rule), multikey, TTL, partial, and wildcard indexes",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "mongo-explain-plans",
+        "title": "Interpreting explain(): COLLSCAN vs IXSCAN, FETCH, and covered queries",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "mongo-aggregation-opt",
+        "title": "Aggregation pipeline stages, $match/$sort pushdown, and allowDiskUse",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Aggregation $match/$sort pushdown and allowDiskUse are common tuning follow-ups."
+      },
+      {
+        "id": "mongo-atlas-search",
+        "title": "Text indexes vs Atlas Search (Lucene) and vector search tradeoffs",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "mongo-replica-sets",
+        "title": "Replica sets, primary election, oplog sizing, and rollback behavior",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "mongo-read-write-concern",
+        "title": "WriteConcern (w:majority), ReadConcern (local/majority/linearizable), and readPreference",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "WriteConcern/ReadConcern/linearizable tradeoffs differentiate senior MongoDB engineers."
+      },
+      {
+        "id": "mongo-sharding-keys",
+        "title": "Sharded cluster topology (mongos, config servers) and shard key selection",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Shard key cardinality, scatter-gather avoidance, and chunk balancing differentiate senior MongoDB engineers."
+      },
+      {
+        "id": "mongo-hashed-vs-ranged",
+        "title": "Ranged vs hashed sharding, jumbo chunks, and shard key refinement",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "mongo-acid-transactions",
+        "title": "Multi-document ACID transactions, 60s limit, and lock contention costs",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "mongo-change-streams",
+        "title": "Change Streams (oplog tailing), resume tokens, and event-driven sync",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "mongo-backups-pitr",
+        "title": "Consistent backups, point-in-time recovery via oplog, and connection pooling",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "mongo-sizing-working-set",
+        "title": "Sizing RAM for working set + indexes and diagnosing WiredTiger cache eviction",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "mongo-schema-validation",
+        "title": "JSON Schema validation ($jsonSchema) and zero-downtime schema migrations",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "mongo-timeseries",
+        "title": "Time-series collections and automatic bucketing internals",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "mongo-zone-sharding",
+        "title": "Zone sharding for data residency and geo-locality",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "mongo-security-auth",
+        "title": "SCRAM/X.509 auth, RBAC, TLS, and Client-Side Field Level Encryption",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  },
+  "nodejs": {
+    "tech": "Node.js",
+    "total_topics": 20,
+    "counts": {
+      "must": 6,
+      "common": 9,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "node-event-loop-phases",
+        "title": "Event loop phases, process.nextTick vs Promise microtasks, setTimeout(0) vs setImmediate",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "node-libuv-threadpool",
+        "title": "OS async I/O (epoll/kqueue) vs Libuv threadpool (fs, dns, crypto) and UV_THREADPOOL_SIZE",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "node-promise-combinators",
+        "title": "Promise.all, allSettled, race, any, and unhandled rejection traps",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Promise.all vs allSettled vs race vs any is a common warm-up rather than a senior fail point."
+      },
+      {
+        "id": "node-asynclocalstorage",
+        "title": "AsyncLocalStorage for request-scoped tracing and context propagation",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "node-streams-backpressure",
+        "title": "Readable/Writable/Transform streams, stream.pipeline, and backpressure",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "node-buffers-binary",
+        "title": "Buffers, off-heap memory, TypedArrays, and encoding pitfalls",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "node-v8-gc-leaks",
+        "title": "V8 heap (New/Old Space), GC pauses, and debugging memory leaks via heap snapshots",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "V8 New/Old Space GC and heap-snapshot leak diagnosis differentiate senior Node engineers."
+      },
+      {
+        "id": "node-cpu-profiling",
+        "title": "Flamegraphs, --inspect, clinic.js, and diagnosing event loop lag",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "node-cluster-workers",
+        "title": "Cluster module vs Worker Threads vs child_process (fork/spawn)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "node-graceful-shutdown",
+        "title": "Uncaught exceptions, SIGTERM handling, draining connections, and readiness",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "node-cjs-esm",
+        "title": "CommonJS vs ES Modules, dual-package hazard, and top-level await",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "CommonJS vs ESM is asked often, rarely a sole round-failer."
+      },
+      {
+        "id": "node-high-concurrency",
+        "title": "Scaling to 100k+ connections: socket limits, keep-alive, and stateless horizontal scaling",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Scaling to 100k+ connections with socket limits and keep-alive differentiates senior engineers."
+      },
+      {
+        "id": "node-native-addons",
+        "title": "N-API native addons and WebAssembly for CPU-bound workloads",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "node-security-hardening",
+        "title": "Event loop blocking (ReDoS), prototype pollution, SSRF, and HTTP header hardening",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "node-http-undici",
+        "title": "HTTP keep-alive pooling, Undici fetch performance, and request timeouts",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "node-structured-logging",
+        "title": "Async structured logging (Pino), health probes, and graceful degradation",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "node-testing-mocking",
+        "title": "Integration testing, test runners (node:test/Vitest), and timer/network mocking",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "node-diagnostics-channel",
+        "title": "diagnostics_channel, perf_hooks, and OpenTelemetry auto-instrumentation",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "node-typescript-runtime",
+        "title": "TypeScript execution strategies (tsc build vs tsx vs native type stripping)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "node-env-config",
+        "title": "Runtime config validation, secret handling, and 12-factor Node services",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  },
+  "redis": {
+    "tech": "Redis",
+    "total_topics": 20,
+    "counts": {
+      "must": 6,
+      "common": 9,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "redis-single-thread-mux",
+        "title": "Single-threaded execution, I/O multiplexing, and why O(N) commands (KEYS *) stall",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "redis-data-types",
+        "title": "Strings, Hashes, Lists, Sets, ZSets, Bitmaps, HyperLogLog, and Streams",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "redis-pubsub-streams",
+        "title": "Pub/Sub (fire-and-forget) vs Redis Streams (consumer groups, XACK, persistence)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "redis-internal-encodings",
+        "title": "Memory-efficient encodings (listpack, ziplist, intset) and tuning thresholds",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "redis-cache-patterns",
+        "title": "Cache-aside, read-through, write-through, and write-behind tradeoffs",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "redis-cache-anomalies",
+        "title": "Preventing Cache Stampede (singleflight/jitter), Penetration (Bloom filter), and Avalanche",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "redis-db-consistency",
+        "title": "Keeping Redis and SQL consistent (invalidate vs update, CDC, TTLs)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "redis-eviction-ttl",
+        "title": "maxmemory eviction policies (allkeys-lru, lfu, volatile-*) and active/lazy expiration",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Eviction policies and active/lazy expiration are common tuning questions."
+      },
+      {
+        "id": "redis-locks-lua",
+        "title": "Distributed locks (SET NX PX + token), Redlock controversy, and atomic Lua scripts",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "Safe distributed locks (SET NX PX + Redlock controversy) and atomic Lua differentiate senior engineers."
+      },
+      {
+        "id": "redis-pipeline-multi",
+        "title": "Pipelining vs MULTI/EXEC transactions vs Lua atomicity and rate limiting",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Pipelining vs MULTI/EXEC vs Lua is a common atomicity follow-up."
+      },
+      {
+        "id": "redis-persistence",
+        "title": "RDB snapshots (fork COW) vs AOF (fsync policies) vs hybrid RDB+AOF",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "redis-replication-sentinel",
+        "title": "Async replication, replication backlog, and Sentinel automatic failover",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "Async replication and Sentinel failover are common HA questions."
+      },
+      {
+        "id": "redis-cluster-slots",
+        "title": "Redis Cluster 16384 hash slots, hash tags, resharding, and hot-key mitigation",
+        "orig_tier": "must",
+        "v2_tier": "advanced",
+        "reason": "16,384 hash slots, hash tags, resharding, and hot-key mitigation differentiate senior Redis engineers."
+      },
+      {
+        "id": "redis-fork-cow-latency",
+        "title": "Diagnosing fork() latency spikes, THP (Transparent Huge Pages), and swap stalls",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "redis-security-acl",
+        "title": "ACLs, TLS, VPC isolation, and renaming/disabling dangerous commands",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "redis-bigkeys-frag",
+        "title": "Finding big keys (--bigkeys/--memkeys), active defragmentation, and memory fragmentation",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "redis-client-pooling",
+        "title": "Connection pooling, RESP2 vs RESP3, and client-side tracking",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "redis-geospatial-search",
+        "title": "Geospatial indexes (GEOADD/GEOSEARCH) and RediSearch secondary indexing",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "redis-multi-region",
+        "title": "Active-active geo-replication (CRDTs) vs read-replica regional caching",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "redis-valkey-licensing",
+        "title": "Redis vs Valkey ecosystem fork and fork/licensing considerations",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  },
+  "typescript": {
+    "tech": "TypeScript",
+    "total_topics": 20,
+    "counts": {
+      "must": 8,
+      "common": 7,
+      "advanced": 5
+    },
+    "topics": [
+      {
+        "id": "ts-structural-nominal",
+        "title": "Structural typing vs nominal typing and branded/opaque types",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-unknown-any-never",
+        "title": "unknown vs any vs never vs void and top/bottom type semantics",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-interface-type",
+        "title": "interface vs type aliases, declaration merging, and performance tradeoffs",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "interface vs type and declaration merging is a classic mid-level question."
+      },
+      {
+        "id": "ts-enums-unions",
+        "title": "enum (const/numeric/string) vs string literal unions and as const",
+        "orig_tier": "must",
+        "v2_tier": "common",
+        "reason": "enum vs string literal unions and as const is common style/bundle trivia."
+      },
+      {
+        "id": "ts-satisfies-readonly",
+        "title": "satisfies operator vs type annotations vs as, plus readonly/as const",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "ts-narrowing-predicates",
+        "title": "Control-flow narrowing, user-defined type guards (is), and assertion functions",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-discriminated-unions",
+        "title": "Discriminated unions and exhaustiveness checking with never",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-generics-constraints",
+        "title": "Generics, extends constraints, default type params, and keyof/typeof",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-builtin-utilities",
+        "title": "Built-in utility types (Partial, Required, Pick, Omit, Record, ReturnType, Awaited)",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-mapped-conditional",
+        "title": "Mapped types (key remapping), conditional types, infer, and distributive unions",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Mapped types, conditional infer, and distributive unions differentiate senior TypeScript engineers."
+      },
+      {
+        "id": "ts-template-literals",
+        "title": "Template literal types for typed routes, event names, and CSS/SQL DSLs",
+        "orig_tier": "common",
+        "v2_tier": "advanced",
+        "reason": "Template literal types for typed DSLs/routes differentiate senior TypeScript engineers."
+      },
+      {
+        "id": "ts-variance",
+        "title": "Covariance, contravariance (strictFunctionTypes), and invariance in generics",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "ts-recursive-depth",
+        "title": "Tail-recursive conditional types, tuple manipulation, and instantiation depth limits",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "ts-overloads-vs-generics",
+        "title": "Function overloads vs conditional return types and inference pitfalls",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "ts-runtime-validation",
+        "title": "Type erasure at runtime and schema validation (Zod/Valibot) at API boundaries",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-tsconfig-strict",
+        "title": "tsconfig flags (strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes) and moduleResolution",
+        "orig_tier": "must",
+        "v2_tier": "must"
+      },
+      {
+        "id": "ts-react-generics",
+        "title": "Typing React components, polymorphic props, forwarded refs, and generic hooks",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "ts-declaration-files",
+        "title": "Writing .d.ts files, ambient declarations, and module augmentation",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      },
+      {
+        "id": "ts-project-references",
+        "title": "Monorepo project references, composite builds, and tsc performance tuning",
+        "orig_tier": "advanced",
+        "v2_tier": "advanced"
+      },
+      {
+        "id": "ts-esm-cjs-interop",
+        "title": "ESM/CJS interop (NodeNext, verbatimModuleSyntax, isolatedModules)",
+        "orig_tier": "common",
+        "v2_tier": "common"
+      }
+    ]
+  }
+}

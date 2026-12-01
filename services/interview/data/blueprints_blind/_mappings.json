@@ -1,0 +1,821 @@
+{
+  "sql": {
+    "sql-0327cdda51": {
+      "topic_id": "sql-logical-order"
+    },
+    "sql-e1c418d2fc": {
+      "topic_id": "sql-join-algebra"
+    },
+    "sql-fcf7b26f20": {
+      "topic_id": "sql-windows-ranking"
+    },
+    "sql-f7c39ec375": {
+      "topic_id": "sql-cte-recursive"
+    },
+    "sql-08c3624a55": {
+      "topic_id": "sql-btree-sargable",
+      "covers": [
+        "sql-covering-index-only"
+      ]
+    },
+    "sql-430f18b084": {
+      "topic_id": "sql-normalization-forms"
+    },
+    "sql-9977b90c32": {
+      "topic_id": "sql-acid-isolation"
+    },
+    "sql-fcacd84204": {
+      "topic_id": "sql-top-n-dedup",
+      "covers": [
+        "sql-windows-ranking"
+      ]
+    },
+    "sql-a2902f7e52": {
+      "topic_id": "sql-top-n-dedup"
+    },
+    "sql-909d0d3f46": {
+      "topic_id": "sql-grouping-having",
+      "covers": [
+        "sql-three-valued-null"
+      ]
+    },
+    "sql-295ba18e7a": {
+      "topic_id": "sql-dml-ddl-truncate"
+    },
+    "sql-2ddd2b7891": {
+      "topic_id": "sql-three-valued-null"
+    },
+    "sql-fc6eb35385": {
+      "topic_id": "sql-explain-diagnostics",
+      "covers": [
+        "sql-btree-sargable"
+      ]
+    },
+    "sql-c740715196": {
+      "topic_id": "sql-n-plus-one-orm"
+    }
+  },
+  "react": {
+    "react-52a05e8881": {
+      "topic_id": "react-fiber-scheduling",
+      "covers": [
+        "react-concurrent-transitions"
+      ]
+    },
+    "react-f5caeb3ec8": {
+      "topic_id": "react-memoization-cost"
+    },
+    "react-e01d1911d7": {
+      "topic_id": "react-reconciliation-keys"
+    },
+    "react-eb2b97560f": {
+      "topic_id": "react-effect-lifecycle"
+    },
+    "react-6c71545eef": {
+      "topic_id": "react-state-colocation"
+    },
+    "react-50ff494aa1": {
+      "topic_id": "react-code-splitting"
+    },
+    "react-a88d059adf": {
+      "topic_id": "react-error-suspense"
+    },
+    "react-671f9a9b81": {
+      "topic_id": "react-ssr-hydration",
+      "covers": [
+        "react-server-components"
+      ]
+    },
+    "react-c87a15c8cf": {
+      "topic_id": "react-xss-security"
+    },
+    "react-31ee0ddeb4": {
+      "topic_id": "react-custom-hooks",
+      "covers": [
+        "react-controlled-forms"
+      ]
+    },
+    "react-7aab4d8524": {
+      "topic_id": "react-hooks-rules"
+    },
+    "react-348b9e2e08": {
+      "topic_id": "react-stale-closures"
+    },
+    "react-e8768380ca": {
+      "topic_id": "react-strict-mode",
+      "covers": [
+        "react-effect-lifecycle"
+      ]
+    },
+    "react-eaed915723": {
+      "topic_id": "react-client-vs-server-state",
+      "covers": [
+        "react-state-colocation"
+      ]
+    },
+    "react-6b8f79c7fd": {
+      "topic_id": "react-profiler-debugging",
+      "covers": [
+        "react-memoization-cost"
+      ]
+    },
+    "react-1421c42470": {
+      "topic_id": "react-layout-vs-effect"
+    }
+  },
+  "aws": {
+    "aws-f190256674": {
+      "topic_id": "aws-sts-roles",
+      "covers": [
+        "aws-iam-evaluation"
+      ]
+    },
+    "aws-8ae22f43b8": {
+      "topic_id": "aws-vpc-routing",
+      "covers": [
+        "aws-sg-nacl"
+      ]
+    },
+    "aws-cc1c9307ee": {
+      "topic_id": "aws-compute-selection"
+    },
+    "aws-e811638d55": {
+      "topic_id": "aws-s3-consistency-classes"
+    },
+    "aws-1538672d01": {
+      "topic_id": "aws-rds-aurora",
+      "covers": [
+        "aws-dynamodb-modeling"
+      ]
+    },
+    "aws-90e206597c": {
+      "topic_id": "aws-sqs-sns-eb"
+    },
+    "aws-1df488f8af": {
+      "topic_id": "aws-alb-nlb-cloudfront",
+      "covers": [
+        "aws-autoscaling"
+      ]
+    },
+    "aws-ba6d7c7805": {
+      "topic_id": "aws-kms-envelope",
+      "covers": [
+        "aws-secrets-ssm"
+      ]
+    },
+    "aws-3e8c15e771": {
+      "topic_id": "aws-multi-az-dr",
+      "covers": [
+        "aws-alb-nlb-cloudfront"
+      ]
+    },
+    "aws-735f1aea39": {
+      "topic_id": "aws-sg-nacl"
+    },
+    "aws-7905def2a1": {
+      "topic_id": "aws-cost-finops"
+    },
+    "aws-65a2bf4446": {
+      "topic_id": "aws-lambda-execution"
+    },
+    "aws-3ff3f41a20": {
+      "topic_id": "aws-sqs-dlq-visibility",
+      "covers": [
+        "aws-sqs-sns-eb"
+      ]
+    },
+    "aws-501db2913f": {
+      "topic_id": "aws-s3-scale",
+      "covers": [
+        "aws-s3-consistency-classes"
+      ]
+    },
+    "aws-739429d84b": {
+      "topic_id": "aws-cross-account",
+      "covers": [
+        "aws-sts-roles"
+      ]
+    },
+    "aws-776745c589": {
+      "topic_id": "aws-observability"
+    }
+  },
+  "system_design": {
+    "system-13088d5bab": {
+      "topic_id": "sd-load-balancers"
+    },
+    "system-1c4d0422f8": {
+      "topic_id": "sd-cap-pacelc"
+    },
+    "system-7792151839": {
+      "topic_id": "sd-consistent-hashing"
+    },
+    "system-327a1cbf15": {
+      "topic_id": "sd-caching-patterns"
+    },
+    "system-91b07ff83b": {
+      "topic_id": "sd-db-scaling"
+    },
+    "system-c53f878995": {
+      "topic_id": "sd-rate-limiting"
+    },
+    "system-5124310dfe": {
+      "topic_id": "sd-idempotency-retries"
+    },
+    "system-9278ef7de6": {
+      "topic_id": "sd-circuit-bulkhead"
+    },
+    "system-f3ad42b47b": {
+      "topic_id": "sd-distributed-tx"
+    },
+    "system-5ba7cd45a9": {
+      "topic_id": "sd-interview-structure"
+    },
+    "system-e4356996bf": {
+      "topic_id": "sd-url-shortener",
+      "covers": [
+        "sd-distributed-ids"
+      ]
+    },
+    "system-2a6274a398": {
+      "topic_id": "sd-news-feed",
+      "covers": [
+        "sd-caching-patterns"
+      ]
+    },
+    "system-20f565a9c6": {
+      "topic_id": "sd-realtime-transport"
+    },
+    "system-4244bb5457": {
+      "topic_id": "sd-distributed-ids"
+    },
+    "system-5472661195": {
+      "topic_id": "sd-sli-slo-sla"
+    },
+    "system-b242fd9105": {
+      "topic_id": "sd-notifications",
+      "covers": [
+        "sd-idempotency-retries"
+      ]
+    }
+  },
+  "django": {
+    "django-be7dc12aad": {
+      "topic_id": "dj-mvt-middleware"
+    },
+    "django-7ba52f816c": {
+      "topic_id": "dj-orm-eager"
+    },
+    "django-7fa72985c0": {
+      "topic_id": "dj-migrations-zerodowntime"
+    },
+    "django-7674687157": {
+      "topic_id": "dj-atomic-locking"
+    },
+    "django-5d10e9a113": {
+      "topic_id": "dj-web-security",
+      "covers": [
+        "dj-drf-permissions"
+      ]
+    },
+    "django-c2cea102e9": {
+      "topic_id": "dj-celery-oncommit"
+    },
+    "django-bffb925263": {
+      "topic_id": "dj-orm-eager"
+    },
+    "django-92c98fb11c": {
+      "topic_id": "dj-field-null-blank"
+    },
+    "django-3cbe384fd0": {
+      "topic_id": "dj-signals-services"
+    },
+    "django-3530fe1142": {
+      "topic_id": "dj-qs-methods"
+    },
+    "django-1821b472fc": {
+      "topic_id": "dj-drf-serializers"
+    },
+    "django-0d307cf426": {
+      "topic_id": "dj-testing-queries"
+    },
+    "django-a934d3b82e": {
+      "topic_id": "dj-wsgi-asgi"
+    }
+  },
+  "docker": {
+    "docker-13ba7fc831": {
+      "topic_id": "docker-namespaces-cgroups"
+    },
+    "docker-65c12efda4": {
+      "topic_id": "docker-overlayfs-cow"
+    },
+    "docker-c3e20f7e07": {
+      "topic_id": "docker-multistage-cache"
+    },
+    "docker-62e04a08d1": {
+      "topic_id": "docker-rootless-caps",
+      "covers": [
+        "docker-distroless-sbom"
+      ]
+    },
+    "docker-4006a985f3": {
+      "topic_id": "docker-network-drivers"
+    },
+    "docker-7fc5be7b1c": {
+      "topic_id": "docker-storage-types"
+    },
+    "docker-18da85ff86": {
+      "topic_id": "docker-pid1-signals"
+    },
+    "docker-d5a00e60a8": {
+      "topic_id": "docker-compose-prod",
+      "covers": [
+        "docker-healthchecks"
+      ]
+    },
+    "docker-ed95b2dcb1": {
+      "topic_id": "docker-instructions"
+    },
+    "docker-f2c495f576": {
+      "topic_id": "docker-oom-crashes"
+    },
+    "docker-008fe455ae": {
+      "topic_id": "docker-multistage-cache",
+      "covers": [
+        "docker-overlayfs-cow"
+      ]
+    },
+    "docker-2bed4f9b23": {
+      "topic_id": "docker-debugging"
+    },
+    "docker-5af4dc90db": {
+      "topic_id": "docker-buildkit",
+      "covers": [
+        "docker-multistage-cache"
+      ]
+    },
+    "docker-891fffb42a": {
+      "topic_id": "docker-compose-vs-k8s"
+    }
+  },
+  "fastapi": {
+    "fastap-58c37e0557": {
+      "topic_id": "fa-asgi-starlette"
+    },
+    "fastap-eb60749f4a": {
+      "topic_id": "fa-asgi-starlette"
+    },
+    "fastap-71cc3a892e": {
+      "topic_id": "fa-params-validation"
+    },
+    "fastap-46ec0b099e": {
+      "topic_id": "fa-params-validation"
+    },
+    "fastap-4f1734fe2c": {
+      "topic_id": "fa-pydantic-v2"
+    },
+    "fastap-aacf8a77f1": {
+      "topic_id": "fa-pydantic-v2"
+    },
+    "fastap-04b2ebba2e": {
+      "topic_id": "fa-response-filtering"
+    },
+    "fastap-f4399431fe": {
+      "topic_id": "fa-error-handlers"
+    },
+    "fastap-e100cbf322": {
+      "topic_id": "fa-depends-yield"
+    },
+    "fastap-5ea87839d8": {
+      "topic_id": "fa-routers-structure"
+    },
+    "fastap-60eb3ddac0": {
+      "topic_id": "fa-oauth2-jwt"
+    },
+    "fastap-92af515131": {
+      "topic_id": "fa-async-vs-sync"
+    },
+    "fastap-2582ced0ab": {
+      "topic_id": "fa-background-vs-workers"
+    },
+    "fastap-833af0ae58": {
+      "topic_id": "fa-testing-overrides"
+    },
+    "fastap-5888f6fca0": {
+      "topic_id": "fa-framework-tradeoffs",
+      "covers": [
+        "fa-async-vs-sync"
+      ]
+    },
+    "fastap-fb6467f133": {
+      "topic_id": "fa-framework-tradeoffs"
+    },
+    "fastap-61977765bd": {
+      "topic_id": "fa-db-session-async",
+      "covers": [
+        "fa-depends-yield"
+      ]
+    }
+  },
+  "git": {
+    "git-38c76b0f58": {
+      "topic_id": "git-objects-dag"
+    },
+    "git-10895ad89e": {
+      "topic_id": "git-merge-rebase-squash"
+    },
+    "git-0f1f127cc3": {
+      "topic_id": "git-reset-revert-restore"
+    },
+    "git-42726f7c58": {
+      "topic_id": "git-reflog-recovery"
+    },
+    "git-42dcc6e2c5": {
+      "topic_id": "git-bisect"
+    },
+    "git-fed16f6997": {
+      "topic_id": "git-interactive-rebase"
+    },
+    "git-74426ad457": {
+      "topic_id": "git-fetch-pull"
+    },
+    "git-fe827a09f4": {
+      "topic_id": "git-force-with-lease"
+    },
+    "git-468d4d55f2": {
+      "topic_id": "git-refs-head"
+    },
+    "git-9312eaa8cd": {
+      "topic_id": "git-filter-repo-secrets"
+    },
+    "git-7e2f4df695": {
+      "topic_id": "git-workflows"
+    },
+    "git-58f085cda3": {
+      "topic_id": "git-conflicts-rerere"
+    },
+    "git-df25bf5b3b": {
+      "topic_id": "git-diff-ranges"
+    },
+    "git-876d1640ab": {
+      "topic_id": "git-revert-merge",
+      "covers": [
+        "git-reset-revert-restore"
+      ]
+    }
+  },
+  "graphql": {
+    "graphq-70c02ceaff": {
+      "topic_id": "gql-sdl-operations"
+    },
+    "graphq-49652ef81f": {
+      "topic_id": "gql-dataloader-n1"
+    },
+    "graphq-23d7639ec6": {
+      "topic_id": "gql-pagination"
+    },
+    "graphq-ab16cb5f21": {
+      "topic_id": "gql-dos-protection"
+    },
+    "graphq-07ae903a43": {
+      "topic_id": "gql-caching-persisted"
+    },
+    "graphq-cf038c4886": {
+      "topic_id": "gql-federation-stitching"
+    },
+    "graphq-08b8e17118": {
+      "topic_id": "gql-vs-rest-grpc"
+    },
+    "graphq-997c6c2266": {
+      "topic_id": "gql-errors-modeling"
+    },
+    "graphq-a23d5367a8": {
+      "topic_id": "gql-auth-field-authz"
+    },
+    "graphq-d9b83003ed": {
+      "topic_id": "gql-dataloader-n1"
+    },
+    "graphq-873753ea7a": {
+      "topic_id": "gql-file-uploads"
+    },
+    "graphq-dcf0bc5cbb": {
+      "topic_id": "gql-schema-evolution"
+    }
+  },
+  "kafka": {
+    "kafka-5d951dbc80": {
+      "topic_id": "kafka-log-partitions"
+    },
+    "kafka-80843a40b1": {
+      "topic_id": "kafka-producers-acks"
+    },
+    "kafka-b8098022c4": {
+      "topic_id": "kafka-consumer-groups",
+      "covers": [
+        "kafka-rebalancing"
+      ]
+    },
+    "kafka-4297adbe7b": {
+      "topic_id": "kafka-zero-copy"
+    },
+    "kafka-5b0706532e": {
+      "topic_id": "kafka-isr-replication"
+    },
+    "kafka-cfe3d276b1": {
+      "topic_id": "kafka-dlq-retry-topics"
+    },
+    "kafka-095810e0f7": {
+      "topic_id": "kafka-schema-registry"
+    },
+    "kafka-ca29af2f4f": {
+      "topic_id": "kafka-consumer-groups"
+    },
+    "kafka-e213f932ee": {
+      "topic_id": "kafka-consumer-lag"
+    },
+    "kafka-385c6e310c": {
+      "topic_id": "kafka-eos-transactions",
+      "covers": [
+        "kafka-producers-acks"
+      ]
+    },
+    "kafka-dc75ec813e": {
+      "topic_id": "kafka-vs-brokers"
+    },
+    "kafka-d93e297969": {
+      "topic_id": "kafka-compaction"
+    },
+    "kafka-7d68d83fb4": {
+      "topic_id": "kafka-hot-partitions"
+    },
+    "kafka-20955f85fe": {
+      "topic_id": "kafka-outbox-cdc"
+    },
+    "kafka-9062d46fee": {
+      "topic_id": "kafka-kraft-metadata"
+    }
+  },
+  "kubernetes": {
+    "kubern-0fc997b80d": {
+      "topic_id": "k8s-control-plane"
+    },
+    "kubern-6ae083241d": {
+      "topic_id": "k8s-pods-deployments"
+    },
+    "kubern-fe42c9350f": {
+      "topic_id": "k8s-services-ingress"
+    },
+    "kubern-8fe7707737": {
+      "topic_id": "k8s-probes"
+    },
+    "kubern-57282a348d": {
+      "topic_id": "k8s-resources-qos",
+      "covers": [
+        "k8s-autoscaling"
+      ]
+    },
+    "kubern-5937a7b2a2": {
+      "topic_id": "k8s-rbac-netpol"
+    },
+    "kubern-d5f0ce7764": {
+      "topic_id": "k8s-stateful-pvc",
+      "covers": [
+        "k8s-workload-selection"
+      ]
+    },
+    "kubern-884319fb63": {
+      "topic_id": "k8s-zero-downtime"
+    },
+    "kubern-1f9352e17a": {
+      "topic_id": "k8s-troubleshooting"
+    },
+    "kubern-88fdf5adc0": {
+      "topic_id": "k8s-apply-loop",
+      "covers": [
+        "k8s-control-plane"
+      ]
+    },
+    "kubern-a967d5adcf": {
+      "topic_id": "k8s-workload-selection"
+    },
+    "kubern-ca7fb9ede5": {
+      "topic_id": "k8s-scheduling-constraints"
+    },
+    "kubern-c05be67dca": {
+      "topic_id": "k8s-services-ingress"
+    },
+    "kubern-fb973cd3c3": {
+      "topic_id": "k8s-zero-downtime",
+      "covers": [
+        "k8s-probes"
+      ]
+    },
+    "kubern-793a882c1c": {
+      "topic_id": "k8s-cni-coredns"
+    }
+  },
+  "mongodb": {
+    "mongod-24e880f9d9": {
+      "topic_id": "mongo-bson-wiredtiger"
+    },
+    "mongod-51c12ba34f": {
+      "topic_id": "mongo-embed-vs-ref"
+    },
+    "mongod-6a7765c190": {
+      "topic_id": "mongo-esr-indexes"
+    },
+    "mongod-29da7b8c01": {
+      "topic_id": "mongo-aggregation-opt"
+    },
+    "mongod-5ce2032fa9": {
+      "topic_id": "mongo-replica-sets",
+      "covers": [
+        "mongo-read-write-concern"
+      ]
+    },
+    "mongod-0e3499d2b3": {
+      "topic_id": "mongo-sharding-keys"
+    },
+    "mongod-a9a81a6838": {
+      "topic_id": "mongo-esr-indexes"
+    },
+    "mongod-933656aa0c": {
+      "topic_id": "mongo-acid-transactions"
+    },
+    "mongod-ff5e852d3a": {
+      "topic_id": "mongo-vs-sql"
+    },
+    "mongod-a1945180c5": {
+      "topic_id": "mongo-bson-wiredtiger"
+    },
+    "mongod-bbd82a5cb4": {
+      "topic_id": "mongo-embed-vs-ref"
+    },
+    "mongod-331ab44095": {
+      "topic_id": "mongo-explain-plans"
+    },
+    "mongod-c0f73d0e2f": {
+      "topic_id": "mongo-change-streams"
+    }
+  },
+  "nodejs": {
+    "nodejs-4fd50201b6": {
+      "topic_id": "node-event-loop-phases"
+    },
+    "nodejs-96717ea3dd": {
+      "topic_id": "node-libuv-threadpool"
+    },
+    "nodejs-f7b50bbd9b": {
+      "topic_id": "node-streams-backpressure"
+    },
+    "nodejs-836510e8d5": {
+      "topic_id": "node-cluster-workers"
+    },
+    "nodejs-33d9c4ffd8": {
+      "topic_id": "node-graceful-shutdown"
+    },
+    "nodejs-a135ee795e": {
+      "topic_id": "node-v8-gc-leaks"
+    },
+    "nodejs-b11e8d24c3": {
+      "topic_id": "node-security-hardening"
+    },
+    "nodejs-97c43dd2bc": {
+      "topic_id": "node-event-loop-phases"
+    },
+    "nodejs-1873942e9f": {
+      "topic_id": "node-graceful-shutdown",
+      "covers": [
+        "node-event-loop-phases"
+      ]
+    },
+    "nodejs-4d7a5fbb1f": {
+      "topic_id": "node-buffers-binary"
+    },
+    "nodejs-6e83cb0c64": {
+      "topic_id": "node-cjs-esm"
+    },
+    "nodejs-af91414a23": {
+      "topic_id": "node-promise-combinators"
+    },
+    "nodejs-19a223db88": {
+      "topic_id": "node-asynclocalstorage"
+    },
+    "nodejs-0dd1b37cdc": {
+      "topic_id": "node-v8-gc-leaks"
+    },
+    "nodejs-4ece85b823": {
+      "topic_id": "node-high-concurrency",
+      "covers": [
+        "node-cluster-workers"
+      ]
+    }
+  },
+  "redis": {
+    "redis-ef7432e153": {
+      "topic_id": "redis-single-thread-mux"
+    },
+    "redis-b678e37ac1": {
+      "topic_id": "redis-data-types"
+    },
+    "redis-0228a1e114": {
+      "topic_id": "redis-cache-patterns"
+    },
+    "redis-55429f13b2": {
+      "topic_id": "redis-persistence"
+    },
+    "redis-5ab46208a7": {
+      "topic_id": "redis-locks-lua"
+    },
+    "redis-5692751872": {
+      "topic_id": "redis-eviction-ttl"
+    },
+    "redis-225233bff6": {
+      "topic_id": "redis-replication-sentinel",
+      "covers": [
+        "redis-cluster-slots"
+      ]
+    },
+    "redis-6c4b7a96fa": {
+      "topic_id": "redis-pipeline-multi"
+    },
+    "redis-1663d7e5ef": {
+      "topic_id": "redis-security-acl"
+    },
+    "redis-631674663b": {
+      "topic_id": "redis-cache-anomalies"
+    },
+    "redis-7d7782ad54": {
+      "topic_id": "redis-single-thread-mux"
+    },
+    "redis-8ae654106e": {
+      "topic_id": "redis-db-consistency",
+      "covers": [
+        "redis-cache-patterns"
+      ]
+    },
+    "redis-061355f3f6": {
+      "topic_id": "redis-pubsub-streams"
+    },
+    "redis-4d759ad6b0": {
+      "topic_id": "redis-single-thread-mux"
+    },
+    "redis-f56b458956": {
+      "topic_id": "redis-cluster-slots"
+    }
+  },
+  "typescript": {
+    "typesc-d5fa94b210": {
+      "topic_id": "ts-structural-nominal"
+    },
+    "typesc-8bcc0f9028": {
+      "topic_id": "ts-unknown-any-never"
+    },
+    "typesc-4f1f474161": {
+      "topic_id": "ts-discriminated-unions"
+    },
+    "typesc-c0128941b4": {
+      "topic_id": "ts-generics-constraints"
+    },
+    "typesc-3fd8754f9f": {
+      "topic_id": "ts-builtin-utilities"
+    },
+    "typesc-6d248d4dce": {
+      "topic_id": "ts-narrowing-predicates"
+    },
+    "typesc-269d748948": {
+      "topic_id": "ts-mapped-conditional"
+    },
+    "typesc-02d2d48704": {
+      "topic_id": "ts-interface-type"
+    },
+    "typesc-7545fbf41f": {
+      "topic_id": "ts-runtime-validation"
+    },
+    "typesc-dea03982ac": {
+      "topic_id": "ts-satisfies-readonly"
+    },
+    "typesc-bdc22158b8": {
+      "topic_id": "ts-satisfies-readonly",
+      "covers": [
+        "ts-enums-unions"
+      ]
+    },
+    "typesc-9f43348e62": {
+      "topic_id": "ts-tsconfig-strict"
+    },
+    "typesc-d207ab01cd": {
+      "topic_id": "ts-react-generics",
+      "covers": [
+        "ts-generics-constraints"
+      ]
+    },
+    "typesc-46d5c001c3": {
+      "topic_id": "ts-variance"
+    },
+    "typesc-d6e68628f1": {
+      "topic_id": "ts-enums-unions"
+    }
+  }
+}

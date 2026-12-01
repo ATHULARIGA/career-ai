@@ -1,0 +1,172 @@
+{
+  "tech": "TypeScript",
+  "tech_key": "typescript",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "core-types",
+      "name": "Core Type System & Semantics",
+      "topics": [
+        {
+          "id": "ts-structural-nominal",
+          "title": "Structural typing vs nominal typing and branded/opaque types",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "ts-unknown-any-never",
+          "title": "unknown vs any vs never vs void and top/bottom type semantics",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "ts-interface-type",
+          "title": "interface vs type aliases, declaration merging, and performance tradeoffs",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "ts-enums-unions",
+          "title": "enum (const/numeric/string) vs string literal unions and as const",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "ts-satisfies-readonly",
+          "title": "satisfies operator vs type annotations vs as, plus readonly/as const",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "narrowing-generics",
+      "name": "Control-Flow Narrowing, Generics & Utilities",
+      "topics": [
+        {
+          "id": "ts-narrowing-predicates",
+          "title": "Control-flow narrowing, user-defined type guards (is), and assertion functions",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "ts-discriminated-unions",
+          "title": "Discriminated unions and exhaustiveness checking with never",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "ts-generics-constraints",
+          "title": "Generics, extends constraints, default type params, and keyof/typeof",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "ts-builtin-utilities",
+          "title": "Built-in utility types (Partial, Required, Pick, Omit, Record, ReturnType, Awaited)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "type-level-programming",
+      "name": "Advanced Type-Level Programming",
+      "topics": [
+        {
+          "id": "ts-mapped-conditional",
+          "title": "Mapped types (key remapping), conditional types, infer, and distributive unions",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "ts-template-literals",
+          "title": "Template literal types for typed routes, event names, and CSS/SQL DSLs",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "ts-variance",
+          "title": "Covariance, contravariance (strictFunctionTypes), and invariance in generics",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "ts-recursive-depth",
+          "title": "Tail-recursive conditional types, tuple manipulation, and instantiation depth limits",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "ts-overloads-vs-generics",
+          "title": "Function overloads vs conditional return types and inference pitfalls",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "runtime-config-ecosystem",
+      "name": "Runtime Boundaries, Config & Ecosystem",
+      "topics": [
+        {
+          "id": "ts-runtime-validation",
+          "title": "Type erasure at runtime and schema validation (Zod/Valibot) at API boundaries",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "ts-tsconfig-strict",
+          "title": "tsconfig flags (strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes) and moduleResolution",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "ts-react-generics",
+          "title": "Typing React components, polymorphic props, forwarded refs, and generic hooks",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "ts-declaration-files",
+          "title": "Writing .d.ts files, ambient declarations, and module augmentation",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "ts-project-references",
+          "title": "Monorepo project references, composite builds, and tsc performance tuning",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "ts-esm-cjs-interop",
+          "title": "ESM/CJS interop (NodeNext, verbatimModuleSyntax, isolatedModules)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

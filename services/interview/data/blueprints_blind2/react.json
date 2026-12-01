@@ -1,0 +1,172 @@
+{
+  "tech": "React",
+  "tech_key": "react",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "rendering-model",
+      "name": "Rendering & Reconciliation",
+      "topics": [
+        {
+          "id": "react2-keys-reconciliation",
+          "title": "Reconciliation, Virtual DOM diffing, and why stable keys matter",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "react2-render-triggers",
+          "title": "What triggers re-renders (state, parent render, context) and render purity",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react2-controlled-forms",
+          "title": "Controlled vs uncontrolled inputs and form state tradeoffs",
+          "tier": "common",
+          "level": "junior",
+          "weight": 7
+        },
+        {
+          "id": "react2-fiber-concurrent",
+          "title": "Fiber architecture, priority lanes, and useTransition/useDeferredValue",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "hooks-effects",
+      "name": "Hooks, Effects & Closures",
+      "topics": [
+        {
+          "id": "react2-rules-of-hooks",
+          "title": "Rules of Hooks and call-order tracking inside Fiber",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "react2-useeffect-cleanup",
+          "title": "useEffect lifecycle, cleanup, and AbortController race-condition prevention",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "react2-stale-closures",
+          "title": "Stale closures in callbacks/timers and functional updates / useRef fixes",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react2-custom-hooks",
+          "title": "Custom hooks for reusable stateful logic",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react2-layout-effect",
+          "title": "useEffect vs useLayoutEffect and avoiding visual flicker",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "react2-strict-mode",
+          "title": "React 18+ StrictMode double-invocation in development",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "state-data",
+      "name": "State Management & Data Fetching",
+      "topics": [
+        {
+          "id": "react2-state-colocation",
+          "title": "State colocation, lifting state, and splitting Context to avoid cascade renders",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react2-client-server-state",
+          "title": "Context vs Zustand/Redux vs TanStack Query/SWR",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react2-optimistic-mutations",
+          "title": "Server-state caching, invalidation, and optimistic UI updates",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "perf-architecture",
+      "name": "Performance, SSR & Reliability",
+      "topics": [
+        {
+          "id": "react2-memoization",
+          "title": "React.memo, useMemo, useCallback, and when memoization adds overhead",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react2-code-splitting",
+          "title": "Code splitting (React.lazy) and list virtualization",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react2-profiler",
+          "title": "Profiling slow renders with React DevTools and fixing main-thread bottlenecks",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react2-ssr-rsc",
+          "title": "CSR vs SSR vs SSG vs ISR, hydration mismatches, and React Server Components",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react2-error-suspense",
+          "title": "Error Boundaries and Suspense loading/streaming coordination",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react2-xss",
+          "title": "XSS prevention in React (escaping, dangerouslySetInnerHTML, URL validation)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react2-testing-a11y",
+          "title": "React Testing Library behavior tests and basic ARIA/keyboard accessibility",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}
