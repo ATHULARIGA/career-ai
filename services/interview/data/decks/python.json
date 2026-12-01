@@ -1,10 +1,12 @@
 {
-  "tech": "python",
-  "version": "2026-11",
+  "tech": "Python",
+  "tech_key": "python",
+  "deck_version": 3,
+  "notes": "",
   "cards": [
     {
       "id": "python-e83d7a8c84",
-      "topic_id": "python-e83d7a8c84",
+      "topic_id": "py-gil-concurrency",
       "category": "Architecture",
       "title": "Global Interpreter Lock (GIL)",
       "question": "Explain Global Interpreter Lock (GIL)",
@@ -14,20 +16,19 @@
         "lang": "python",
         "body": "from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor\n\n# CPU-bound: bypasses GIL with separate processes\nwith ProcessPoolExecutor() as pool:\n    results = list(pool.map(heavy_compute, items))\n\n# I/O-bound: threads release GIL while waiting on network\nwith ThreadPoolExecutor(max_workers=20) as pool:\n    responses = list(pool.map(fetch_url, urls))"
       },
-      "typical_use": "Choosing between multiprocessing, threading, and asyncio in backend services.",
       "pitfalls": [
         "Mention that Python 3.13 introduced experimental free-threaded builds (--disable-gil), and libraries like NumPy release the GIL inside C routines."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Choosing between multiprocessing, threading, and asyncio in backend services.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-a4cd0cbcbb",
-      "topic_id": "python-a4cd0cbcbb",
+      "topic_id": "py-asyncio",
       "category": "Concurrency",
       "title": "Asyncio Event Loop & Coroutines",
       "question": "Explain Asyncio Event Loop & Coroutines",
@@ -37,20 +38,19 @@
         "lang": "python",
         "body": "import asyncio\n\nasync def fetch_all(urls):\n    sem = asyncio.Semaphore(10)\n    async def bounded_fetch(u):\n        async with sem:\n            return await fetch_one(u)\n    tasks = [bounded_fetch(u) for u in urls]\n    return await asyncio.gather(*tasks, return_exceptions=True)"
       },
-      "typical_use": "Handling thousands of concurrent API or database calls without thread-pool overhead.",
       "pitfalls": [
         "Never call blocking synchronous functions (like time.sleep or requests.get) inside an async def coroutine; use asyncio.to_thread() to offload them."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Handling thousands of concurrent API or database calls without thread-pool overhead.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-6befd2dcad",
-      "topic_id": "python-6befd2dcad",
+      "topic_id": "py-iterators-generators",
       "category": "Basics",
       "title": "Generators, Iterators & Lazy Evaluation",
       "question": "Explain Generators, Iterators & Lazy Evaluation",
@@ -60,20 +60,19 @@
         "lang": "python",
         "body": "def stream_large_log(path):\n    with open(path, 'r', encoding='utf-8') as f:\n        for line in f:\n            if 'ERROR' in line:\n                yield line.strip()"
       },
-      "typical_use": "Streaming multi-gigabyte files, ETL pipelines, and paginated API responses.",
       "pitfalls": [
         "Distinguish generator expressions (x for x in seq) from list comprehensions [x for x in seq] when memory efficiency matters."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "junior",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Streaming multi-gigabyte files, ETL pipelines, and paginated API responses.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-8899c94381",
-      "topic_id": "python-8899c94381",
+      "topic_id": "py-decorators",
       "category": "Basics",
       "title": "Decorators, Closures & functools.wraps",
       "question": "Explain Decorators, Closures & functools.wraps",
@@ -83,20 +82,19 @@
         "lang": "python",
         "body": "from functools import wraps\nimport time\n\ndef timed(fn):\n    @wraps(fn)\n    def wrapper(*args, **kwargs):\n        t0 = time.perf_counter()\n        try:\n            return fn(*args, **kwargs)\n        finally:\n            print(f'{fn.__name__} took {time.perf_counter() - t0:.3f}s')\n    return wrapper"
       },
-      "typical_use": "Implementing retry logic, rate limiting, auth guards, and telemetry instrumentation.",
       "pitfalls": [
         "Forgetting @wraps breaks FastAPI/pytest introspection and hides the wrapped function's signature."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "junior",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Implementing retry logic, rate limiting, auth guards, and telemetry instrumentation.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-72903ba28e",
-      "topic_id": "python-72903ba28e",
+      "topic_id": "py-data-structures",
       "category": "Performance",
       "title": "Data Structure Complexities",
       "question": "Explain Data Structure Complexities",
@@ -106,20 +104,19 @@
         "lang": "python",
         "body": "from collections import deque, Counter\n\nq = deque(maxlen=100)\nq.append(1)\nq.popleft()  # O(1) vs list.pop(0) O(n)\ncounts = Counter(['a', 'b', 'a'])"
       },
-      "typical_use": "Optimizing hot loops, sliding windows, and membership checks.",
       "pitfalls": [
         "In Python 3.7+, dict preserves insertion order by language specification. Membership checks (x in set_or_dict) are O(1) vs O(n) for lists."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Optimizing hot loops, sliding windows, and membership checks.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-fef8c1c544",
-      "topic_id": "python-fef8c1c544",
+      "topic_id": "py-memory-gc",
       "category": "Architecture",
       "title": "Memory Management & Garbage Collection",
       "question": "Explain Memory Management & Garbage Collection",
@@ -129,20 +126,19 @@
         "lang": "python",
         "body": "import gc\n\nclass Node:\n    __slots__ = ('val', 'next')  # Eliminates per-instance __dict__, saves RAM\n    def __init__(self, val):\n        self.val = val\n        self.next = None"
       },
-      "typical_use": "Reducing memory footprint by 40-60% in data-intensive services with millions of objects.",
       "pitfalls": [
         "Explain __slots__ trade-offs: prevents dynamic attribute assignment and weakens multiple inheritance, but drastically cuts memory per instance."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Reducing memory footprint in data-intensive services that hold millions of small objects.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-38059d8b01",
-      "topic_id": "python-38059d8b01",
+      "topic_id": "py-context-managers",
       "category": "Architecture",
       "title": "Context Managers & Resource Lifecycle",
       "question": "Explain Context Managers & Resource Lifecycle",
@@ -152,20 +148,19 @@
         "lang": "python",
         "body": "from contextlib import contextmanager\n\n@contextmanager\ndef db_transaction(conn):\n    try:\n        yield conn\n        conn.commit()\n    except Exception:\n        conn.rollback()\n        raise"
       },
-      "typical_use": "Managing DB transactions, distributed locks, temporary files, and HTTP sessions.",
       "pitfalls": [
         "Mention async context managers (__aenter__ / __aexit__) used with async with for async DB pools and httpx clients."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Managing DB transactions, distributed locks, temporary files, and HTTP sessions.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-53a35fb5b7",
-      "topic_id": "python-53a35fb5b7",
+      "topic_id": "py-descriptors-meta",
       "category": "Architecture",
       "title": "Descriptors, Properties & Metaclasses",
       "question": "Explain Descriptors, Properties & Metaclasses",
@@ -175,20 +170,19 @@
         "lang": "python",
         "body": "class PositiveInt:\n    def __set_name__(self, owner, name):\n        self.name = name\n    def __set__(self, instance, value):\n        if value <= 0:\n            raise ValueError(f'{self.name} must be positive')\n        instance.__dict__[self.name] = value"
       },
-      "typical_use": "Understanding how Django ORM models, SQLAlchemy columns, and Pydantic validators work internally.",
       "pitfalls": [
-        "Quote Tim Peters: if you wonder whether you need a metaclass, you don't\u2014prefer __init_subclass__ or class decorators for simpler hooks."
+        "Quote Tim Peters: if you wonder whether you need a metaclass, you don't—prefer __init_subclass__ or class decorators for simpler hooks."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Understanding how Django ORM models, SQLAlchemy columns, and Pydantic validators work internally.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-fc930dbe7e",
-      "topic_id": "python-fc930dbe7e",
+      "topic_id": "py-testing",
       "category": "Reliability",
       "title": "Testing, Fixtures & Monkeypatching with Pytest",
       "question": "Explain Testing, Fixtures & Monkeypatching with Pytest",
@@ -198,20 +192,19 @@
         "lang": "python",
         "body": "import pytest\n\n@pytest.mark.parametrize('payload,expected', [({'a': 1}, 200), ({}, 400)])\ndef test_endpoint(client, payload, expected):\n    res = client.post('/items', json=payload)\n    assert res.status_code == expected"
       },
-      "typical_use": "Maintaining fast, deterministic CI pipelines without hitting live external APIs.",
       "pitfalls": [
         "Always mock at the boundary where the dependency is imported, not where it is defined."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Maintaining fast, deterministic CI pipelines without hitting live external APIs.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-782c48c7a1",
-      "topic_id": "python-782c48c7a1",
+      "topic_id": "py-security",
       "category": "Security",
       "title": "Secure Serialization, Subprocess & Input Handling",
       "question": "Explain Secure Serialization, Subprocess & Input Handling",
@@ -221,154 +214,306 @@
         "lang": "python",
         "body": "import subprocess, json\n\n# Safe: argument list without shell interpolation\nsubprocess.run(['ls', '-la', safe_dir], check=True, shell=False)\ndata = json.loads(raw_body)"
       },
-      "typical_use": "Hardening Python microservices against RCE and command injection.",
       "pitfalls": [
         "Highlight yaml.safe_load() over yaml.load(), and secrets.compare_digest() for constant-time token comparison."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Hardening Python microservices against RCE and command injection.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-afe56fed3c",
-      "topic_id": "python-afe56fed3c",
+      "topic_id": "py-types-mutability",
       "category": "Q&A",
       "title": "Q: Why does a mutable default argument cause bugs in Python?",
-      "question": "Q: Why does a mutable default argument cause bugs in Python?",
-      "answer_30s": "A: Default argument values are evaluated once at function definition time (def), not on each call. Using a mutable object like [] or {} causes every call without that argument to mutate the same shared object. Fix it by defaulting to None and initializing inside the function body.",
+      "question": "Why does a mutable default argument cause bugs in Python?",
+      "answer_30s": "Default argument values are evaluated once at function definition time (def), not on each call. Using a mutable object like [] or {} causes every call without that argument to mutate the same shared object. Fix it by defaulting to None and initializing inside the function body.",
       "deep_dive": "",
       "code": {
         "lang": "python",
         "body": "def append_item(val, target=None):\n    if target is None:\n        target = []\n    target.append(val)\n    return target"
       },
-      "typical_use": "Preventing subtle cross-request state leakage in shared helpers.",
       "pitfalls": [
-        "Note that dataclass fields have the same trap\u2014use field(default_factory=list) there."
+        "Note that dataclass fields have the same trap—use field(default_factory=list) there."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Preventing subtle cross-request state leakage in shared helpers.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-8299d1f366",
-      "topic_id": "python-8299d1f366",
+      "topic_id": "py-types-mutability",
       "category": "Q&A",
       "title": "Q: What is the difference between == and is, and shallow vs deep copy?",
-      "question": "Q: What is the difference between == and is, and shallow vs deep copy?",
-      "answer_30s": "A: == checks value equality (__eq__), while is checks object identity (same memory address via id()). Shallow copy (copy.copy / list.copy) creates a new outer container referencing the same nested objects; copy.deepcopy recursively copies all nested objects.",
+      "question": "What is the difference between == and is, and shallow vs deep copy?",
+      "answer_30s": "== checks value equality (__eq__), while is checks object identity (same memory address via id()). Shallow copy (copy.copy / list.copy) creates a new outer container referencing the same nested objects; copy.deepcopy recursively copies all nested objects.",
       "deep_dive": "",
       "code": {
         "lang": "python",
         "body": "import copy\na = [[1, 2], [3, 4]]\nshallow = copy.copy(a)\nshallow[0].append(99)  # Mutates a[0] too!\ndeep = copy.deepcopy(a)"
       },
-      "typical_use": "Avoiding accidental mutation of shared nested config dictionaries.",
       "pitfalls": [
         "Always use 'is None' (not '== None') because custom __eq__ implementations can override ==."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Avoiding accidental mutation of shared nested config dictionaries.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-0efcb2cfdf",
-      "topic_id": "python-0efcb2cfdf",
+      "topic_id": "py-functions-args",
       "category": "Q&A",
       "title": "Q: How do *args, **kwargs, and late-binding closures work?",
-      "question": "Q: How do *args, **kwargs, and late-binding closures work?",
-      "answer_30s": "A: *args packs positional arguments into a tuple and **kwargs packs keyword arguments into a dict. Late-binding closures look up loop variables when the inner function is called, not when it is created; bind the loop variable via a default argument (lambda x=i: x) to capture the current value.",
+      "question": "How do *args, **kwargs, and late-binding closures work?",
+      "answer_30s": "*args packs positional arguments into a tuple and **kwargs packs keyword arguments into a dict. Late-binding closures look up loop variables when the inner function is called, not when it is created; bind the loop variable via a default argument (lambda x=i: x) to capture the current value.",
       "deep_dive": "",
       "code": {
         "lang": "python",
         "body": "# Fixing late-binding closure in a loop\nfuncs = [lambda i=i: i * 2 for i in range(3)]\nassert [f() for f in funcs] == [0, 2, 4]"
       },
-      "typical_use": "Debugging callback factories and dynamic event handlers.",
       "pitfalls": [
         "This late-binding closure trap is one of the most common senior Python live-coding questions."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Debugging callback factories and dynamic event handlers.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-328838068c",
-      "topic_id": "python-328838068c",
+      "topic_id": "py-oop-mro",
       "category": "Q&A",
       "title": "Q: How does Python's MRO (Method Resolution Order) work with multiple inheritance?",
-      "question": "Q: How does Python's MRO (Method Resolution Order) work with multiple inheritance?",
-      "answer_30s": "A: Python uses C3 Linearization to compute a deterministic, monotonic MRO (__mro__) that preserves local precedence and ensures parent classes are searched after their children. super() delegates to the next class in the MRO, enabling cooperative multiple inheritance.",
+      "question": "How does Python's MRO (Method Resolution Order) work with multiple inheritance?",
+      "answer_30s": "Python uses C3 Linearization to compute a deterministic, monotonic MRO (__mro__) that preserves local precedence and ensures parent classes are searched after their children. super() delegates to the next class in the MRO, enabling cooperative multiple inheritance.",
       "deep_dive": "",
       "code": {
         "lang": "python",
         "body": "class A: pass\nclass B(A): pass\nclass C(A): pass\nclass D(B, C): pass\nprint([cls.__name__ for cls in D.__mro__])  # D, B, C, A, object"
       },
-      "typical_use": "Designing clean mixin hierarchies in Django/FastAPI class utilities.",
       "pitfalls": [
-        "Explain the diamond problem and why super() does not just mean 'my direct parent'\u2014it means 'next in MRO'."
+        "Explain the diamond problem and why super() does not just mean 'my direct parent'—it means 'next in MRO'."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Designing clean mixin hierarchies in Django/FastAPI class utilities.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "python-54811b48cf",
-      "topic_id": "python-54811b48cf",
+      "topic_id": "py-memory-gc",
       "category": "Q&A",
       "title": "Q: How do you diagnose and fix a memory leak in a long-running Python service?",
-      "question": "Q: How do you diagnose and fix a memory leak in a long-running Python service?",
-      "answer_30s": "A: Use tracemalloc to snapshot and diff allocations over time, objgraph or gc.get_objects() to find growing reference types, and check common culprits: unbounded in-memory caches (missing maxsize on lru_cache), global lists, circular references with __del__, or unclosed file/DB handles.",
+      "question": "How do you diagnose and fix a memory leak in a long-running Python service?",
+      "answer_30s": "Use tracemalloc to snapshot and diff allocations over time, objgraph or gc.get_objects() to find growing reference types, and check common culprits: unbounded in-memory caches (missing maxsize on lru_cache), global lists, circular references with __del__, or unclosed file/DB handles.",
       "deep_dive": "",
       "code": {
         "lang": "python",
         "body": "import tracemalloc\ntracemalloc.start()\nsnap1 = tracemalloc.take_snapshot()\n# ... run workload ...\nsnap2 = tracemalloc.take_snapshot()\nfor stat in snap2.compare_to(snap1, 'lineno')[:5]:\n    print(stat)"
       },
-      "typical_use": "Resolving OOMKills in production worker pods and API servers.",
       "pitfalls": [
         "Always mention @functools.lru_cache(maxsize=1024) or cachetools.TTLCache instead of unbounded dicts."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Resolving OOMKills in production worker pods and API servers.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "py-profiling"
+      ]
     },
     {
       "id": "python-148db136f9",
-      "topic_id": "python-148db136f9",
+      "topic_id": "py-scaling",
       "category": "Q&A",
       "title": "Q: When should you choose Python over Go or Rust, and how do you scale Python?",
-      "question": "Q: When should you choose Python over Go or Rust, and how do you scale Python?",
-      "answer_30s": "A: Choose Python for rapid iteration, rich data/ML ecosystems, and I/O-bound APIs where developer velocity dominates. Scale it horizontally behind load balancers using multiple Uvicorn/Gunicorn workers (one per core), async I/O, Redis caching, Celery/worker queues for background tasks, and C/Rust extensions (Polars, Pydantic v2, NumPy) for hot paths.",
+      "question": "When should you choose Python over Go or Rust, and how do you scale Python?",
+      "answer_30s": "Choose Python for rapid iteration, rich data/ML ecosystems, and I/O-bound APIs where developer velocity dominates. Scale it horizontally behind load balancers using multiple Uvicorn/Gunicorn workers (one per core), async I/O, Redis caching, Celery/worker queues for background tasks, and C/Rust extensions (Polars, Pydantic v2, NumPy) for hot paths.",
       "deep_dive": "",
       "code": {
         "lang": "bash",
         "body": "gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000"
       },
-      "typical_use": "System design and architectural trade-off discussions.",
       "pitfalls": [
         "Highlight that Pydantic v2 moved core validation to Rust (pydantic-core), giving 5-50x speedups while keeping Python ergonomics."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "System design and architectural trade-off discussions.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
+    },
+    {
+      "id": "python-cf88cb5aef",
+      "topic_id": "py-exceptions",
+      "category": "Language Core",
+      "title": "Exceptions & Error Handling Patterns",
+      "question": "What are Python best practices for exception handling, chaining, and EAFP?",
+      "answer_30s": "Python favors EAFP (Easier to Ask for Forgiveness than Permission): try the operation and catch specific exception types rather than broad except Exception. Always preserve context with `raise NewError(...) from exc` (or bare `raise` to re-raise), avoid bare `except:`, and use `else` for code that runs only when no exception occurred and `finally` for cleanup.",
+      "deep_dive": "Python 3.11+ also introduced ExceptionGroup and `except*` for handling multiple concurrent exceptions from asyncio.TaskGroup.",
+      "code": {
+        "lang": "python",
+        "body": "class ConfigError(RuntimeError):\n    pass\n\ndef load_port(raw: str) -> int:\n    try:\n        return int(raw)\n    except ValueError as exc:\n        raise ConfigError(f'Invalid port: {raw}') from exc"
+      },
+      "pitfalls": [
+        "Catching bare `except:` or silent `except Exception: pass` hides KeyboardInterrupt, SystemExit, and real bugs.",
+        "Using mutable objects or heavy logic inside `finally` can mask the original exception if `finally` raises."
+      ],
+      "follow_ups": [
+        "What is the difference between `raise` and `raise ... from exc`?",
+        "When do you prefer EAFP over LBYL in Python?"
+      ],
+      "typical_use": "Writing resilient boundary validation, API error translation, and deterministic resource cleanup.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "Python 3.11+"
+    },
+    {
+      "id": "python-a284ec545b",
+      "topic_id": "py-data-model",
+      "category": "Language Core",
+      "title": "Data Model & Dunder Methods",
+      "question": "How do Python's data model dunder methods power equality, hashing, iteration, and context managers?",
+      "answer_30s": "Special (dunder) methods let custom classes integrate with built-in syntax: `__repr__` and `__str__` control formatting, `__eq__` and `__hash__` enable set/dict membership, `__iter__`/`__next__` or `__len__`/`__getitem__` power loops and indexing, and `__enter__`/`__exit__` implement `with` context managers.",
+      "deep_dive": "If you define `__eq__` on a class without defining `__hash__`, Python sets `__hash__ = None`, making instances unhashable so mutable equality doesn't break dict/set invariants.",
+      "code": {
+        "lang": "python",
+        "body": "class Vector:\n    def __init__(self, x: float, y: float) -> None:\n        self.x, self.y = x, y\n    def __repr__(self) -> str:\n        return f'Vector({self.x}, {self.y})'\n    def __eq__(self, other: object) -> bool:\n        return isinstance(other, Vector) and (self.x, self.y) == (other.x, other.y)"
+      },
+      "pitfalls": [
+        "Defining `__hash__` on a mutable object whose `__eq__` fields can change corrupts sets and dicts.",
+        "Implementing `__getattr__` instead of `__getattribute__`: `__getattr__` is a fallback for missing attributes, whereas `__getattribute__` intercepts every lookup and easily recurses."
+      ],
+      "follow_ups": [
+        "Why does defining `__eq__` automatically set `__hash__ = None`?",
+        "What is the difference between `__repr__` and `__str__`?"
+      ],
+      "typical_use": "Designing clean domain value objects, custom containers, and `with`-managed resource wrappers.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "Python 3.9+"
+    },
+    {
+      "id": "python-fbf1a53540",
+      "topic_id": "py-typing",
+      "category": "Language Core",
+      "title": "Type Hints, Protocol & Static Checking",
+      "question": "How do Python type hints, Generics, and Protocol support structural typing?",
+      "answer_30s": "Type hints document interfaces and let static checkers like mypy or pyright catch mismatches before runtime without changing runtime behavior. `typing.Protocol` enables structural subtyping (static duck typing): any class implementing the required methods satisfies the protocol without inheriting from it.",
+      "deep_dive": "Use `TypeVar` or Python 3.12's `def f[T](...)` syntax for generic functions, `TypedDict` for structured dicts, and `Literal` / `Final` for constrained constants.",
+      "code": {
+        "lang": "python",
+        "body": "from typing import Protocol\n\nclass Cache(Protocol):\n    def get(self, key: str) -> str | None: ...\n\ndef read_user(cache: Cache, uid: str) -> str | None:\n    return cache.get(f'user:{uid}')"
+      },
+      "pitfalls": [
+        "Assuming type annotations are enforced at runtime; Python ignores them unless a library like Pydantic inspects them.",
+        "Using mutable defaults or `Any` everywhere defeats static checking."
+      ],
+      "follow_ups": [
+        "What is the difference between `Protocol` and `abc.ABC`?",
+        "When should you use `TypeVar` vs `Union`?"
+      ],
+      "typical_use": "Enforcing clean service boundaries, dependency injection interfaces, and large-codebase maintainability.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "Python 3.10+"
+    },
+    {
+      "id": "python-a8156167e8",
+      "topic_id": "py-dataclasses",
+      "category": "Language Core",
+      "title": "dataclasses, attrs & Pydantic Models",
+      "question": "When should you choose dataclasses, attrs, or Pydantic models in Python?",
+      "answer_30s": "Use standard-library `@dataclass` for internal data containers with zero dependencies (`frozen=True, slots=True` for immutable, low-memory value objects). Choose `attrs` for richer converters/validators without JSON overhead, and choose Pydantic (`BaseModel`) at untrusted I/O boundaries (FastAPI payloads, configs) where runtime parsing, coercion, and JSON Schema generation are needed.",
+      "deep_dive": "Remember that `@dataclass` does not validate field types at runtime—passing a string to an `int` field succeeds silently unless you add `__post_init__` checks.",
+      "code": {
+        "lang": "python",
+        "body": "from dataclasses import dataclass, field\n\n@dataclass(frozen=True, slots=True)\nclass JobSpec:\n    title: str\n    tags: tuple[str, ...] = field(default_factory=tuple)"
+      },
+      "pitfalls": [
+        "Using a mutable default like `tags: list[str] = []` in a dataclass raises ValueError; use `field(default_factory=list)`.",
+        "Overusing Pydantic inside tight inner loops adds unnecessary validation overhead compared to slotted dataclasses."
+      ],
+      "follow_ups": [
+        "What does `slots=True` change on a dataclass?",
+        "Why does Pydantic perform coercion by default, and how do you make it strict?"
+      ],
+      "typical_use": "Structuring DTOs, configuration objects, and validated API request/response schemas.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "Python 3.10+"
+    },
+    {
+      "id": "python-06e61378c7",
+      "topic_id": "py-packaging",
+      "category": "Language Core",
+      "title": "Modules, Packaging & Virtual Environments",
+      "question": "How do Python imports, virtual environments, and pyproject.toml packaging work together?",
+      "answer_30s": "Virtual environments isolate a project's interpreter and site-packages so dependencies never collide across projects. Python resolves imports via `sys.modules` cache first, then `sys.path` (script directory, PYTHONPATH, site-packages). Modern packaging defines metadata, dependencies, and build backends in `pyproject.toml`, often managed cleanly with `uv` or `pip`.",
+      "deep_dive": "Editable installs (`pip install -e .`) link your source tree directly into site-packages so package-relative imports work consistently across tests and CLI entrypoints.",
+      "code": {
+        "lang": "python",
+        "body": "import sys\nfrom pathlib import Path\n\ndef in_venv() -> bool:\n    return sys.prefix != sys.base_prefix"
+      },
+      "pitfalls": [
+        "Shadowing standard-library modules by naming a local file `email.py`, `json.py`, or `logging.py`.",
+        "Circular imports caused by top-level cross-module imports instead of extracting shared interfaces or deferring imports."
+      ],
+      "follow_ups": [
+        "What is the difference between `sys.prefix` and `sys.base_prefix`?",
+        "Why is `pyproject.toml` preferred over `setup.py`?"
+      ],
+      "typical_use": "Setting up reproducible builds, resolving import path issues, and isolating service dependencies.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "Python 3.9+"
+    },
+    {
+      "id": "python-0a28fd91b9",
+      "topic_id": "py-logging-debugging",
+      "category": "Quality & Tooling",
+      "title": "Logging & Debugging",
+      "question": "How should you structure logging and debugging in production Python services?",
+      "answer_30s": "Use the standard `logging` module with named per-module loggers (`logging.getLogger(__name__)`) instead of `print()`, and emit structured key-value or JSON logs with request/correlation IDs. Use lazy `%s` formatting so disabled log levels skip string interpolation, `logger.exception()` inside `except` blocks to capture tracebacks, and `breakpoint()` for local debugging.",
+      "deep_dive": "Avoid configuring root handlers inside library modules; configure handlers once at application startup and propagate cleanly.",
+      "code": {
+        "lang": "python",
+        "body": "import logging\n\nlog = logging.getLogger(__name__)\n\ndef process_item(item_id: str) -> None:\n    log.info('Processing item=%s', item_id)"
+      },
+      "pitfalls": [
+        "Using f-strings in `logger.debug(f'...')` evaluates the string even when DEBUG logging is disabled.",
+        "Logging raw user tokens, passwords, or PII into centralized log aggregators."
+      ],
+      "follow_ups": [
+        "Why is `logger.info('x=%s', x)` preferred over f-strings in hot paths?",
+        "How does `PYTHONBREAKPOINT=0` disable `breakpoint()` in production?"
+      ],
+      "typical_use": "Observability, incident triage, and tracing asynchronous or multi-worker backend requests.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "Python 3.9+"
     }
   ]
 }

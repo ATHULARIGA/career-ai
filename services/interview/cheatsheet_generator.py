@@ -5,12 +5,12 @@ with category filters, answers, code snippets, real-world use cases,
 interview tips, and revision tracking.
 """
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import html
 import json
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Optional
 
 _log = logging.getLogger(__name__)
@@ -28,97 +28,7 @@ from services.interview.cheatsheet_decks import (
     EXTRA_CURATED_DECKS,
     build_domain_deterministic_cards,
 )
-
-# ---------------------------------------------------------------------------
-# Canonical Technology Knowledge Base
-# ---------------------------------------------------------------------------
-TECH_REGISTRY: dict[str, dict[str, Any]] = {
-    "fastapi": {
-        "canonical": "FastAPI",
-        "category": "Backend Framework",
-        "aliases": ["fastapi", "fast-api", "fast api"],
-    },
-    "python": {
-        "canonical": "Python",
-        "category": "Programming Language",
-        "aliases": ["python", "python3", "py"],
-    },
-    "react": {
-        "canonical": "React",
-        "category": "Frontend Framework",
-        "aliases": ["react", "react.js", "reactjs"],
-    },
-    "postgresql": {
-        "canonical": "PostgreSQL",
-        "category": "Database",
-        "aliases": ["postgresql", "postgres", "psql"],
-    },
-    "sql": {
-        "canonical": "SQL",
-        "category": "Database",
-        "aliases": ["sql", "rdbms", "relational database"],
-    },
-    "docker": {
-        "canonical": "Docker",
-        "category": "DevOps & Containers",
-        "aliases": ["docker", "containerization", "containers", "dockerfile"],
-    },
-    "kubernetes": {
-        "canonical": "Kubernetes",
-        "category": "Cloud & DevOps",
-        "aliases": ["kubernetes", "k8s", "kubectl"],
-    },
-    "redis": {
-        "canonical": "Redis",
-        "category": "Caching & In-Memory",
-        "aliases": ["redis", "in-memory cache"],
-    },
-    "aws": {
-        "canonical": "AWS",
-        "category": "Cloud Infrastructure",
-        "aliases": ["aws", "amazon web services", "ec2", "s3", "lambda"],
-    },
-    "git": {
-        "canonical": "Git",
-        "category": "Developer Tools",
-        "aliases": ["git", "github", "version control"],
-    },
-    "system_design": {
-        "canonical": "System Design",
-        "category": "Architecture",
-        "aliases": ["system design", "distributed systems", "microservices"],
-    },
-    "kafka": {
-        "canonical": "Apache Kafka",
-        "category": "Messaging & Streaming",
-        "aliases": ["kafka", "apache kafka", "event streaming"],
-    },
-    "nodejs": {
-        "canonical": "Node.js",
-        "category": "Backend Runtime",
-        "aliases": ["node", "node.js", "nodejs"],
-    },
-    "typescript": {
-        "canonical": "TypeScript",
-        "category": "Programming Language",
-        "aliases": ["typescript", "ts"],
-    },
-    "graphql": {
-        "canonical": "GraphQL",
-        "category": "API Technology",
-        "aliases": ["graphql", "gql"],
-    },
-    "django": {
-        "canonical": "Django",
-        "category": "Backend Framework",
-        "aliases": ["django", "django-rest-framework", "drf"],
-    },
-    "mongodb": {
-        "canonical": "MongoDB",
-        "category": "NoSQL Database",
-        "aliases": ["mongodb", "mongo"],
-    },
-}
+from services.interview.tech_registry import EXTENDED_TECH_ALIASES, TECH_REGISTRY
 
 # ---------------------------------------------------------------------------
 # High-Quality Curated Card Decks
@@ -268,43 +178,6 @@ CURATED_DECKS.update(EXTRA_CURATED_DECKS)
 # ---------------------------------------------------------------------------
 # Technology Extraction from Resume
 # ---------------------------------------------------------------------------
-EXTENDED_TECH_ALIASES: dict[str, list[str]] = {
-    "Apache Spark": ["apache spark", "pyspark", "spark"],
-    "Apache Airflow": ["apache airflow", "airflow"],
-    "Snowflake": ["snowflake"],
-    "dbt": ["dbt", "data build tool"],
-    "Terraform": ["terraform", "iac"],
-    "Go": ["golang", "go"],
-    "Rust": ["rust", "cargo"],
-    "Java": ["java", "jvm"],
-    "C++": ["c++", "cpp"],
-    "C#": ["c#", "csharp", ".net", "dotnet"],
-    "Next.js": ["next.js", "nextjs"],
-    "Vue.js": ["vue.js", "vuejs", "vue"],
-    "Tailwind CSS": ["tailwind", "tailwindcss", "tailwind css"],
-    "MySQL": ["mysql"],
-    "Elasticsearch": ["elasticsearch", "elastic search", "opensearch"],
-    "RabbitMQ": ["rabbitmq"],
-    "Linux": ["linux", "ubuntu", "bash"],
-    "GCP": ["gcp", "google cloud", "google cloud platform"],
-    "Azure": ["azure", "microsoft azure"],
-    "BigQuery": ["bigquery"],
-    "Databricks": ["databricks"],
-    "PyTorch": ["pytorch"],
-    "TensorFlow": ["tensorflow"],
-    "Pandas": ["pandas"],
-    "NumPy": ["numpy"],
-    "Scikit-learn": ["scikit-learn", "sklearn"],
-    "Flask": ["flask"],
-    "Spring Boot": ["spring boot", "springboot"],
-    "GitHub Actions": ["github actions"],
-    "CI/CD": ["ci/cd", "cicd"],
-    "SQLite": ["sqlite"],
-    "Fastly": ["fastly"],
-    "Nginx": ["nginx"],
-    "Jenkins": ["jenkins"],
-}
-
 _SKILL_STOPWORDS = {
     "and", "or", "with", "using", "etc", "tools", "languages", "frameworks",
     "databases", "cloud", "platforms", "libraries", "technologies", "skills",
@@ -402,11 +275,11 @@ def extract_technologies_from_resume(resume_text: str, report: Optional[dict[str
 # ---------------------------------------------------------------------------
 # Dynamic AI Generator for All Technologies
 # ---------------------------------------------------------------------------
-def get_ai_providers() -> list[tuple[Any, list[str], str]]:
+def get_ai_providers(timeout: int = 25) -> list[tuple[Any, list[str], str]]:
     """Delegates to centralized AI provider factory."""
     from services.ai.provider import get_ai_providers as _shared_get_ai_providers
 
-    return _shared_get_ai_providers(timeout=25)
+    return _shared_get_ai_providers(timeout=timeout)
 
 
 def _invoke_json_llm(
@@ -423,12 +296,16 @@ def _invoke_json_llm(
 def _discover_interview_topics_via_ai(
     tech_name: str,
     role_name: str,
-    providers: list[tuple[Any, list[str], str]],
+    providers: Optional[list[tuple[Any, list[str], str]]] = None,
 ) -> list[dict[str, str]]:
     """
     Stage 1 Prompt: Identifies the exact high-signal interview topics and tricky
     real-world questions specifically tested for `tech_name` in `role_name` interviews.
     """
+    if providers is None:
+        providers = get_ai_providers(timeout=8)
+    if not providers:
+        return []
     discovery_prompt = f"""You are a Bar-Raiser Principal Engineer designing an exhaustive technical interview rubric for "{tech_name}" (Target Role: "{role_name}").
 
 Identify the 20 to 24 MOST IMPORTANT, frequently tested interview topics and real-world interview questions specifically for "{tech_name}".
@@ -484,12 +361,11 @@ def _generate_custom_cards_via_ai(
     1) Discovers the exact high-signal interview topics for `tech_name`.
     2) Generates 22 to 28 production-grade cards covering EVERY discovered topic + Q&A.
     """
-    # Use a tight 8s timeout and at most 1 fast model per provider so custom decks
-    # never exceed Vercel's serverless function timeout.
-    raw_providers = get_ai_providers(timeout=8)
+    # Card-generation batches need a 30s timeout so larger JSON payloads don't time out.
+    raw_providers = get_ai_providers(timeout=30)
     providers = [(cli, models[:1], name) for cli, models, name in raw_providers if models]
     if not providers:
-        return _generate_deterministic_cards(tech_name, target_role)
+        return []
 
     # Prepare sanitized resume context (up to 3000 chars)
     clean_resume = re.sub(r"\\[a-zA-Z]+(\[[^\]]*\])?(\{([^}]*)\})?", r"\3", resume_context or "")
@@ -581,12 +457,12 @@ No emojis. Escape newlines as \\n."""
             try:
                 parsed_cards.extend(fut.result())
             except Exception:
-                pass
+                _log.warning("AI batch generation failed for %s", tech_name, exc_info=True)
 
     if len(parsed_cards) >= 4:
         return parsed_cards
 
-    return _generate_deterministic_cards(tech_name, target_role)
+    return []
 
 
 def _detect_technology_domain(tech_name: str) -> str:
@@ -901,23 +777,27 @@ def get_cheatsheet_for_technology(
     Falls back gracefully to curated decks or domain-aware deterministic cards
     when running offline or in test environments.
     """
-    norm_key = re.sub(r"[^a-zA-Z0-9]+", "", tech_name.lower().strip())
+    from services.interview.tech_keys import resolve_tech_key
+
+    norm_key = resolve_tech_key(tech_name)
     canonical_name = tech_name.strip()
 
-    # Check canonical registry
+    # Check canonical registry for display name
     for k, meta in TECH_REGISTRY.items():
-        if norm_key == k or norm_key in [re.sub(r"[^a-zA-Z0-9]+", "", a) for a in meta.get("aliases", [])]:
+        if norm_key == resolve_tech_key(k) or norm_key in [resolve_tech_key(a) for a in meta.get("aliases", [])]:
             canonical_name = meta["canonical"]
-            norm_key = k
             break
 
     raw_cards: list[list[str]] = []
+    source: str = "template"
 
     # Check if AI provider is present
     providers = get_ai_providers()
     blueprint = load_blueprint(norm_key)
     deck = load_deck(norm_key)
     is_curated = bool(deck and deck.get("cards")) or (norm_key in CURATED_DECKS)
+    if is_curated:
+        source = "curated"
 
     # Check global shared cache for non-curated technologies
     if not is_curated and not force_ai:
@@ -927,6 +807,7 @@ def get_cheatsheet_for_technology(
             if cached_global and cached_global.get("deck", {}).get("cards"):
                 blueprint = cached_global.get("blueprint")
                 deck = cached_global.get("deck")
+                source = "ai_generated"
         except Exception as exc:
             _log.warning("Global cheatsheet cache read skipped for %s: %s", norm_key, exc)
 
@@ -944,6 +825,7 @@ def get_cheatsheet_for_technology(
         try:
             raw_cards = _generate_custom_cards_via_ai(canonical_name, target_role, resume_text, usage_info=usage_info)
         except Exception:
+            _log.warning("AI cheatsheet generation failed for %s; falling back", canonical_name, exc_info=True)
             raw_cards = []
         if raw_cards and len(raw_cards) >= 4 and not is_curated:
             areas_map: dict[str, Any] = {}
@@ -986,6 +868,7 @@ def get_cheatsheet_for_technology(
             if not validate_blueprint_and_deck(gen_bp, gen_dk):
                 blueprint = gen_bp
                 deck = gen_dk
+                source = "ai_generated"
                 try:
                     from db.repositories.cheatsheets import save_global_cheatsheet_deck
                     save_global_cheatsheet_deck(norm_key, canonical_name, gen_bp, gen_dk, status="ai_unreviewed")
@@ -999,8 +882,10 @@ def get_cheatsheet_for_technology(
             base_structured = [dict(c) for c in deck["cards"]]
             raw_cards = [card_to_legacy_row(c) for c in base_structured]
         elif norm_key in CURATED_DECKS:
+            source = "curated"
             raw_cards = [list(c) for c in CURATED_DECKS[norm_key]]
         else:
+            source = "template"
             raw_cards = _generate_deterministic_cards(canonical_name, target_role)
 
     # Apply tailoring
@@ -1031,12 +916,13 @@ def get_cheatsheet_for_technology(
             "code": {"lang": "text", "body": c[3]},
             "pitfalls": [c[5]] if c[5] else [],
             "follow_ups": [],
-            "tier": "common",
-            "level": "mid",
-            "weight": 5,
+            **({"tier": "common", "level": "mid", "weight": 5} if source != "template" else {}),
             "reviewed_on": "",
-            "status": "ai_unreviewed",
+            "status": "template" if source == "template" else "ai_unreviewed",
         }
+        if source == "template":
+            base_c.pop("tier", None)
+        base_c.setdefault("partially_covers", [])
         use_val = c[4]
         if str(use_val).startswith(("In ", "Listed in", "Not listed")):
             base_c["your_story"] = use_val
@@ -1048,21 +934,22 @@ def get_cheatsheet_for_technology(
 
     blueprint_summary = (
         summarize_blueprint(blueprint, deck)
-        if blueprint
+        if blueprint and source != "template"
         else {
             "tech": norm_key,
             "version": "",
             "total_topics": len(structured_cards),
             "must_count": 0,
-            "common_count": len(structured_cards),
+            "common_count": 0 if source == "template" else len(structured_cards),
             "advanced_count": 0,
             "areas": [],
-            "status": "ai_unreviewed",
+            "status": "template" if source == "template" else "ai_unreviewed",
         }
     )
 
     return {
         "tech_name": canonical_name,
+        "source": source,
         "cards": tailored_cards,
         "card_ids": card_ids,
         "structured_cards": structured_cards,

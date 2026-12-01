@@ -1,132 +1,101 @@
 {
-  "tech": "mongodb",
-  "version": "2026-11",
+  "tech": "MongoDB",
+  "tech_key": "mongodb",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "fundamentals-modeling",
+      "name": "Document Model & Schema Design",
       "topics": [
         {
-          "id": "mongod-24e880f9d9",
-          "title": "Document Model, BSON & WiredTiger Storage Engine",
+          "id": "mongo-bson-wiredtiger",
+          "title": "Document Model, BSON, ObjectId & WiredTiger",
           "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 8
         },
         {
-          "id": "mongod-51c12ba34f",
-          "title": "Schema Design: Embedding vs Referencing",
+          "id": "mongo-embed-vs-ref",
+          "title": "Schema Design: Embedding vs Referencing & Anti-Patterns",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "mongod-0e3499d2b3",
-          "title": "Sharding & Shard Key Selection",
+          "id": "mongo-vs-postgres",
+          "title": "MongoDB vs Relational (PostgreSQL) Tradeoffs",
           "tier": "must",
-          "level": "senior",
-          "weight": 8,
-          "follow_ups": []
+          "level": "mid",
+          "weight": 9
         }
       ]
     },
     {
-      "id": "performance",
-      "name": "Performance",
+      "id": "indexing-queries",
+      "name": "Indexing & Query Performance",
       "topics": [
         {
-          "id": "mongod-6a7765c190",
-          "title": "Indexing: Compound (ESR Rule), Multikey, TTL & Partial",
+          "id": "mongo-indexing-esr",
+          "title": "Compound Indexes (ESR Rule), Multikey, TTL & Partial Indexes",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "mongod-29da7b8c01",
-          "title": "Aggregation Pipeline Optimization",
+          "id": "mongo-explain-plans",
+          "title": "explain(): COLLSCAN vs IXSCAN vs Covered Queries",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "mongo-aggregation",
+          "title": "Aggregation Pipeline Stages & Optimization",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
         }
       ]
     },
     {
-      "id": "reliability",
-      "name": "Reliability",
+      "id": "distributed-transactions",
+      "name": "Replication, Sharding & Transactions",
       "topics": [
         {
-          "id": "mongod-5ce2032fa9",
+          "id": "mongo-replica-sets",
           "title": "Replica Sets, Oplog & Read/Write Concerns",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "q-a",
-      "name": "Q&A",
-      "topics": [
+          "weight": 9
+        },
         {
-          "id": "mongod-a9a81a6838",
-          "title": "Q: What is the ESR rule for MongoDB compound indexes?",
+          "id": "mongo-sharding",
+          "title": "Sharding Architecture & Shard Key Selection",
           "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "level": "senior",
+          "weight": 9
         },
         {
-          "id": "mongod-933656aa0c",
-          "title": "Q: Does MongoDB support ACID multi-document transactions, and when should you use them?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "mongod-ff5e852d3a",
-          "title": "Q: MongoDB vs PostgreSQL \u2014 how do you choose?",
+          "id": "mongo-transactions",
+          "title": "Multi-Document ACID Transactions & Tradeoffs",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "mongod-a1945180c5",
-          "title": "Q: What is inside a MongoDB `ObjectId`?",
+          "id": "mongo-change-streams",
+          "title": "Change Streams & Event-Driven Sync",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "mongod-bbd82a5cb4",
-          "title": "Q: How do you prevent unbounded array growth in MongoDB?",
+          "id": "mongo-backup-ops",
+          "title": "Backups, Point-in-Time Recovery & Connection Pooling",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "mongod-331ab44095",
-          "title": "Q: What is `COLLSCAN` vs `IXSCAN` vs `Covered Query`?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "mongod-c0f73d0e2f",
-          "title": "Q: How do you handle Change Streams in MongoDB?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

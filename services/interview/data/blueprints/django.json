@@ -1,144 +1,128 @@
 {
-  "tech": "django",
-  "version": "2026-11",
+  "tech": "Django",
+  "tech_key": "django",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "architecture-lifecycle",
+      "name": "Architecture & Request Lifecycle",
       "topics": [
         {
-          "id": "django-be7dc12aad",
-          "title": "MVT Architecture & Request-Response Lifecycle",
+          "id": "dj-mvt-lifecycle",
+          "title": "MVT Architecture, Middleware & Request-Response Lifecycle",
           "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 9
         },
         {
-          "id": "django-7fa72985c0",
+          "id": "dj-wsgi-asgi",
+          "title": "WSGI (Gunicorn) vs ASGI (Uvicorn/Daphne) & Async Views",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "dj-custom-user-auth",
+          "title": "Custom User Model (AbstractUser) & Auth Backends",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "dj-signals-vs-services",
+          "title": "Signals vs Overriding save() vs Service Layer",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "orm-database",
+      "name": "ORM, Queries & Migrations",
+      "topics": [
+        {
+          "id": "dj-orm-related",
+          "title": "ORM Lazy Evaluation, select_related & prefetch_related",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "dj-qs-eval-methods",
+          "title": "QuerySet Evaluation: len(qs) vs count() vs exists()",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "dj-model-null-blank",
+          "title": "Model Field Options: null=True vs blank=True & Choices",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "dj-migrations",
           "title": "Migrations & Zero-Downtime Schema Changes",
           "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "dj-concurrency-atomic",
+          "title": "F() Expressions, select_for_update() & transaction.atomic()",
+          "tier": "must",
           "level": "senior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         }
       ]
     },
     {
-      "id": "performance",
-      "name": "Performance",
+      "id": "drf-security",
+      "name": "Django REST Framework & Security",
       "topics": [
         {
-          "id": "django-7ba52f816c",
-          "title": "ORM Lazy Evaluation, `select_related` & `prefetch_related`",
+          "id": "dj-drf-internals",
+          "title": "DRF Serializers, ViewSets, Throttling & Pagination",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "dj-security",
+          "title": "CSRF, XSS, SQL Injection & DRF Permissions",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
         }
       ]
     },
     {
-      "id": "concurrency",
-      "name": "Concurrency",
+      "id": "async-testing-ops",
+      "name": "Async Tasks, Caching & Testing",
       "topics": [
         {
-          "id": "django-7674687157",
-          "title": "`F()` Expressions, `select_for_update()` & `transaction.atomic()`",
+          "id": "dj-celery-on-commit",
+          "title": "Celery Async Tasks & transaction.on_commit()",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "security",
-      "name": "Security",
-      "topics": [
-        {
-          "id": "django-5d10e9a113",
-          "title": "CSRF, XSS, SQLi & DRF Permissions",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "reliability",
-      "name": "Reliability",
-      "topics": [
-        {
-          "id": "django-c2cea102e9",
-          "title": "Celery Async Tasks & `transaction.on_commit()`",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "q-a",
-      "name": "Q&A",
-      "topics": [
-        {
-          "id": "django-bffb925263",
-          "title": "Q: `select_related` vs `prefetch_related` \u2014 how do they work under the hood?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "django-92c98fb11c",
-          "title": "Q: What is the difference between `null=True` and `blank=True`?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "django-3cbe384fd0",
-          "title": "Q: Signals vs Overriding `save()` vs Service Layer \u2014 which do you prefer?",
+          "id": "dj-testing",
+          "title": "Testing Views, DRF APIs & assertNumQueries",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "django-3530fe1142",
-          "title": "Q: `len(qs)` vs `qs.count()` vs `qs.exists()`?",
+          "id": "dj-caching",
+          "title": "Django Caching Framework (Per-View, Template, Redis)",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "django-1821b472fc",
-          "title": "Q: How does Django REST Framework handle throttling, pagination, and serialization?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "django-0d307cf426",
-          "title": "Q: How do you test Django views and DB queries effectively?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "django-a934d3b82e",
-          "title": "Q: WSGI (Gunicorn) vs ASGI (Uvicorn/Daphne) in Django?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

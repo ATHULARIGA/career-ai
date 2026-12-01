@@ -1,10 +1,12 @@
 {
-  "tech": "postgresql",
-  "version": "2026-11",
+  "tech": "PostgreSQL",
+  "tech_key": "postgresql",
+  "deck_version": 3,
+  "notes": "",
   "cards": [
     {
       "id": "postgr-7faeb87394",
-      "topic_id": "postgr-7faeb87394",
+      "topic_id": "pg-mvcc",
       "category": "Architecture",
       "title": "ACID, WAL & MVCC Internals",
       "question": "Explain ACID, WAL & MVCC Internals",
@@ -14,20 +16,22 @@
         "lang": "sql",
         "body": "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nSELECT balance FROM accounts WHERE id = 1;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nCOMMIT;"
       },
-      "typical_use": "Financial ledgers, inventory reservations, and concurrent order processing.",
       "pitfalls": [
         "Know the four SQL isolation levels and which anomalies PostgreSQL prevents: Read Committed (default) allows non-repeatable reads; Repeatable Read prevents phantom reads too via snapshot isolation; Serializable uses SSI."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "senior",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Financial ledgers, inventory reservations, and concurrent order processing.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "pg-wal"
+      ]
     },
     {
       "id": "postgr-e39194a39d",
-      "topic_id": "postgr-e39194a39d",
+      "topic_id": "pg-index-types",
       "category": "Performance",
       "title": "Indexing Strategies (B-Tree, GIN, GiST, BRIN, Partial)",
       "question": "Explain Indexing Strategies (B-Tree, GIN, GiST, BRIN, Partial)",
@@ -37,20 +41,19 @@
         "lang": "sql",
         "body": "CREATE INDEX CONCURRENTLY idx_orders_cust_date ON orders (customer_id, created_at DESC);\nCREATE INDEX idx_audit_meta ON audit_logs USING GIN (metadata);\nCREATE INDEX idx_active_users ON users (email) WHERE deleted_at IS NULL;"
       },
-      "typical_use": "Speeding up multi-million-row queries while keeping write amplification low.",
       "pitfalls": [
         "Always mention CREATE INDEX CONCURRENTLY in production so writes are not blocked during index creation."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Speeding up multi-million-row queries while keeping write amplification low.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-ad2fa61a55",
-      "topic_id": "postgr-ad2fa61a55",
+      "topic_id": "pg-explain",
       "category": "Performance",
       "title": "EXPLAIN (ANALYZE, BUFFERS) Query Tuning",
       "question": "Explain EXPLAIN (ANALYZE, BUFFERS) Query Tuning",
@@ -60,20 +63,19 @@
         "lang": "sql",
         "body": "EXPLAIN (ANALYZE, BUFFERS)\nSELECT o.id, o.total FROM orders o\nWHERE o.customer_id = 42\nORDER BY o.created_at DESC LIMIT 20;"
       },
-      "typical_use": "Diagnosing slow queries and eliminating unexpected sequential scans.",
       "pitfalls": [
-        "Large gaps between estimated and actual rows mean stale planner statistics\u2014run ANALYZE table_name or increase default_statistics_target."
+        "Large gaps between estimated and actual rows mean stale planner statistics—run ANALYZE table_name or increase default_statistics_target."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Diagnosing slow queries and eliminating unexpected sequential scans.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-3ede2be403",
-      "topic_id": "postgr-3ede2be403",
+      "topic_id": "pg-vacuum",
       "category": "Reliability",
       "title": "VACUUM, Dead Tuples & Transaction ID Wraparound",
       "question": "Explain VACUUM, Dead Tuples & Transaction ID Wraparound",
@@ -83,43 +85,41 @@
         "lang": "sql",
         "body": "SELECT relname, n_dead_tup, n_live_tup, last_autovacuum\nFROM pg_stat_user_tables\nORDER BY n_dead_tup DESC LIMIT 10;"
       },
-      "typical_use": "Preventing table bloat and latency spikes in write-heavy workloads.",
       "pitfalls": [
         "Never disable autovacuum; instead tune autovacuum_vacuum_scale_factor (e.g. 0.02) on high-churn tables."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Preventing table bloat and latency spikes in write-heavy workloads.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-5daff758c5",
-      "topic_id": "postgr-5daff758c5",
+      "topic_id": "pg-pooling",
       "category": "Performance",
       "title": "Connection Pooling & PgBouncer",
       "question": "Explain Connection Pooling & PgBouncer",
       "answer_30s": "Each PostgreSQL connection spawns a separate OS backend process (~5-10MB RAM + context-switching overhead). PgBouncer multiplexes thousands of short-lived app/serverless connections onto a small pool of persistent DB backends using transaction pooling.",
       "deep_dive": "",
       "code": {
-        "lang": "sql",
+        "lang": "ini",
         "body": "[pgbouncer]\npool_mode = transaction\nmax_client_conn = 1000\ndefault_pool_size = 25\nreserve_pool_size = 5"
       },
-      "typical_use": "Scaling microservices and serverless functions without exhausting max_connections.",
       "pitfalls": [
         "In transaction pooling mode, session-level features (SET local vs SET, temp tables, LISTEN/NOTIFY) reset after each transaction."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Scaling microservices and serverless functions without exhausting max_connections.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-11ae9458a8",
-      "topic_id": "postgr-11ae9458a8",
+      "topic_id": "pg-locking",
       "category": "Concurrency",
       "title": "Explicit Locking, SELECT FOR UPDATE & SKIP LOCKED",
       "question": "Explain Explicit Locking, SELECT FOR UPDATE & SKIP LOCKED",
@@ -129,20 +129,19 @@
         "lang": "sql",
         "body": "BEGIN;\nSELECT id, payload FROM job_queue\nWHERE status = 'pending'\nORDER BY created_at\nFOR UPDATE SKIP LOCKED LIMIT 1;\n-- process and mark done\nCOMMIT;"
       },
-      "typical_use": "Implementing reliable PostgreSQL-backed job queues and preventing double-spending.",
       "pitfalls": [
         "SKIP LOCKED is a favorite senior interview pattern for queue workers without adding a separate broker."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Implementing reliable PostgreSQL-backed job queues and preventing double-spending.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-4042f3183c",
-      "topic_id": "postgr-4042f3183c",
+      "topic_id": "pg-partitioning",
       "category": "Architecture",
       "title": "Table Partitioning & Sharding Trade-offs",
       "question": "Explain Table Partitioning & Sharding Trade-offs",
@@ -152,20 +151,19 @@
         "lang": "sql",
         "body": "CREATE TABLE events (\n    id BIGINT, created_at TIMESTAMPTZ NOT NULL, payload JSONB\n) PARTITION BY RANGE (created_at);\nCREATE TABLE events_2026_11 PARTITION OF events\nFOR VALUES FROM ('2026-11-01') TO ('2026-12-01');"
       },
-      "typical_use": "Managing multi-billion-row event/audit tables with fast retention purging.",
       "pitfalls": [
         "Partitioning improves maintenance and pruning on one host; only shard across nodes when single-node vertical/read-replica scaling is exhausted."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "senior",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Managing multi-billion-row event/audit tables with fast retention purging.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-86b348e951",
-      "topic_id": "postgr-86b348e951",
+      "topic_id": "pg-replication",
       "category": "Reliability",
       "title": "Streaming Replication, Failover & Read Replicas",
       "question": "Explain Streaming Replication, Failover & Read Replicas",
@@ -175,20 +173,19 @@
         "lang": "sql",
         "body": "SELECT client_addr, state, sync_state,\n       pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS lag_bytes\nFROM pg_stat_replication;"
       },
-      "typical_use": "Scaling read-heavy workloads and achieving multi-AZ high availability.",
       "pitfalls": [
         "Always address read-your-own-writes consistency: route critical post-write reads to the primary or track LSN."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Scaling read-heavy workloads and achieving multi-AZ high availability.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-537c6e01f5",
-      "topic_id": "postgr-537c6e01f5",
+      "topic_id": "pg-security",
       "category": "Security",
       "title": "Row-Level Security (RLS), Roles & TLS",
       "question": "Explain Row-Level Security (RLS), Roles & TLS",
@@ -198,20 +195,19 @@
         "lang": "sql",
         "body": "ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_isolation ON invoices\nUSING (tenant_id = current_setting('app.current_tenant')::uuid);"
       },
-      "typical_use": "Enforcing multi-tenant SaaS data isolation as defense-in-depth.",
       "pitfalls": [
         "Always use parameterized queries ($1, %s) rather than string formatting to eliminate SQL injection."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Enforcing multi-tenant SaaS data isolation as defense-in-depth.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-7af2b26f78",
-      "topic_id": "postgr-7af2b26f78",
+      "topic_id": "pg-jsonb",
       "category": "Basics",
       "title": "JSONB vs Relational Normalization",
       "question": "Explain JSONB vs Relational Normalization",
@@ -221,154 +217,433 @@
         "lang": "sql",
         "body": "SELECT id, metadata->>'plan' AS plan\nFROM accounts\nWHERE metadata @> '{\"tier\": \"enterprise\"}';"
       },
-      "typical_use": "Storing dynamic webhook payloads, user preferences, and audit attributes alongside relational data.",
       "pitfalls": [
         "Relational constraints (FOREIGN KEY, NOT NULL, CHECK) give stronger guarantees than schemaless JSONB for core billing/auth data."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "junior",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Storing dynamic webhook payloads, user preferences, and audit attributes alongside relational data.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-23d272af9f",
-      "topic_id": "postgr-23d272af9f",
+      "topic_id": "pg-update-hot",
       "category": "Q&A",
       "title": "Q: What happens under the hood when you run UPDATE in PostgreSQL?",
-      "question": "Q: What happens under the hood when you run UPDATE in PostgreSQL?",
-      "answer_30s": "A: PostgreSQL does not overwrite the row in place. It marks the old tuple's xmax with the current transaction ID, inserts a new tuple version with xmin = current XID, writes the change to WAL, and updates any affected indexes (unless HOT\u2014Heap-Only Tuple\u2014update applies when no indexed columns changed and free space exists on the same page).",
+      "question": "What happens under the hood when you run UPDATE in PostgreSQL?",
+      "answer_30s": "PostgreSQL does not overwrite the row in place. It marks the old tuple's xmax with the current transaction ID, inserts a new tuple version with xmin = current XID, writes the change to WAL, and updates any affected indexes (unless HOT—Heap-Only Tuple—update applies when no indexed columns changed and free space exists on the same page).",
       "deep_dive": "",
       "code": {
         "lang": "sql",
         "body": "-- HOT updates occur when indexed columns are untouched and page fillfactor < 100\nALTER TABLE sessions SET (fillfactor = 80);"
       },
-      "typical_use": "Explaining why update-heavy tables experience index bloat and why fillfactor helps.",
       "pitfalls": [
         "Mentioning HOT (Heap-Only Tuple) updates immediately signals deep PostgreSQL internals knowledge."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Explaining why update-heavy tables experience index bloat and why fillfactor helps.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-d9cd0c8e5a",
-      "topic_id": "postgr-d9cd0c8e5a",
+      "topic_id": "pg-deadlocks",
       "category": "Q&A",
       "title": "Q: How do you prevent and resolve deadlocks in PostgreSQL?",
-      "question": "Q: How do you prevent and resolve deadlocks in PostgreSQL?",
-      "answer_30s": "A: Deadlocks happen when Transaction A locks row 1 and waits for row 2 while Transaction B locks row 2 and waits for row 1. PostgreSQL detects cycles via deadlock_timeout (default 1s) and aborts one transaction. Prevent them by locking rows in a consistent deterministic order (e.g., ORDER BY id ASC), keeping transactions short, and setting lock_timeout.",
+      "question": "How do you prevent and resolve deadlocks in PostgreSQL?",
+      "answer_30s": "Deadlocks happen when Transaction A locks row 1 and waits for row 2 while Transaction B locks row 2 and waits for row 1. PostgreSQL detects cycles via deadlock_timeout (default 1s) and aborts one transaction. Prevent them by locking rows in a consistent deterministic order (e.g., ORDER BY id ASC), keeping transactions short, and setting lock_timeout.",
       "deep_dive": "",
       "code": {
         "lang": "sql",
         "body": "SET lock_timeout = '2s';\nSET statement_timeout = '5s';\nSELECT * FROM accounts WHERE id IN (10, 25) ORDER BY id ASC FOR UPDATE;"
       },
-      "typical_use": "Eliminating random transaction aborts during concurrent batch updates.",
       "pitfalls": [
         "Also set idle_in_transaction_session_timeout to kill clients that open a transaction and crash/hang."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Eliminating random transaction aborts during concurrent batch updates.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-2ae0ce177c",
-      "topic_id": "postgr-2ae0ce177c",
+      "topic_id": "pg-index-types",
       "category": "Q&A",
-      "title": "Q: B-Tree vs Hash vs GIN vs BRIN \u2014 when do you use each?",
-      "question": "Q: B-Tree vs Hash vs GIN vs BRIN \u2014 when do you use each?",
-      "answer_30s": "A: Use B-Tree (default) for almost everything (=, <, >, BETWEEN, ORDER BY, prefix LIKE 'abc%'). Use GIN for multi-value columns (JSONB, arrays, tsvector). Use BRIN for huge, physically sorted append-only tables (timestamps/logs). Hash indexes only support equality (=) and are rarely needed since modern B-Trees are nearly as fast.",
+      "title": "Q: B-Tree vs Hash vs GIN vs BRIN — when do you use each?",
+      "question": "B-Tree vs Hash vs GIN vs BRIN — when do you use each?",
+      "answer_30s": "Use B-Tree (default) for almost everything (=, <, >, BETWEEN, ORDER BY, prefix LIKE 'abc%'). Use GIN for multi-value columns (JSONB, arrays, tsvector). Use BRIN for huge, physically sorted append-only tables (timestamps/logs). Hash indexes only support equality (=) and are rarely needed since modern B-Trees are nearly as fast.",
       "deep_dive": "",
       "code": {
         "lang": "sql",
         "body": "CREATE INDEX idx_logs_ts_brin ON logs USING BRIN (created_at) WITH (pages_per_range = 64);"
       },
-      "typical_use": "Choosing the optimal index type in system design and schema review interviews.",
       "pitfalls": [
         "Explain leftmost prefix rule for composite B-Tree indexes (a, b, c): supports (a), (a,b), (a,b,c), not (b) alone."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Choosing the optimal index type in system design and schema review interviews.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-ccc1dcc33c",
-      "topic_id": "postgr-ccc1dcc33c",
+      "topic_id": "pg-pagination",
       "category": "Q&A",
       "title": "Q: Why is OFFSET pagination slow on large tables and how do you fix it?",
-      "question": "Q: Why is OFFSET pagination slow on large tables and how do you fix it?",
-      "answer_30s": "A: OFFSET N forces PostgreSQL to scan and discard N rows before returning the next page, degrading to O(N) as page depth grows. Fix it with keyset (cursor) pagination using an indexed (created_at, id) tuple so every page executes in O(log N) time.",
+      "question": "Why is OFFSET pagination slow on large tables and how do you fix it?",
+      "answer_30s": "OFFSET N forces PostgreSQL to scan and discard N rows before returning the next page, degrading to O(N) as page depth grows. Fix it with keyset (cursor) pagination using an indexed (created_at, id) tuple so every page executes in O(log N) time.",
       "deep_dive": "",
       "code": {
         "lang": "sql",
         "body": "-- Keyset pagination (O(log N) regardless of page depth)\nSELECT id, created_at FROM orders\nWHERE (created_at, id) < ('2026-11-25T10:00:00Z', 98421)\nORDER BY created_at DESC, id DESC LIMIT 25;"
       },
-      "typical_use": "Building fast infinite scroll feeds and large admin tables.",
       "pitfalls": [
         "Mention that keyset pagination also avoids duplicate/skipped rows when new items are inserted while paging."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Building fast infinite scroll feeds and large admin tables.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-bca7f00fda",
-      "topic_id": "postgr-bca7f00fda",
+      "topic_id": "pg-sql-core",
       "category": "Q&A",
       "title": "Q: What is the difference between UNION and UNION ALL, and CTEs vs Subqueries?",
-      "question": "Q: What is the difference between UNION and UNION ALL, and CTEs vs Subqueries?",
-      "answer_30s": "A: UNION deduplicates results using an expensive sort/hash step, whereas UNION ALL concatenates results directly in O(N) without deduplication. Since PostgreSQL 12, non-recursive CTEs are inlined by default (like subqueries) unless explicitly marked AS MATERIALIZED.",
+      "question": "What is the difference between UNION and UNION ALL, and CTEs vs Subqueries?",
+      "answer_30s": "UNION deduplicates results using an expensive sort/hash step, whereas UNION ALL concatenates results directly in O(N) without deduplication. Since PostgreSQL 12, non-recursive CTEs are inlined by default (like subqueries) unless explicitly marked AS MATERIALIZED.",
       "deep_dive": "",
       "code": {
         "lang": "sql",
         "body": "WITH recent_orders AS NOT MATERIALIZED (\n  SELECT * FROM orders WHERE created_at >= NOW() - INTERVAL '7 days'\n)\nSELECT customer_id, COUNT(*) FROM recent_orders GROUP BY customer_id;"
       },
-      "typical_use": "Optimizing complex analytical queries and avoiding accidental optimization fences.",
       "pitfalls": [
         "Knowing that PostgreSQL 12+ changed CTEs from optimization fences to inline-by-default is a classic senior differentiator."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Optimizing complex analytical queries and avoiding accidental optimization fences.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "postgr-e051d6439d",
-      "topic_id": "postgr-e051d6439d",
+      "topic_id": "pg-migrations",
       "category": "Q&A",
       "title": "Q: How do you perform zero-downtime schema migrations in PostgreSQL?",
-      "question": "Q: How do you perform zero-downtime schema migrations in PostgreSQL?",
-      "answer_30s": "A: Never run operations that hold an ACCESS EXCLUSIVE lock for long. Use CREATE INDEX CONCURRENTLY, add nullable columns first (instant metadata-only in PG 11+ even with constant defaults), backfill in small batches, add constraints as NOT VALID then VALIDATE CONSTRAINT (uses ShareUpdateExclusiveLock), and use expand-and-contract for renames/drops.",
+      "question": "How do you perform zero-downtime schema migrations in PostgreSQL?",
+      "answer_30s": "Never run operations that hold an ACCESS EXCLUSIVE lock for long. Use CREATE INDEX CONCURRENTLY, add nullable columns first (instant metadata-only in PG 11+ even with constant defaults), backfill in small batches, add constraints as NOT VALID then VALIDATE CONSTRAINT (uses ShareUpdateExclusiveLock), and use expand-and-contract for renames/drops.",
       "deep_dive": "",
       "code": {
         "lang": "sql",
         "body": "ALTER TABLE users ADD CONSTRAINT chk_age CHECK (age >= 0) NOT VALID;\nALTER TABLE users VALIDATE CONSTRAINT chk_age;"
       },
-      "typical_use": "Deploying schema changes to production databases serving live traffic.",
       "pitfalls": [
         "Always set lock_timeout before running migrations so a blocked DDL doesn't queue behind a long query and stall all subsequent reads/writes."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "senior",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Deploying schema changes to production databases serving live traffic.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
+    },
+    {
+      "id": "postgr-a6ff2d72d9",
+      "topic_id": "pg-constraints",
+      "category": "Fundamentals",
+      "title": "Constraints & Keys (PK, FK, UNIQUE, CHECK)",
+      "question": "How do PRIMARY KEY, FOREIGN KEY, UNIQUE, and CHECK constraints enforce data integrity in PostgreSQL?",
+      "answer_30s": "Constraints enforce invariants inside the database engine rather than relying solely on application code. A PRIMARY KEY uniquely identifies each row and creates a B-tree index; a FOREIGN KEY enforces referential integrity across tables; UNIQUE prevents duplicate values while allowing distinct NULLs by default; CHECK validates row expressions before commit.",
+      "deep_dive": "Foreign keys can use ON DELETE CASCADE, RESTRICT, or SET NULL, and constraints can be marked DEFERRABLE INITIALLY DEFERRED for circular inserts within a transaction. PostgreSQL 15+ added NULLS NOT DISTINCT on UNIQUE constraints.",
+      "code": {
+        "lang": "sql",
+        "body": "CREATE TABLE orders (\n  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n  code TEXT NOT NULL UNIQUE,\n  total_cents INT NOT NULL CHECK (total_cents >= 0)\n);"
+      },
+      "pitfalls": [
+        "Adding a CHECK or FOREIGN KEY constraint without NOT VALID locks the table while scanning existing rows; use NOT VALID followed by VALIDATE CONSTRAINT in production.",
+        "PostgreSQL does not automatically index foreign key columns on the referencing table, which can slow deletes and joins on the parent table."
+      ],
+      "follow_ups": [
+        "When would you use DEFERRABLE constraints?",
+        "How does NULLS NOT DISTINCT work in PostgreSQL 15+?"
+      ],
+      "typical_use": "Enforcing schema invariants, referential integrity, and domain bounds directly at the storage layer for transactional workloads.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 12+"
+    },
+    {
+      "id": "postgr-6b1c9cf3a2",
+      "topic_id": "pg-isolation",
+      "category": "Internals",
+      "title": "Transaction Isolation Levels & Anomalies",
+      "question": "What transaction isolation levels does PostgreSQL support, and which anomalies does each prevent?",
+      "answer_30s": "PostgreSQL implements Read Committed (the default), Repeatable Read, and Serializable using MVCC snapshots. Read Committed takes a fresh snapshot per statement, preventing dirty reads but allowing non-repeatable reads and lost updates. Repeatable Read freezes a single snapshot for the whole transaction and aborts conflicting writes. Serializable adds predicate locking (SSI) to prevent write skew.",
+      "deep_dive": "Unlike many engines, PostgreSQL treats Read Uncommitted as Read Committed. Under Repeatable Read and Serializable, applications must catch SQLSTATE 40001 (serialization_failure) and retry the transaction idempotently.",
+      "code": {
+        "lang": "sql",
+        "body": "BEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT balance FROM accounts WHERE id = 42;\nUPDATE accounts SET balance = balance - 100 WHERE id = 42;\nCOMMIT;"
+      },
+      "pitfalls": [
+        "Assuming Repeatable Read prevents write skew; only Serializable tracks read-write dependencies across rows via SSI.",
+        "Forgetting retry loops for SQLSTATE 40001 serialization failures causes spurious user errors under contention."
+      ],
+      "follow_ups": [
+        "How does Serializable Snapshot Isolation (SSI) differ from 2PL?",
+        "Give an example of write skew that Repeatable Read allows."
+      ],
+      "typical_use": "Protecting financial balances, inventory reservations, and multi-row invariants from race conditions without coarse table locks.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 9.1+"
+    },
+    {
+      "id": "postgr-a7200612af",
+      "topic_id": "pg-composite-covering",
+      "category": "Indexing",
+      "title": "Composite & Covering Indexes (Leftmost Prefix, INCLUDE)",
+      "question": "How does column order affect a composite B-tree index, and when should you use INCLUDE?",
+      "answer_30s": "A composite B-tree index sorts by the leading column first, then subsequent columns, so queries must generally filter on a leftmost prefix—put equality columns before range columns. Adding INCLUDE appends non-key payload columns at the leaf level only, enabling Index-Only Scans without bloating upper B-tree pages or enforcing uniqueness on the included columns.",
+      "deep_dive": "An Index-Only Scan also requires the visibility map bit to be set for the heap page (via VACUUM); otherwise PostgreSQL still fetches heap pages to check row visibility.",
+      "code": {
+        "lang": "sql",
+        "body": "CREATE INDEX idx_orders_user_status_inc\nON orders (user_id, created_at DESC)\nINCLUDE (total_cents, status);"
+      },
+      "pitfalls": [
+        "Putting a range column (like created_at > ...) before an equality column prevents the equality filter from narrowing the B-tree scan cleanly.",
+        "Expecting an Index-Only Scan on a heavily updated table when autovacuum lags behind and visibility map bits stay unset."
+      ],
+      "follow_ups": [
+        "Why does autovacuum affect Index-Only Scan performance?",
+        "When is a partial index better than a composite index?"
+      ],
+      "typical_use": "Accelerating multi-predicate dashboard queries and read-heavy lookups by avoiding heap fetches via covering leaf payloads.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 11+"
+    },
+    {
+      "id": "postgr-1a33117f01",
+      "topic_id": "pg-backup-pitr",
+      "category": "Operations",
+      "title": "Backups & Point-in-Time Recovery (PITR)",
+      "question": "How do logical backups differ from physical backups with WAL archiving for PITR?",
+      "answer_30s": "Logical backups (pg_dump) export SQL or custom-format snapshots of schema and data, which are portable across versions but slower to restore on large databases. Physical base backups (pg_basebackup or pgBackRest) copy raw data files and pair with continuous WAL archiving so you can replay transactions up to an exact timestamp, LSN, or named restore point.",
+      "deep_dive": "For PITR, PostgreSQL restores the base backup, enters recovery mode via recovery.signal, replays archived WAL segments up to recovery_target_time, and promotes to primary.",
+      "code": {
+        "lang": "bash",
+        "body": "pg_basebackup -D /var/lib/pg/backup -Ft -z -Xs -P\n# In postgresql.conf: archive_mode = on, restore_command = 'cp /wal/%f %p'"
+      },
+      "pitfalls": [
+        "Never testing restores in a staging environment; an untested backup is not a reliable recovery plan.",
+        "Deleting old WAL segments before the base backup finishes, which leaves the backup inconsistent and unrecoverable."
+      ],
+      "follow_ups": [
+        "What is the difference between pg_dump and pg_dumpall?",
+        "How does recovery_target_action affect promotion after PITR?"
+      ],
+      "typical_use": "Disaster recovery, accidental DROP/DELETE rollback, and zero-downtime major upgrade validation.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 12+"
+    },
+    {
+      "id": "postgr-4c575dacc6",
+      "topic_id": "pg-monitoring",
+      "category": "Operations",
+      "title": "Finding Slow Queries (pg_stat_statements & Logs)",
+      "question": "How do you diagnose slow queries and lock contention in a live PostgreSQL database?",
+      "answer_30s": "Start with pg_stat_statements to rank queries by total_exec_time, mean_exec_time, and shared_blks_read. Enable log_min_duration_statement to capture slow outliers with their bound parameters, and inspect pg_stat_activity alongside pg_locks (or pg_blocking_pids) to spot queries waiting on locks or idle-in-transaction sessions.",
+      "deep_dive": "pg_stat_statements normalizes literals into parameters so you see aggregate impact across all executions of a query shape, while auto_explain logs actual EXPLAIN ANALYZE plans for slow statements.",
+      "code": {
+        "lang": "sql",
+        "body": "SELECT calls, round(total_exec_time::numeric, 1) AS total_ms,\n       round(mean_exec_time::numeric, 2) AS mean_ms, query\nFROM pg_stat_statements\nORDER BY total_exec_time DESC\nLIMIT 10;"
+      },
+      "pitfalls": [
+        "Optimizing a single slow ad-hoc query while ignoring a fast query called thousands of times per second that dominates total DB time.",
+        "Leaving track_io_timing off, which hides whether high query latency comes from CPU/locks or storage I/O."
+      ],
+      "follow_ups": [
+        "How do you find which PID is blocking a waiting query?",
+        "What is the risk of setting log_min_duration_statement too low?"
+      ],
+      "typical_use": "Production latency triage, identifying missing indexes, and spotting lock contention or idle-in-transaction leaks.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 13+"
+    },
+    {
+      "id": "postgr-bbed23dcfc",
+      "topic_id": "pg-datatypes",
+      "category": "Fundamentals",
+      "title": "Choosing Data Types (timestamptz, numeric, text, uuid)",
+      "question": "What are the best-practice PostgreSQL data types for timestamps, money, strings, and IDs?",
+      "answer_30s": "Use timestamptz (stored as UTC) instead of timestamp without time zone so timezone conversions stay unambiguous. Use numeric(p, s) or integer minor units (cents) for money—never float. Prefer text over arbitrary varchar(n) unless enforcing a business length rule, and use native uuid or BIGINT IDENTITY for keys.",
+      "deep_dive": "In PostgreSQL, text and varchar(n) share the exact same underlying varlena storage representation; CHECK (char_length(col) <= n) gives flexible length enforcement without table rewrites.",
+      "code": {
+        "lang": "sql",
+        "body": "CREATE TABLE invoices (\n  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,\n  amount numeric(12, 2) NOT NULL,\n  notes text NOT NULL DEFAULT '',\n  issued_at timestamptz NOT NULL DEFAULT now()\n);"
+      },
+      "pitfalls": [
+        "Using float/double precision for currency introduces binary rounding drift.",
+        "Using timestamp without time zone silently drops timezone offsets and breaks multi-region scheduling."
+      ],
+      "follow_ups": [
+        "Does varchar(255) save space compared to text in PostgreSQL?",
+        "What are the trade-offs between random UUIDv4 and time-ordered UUIDv7 for B-tree indexes?"
+      ],
+      "typical_use": "Schema design for multi-region applications, financial ledgers, and clean API contracts.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 13+"
+    },
+    {
+      "id": "postgr-3805731abd",
+      "topic_id": "pg-planner-stats",
+      "category": "Indexing",
+      "title": "Planner Statistics, ANALYZE & Join Algorithms",
+      "question": "How does the PostgreSQL query planner choose between Nested Loop, Hash Join, and Merge Join?",
+      "answer_30s": "The cost-based planner uses pg_statistic histograms and most-common values collected by ANALYZE to estimate row counts. It picks Nested Loop for small outer sets with an indexed inner lookup, Hash Join for larger unsorted equality joins that fit in work_mem, and Merge Join when both inputs are already sorted or very large.",
+      "deep_dive": "Correlated columns (like city and state) often fool single-column statistics; CREATE STATISTICS (extended statistics) captures multi-column dependencies and MCV combinations.",
+      "code": {
+        "lang": "sql",
+        "body": "CREATE STATISTICS s_user_city_state (dependencies, mcv)\nON city, state FROM users;\nANALYZE users;"
+      },
+      "pitfalls": [
+        "Stale statistics after bulk loads cause the planner to pick Nested Loop over a Hash Join, turning a fast query into a slow scan.",
+        "Insufficient work_mem forces Hash Joins to spill batches to temporary disk files."
+      ],
+      "follow_ups": [
+        "When does a Hash Join spill to disk?",
+        "How do extended statistics solve correlated column misestimates?"
+      ],
+      "typical_use": "Diagnosing bad query plans where EXPLAIN ANALYZE shows huge gaps between estimated and actual row counts.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 10+"
+    },
+    {
+      "id": "postgr-02baa3eb83",
+      "topic_id": "pg-advisory-locks",
+      "category": "Concurrency",
+      "title": "Advisory Locks",
+      "question": "What are PostgreSQL advisory locks, and when should you use them instead of row locks?",
+      "answer_30s": "Advisory locks are application-defined locks identified by 64-bit or dual 32-bit integers that PostgreSQL coordinates in memory without tying them to any table row. They are ideal for coordinating distributed cron jobs, leader election, or serializing work on an external resource when no database row exists to lock.",
+      "deep_dive": "Session-level locks (pg_advisory_lock) persist until unlocked or the connection closes, whereas transaction-level locks (pg_advisory_xact_lock) release automatically at COMMIT or ROLLBACK.",
+      "code": {
+        "lang": "sql",
+        "body": "SELECT pg_try_advisory_xact_lock(hashtext('daily-billing-job'));"
+      },
+      "pitfalls": [
+        "Using session-level pg_advisory_lock behind a transaction-mode pooler like PgBouncer leaks locks across pooled clients.",
+        "Forgetting that advisory locks are cooperative—every worker must explicitly acquire the same key."
+      ],
+      "follow_ups": [
+        "Why are transaction-level advisory locks safer with connection poolers?",
+        "How does pg_try_advisory_lock differ from pg_advisory_lock?"
+      ],
+      "typical_use": "Coordinating singleton background jobs, webhook deduplication, and lightweight distributed mutexes inside an existing database.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 9.1+"
+    },
+    {
+      "id": "postgr-7b5e68630a",
+      "topic_id": "pg-config-tuning",
+      "category": "Operations",
+      "title": "Key Configuration (shared_buffers, work_mem, max_connections)",
+      "question": "How do shared_buffers, work_mem, and max_connections interact when tuning PostgreSQL?",
+      "answer_30s": "shared_buffers sets PostgreSQL's shared page cache (commonly a quarter of system RAM, leaving room for the OS page cache). work_mem is allocated per sort or hash node—not per connection—so multiplying a high work_mem by high max_connections risks OOM. Keep max_connections modest and place PgBouncer in front for pooling.",
+      "deep_dive": "effective_cache_size does not allocate memory; it only hints to the planner how much combined OS and shared cache is available for index vs sequential scan costing.",
+      "code": {
+        "lang": "sql",
+        "body": "SHOW shared_buffers;\nSHOW work_mem;\nSHOW max_connections;"
+      },
+      "pitfalls": [
+        "Setting work_mem too high globally causes OOM kills when complex queries spawn multiple parallel hash/sort nodes.",
+        "Raising max_connections to thousands instead of adding a connection pooler increases context-switching and snapshot overhead."
+      ],
+      "follow_ups": [
+        "What is the difference between shared_buffers and effective_cache_size?",
+        "Why does a high max_connections hurt snapshot performance?"
+      ],
+      "typical_use": "Right-sizing database memory settings and avoiding OOM crashes under concurrent analytical or API workloads.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 12+"
+    },
+    {
+      "id": "postgr-27e84eae7d",
+      "topic_id": "pg-extensions",
+      "category": "Ecosystem",
+      "title": "Extensions (pg_trgm, PostGIS, pgvector)",
+      "question": "What problems do pg_trgm, PostGIS, and pgvector solve inside PostgreSQL?",
+      "answer_30s": "PostgreSQL's extension system adds specialized index types and operators without leaving transactional SQL. pg_trgm enables fast LIKE/ILIKE substring and fuzzy similarity searches via GIN/GiST trigram indexes; PostGIS adds geospatial geometry/geography types and spatial R-tree indexes; pgvector adds vector embeddings with HNSW and IVFFlat similarity search.",
+      "deep_dive": "Co-locating relational filters with vector or geospatial predicates lets PostgreSQL combine metadata WHERE clauses and similarity search in one ACID transaction.",
+      "code": {
+        "lang": "sql",
+        "body": "CREATE EXTENSION IF NOT EXISTS pg_trgm;\nCREATE INDEX idx_users_name_trgm ON users USING gin (name gin_trgm_ops);"
+      },
+      "pitfalls": [
+        "Using standard B-tree indexes for leading-wildcard '%term%' queries instead of pg_trgm GIN indexes forces sequential scans.",
+        "Choosing HNSW without sizing maintenance_work_mem makes large pgvector index builds slow."
+      ],
+      "follow_ups": [
+        "When would you pick GIN vs GiST for pg_trgm?",
+        "What are the trade-offs between pgvector HNSW and IVFFlat indexes?"
+      ],
+      "typical_use": "Adding fuzzy text search, geospatial queries, or AI semantic similarity search without operating a separate database cluster.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 14+"
+    },
+    {
+      "id": "postgr-dd4b651cf8",
+      "topic_id": "pg-vs-others",
+      "category": "Ecosystem",
+      "title": "Choosing PostgreSQL vs MySQL or MongoDB",
+      "question": "When should you choose PostgreSQL over MySQL or MongoDB?",
+      "answer_30s": "Choose PostgreSQL when you need strict relational integrity, rich SQL (CTEs, window functions, partial/expression indexes), JSONB alongside ACID joins, or extensions like PostGIS and pgvector. MySQL fits simple read-heavy web workloads with clustered primary-key lookups and mature InnoDB replication, while MongoDB fits evolving document trees without cross-collection joins.",
+      "deep_dive": "PostgreSQL's JSONB with GIN indexing covers many document-store use cases while keeping foreign keys and transactional consistency available when requirements solidify.",
+      "code": {
+        "lang": "sql",
+        "body": "SELECT id, payload->>'role' AS role\nFROM profiles\nWHERE payload @> '{\"active\": true}'::jsonb;"
+      },
+      "pitfalls": [
+        "Choosing a NoSQL document store for highly relational data leads to painful application-side joins and orphaned references.",
+        "Underestimating PostgreSQL's update write amplification on wide rows compared to MySQL's in-place InnoDB updates."
+      ],
+      "follow_ups": [
+        "How does PostgreSQL MVCC differ from MySQL InnoDB undo-log MVCC?",
+        "When does JSONB in PostgreSQL hit limits compared to a dedicated document DB?"
+      ],
+      "typical_use": "System design interviews and architecture trade-off discussions for selecting primary data stores.",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "authored",
+      "versions": "PostgreSQL 14+"
     }
   ]
 }

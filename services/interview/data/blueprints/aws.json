@@ -1,170 +1,178 @@
 {
-  "tech": "aws",
-  "version": "2026-11",
+  "tech": "AWS",
+  "tech_key": "aws",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "security",
-      "name": "Security",
+      "id": "iam-security",
       "topics": [
         {
-          "id": "aws-f190256674",
+          "id": "aws-iam-sts",
           "title": "IAM Policies, Roles, STS & Least Privilege",
           "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 10
         },
         {
-          "id": "aws-ba6d7c7805",
+          "id": "aws-cross-account",
+          "title": "Cross-Account Access (Role Assumption vs Resource Policy)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-kms-secrets",
           "title": "KMS Encryption, Secrets Manager & Parameter Store",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
         }
-      ]
+      ],
+      "name": "IAM, Encryption & Security"
     },
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "networking-edge",
       "topics": [
         {
-          "id": "aws-8ae22f43b8",
-          "title": "VPC, Subnets, Route Tables, NAT & Security Groups vs NACLs",
+          "id": "aws-vpc-subnets",
+          "title": "VPC, Subnets, Route Tables, IGW & NAT Gateway",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "aws-e811638d55",
-          "title": "S3 Consistency, Storage Classes & Presigned URLs",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "aws-1538672d01",
-          "title": "RDS / Aurora vs DynamoDB",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "basics",
-      "name": "Basics",
-      "topics": [
-        {
-          "id": "aws-cc1c9307ee",
-          "title": "Compute Choices: EC2 vs ECS/Fargate vs EKS vs Lambda",
+          "id": "aws-sg-vs-nacl",
+          "title": "Security Groups vs Network ACLs",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "reliability",
-      "name": "Reliability",
-      "topics": [
+          "weight": 9
+        },
         {
-          "id": "aws-90e206597c",
-          "title": "Messaging: SQS vs SNS vs EventBridge",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "performance",
-      "name": "Performance",
-      "topics": [
-        {
-          "id": "aws-1df488f8af",
+          "id": "aws-alb-cloudfront",
           "title": "CloudFront, ALB & Auto Scaling",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "aws-route53-dns",
+          "title": "Route 53 Routing Policies & Health Checks",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
         }
-      ]
+      ],
+      "name": "VPC, Networking & Edge"
     },
     {
-      "id": "q-a",
-      "name": "Q&A",
+      "id": "compute-containers",
       "topics": [
         {
-          "id": "aws-3e8c15e771",
-          "title": "Q: How do you design a highly available, fault-tolerant web app on AWS?",
-          "tier": "common",
+          "id": "aws-compute-choices",
+          "title": "EC2 vs ECS/Fargate vs EKS vs Lambda",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "aws-735f1aea39",
-          "title": "Q: Security Group vs Network ACL \u2014 what are the exact differences?",
-          "tier": "common",
+          "id": "aws-lambda-cold-starts",
+          "title": "Lambda Execution Model, Cold Starts & Timeouts",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "aws-7905def2a1",
-          "title": "Q: How do you reduce AWS costs without sacrificing reliability?",
+          "id": "aws-api-gateway",
+          "title": "API Gateway (REST vs HTTP APIs, Throttling & Authorizers)",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "aws-65a2bf4446",
-          "title": "Q: How do you prevent Lambda cold starts and timeouts in production?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "aws-3ff3f41a20",
-          "title": "Q: What is SQS Visibility Timeout and how do you handle poison-pill messages?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "aws-501db2913f",
-          "title": "Q: How does S3 handle hot prefixes and high request rates today?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "aws-739429d84b",
-          "title": "Q: Cross-Account Access: IAM Role Assumption vs Resource-Based Policy?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "aws-776745c589",
-          "title": "Q: How do you observe and debug a distributed request across AWS services?",
-          "tier": "common",
-          "level": "senior",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         }
-      ]
+      ],
+      "name": "Compute & Serverless"
+    },
+    {
+      "id": "storage-databases",
+      "topics": [
+        {
+          "id": "aws-s3-internals",
+          "title": "S3 Consistency, Storage Classes & Presigned URLs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-s3-performance",
+          "title": "S3 Hot Prefixes, Multipart Upload & Lifecycle Rules",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-rds-vs-dynamodb",
+          "title": "RDS / Aurora vs DynamoDB (Access Patterns & Scaling)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-caching-elasticache",
+          "title": "ElastiCache (Redis vs Memcached) & DAX",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ],
+      "name": "Storage & Databases"
+    },
+    {
+      "id": "messaging-reliability",
+      "topics": [
+        {
+          "id": "aws-sqs-sns-eventbridge",
+          "title": "SQS vs SNS vs EventBridge",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-sqs-visibility-dlq",
+          "title": "SQS Visibility Timeout, DLQs & Poison-Pill Handling",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws-ha-multi-az",
+          "title": "Designing High Availability & Multi-AZ / Multi-Region Apps",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-observability",
+          "title": "CloudWatch, X-Ray & Distributed Tracing",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws-cost-optimization",
+          "title": "AWS Cost Optimization (Reserved, Spot, S3 Tiers, NAT)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-iac-cicd",
+          "title": "Infrastructure as Code (Terraform / CDK / CloudFormation)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ],
+      "name": "Messaging, HA, Observability & Cost"
     }
   ]
 }

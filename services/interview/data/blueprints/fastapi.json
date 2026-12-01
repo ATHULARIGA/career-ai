@@ -1,194 +1,135 @@
 {
-  "tech": "fastapi",
-  "version": "2026-11",
+  "tech": "FastAPI",
+  "tech_key": "fastapi",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "basics",
-      "name": "Basics",
+      "id": "routing-validation",
+      "name": "Routing, Pydantic & Serialization",
       "topics": [
         {
-          "id": "fastap-58c37e0557",
-          "title": "App and running",
+          "id": "fa-app-http-methods",
+          "title": "FastAPI App Setup, ASGI & HTTP Methods",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "fastap-eb60749f4a",
-          "title": "HTTP methods",
+          "id": "fa-path-query-params",
+          "title": "Path & Query Parameters, Types & Constraints",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "requests",
-      "name": "Requests",
-      "topics": [
+          "weight": 8
+        },
         {
-          "id": "fastap-71cc3a892e",
-          "title": "Path parameters",
+          "id": "fa-pydantic-v2",
+          "title": "Request Body, Pydantic V2 Validation & Custom Validators",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "fastap-46ec0b099e",
-          "title": "Query parameters",
+          "id": "fa-response-model",
+          "title": "response_model Filtering, Status Codes & Serialization",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "fastap-4f1734fe2c",
-          "title": "Request body & Pydantic",
+          "id": "fa-errors-exceptions",
+          "title": "HTTPException & Custom Exception Handlers",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "architecture-di",
+      "name": "Dependency Injection, Modularization & Middleware",
+      "topics": [
+        {
+          "id": "fa-depends-di",
+          "title": "Dependency Injection (Depends), Yield & Sub-Dependencies",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "validation",
-      "name": "Validation",
-      "topics": [
+          "weight": 10
+        },
         {
-          "id": "fastap-aacf8a77f1",
-          "title": "Pydantic V2 validation",
+          "id": "fa-db-sessions",
+          "title": "Per-Request Database Sessions & Connection Pooling",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "fastap-04b2ebba2e",
-          "title": "Response model filtering",
+          "id": "fa-apirouter",
+          "title": "APIRouter Modularization & Project Structure",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "fa-middleware-lifespan",
+          "title": "Middleware, CORS & Lifespan Startup/Shutdown Events",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
         }
       ]
     },
     {
-      "id": "errors",
-      "name": "Errors",
+      "id": "async-security",
+      "name": "Concurrency, Async & Security",
       "topics": [
         {
-          "id": "fastap-f4399431fe",
-          "title": "Status codes & HTTPException",
-          "tier": "common",
+          "id": "fa-async-vs-def",
+          "title": "async def vs def, Event Loop & Threadpool Execution",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "structure",
-      "name": "Structure",
-      "topics": [
-        {
-          "id": "fastap-e100cbf322",
-          "title": "Dependency injection (Depends)",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "fastap-5ea87839d8",
-          "title": "APIRouter modularization",
+          "id": "fa-background-tasks",
+          "title": "BackgroundTasks vs Celery/ARQ",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "security",
-      "name": "Security",
-      "topics": [
-        {
-          "id": "fastap-60eb3ddac0",
-          "title": "OAuth2 and JWT tokens",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "async",
-      "name": "Async",
-      "topics": [
-        {
-          "id": "fastap-92af515131",
-          "title": "async def vs def concurrency",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "fastap-2582ced0ab",
-          "title": "BackgroundTasks",
+          "id": "fa-oauth2-jwt",
+          "title": "OAuth2 Password/Bearer Flow & JWT Authentication",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "fa-websockets-sse",
+          "title": "WebSockets & StreamingResponse / SSE in FastAPI",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     },
     {
-      "id": "test-and-deploy",
-      "name": "Test and deploy",
+      "id": "testing-comparison",
+      "name": "Testing & Framework Tradeoffs",
       "topics": [
         {
-          "id": "fastap-833af0ae58",
-          "title": "Testing with TestClient & pytest",
-          "tier": "common",
+          "id": "fa-testing",
+          "title": "Testing with TestClient / AsyncClient & Dependency Overrides",
+          "tier": "must",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "q-a",
-      "name": "Q&A",
-      "topics": [
-        {
-          "id": "fastap-5888f6fca0",
-          "title": "Why is FastAPI so fast?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "fastap-fb6467f133",
-          "title": "FastAPI vs Flask vs Django?",
+          "id": "fa-performance-comparison",
+          "title": "Why FastAPI is Fast & FastAPI vs Flask vs Django",
           "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "fastap-61977765bd",
-          "title": "How do you handle database sessions per request?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "level": "junior",
+          "weight": 7
         }
       ]
     }

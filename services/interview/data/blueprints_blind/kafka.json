@@ -1,0 +1,172 @@
+{
+  "tech": "Kafka",
+  "tech_key": "kafka",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "storage-architecture",
+      "name": "Log Storage, Partitions & Metadata",
+      "topics": [
+        {
+          "id": "kafka-log-partitions",
+          "title": "Append-only commit log, topics, partitions, segments, and offsets",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "kafka-ordering-keys",
+          "title": "Partition key hashing, per-partition ordering, and partition count sizing",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "kafka-zero-copy",
+          "title": "Sequential disk I/O, OS page cache, zero-copy (sendfile), and compression",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "kafka-compaction",
+          "title": "Log compaction vs time/size retention and tombstones",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "kafka-kraft-metadata",
+          "title": "KRaft Raft-based controller quorum vs legacy ZooKeeper",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "kafka-tiered-storage",
+          "title": "Tiered storage (offloading older segments to S3/object storage)",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "producers-consumers",
+      "name": "Producers, Consumer Groups & Rebalancing",
+      "topics": [
+        {
+          "id": "kafka-producers-acks",
+          "title": "acks=0/1/all, retries, max.in.flight, and idempotent producers",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "kafka-consumer-groups",
+          "title": "Consumer groups, partition-to-consumer exclusivity, and offset commits",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "kafka-rebalancing",
+          "title": "Eager vs CooperativeStickyAssignor rebalancing and static membership",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "kafka-consumer-lag",
+          "title": "Monitoring consumer lag, slow processing, and scaling strategies",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "kafka-hot-partitions",
+          "title": "Hot partitions from skewed keys and key salting tradeoffs",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "reliability-eos",
+      "name": "Replication, Durability & Delivery Guarantees",
+      "topics": [
+        {
+          "id": "kafka-isr-replication",
+          "title": "In-Sync Replicas (ISR), min.insync.replicas, and unclean leader election",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "kafka-eos-transactions",
+          "title": "Exactly-Once Semantics (EOS), transactional producers, and read_committed",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "kafka-dlq-retry-topics",
+          "title": "Non-blocking retry topics, exponential backoff, and Dead Letter Queues",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "kafka-split-brain-fencing",
+          "title": "Leader epochs, zombie producer fencing, and log truncation",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "ecosystem-patterns",
+      "name": "Schema Registry, CDC & Architecture",
+      "topics": [
+        {
+          "id": "kafka-schema-registry",
+          "title": "Schema Registry (Avro/Protobuf) and BACKWARD/FORWARD/FULL compatibility",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "kafka-outbox-cdc",
+          "title": "Transactional Outbox pattern and Debezium CDC",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "kafka-vs-brokers",
+          "title": "Kafka vs RabbitMQ vs SQS architectural tradeoffs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "kafka-streams-ksql",
+          "title": "Kafka Streams stateful processing, RocksDB state stores, and changelog topics",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "kafka-multi-region",
+          "title": "Multi-region replication (MirrorMaker 2), active-active vs active-passive",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

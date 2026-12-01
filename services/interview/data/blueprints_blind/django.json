@@ -1,0 +1,172 @@
+{
+  "tech": "Django",
+  "tech_key": "django",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "core-request-cycle",
+      "name": "Architecture, Request Lifecycle & Serving",
+      "topics": [
+        {
+          "id": "dj-mvt-middleware",
+          "title": "MVT architecture, middleware ordering, and request/response hooks",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "dj-wsgi-asgi",
+          "title": "WSGI (Gunicorn) vs ASGI (Uvicorn/Daphne) and async views/ORM caveats",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "dj-custom-user",
+          "title": "Custom User model (AbstractUser/AbstractBaseUser) and auth backends",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "dj-settings-12factor",
+          "title": "Settings splitting, secrets management, and multi-environment config",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "dj-signals-services",
+          "title": "Django Signals vs overriding save() vs explicit service layer",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "orm-queries",
+      "name": "ORM Internals, Queries & Concurrency",
+      "topics": [
+        {
+          "id": "dj-orm-eager",
+          "title": "QuerySet lazy evaluation, select_related (JOIN) vs prefetch_related",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "dj-qs-methods",
+          "title": "len(qs) vs qs.count() vs qs.exists() and iterator() memory usage",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "dj-field-null-blank",
+          "title": "Model fields: null=True vs blank=True, indexes, and constraints",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "dj-atomic-locking",
+          "title": "F() expressions, select_for_update(), and transaction.atomic()",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "dj-orm-subqueries",
+          "title": "Subquery, OuterRef, Prefetch objects, and raw SQL escape hatches",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "dj-migrations-zerodowntime",
+          "title": "Migrations internals, squashing, and zero-downtime expand/contract changes",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "drf-security",
+      "name": "Django REST Framework & Security",
+      "topics": [
+        {
+          "id": "dj-drf-serializers",
+          "title": "DRF Serializers, ModelViewSet, pagination, and throttling",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "dj-drf-permissions",
+          "title": "DRF authentication classes, object-level permissions, and queryset filtering",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "dj-web-security",
+          "title": "CSRF, XSS, SQL injection, clickjacking, and ALLOWED_HOSTS",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "dj-custom-middleware-auth",
+          "title": "Custom DRF/Django middleware for tenant isolation and rate limiting",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "async-cache-test",
+      "name": "Background Tasks, Caching & Testing",
+      "topics": [
+        {
+          "id": "dj-celery-oncommit",
+          "title": "Celery task queues, retries, and transaction.on_commit() race prevention",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "dj-caching-layers",
+          "title": "Django cache framework (Redis backend, per-view, low-level, invalidation)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "dj-testing-queries",
+          "title": "TestCase vs TransactionTestCase, DRF APIClient, and assertNumQueries",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "dj-db-routing-replicas",
+          "title": "Multiple databases, read-replica routing, and connection pooling (PgBouncer)",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "dj-admin-perf",
+          "title": "Scaling Django Admin (raw_id_fields, autocomplete_fields, queryset tuning)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

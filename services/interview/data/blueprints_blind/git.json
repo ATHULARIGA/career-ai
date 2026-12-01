@@ -1,0 +1,172 @@
+{
+  "tech": "Git",
+  "tech_key": "git",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "internals-objects",
+      "name": "Object Model & References",
+      "topics": [
+        {
+          "id": "git-objects-dag",
+          "title": "Git object model (blob, tree, commit, tag), SHA-1/SHA-256, and the DAG",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "git-refs-head",
+          "title": "Branches as pointers, HEAD, detached HEAD, and symbolic refs",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "git-index-staging",
+          "title": "Working tree vs staging area (index) vs repository",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "git-packfiles-gc",
+          "title": "Loose objects, packfiles, delta compression, and git gc",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "branching-history",
+      "name": "Branching, Merging & Rewriting History",
+      "topics": [
+        {
+          "id": "git-merge-rebase-squash",
+          "title": "Fast-forward, 3-way merge, rebase, and squash-merge tradeoffs",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "git-interactive-rebase",
+          "title": "Interactive rebase (squash, fixup, reword, drop), cherry-pick, and stash",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "git-fetch-pull",
+          "title": "git fetch vs git pull (--rebase vs --ff-only) and remote tracking",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "git-force-with-lease",
+          "title": "git push --force vs --force-with-lease and shared-branch safety",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "git-workflows",
+          "title": "Trunk-Based Development vs GitHub Flow vs GitFlow",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "git-diff-ranges",
+          "title": "git diff, --staged, two-dot (A..B) vs three-dot (A...B) ranges",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "undo-recovery-debug",
+      "name": "Undoing, Conflict Resolution & Recovery",
+      "topics": [
+        {
+          "id": "git-reset-revert-restore",
+          "title": "git reset (--soft/--mixed/--hard) vs revert vs restore",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "git-revert-merge",
+          "title": "Reverting a merge commit (-m 1) and handling future re-merges",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "git-conflicts-rerere",
+          "title": "Resolving merge/rebase conflicts, merge drivers, and git rerere",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "git-reflog-recovery",
+          "title": "git reflog, fsck, and recovering lost commits or deleted branches",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "git-bisect",
+          "title": "git bisect (manual and automated run) for regression hunting",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "hygiene-advanced",
+      "name": "Security, Monorepos & Advanced Git",
+      "topics": [
+        {
+          "id": "git-filter-repo-secrets",
+          "title": "Purging leaked secrets/large files with git filter-repo and BFG",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "git-worktrees",
+          "title": "git worktree for parallel branch checkouts without re-cloning",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "git-hooks-signing",
+          "title": "Client/server hooks (pre-commit) and GPG/SSH commit signing",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "git-partial-sparse",
+          "title": "Shallow clones, partial clones (--filter=blob:none), and sparse-checkout for monorepos",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "git-submodules-subtrees",
+          "title": "Submodules vs subtrees vs package registries",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

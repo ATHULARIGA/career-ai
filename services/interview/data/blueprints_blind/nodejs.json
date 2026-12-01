@@ -1,0 +1,172 @@
+{
+  "tech": "Node.js",
+  "tech_key": "nodejs",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "event-loop-libuv",
+      "name": "Event Loop, Libuv & Async Execution",
+      "topics": [
+        {
+          "id": "node-event-loop-phases",
+          "title": "Event loop phases, process.nextTick vs Promise microtasks, setTimeout(0) vs setImmediate",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "node-libuv-threadpool",
+          "title": "OS async I/O (epoll/kqueue) vs Libuv threadpool (fs, dns, crypto) and UV_THREADPOOL_SIZE",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "node-promise-combinators",
+          "title": "Promise.all, allSettled, race, any, and unhandled rejection traps",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "node-asynclocalstorage",
+          "title": "AsyncLocalStorage for request-scoped tracing and context propagation",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "streams-buffers-memory",
+      "name": "Streams, Buffers & V8 Memory",
+      "topics": [
+        {
+          "id": "node-streams-backpressure",
+          "title": "Readable/Writable/Transform streams, stream.pipeline, and backpressure",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "node-buffers-binary",
+          "title": "Buffers, off-heap memory, TypedArrays, and encoding pitfalls",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "node-v8-gc-leaks",
+          "title": "V8 heap (New/Old Space), GC pauses, and debugging memory leaks via heap snapshots",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "node-cpu-profiling",
+          "title": "Flamegraphs, --inspect, clinic.js, and diagnosing event loop lag",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "scaling-modules-errors",
+      "name": "Scaling, Modules & Process Reliability",
+      "topics": [
+        {
+          "id": "node-cluster-workers",
+          "title": "Cluster module vs Worker Threads vs child_process (fork/spawn)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "node-graceful-shutdown",
+          "title": "Uncaught exceptions, SIGTERM handling, draining connections, and readiness",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "node-cjs-esm",
+          "title": "CommonJS vs ES Modules, dual-package hazard, and top-level await",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "node-high-concurrency",
+          "title": "Scaling to 100k+ connections: socket limits, keep-alive, and stateless horizontal scaling",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "node-native-addons",
+          "title": "N-API native addons and WebAssembly for CPU-bound workloads",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "security-testing-ops",
+      "name": "Security, Testing & Production Ops",
+      "topics": [
+        {
+          "id": "node-security-hardening",
+          "title": "Event loop blocking (ReDoS), prototype pollution, SSRF, and HTTP header hardening",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "node-http-undici",
+          "title": "HTTP keep-alive pooling, Undici fetch performance, and request timeouts",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "node-structured-logging",
+          "title": "Async structured logging (Pino), health probes, and graceful degradation",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "node-testing-mocking",
+          "title": "Integration testing, test runners (node:test/Vitest), and timer/network mocking",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "node-diagnostics-channel",
+          "title": "diagnostics_channel, perf_hooks, and OpenTelemetry auto-instrumentation",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "node-typescript-runtime",
+          "title": "TypeScript execution strategies (tsc build vs tsx vs native type stripping)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "node-env-config",
+          "title": "Runtime config validation, secret handling, and 12-factor Node services",
+          "tier": "common",
+          "level": "junior",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

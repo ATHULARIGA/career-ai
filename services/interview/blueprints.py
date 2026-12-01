@@ -9,9 +9,12 @@ Layer 4: build_plan() computes time-boxed study plans from blueprint weights and
 import ast
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any, Optional
+
+from services.interview.tech_keys import resolve_tech_key
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 BLUEPRINTS_DIR = DATA_DIR / "blueprints"
@@ -38,6 +41,57 @@ DEFAULT_LANG_BY_TECH: dict[str, str] = {
     "mongodb": "javascript",
     "graphql": "graphql",
     "system_design": "text",
+}
+
+TECH_ALIASES: dict[str, str] = {
+    "python": "python",
+    "python3": "python",
+    "py": "python",
+    "fastapi": "fastapi",
+    "postgresql": "postgresql",
+    "postgres": "postgresql",
+    "psql": "postgresql",
+    "pg": "postgresql",
+    "sql": "sql",
+    "rdbms": "sql",
+    "relationaldatabase": "sql",
+    "react": "react",
+    "reactjs": "react",
+    "nodejs": "nodejs",
+    "node": "nodejs",
+    "typescript": "typescript",
+    "ts": "typescript",
+    "docker": "docker",
+    "containerization": "docker",
+    "containers": "docker",
+    "dockerfile": "docker",
+    "kubernetes": "kubernetes",
+    "k8s": "kubernetes",
+    "kubectl": "kubernetes",
+    "aws": "aws",
+    "amazonwebservices": "aws",
+    "ec2": "aws",
+    "s3": "aws",
+    "lambda": "aws",
+    "git": "git",
+    "github": "git",
+    "versioncontrol": "git",
+    "redis": "redis",
+    "inmemorycache": "redis",
+    "kafka": "kafka",
+    "apachekafka": "kafka",
+    "eventstreaming": "kafka",
+    "mongodb": "mongodb",
+    "mongo": "mongodb",
+    "graphql": "graphql",
+    "gql": "graphql",
+    "django": "django",
+    "djangorestframework": "django",
+    "drf": "django",
+    "system_design": "system_design",
+    "systemdesign": "system_design",
+    "distributedsystems": "system_design",
+    "microservices": "system_design",
 }
 
 
@@ -86,7 +140,7 @@ def list_available_blueprints() -> list[str]:
 
 def load_blueprint(tech_key: str) -> Optional[dict[str, Any]]:
     """Loads a technology blueprint JSON file if it exists."""
-    key = re.sub(r"[^a-z0-9_]+", "", (tech_key or "").lower().strip())
+    key = resolve_tech_key(tech_key)
     if not key:
         return None
     path = BLUEPRINTS_DIR / f"{key}.json"
@@ -97,7 +151,7 @@ def load_blueprint(tech_key: str) -> Optional[dict[str, Any]]:
 
 def load_deck(tech_key: str) -> Optional[dict[str, Any]]:
     """Loads a technology named-field card deck JSON file if it exists."""
-    key = re.sub(r"[^a-z0-9_]+", "", (tech_key or "").lower().strip())
+    key = resolve_tech_key(tech_key)
     if not key:
         return None
     path = DECKS_DIR / f"{key}.json"
@@ -153,6 +207,25 @@ def summarize_blueprint(blueprint: dict[str, Any], deck: Optional[dict[str, Any]
     reviewed_count = sum(1 for c in cards if c.get("status") == "reviewed")
     status = "reviewed" if cards and reviewed_count == len(cards) else "ai_unreviewed"
 
+    covered_ids: set[str] = set()
+    partial_ids: set[str] = set()
+    for c in cards:
+        if c.get("topic_id"):
+            covered_ids.add(str(c["topic_id"]))
+        for extra in c.get("covers") or []:
+            if extra:
+                covered_ids.add(str(extra))
+        for part in c.get("partially_covers") or []:
+            if part:
+                partial_ids.add(str(part))
+    partial_only_ids = partial_ids - covered_ids
+
+    all_topics = [t for a in areas for t in (a.get("topics") or [])]
+    must_covered = sum(1 for t in all_topics if t.get("tier") == "must" and t.get("id") in covered_ids)
+    total_weight = sum(int(t.get("weight", 0)) for t in all_topics)
+    covered_weight = sum(int(t.get("weight", 0)) for t in all_topics if t.get("id") in covered_ids)
+    weighted_coverage_pct = round(100 * covered_weight / total_weight) if total_weight else 0
+
     return {
         "tech": blueprint.get("tech", ""),
         "version": blueprint.get("version", ""),
@@ -160,6 +233,10 @@ def summarize_blueprint(blueprint: dict[str, Any], deck: Optional[dict[str, Any]
         "must_count": must_count,
         "common_count": common_count,
         "advanced_count": advanced_count,
+        "covered_topics": len(covered_ids),
+        "must_covered": must_covered,
+        "partial_only_topics": len(partial_only_ids),
+        "weighted_coverage_pct": weighted_coverage_pct,
         "areas": area_summaries,
         "status": status,
     }
@@ -179,13 +256,30 @@ def validate_blueprint_and_deck(blueprint: dict[str, Any], deck: dict[str, Any])
 
     cards = deck["cards"]
     cards_by_topic: dict[str, dict[str, Any]] = {}
+    seen_ids: set[str] = set()
     for idx, card in enumerate(cards):
         cid = card.get("id")
         tid = card.get("topic_id")
-        if not cid or not tid:
-            errors.append(f"Card {idx} missing id or topic_id")
+        partial_refs = [p for p in (card.get("partially_covers") or []) if p]
+        if not cid:
+            errors.append(f"Card {idx} missing id")
             continue
-        cards_by_topic[tid] = card
+        if not tid and not partial_refs:
+            errors.append(f"Card {cid} has neither topic_id nor partially_covers")
+            continue
+        if cid in seen_ids:
+            errors.append(f"Duplicate card id: {cid}")
+        seen_ids.add(cid)
+        if tid:
+            cards_by_topic[tid] = card
+        # A card may also cover secondary topics (e.g. one card spanning MVCC and WAL).
+        # partially_covers is intentionally excluded from cards_by_topic so it never counts as coverage.
+        full_refs = ({tid} if tid else set()) | {str(e) for e in (card.get("covers") or []) if e}
+        overlap = full_refs & set(partial_refs)
+        if overlap:
+            errors.append(f"Card {cid} lists topic(s) in both full coverage and partially_covers: {sorted(overlap)}")
+        for extra in card.get("covers") or []:
+            cards_by_topic.setdefault(extra, card)
         answer_30s = (card.get("answer_30s") or "").strip()
         if not answer_30s:
             errors.append(f"Card {cid} missing answer_30s")
@@ -205,6 +299,19 @@ def validate_blueprint_and_deck(blueprint: dict[str, Any], deck: dict[str, Any])
                     ast.parse(body)
                 except SyntaxError as exc:
                     errors.append(f"Card {cid} has invalid Python syntax: {exc}")
+
+    blueprint_topic_ids = {
+        t.get("id", "") for a in blueprint["areas"] for t in (a.get("topics") or [])
+    }
+    for card in cards:
+        refs = (
+            ([card.get("topic_id")] if card.get("topic_id") else [])
+            + list(card.get("covers") or [])
+            + list(card.get("partially_covers") or [])
+        )
+        for ref in refs:
+            if ref and ref not in blueprint_topic_ids:
+                errors.append(f"Card {card.get('id')} references unknown topic {ref}")
 
     for area in blueprint["areas"]:
         for topic in area.get("topics") or []:
@@ -263,32 +370,120 @@ def build_plan(
 
 
 _JD_STOP = {
-    "the", "and", "for", "with", "that", "this", "from", "into", "using",
-    "will", "you", "your", "our", "are", "have", "has", "experience", "work",
-    "team", "skills", "role", "years", "required", "preferred", "ability",
+    "a", "an", "and", "are", "as", "at", "be", "build", "building", "by",
+    "developer", "do", "engineer", "engineering", "engineers", "fast", "for",
+    "from", "go", "good", "great", "has", "have", "help", "high", "i", "if",
+    "in", "into", "is", "it", "large", "like", "looking", "make", "need",
+    "new", "no", "of", "on", "open", "or", "our", "plan", "rollout", "scale",
+    "senior", "so", "software", "solid", "strong", "that", "the", "this",
+    "to", "up", "us", "use", "used", "using", "want", "way", "we", "well",
+    "will", "with", "you", "your",
+    "ability", "experience", "preferred", "required", "role", "skills",
+    "team", "work", "years",
 }
 
+_SHORT_TECH_TOKENS = {
+    "c", "c#", "r", "js", "ts", "py", "pg", "s3", "db", "io", "os", "ha", "dr",
+    "ci", "cd", "ui", "qa", "ml", "ai", "v8", "l4", "l7",
+}
 
-def score_jd_relevance(cards: list[dict[str, Any]], jd_text: str) -> dict[str, float]:
-    """
-    Computes per-card JD relevance weights (2.0 for strong match, 1.0 default)
-    based on token overlap with the pasted job description.
-    """
-    jd_tokens = set(re.findall(r"[a-z0-9\+\#\.]{3,}", (jd_text or "").lower())) - _JD_STOP
-    if not jd_tokens:
-        return {}
-    weights: dict[str, float] = {}
-    for card in cards:
-        cid = str(card.get("id") or card.get("topic_id") or "")
-        if not cid:
+_JD_TOKEN_RE = re.compile(
+    r"(?<![a-z0-9\+\#\.])(?:\.[a-z0-9]+|[a-z0-9]+(?:[\+\#\.][a-z0-9]*)*)(?![a-z0-9\+\#\.])"
+)
+
+
+def _tokenize_jd(text: str) -> set[str]:
+    tokens: set[str] = set()
+    for t in _JD_TOKEN_RE.findall((text or "").lower()):
+        if t in _JD_STOP:
             continue
-        hay = f"{card.get('category', '')} {card.get('title', '')} {card.get('answer_30s', '')}".lower()
-        c_tokens = set(re.findall(r"[a-z0-9\+\#\.]{3,}", hay)) - _JD_STOP
-        overlap = len(jd_tokens & c_tokens)
-        if overlap >= 2:
-            weights[cid] = 2.0
-        elif overlap == 1:
-            weights[cid] = 1.4
+        if len(t) <= 2 and t not in _SHORT_TECH_TOKENS:
+            continue
+        tokens.add(t)
+    return tokens
+
+
+def score_jd_relevance(
+    cards: list[dict[str, Any]], jd_text: str, tech_key: str = ""
+) -> dict[str, float]:
+    """
+    Computes graded per-topic JD relevance weights in [1.0, 2.0] using IDF-weighted
+    distinct token overlap normalized by max_raw across the deck:
+      weight = 1.0 + (raw / max_raw) ** 1.5
+    1-2 char tokens only count when in the card's title or the deck's tech_key.
+    A card needs >=2 matched tokens or 1 title-matched token to exceed 1.3.
+    """
+    jd_tokens = _tokenize_jd(jd_text)
+    if not jd_tokens or not cards:
+        return {}
+
+    norm_deck_key = resolve_tech_key(tech_key) if tech_key else ""
+    card_entries: list[tuple[dict[str, Any], set[str], set[str]]] = []
+    df: dict[str, int] = {}
+
+    for card in cards:
+        title_tokens = _tokenize_jd(str(card.get("title") or ""))
+        cat_ans_tokens = _tokenize_jd(
+            f"{card.get('category', '')} {card.get('answer_30s', '')}"
+        )
+        # 1-2 char tokens only count if in card's title or equal to deck's tech_key
+        filtered_body = {
+            t for t in cat_ans_tokens
+            if len(t) > 2 or t in title_tokens or (norm_deck_key and t == norm_deck_key)
+        }
+        c_tokens = title_tokens | filtered_body
+
+        is_go_card = (
+            norm_deck_key == "go"
+            or str(card.get("category") or "").strip().lower() == "go"
+            or str(card.get("id") or "").startswith("go-")
+            or str(card.get("topic_id") or "").startswith("go-")
+        )
+        if is_go_card:
+            c_tokens.add("golang")
+            title_tokens.add("golang")
+
+        card_entries.append((card, c_tokens, title_tokens))
+        for tok in c_tokens:
+            df[tok] = df.get(tok, 0) + 1
+
+    n_cards = len(cards)
+    idf: dict[str, float] = {
+        tok: math.log((n_cards + 1) / (freq + 1)) + 1.0 for tok, freq in df.items()
+    }
+
+    scored_cards: list[tuple[dict[str, Any], set[str], set[str], float]] = []
+    max_raw = 0.0
+    for card, c_tokens, title_tokens in card_entries:
+        matched = jd_tokens & c_tokens
+        raw = sum(idf.get(tok, 1.0) for tok in matched)
+        if raw > max_raw:
+            max_raw = raw
+        scored_cards.append((card, matched, title_tokens, raw))
+
+    weights: dict[str, float] = {}
+    for card, matched, title_tokens, raw in scored_cards:
+        tid = str(card.get("topic_id") or "")
+        covers = [str(x) for x in (card.get("covers") or []) if x]
+        partials = [str(x) for x in (card.get("partially_covers") or []) if x]
+        if not tid and not covers and not partials:
+            tid = str(card.get("id") or "")
+        if not tid and not covers and not partials:
+            continue
+
+        if max_raw > 0.0 and raw > 0.0:
+            score = 1.0 + (raw / max_raw) ** 1.5
+            if len(matched) == 1 and not (matched & title_tokens):
+                score = min(score, 1.3)
+            score = round(score, 4)
         else:
-            weights[cid] = 1.0
+            score = 1.0
+
+        for target_tid in ([tid] if tid else []) + covers:
+            if target_tid:
+                weights[target_tid] = max(weights.get(target_tid, 1.0), score)
+        if partials and score > 1.0:
+            partial_score = round(min(score, 1.4), 4)
+            for target_tid in partials:
+                weights[target_tid] = max(weights.get(target_tid, 1.0), partial_score)
     return weights

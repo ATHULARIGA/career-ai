@@ -1,0 +1,185 @@
+{
+  "tech": "System Design",
+  "tech_key": "system_design",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "methodology-math",
+      "name": "Framework, Capacity & Reliability",
+      "topics": [
+        {
+          "id": "sd2-estimation",
+          "title": "Back-of-the-envelope QPS, storage, bandwidth, and memory estimation",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd2-sli-slo-sla",
+          "title": "Availability vs reliability, nines math, and SLI / SLO / SLA / error budgets",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd2-interview-flow",
+          "title": "Structuring a 45-minute system design interview (requirements -> API -> design -> deep dive)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "traffic-caching",
+      "name": "Load Balancing, Caching & Real-Time",
+      "topics": [
+        {
+          "id": "sd2-load-balancing",
+          "title": "L4 vs L7 load balancing, health checks, and routing algorithms",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "sd2-caching-cdn",
+          "title": "Multi-tier caching, CDN edge, invalidation, and stampede prevention",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sd2-rate-limiting",
+          "title": "Distributed rate limiting (Token Bucket, Sliding Window)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd2-realtime",
+          "title": "WebSockets vs SSE vs Long Polling for real-time delivery",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "distributed-data",
+      "name": "Data Scaling, Consistency & Consensus",
+      "topics": [
+        {
+          "id": "sd2-cap-pacelc",
+          "title": "CAP & PACELC theorems and consistency vs latency tradeoffs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd2-consistent-hashing",
+          "title": "Consistent hashing, virtual nodes, and rebalancing",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd2-db-sharding",
+          "title": "Read replicas, replication lag, partitioning, and horizontal sharding",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "sd2-quorums-raft",
+          "title": "Quorum reads/writes (R+W>N), leader election, Raft/Paxos, and split-brain",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "sd2-unique-ids",
+          "title": "Distributed sortable ID generation (Snowflake, ULID, UUIDv7)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd2-distributed-tx",
+          "title": "Distributed transactions: 2PC vs Saga pattern",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "resilience-async",
+      "name": "Resilience & Async Messaging",
+      "topics": [
+        {
+          "id": "sd2-idempotency-backoff",
+          "title": "Idempotency keys and retries with exponential backoff + jitter",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd2-circuit-backpressure",
+          "title": "Circuit breakers, bulkheads, load shedding, and backpressure",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sd2-queues-logs",
+          "title": "Message queues vs append-only event logs and delivery semantics",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "case-studies",
+      "name": "Classic Design Problems",
+      "topics": [
+        {
+          "id": "sd2-url-shortener",
+          "title": "URL shortener architecture (IDs, caching, 301 vs 302)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd2-news-feed",
+          "title": "Social feed (fan-out on write vs read, celebrity hybrid)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd2-notifications",
+          "title": "Distributed notification / webhook delivery with retries and DLQs",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sd2-chat-presence",
+          "title": "Real-time chat & presence at scale",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "sd2-autocomplete",
+          "title": "Search autocomplete / typeahead",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

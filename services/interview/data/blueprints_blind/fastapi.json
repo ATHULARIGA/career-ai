@@ -1,0 +1,172 @@
+{
+  "tech": "FastAPI",
+  "tech_key": "fastapi",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "core-routing-pydantic",
+      "name": "Routing, Starlette & Pydantic V2",
+      "topics": [
+        {
+          "id": "fa-asgi-starlette",
+          "title": "FastAPI on Starlette/Uvicorn, ASGI lifecycle, and OpenAPI schema generation",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "fa-params-validation",
+          "title": "Path, query, header, and cookie parameters with Annotated constraints",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "fa-pydantic-v2",
+          "title": "Pydantic V2 models, field/model validators, and Rust-core performance",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "fa-response-filtering",
+          "title": "response_model filtering, status codes, and preventing data leaks",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "fa-error-handlers",
+          "title": "HTTPException, RequestValidationError overrides, and structured error payloads",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "di-architecture",
+      "name": "Dependency Injection, DB & Middleware",
+      "topics": [
+        {
+          "id": "fa-depends-yield",
+          "title": "Depends() graph resolution, sub-dependencies, caching, and yield cleanup",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "fa-db-session-async",
+          "title": "Per-request DB sessions (async SQLAlchemy), pooling, and session leaks",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "fa-routers-structure",
+          "title": "APIRouter modularization, versioning, and domain-driven layout",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "fa-middleware-cors-lifespan",
+          "title": "ASGI middleware order, CORS, and lifespan context managers",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "fa-custom-asgi-middleware",
+          "title": "Writing pure ASGI middleware vs BaseHTTPMiddleware (streaming caveats)",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "concurrency-security",
+      "name": "Async Concurrency, Streaming & Auth",
+      "topics": [
+        {
+          "id": "fa-async-vs-sync",
+          "title": "async def vs def endpoints, blocking the event loop, and AnyIO threadpool",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "fa-background-vs-workers",
+          "title": "BackgroundTasks vs Celery/ARQ for durable/heavy jobs",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "fa-oauth2-jwt",
+          "title": "OAuth2PasswordBearer, JWT verification, scopes, and refresh flows",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "fa-websockets-sse",
+          "title": "WebSockets, StreamingResponse, and SSE connection management",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "fa-rate-limit-backpressure",
+          "title": "Rate limiting, request timeouts, and threadpool starvation tuning",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "testing-ops",
+      "name": "Testing, Performance & Tradeoffs",
+      "topics": [
+        {
+          "id": "fa-testing-overrides",
+          "title": "TestClient vs httpx AsyncClient and app.dependency_overrides",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "fa-framework-tradeoffs",
+          "title": "FastAPI vs Flask vs Django vs Litestar tradeoffs",
+          "tier": "common",
+          "level": "junior",
+          "weight": 7
+        },
+        {
+          "id": "fa-gunicorn-uvicorn-workers",
+          "title": "Production deployment: Gunicorn + Uvicorn workers, graceful reload, and healthchecks",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "fa-observability-otel",
+          "title": "Structured logging, correlation IDs, and OpenTelemetry instrumentation",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "fa-file-uploads-streaming",
+          "title": "Large file uploads (UploadFile) and avoiding memory spikes",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

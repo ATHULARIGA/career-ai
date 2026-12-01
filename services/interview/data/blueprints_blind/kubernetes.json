@@ -1,0 +1,172 @@
+{
+  "tech": "Kubernetes",
+  "tech_key": "kubernetes",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "control-plane-workloads",
+      "name": "Cluster Architecture & Workload Controllers",
+      "topics": [
+        {
+          "id": "k8s-control-plane",
+          "title": "Control plane (API server, etcd, scheduler, controller-manager) and kubelet/kube-proxy",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-pods-deployments",
+          "title": "Pods, ReplicaSets, Deployments, and self-healing reconciliation",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "k8s-workload-selection",
+          "title": "Deployment vs StatefulSet vs DaemonSet vs Job/CronJob",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-apply-loop",
+          "title": "Declarative reconciliation, server-side apply, and controller watch loops",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "k8s-stateful-pvc",
+          "title": "StatefulSets, headless services, StorageClasses, and PV/PVC lifecycle",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "k8s-operators-crds",
+          "title": "Custom Resource Definitions (CRDs) and the Operator pattern",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "networking-scheduling",
+      "name": "Networking, Ingress & Scheduling",
+      "topics": [
+        {
+          "id": "k8s-services-ingress",
+          "title": "ClusterIP, NodePort, LoadBalancer, Ingress, and Gateway API",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "k8s-cni-coredns",
+          "title": "Pod-to-pod CNI networking, iptables/IPVS/eBPF kube-proxy, and CoreDNS",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "k8s-scheduling-constraints",
+          "title": "Taints/tolerations, node/pod affinity, and topology spread constraints",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "reliability-autoscaling",
+      "name": "Probes, Resources, Scaling & Rollouts",
+      "topics": [
+        {
+          "id": "k8s-probes",
+          "title": "Startup, Readiness, and Liveness probes and cascading failure pitfalls",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "k8s-resources-qos",
+          "title": "CPU/memory requests vs limits, CFS throttling, OOMKilled, and QoS classes",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-autoscaling",
+          "title": "HPA, VPA, and node autoscaling (Cluster Autoscaler / Karpenter)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "k8s-zero-downtime",
+          "title": "RollingUpdate maxSurge/maxUnavailable, preStop hooks, terminationGracePeriodSeconds, and PDBs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-troubleshooting",
+          "title": "Debugging Pending, ImagePullBackOff, CrashLoopBackOff, and Evicted pods",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "security-gitops",
+      "name": "Security, Configuration & GitOps",
+      "topics": [
+        {
+          "id": "k8s-rbac-netpol",
+          "title": "RBAC, ServiceAccounts, Pod Security Standards, and NetworkPolicies",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-config-secrets",
+          "title": "ConfigMaps, Secrets (base64 != encrypted), KMS, and External Secrets",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "k8s-helm-gitops",
+          "title": "Helm, Kustomize, and GitOps continuous delivery (ArgoCD/Flux)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "k8s-service-mesh",
+          "title": "Service mesh (Istio/Linkerd) mTLS, traffic splitting, and sidecar vs ambient",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "k8s-etcd-backup-upgrade",
+          "title": "etcd backup/restore, control-plane upgrades, and API deprecation",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "k8s-multi-tenancy",
+          "title": "Namespace isolation, ResourceQuotas, LimitRanges, and soft vs hard multi-tenancy",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

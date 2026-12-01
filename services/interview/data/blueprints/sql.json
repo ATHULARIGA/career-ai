@@ -1,148 +1,171 @@
 {
-  "tech": "sql",
-  "version": "2026-11",
+  "tech": "SQL",
+  "tech_key": "sql",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "basics",
-      "name": "Basics",
+      "id": "querying-joins",
       "topics": [
         {
-          "id": "sql-0327cdda51",
+          "id": "sql-execution-order",
           "title": "Logical SQL Query Execution Order",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "sql-e1c418d2fc",
-          "title": "JOIN Types & Anti-Joins",
+          "id": "sql-joins",
+          "title": "JOIN Types, Anti-Joins & Self-Joins",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "sql-f7c39ec375",
-          "title": "CTEs (Common Table Expressions) vs Subqueries vs Temp Tables",
+          "id": "sql-null-semantics",
+          "title": "Three-Valued NULL Logic in Comparisons, Joins & Aggregates",
           "tier": "must",
           "level": "junior",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "sql-where-having-agg",
+          "title": "GROUP BY, WHERE vs HAVING & COUNT(*)/COUNT(col)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "sql-set-operations",
+          "title": "UNION vs UNION ALL, INTERSECT & EXCEPT",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
         }
-      ]
+      ],
+      "name": "Querying & Joins"
     },
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "analytics-ctes",
       "topics": [
         {
-          "id": "sql-fcf7b26f20",
+          "id": "sql-window-functions",
           "title": "Window Functions (ROW_NUMBER, RANK, DENSE_RANK, LAG/LEAD)",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "sql-430f18b084",
+          "id": "sql-top-n-per-group",
+          "title": "Top-N per Group, Nth Highest & Deduplication Patterns",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql-ctes-subqueries",
+          "title": "CTEs vs Subqueries vs Temp Tables (and Recursive CTEs)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql-pivoting-rollup",
+          "title": "Conditional Aggregation (CASE WHEN), PIVOT & ROLLUP/CUBE",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        }
+      ],
+      "name": "Window Functions, CTEs & Analytical Queries"
+    },
+    {
+      "id": "modeling-ddl",
+      "topics": [
+        {
+          "id": "sql-normalization",
           "title": "Normalization (1NF-3NF) vs Denormalization",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "sql-constraints-keys",
+          "title": "Primary, Foreign, Unique, Check & Surrogate vs Natural Keys",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "sql-ddl-dml-ops",
+          "title": "DELETE vs TRUNCATE vs DROP & Cascading Deletes",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "sql-views-materialized",
+          "title": "Views vs Materialized Views & Updatable Views",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
         }
-      ]
+      ],
+      "name": "Schema Modeling, Constraints & DDL"
     },
     {
-      "id": "performance",
-      "name": "Performance",
+      "id": "performance-tuning",
       "topics": [
         {
-          "id": "sql-08c3624a55",
-          "title": "Indexing, SARGable Queries & Covering Indexes",
+          "id": "sql-indexing-sargable",
+          "title": "B-Tree Indexes, SARGable Predicates & Covering Indexes",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 10
+        },
+        {
+          "id": "sql-explain-plan",
+          "title": "Reading EXPLAIN / Query Plans & Slow Query Diagnosis",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "sql-n-plus-one",
+          "title": "N+1 Query Problem & Batching / Eager Loading",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "sql-partitioning-sharding",
+          "title": "Table Partitioning (Range/Hash/List) & Archival",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
         }
-      ]
+      ],
+      "name": "Indexing & Query Performance"
     },
     {
-      "id": "concurrency",
-      "name": "Concurrency",
+      "id": "transactions-concurrency",
       "topics": [
         {
-          "id": "sql-9977b90c32",
-          "title": "ACID Transactions & Isolation Anomalies",
+          "id": "sql-acid-isolation",
+          "title": "ACID Transactions, Isolation Levels & Anomalies",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "sql-locking-deadlocks",
+          "title": "Row/Table Locks, Optimistic vs Pessimistic Locking & Deadlocks",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
         }
-      ]
-    },
-    {
-      "id": "q-a",
-      "name": "Q&A",
-      "topics": [
-        {
-          "id": "sql-fcacd84204",
-          "title": "Q: Write a SQL query to find the 2nd highest salary (or Top-N per department).",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "sql-a2902f7e52",
-          "title": "Q: How do you find and remove duplicate rows in SQL?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "sql-909d0d3f46",
-          "title": "Q: What is the difference between WHERE and HAVING, and COUNT(*) vs COUNT(col)?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "sql-295ba18e7a",
-          "title": "Q: What is the difference between DELETE, TRUNCATE, and DROP?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "sql-2ddd2b7891",
-          "title": "Q: How does SQL handle NULL in comparisons and joins?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "sql-fc6eb35385",
-          "title": "Q: How do you optimize a slow SQL query step by step?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "sql-c740715196",
-          "title": "Q: What is the N+1 query problem and how do you solve it in SQL/ORMs?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        }
-      ]
+      ],
+      "name": "Transactions & Concurrency"
     }
   ]
 }

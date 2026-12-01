@@ -1,10 +1,12 @@
 {
-  "tech": "system_design",
-  "version": "2026-11",
+  "tech": "System Design",
+  "tech_key": "system_design",
+  "deck_version": 3,
+  "notes": "",
   "cards": [
     {
       "id": "system-13088d5bab",
-      "topic_id": "system-13088d5bab",
+      "topic_id": "sd-load-balancing",
       "category": "Basics",
       "title": "Load Balancing (L4 vs L7, Health Checks, Algorithms)",
       "question": "Explain Load Balancing (L4 vs L7, Health Checks, Algorithms)",
@@ -14,20 +16,19 @@
         "lang": "text",
         "body": "# L7: path routing (/api -> API pool, /static -> CDN), TLS termination, rate limiting"
       },
-      "typical_use": "Distributing traffic across stateless app tiers with zero-downtime health checks.",
       "pitfalls": [
         "Mention active vs passive health checks and graceful connection draining."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "junior",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Distributing traffic across stateless app tiers with zero-downtime health checks.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-1c4d0422f8",
-      "topic_id": "system-1c4d0422f8",
+      "topic_id": "sd-cap-pacelc",
       "category": "Architecture",
       "title": "CAP & PACELC Theorems",
       "question": "Explain CAP & PACELC Theorems",
@@ -37,20 +38,19 @@
         "lang": "text",
         "body": "# CP: ZooKeeper, etcd, HBase | AP: DynamoDB (default), Cassandra | CA doesn't exist in distributed networks"
       },
-      "typical_use": "Justifying database choices in distributed system designs.",
       "pitfalls": [
         "Bringing up PACELC shows deeper systems maturity than CAP alone."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Justifying database choices in distributed system designs.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-7792151839",
-      "topic_id": "system-7792151839",
+      "topic_id": "sd-consistent-hashing",
       "category": "Architecture",
       "title": "Consistent Hashing & Virtual Nodes",
       "question": "Explain Consistent Hashing & Virtual Nodes",
@@ -60,20 +60,19 @@
         "lang": "text",
         "body": "# Virtual nodes (e.g. 150 vnodes per physical server) smooth hot spots on the hash ring"
       },
-      "typical_use": "Partitioning distributed caches (Redis/Memcached) and NoSQL shards.",
       "pitfalls": [
         "Explain how consistent hashing minimizes cache misses during autoscaling."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 9,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Partitioning distributed caches (Redis/Memcached) and NoSQL shards.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-327a1cbf15",
-      "topic_id": "system-327a1cbf15",
+      "topic_id": "sd-caching-cdn",
       "category": "Performance",
       "title": "Multi-Tier Caching & CDN Strategies",
       "question": "Explain Multi-Tier Caching & CDN Strategies",
@@ -83,20 +82,19 @@
         "lang": "text",
         "body": "Cache-Control: public, max-age=60, stale-while-revalidate=300"
       },
-      "typical_use": "Scaling read-heavy systems from 1k to 100k+ QPS.",
       "pitfalls": [
         "Always quantify cache hit ratio impact on DB QPS during back-of-the-envelope math."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Scaling read-heavy systems well beyond what the primary database can serve directly.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-91b07ff83b",
-      "topic_id": "system-91b07ff83b",
+      "topic_id": "sd-db-scaling",
       "category": "Architecture",
       "title": "Database Scaling: Read Replicas, Partitioning & Sharding",
       "question": "Explain Database Scaling: Read Replicas, Partitioning & Sharding",
@@ -106,20 +104,19 @@
         "lang": "text",
         "body": "# Shard key choice is critical: shard by tenant_id or user_id to keep user queries on 1 shard"
       },
-      "typical_use": "Designing multi-terabyte, high-write-throughput data tiers.",
       "pitfalls": [
         "Always address cross-shard queries, resharding pain, and replication lag."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "senior",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Designing multi-terabyte, high-write-throughput data tiers.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-c53f878995",
-      "topic_id": "system-c53f878995",
+      "topic_id": "sd-rate-limiting",
       "category": "Reliability",
       "title": "Rate Limiting Algorithms (Token Bucket, Sliding Window)",
       "question": "Explain Rate Limiting Algorithms (Token Bucket, Sliding Window)",
@@ -129,43 +126,41 @@
         "lang": "text",
         "body": "# Distributed Token Bucket via atomic Redis Lua script keyed by user_id / IP"
       },
-      "typical_use": "Protecting login, AI inference, and public APIs.",
       "pitfalls": [
         "Return `429 Too Many Requests` with `Retry-After` and `X-RateLimit-Remaining` headers."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Protecting login, AI inference, and public APIs.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-5124310dfe",
-      "topic_id": "system-5124310dfe",
+      "topic_id": "sd-idempotency-retries",
       "category": "Reliability",
       "title": "Idempotency Keys & Retries with Backoff + Jitter",
       "question": "Explain Idempotency Keys & Retries with Backoff + Jitter",
       "answer_30s": "Networks fail ambiguously; retries can cause duplicate payments or orders. Clients send a unique `Idempotency-Key` header stored atomically by the server so retries return the original result. Always pair retries with exponential backoff AND jitter to prevent thundering herds.",
       "deep_dive": "",
       "code": {
-        "lang": "text",
+        "lang": "python",
         "body": "sleep = min(cap, base * (2 ** attempt)) * random.uniform(0.5, 1.0)"
       },
-      "typical_use": "Payment gateways, webhook consumers, and resilient microservice RPCs.",
       "pitfalls": [
         "Combine Idempotency-Key with a DB unique constraint for ironclad protection."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "mid",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Payment gateways, webhook consumers, and resilient microservice RPCs.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-9278ef7de6",
-      "topic_id": "system-9278ef7de6",
+      "topic_id": "sd-circuit-breakers",
       "category": "Reliability",
       "title": "Circuit Breakers, Bulkheads & Backpressure",
       "question": "Explain Circuit Breakers, Bulkheads & Backpressure",
@@ -175,20 +170,19 @@
         "lang": "text",
         "body": "# Closed (normal) -> Open (fail fast for 30s) -> Half-Open (probe 1-3 requests)"
       },
-      "typical_use": "Preventing single-service brownouts from cascading across the whole platform.",
       "pitfalls": [
         "Mention adaptive concurrency limits and load shedding as advanced resilience tools."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "senior",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Preventing single-service brownouts from cascading across the whole platform.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-f3ad42b47b",
-      "topic_id": "system-f3ad42b47b",
+      "topic_id": "sd-distributed-tx",
       "category": "Architecture",
       "title": "Distributed Transactions: 2PC vs Saga Pattern",
       "question": "Explain Distributed Transactions: 2PC vs Saga Pattern",
@@ -198,177 +192,178 @@
         "lang": "text",
         "body": "# Order Saga: Reserve Inventory -> Charge Card -> (if fail: Release Inventory)"
       },
-      "typical_use": "Managing cross-service workflows in e-commerce and travel booking.",
       "pitfalls": [
         "Highlight that Saga provides eventual consistency (ACD, not full isolation), so design for semantic locks/pending states."
       ],
       "follow_ups": [],
-      "tier": "must",
-      "level": "senior",
-      "weight": 8,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Managing cross-service workflows in e-commerce and travel booking.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-5ba7cd45a9",
-      "topic_id": "system-5ba7cd45a9",
+      "topic_id": "sd-interview-framework",
       "category": "Q&A",
       "title": "Q: How do you approach a System Design interview in 45 minutes?",
-      "question": "Q: How do you approach a System Design interview in 45 minutes?",
-      "answer_30s": "A: 1) Clarify functional & non-functional requirements (scale, QPS, latency, consistency) in 5 mins. 2) Back-of-the-envelope capacity math (storage, bandwidth, QPS). 3) High-level API & architecture diagram. 4) Deep dive into bottlenecks, data model, caching, partitioning, and failure modes. 5) Observability & trade-offs.",
+      "question": "How do you approach a System Design interview in 45 minutes?",
+      "answer_30s": "1) Clarify functional & non-functional requirements (scale, QPS, latency, consistency) in 5 mins. 2) Back-of-the-envelope capacity math (storage, bandwidth, QPS). 3) High-level API & architecture diagram. 4) Deep dive into bottlenecks, data model, caching, partitioning, and failure modes. 5) Observability & trade-offs.",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# Always drive the conversation and verify requirements before drawing boxes"
       },
-      "typical_use": "Meta-framework for acing any system design round.",
       "pitfalls": [
         "Never jump straight into Kubernetes/Kafka without justifying WHY the scale requires them."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Meta-framework for acing any system design round.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-e4356996bf",
-      "topic_id": "system-e4356996bf",
+      "topic_id": "sd-url-shortener",
       "category": "Q&A",
       "title": "Q: Design a URL Shortener (e.g. TinyURL) \u2014 key decisions?",
-      "question": "Q: Design a URL Shortener (e.g. TinyURL) \u2014 key decisions?",
-      "answer_30s": "A: Read-heavy (100:1). Generate 7-char Base62 IDs from distributed counters (Snowflake/ZooKeeper ranges) or hash+collision check (no collisions with pre-allocated counter ranges). Store in KV/NoSQL or sharded SQL, cache hot URLs in Redis, return 301 (browser-cached, lower server load) vs 302 (tracks analytics).",
+      "question": "Design a URL Shortener (e.g. TinyURL) \u2014 key decisions?",
+      "answer_30s": "Read-heavy (100:1). Generate 7-char Base62 IDs from distributed counters (Snowflake/ZooKeeper ranges) or hash+collision check (no collisions with pre-allocated counter ranges). Store in KV/NoSQL or sharded SQL, cache hot URLs in Redis, return 301 (browser-cached, lower server load) vs 302 (tracks analytics).",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# 62^7 = 3.5 trillion unique short URLs"
       },
-      "typical_use": "Classic warmup system design problem.",
       "pitfalls": [
         "301 vs 302 redirect trade-off is almost always asked as a follow-up."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Classic warmup system design problem.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "sd-distributed-ids"
+      ]
     },
     {
       "id": "system-2a6274a398",
-      "topic_id": "system-2a6274a398",
+      "topic_id": "sd-social-feed",
       "category": "Q&A",
       "title": "Q: Push (Fan-out on Write) vs Pull (Fan-out on Read) for a Social Feed?",
-      "question": "Q: Push (Fan-out on Write) vs Pull (Fan-out on Read) for a Social Feed?",
-      "answer_30s": "A: Fan-out on Write pushes new posts to followers' precomputed feed caches (O(1) fast reads, expensive for celebrities with 10M followers). Fan-out on Read queries followed users' posts at read time (cheap writes, slower reads). Use a Hybrid: push for normal users, pull/merge at read time for celebrities.",
+      "question": "Push (Fan-out on Write) vs Pull (Fan-out on Read) for a Social Feed?",
+      "answer_30s": "Fan-out on Write pushes new posts to followers' precomputed feed caches (O(1) fast reads, expensive for celebrities with 10M followers). Fan-out on Read queries followed users' posts at read time (cheap writes, slower reads). Use a Hybrid: push for normal users, pull/merge at read time for celebrities.",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# Hybrid Fan-out: Fan-out on write (<10k followers) + Fan-out on read (celebrities)"
       },
-      "typical_use": "Core architecture for Twitter/Instagram/LinkedIn feeds.",
       "pitfalls": [
         "The Hybrid approach is the canonical expected answer."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Core architecture for Twitter/Instagram/LinkedIn feeds.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "sd-caching-cdn"
+      ]
     },
     {
       "id": "system-20f565a9c6",
-      "topic_id": "system-20f565a9c6",
+      "topic_id": "sd-realtime-protocols",
       "category": "Q&A",
       "title": "Q: WebSockets vs SSE vs Long Polling \u2014 how do you choose for real-time updates?",
-      "question": "Q: WebSockets vs SSE vs Long Polling \u2014 how do you choose for real-time updates?",
-      "answer_30s": "A: Long Polling is simple HTTP fallback (higher overhead). Server-Sent Events (SSE) provide lightweight unidirectional server-to-client streaming over HTTP with auto-reconnect (great for AI streaming, notifications, live feeds). WebSockets provide full-duplex bidirectional low-latency TCP (chat, multiplayer games, collaborative editing).",
+      "question": "WebSockets vs SSE vs Long Polling \u2014 how do you choose for real-time updates?",
+      "answer_30s": "Long Polling is simple HTTP fallback (higher overhead). Server-Sent Events (SSE) provide lightweight unidirectional server-to-client streaming over HTTP with auto-reconnect (great for AI streaming, notifications, live feeds). WebSockets provide full-duplex bidirectional low-latency TCP (chat, multiplayer games, collaborative editing).",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# AI token streaming & notifications -> SSE | Chat & gaming -> WebSockets"
       },
-      "typical_use": "Real-time communication architecture question.",
       "pitfalls": [
         "Explain how stateful WebSocket servers scale behind L7 load balancers using Redis Pub/Sub for cross-pod message routing."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Real-time communication architecture question.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-4244bb5457",
-      "topic_id": "system-4244bb5457",
+      "topic_id": "sd-distributed-ids",
       "category": "Q&A",
       "title": "Q: How do you generate unique, sortable distributed IDs without a single DB bottleneck?",
-      "question": "Q: How do you generate unique, sortable distributed IDs without a single DB bottleneck?",
-      "answer_30s": "A: Use 64-bit Snowflake IDs (41 bits timestamp + 10 bits machine/datacenter ID + 12 bits per-ms sequence) for time-ordered, index-friendly IDs at millions/sec with zero coordination, or UUIDv7 (time-ordered) instead of random UUIDv4 which causes B-Tree page fragmentation.",
+      "question": "How do you generate unique, sortable distributed IDs without a single DB bottleneck?",
+      "answer_30s": "Use 64-bit Snowflake IDs (41 bits timestamp + 10 bits machine/datacenter ID + 12 bits per-ms sequence) for time-ordered, index-friendly IDs at millions/sec with zero coordination, or UUIDv7 (time-ordered) instead of random UUIDv4 which causes B-Tree page fragmentation.",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# UUIDv7 / Snowflake > UUIDv4 for B-Tree primary key insert performance"
       },
-      "typical_use": "Database & distributed systems design detail.",
       "pitfalls": [
         "Pointing out that random UUIDv4 fragments B-Tree indexes while UUIDv7/Snowflake keeps inserts sequential is a great senior insight."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "senior",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Database & distributed systems design detail.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-5472661195",
-      "topic_id": "system-5472661195",
+      "topic_id": "sd-availability-slo",
       "category": "Q&A",
       "title": "Q: What is the difference between Availability and Reliability, and SLA vs SLO vs SLI?",
-      "question": "Q: What is the difference between Availability and Reliability, and SLA vs SLO vs SLI?",
-      "answer_30s": "A: SLI is the measured metric (e.g. p99 latency < 200ms). SLO is the internal target (99.9% of requests meet SLI over 30 days, leaving a 0.1% error budget). SLA is the external customer contract with penalties. Availability is uptime; Reliability is performing correctly without data loss or corruption.",
+      "question": "What is the difference between Availability and Reliability, and SLA vs SLO vs SLI?",
+      "answer_30s": "SLI is the measured metric (e.g. p99 latency < 200ms). SLO is the internal target (99.9% of requests meet SLI over 30 days, leaving a 0.1% error budget). SLA is the external customer contract with penalties. Availability is uptime; Reliability is performing correctly without data loss or corruption.",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# 99.9% availability = ~43.8 mins downtime/month; 99.99% = ~4.38 mins/month"
       },
-      "typical_use": "SRE and production architecture fundamentals.",
       "pitfalls": [
         "Explain error budgets: when budget is healthy, ship features fast; when exhausted, freeze features and fix reliability."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "mid",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "SRE and production architecture fundamentals.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration"
     },
     {
       "id": "system-b242fd9105",
-      "topic_id": "system-b242fd9105",
+      "topic_id": "sd-notification-system",
       "category": "Q&A",
       "title": "Q: How do you design a distributed Notification / Webhook delivery system?",
-      "question": "Q: How do you design a distributed Notification / Webhook delivery system?",
-      "answer_30s": "A: Decouple ingestion behind an API + SQS/Kafka partitioned by tenant. Workers deliver with strict per-endpoint timeouts, exponential backoff + jitter, circuit breakers for dead customer endpoints, HMAC-SHA256 payload signatures for authenticity, and DLQs + delivery logs for debugging.",
+      "question": "How do you design a distributed Notification / Webhook delivery system?",
+      "answer_30s": "Decouple ingestion behind an API + SQS/Kafka partitioned by tenant. Workers deliver with strict per-endpoint timeouts, exponential backoff + jitter, circuit breakers for dead customer endpoints, HMAC-SHA256 payload signatures for authenticity, and DLQs + delivery logs for debugging.",
       "deep_dive": "",
       "code": {
         "lang": "text",
         "body": "# X-Signature-256: hmac_sha256(secret, timestamp + '.' + body)"
       },
-      "typical_use": "Common practical backend system design prompt.",
       "pitfalls": [
         "Mention noisy-neighbor isolation: one slow customer webhook must not starve delivery queues for other customers."
       ],
       "follow_ups": [],
-      "tier": "common",
-      "level": "senior",
-      "weight": 6,
-      "reviewed_on": "2026-11-28",
-      "status": "reviewed"
+      "typical_use": "Common practical backend system design prompt.",
+      "versions": "",
+      "status": "unreviewed",
+      "reviewed_on": null,
+      "source": "curated_migration",
+      "covers": [
+        "sd-idempotency-retries"
+      ]
     }
   ]
 }

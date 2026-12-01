@@ -1,146 +1,135 @@
 {
-  "tech": "git",
-  "version": "2026-11",
+  "tech": "Git",
+  "tech_key": "git",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "internals-history",
+      "name": "Git Internals & History",
       "topics": [
         {
-          "id": "git-38c76b0f58",
-          "title": "Git Object Model (Blob, Tree, Commit, Tag)",
-          "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "basics",
-      "name": "Basics",
-      "topics": [
-        {
-          "id": "git-10895ad89e",
-          "title": "Merge vs Rebase vs Squash",
-          "tier": "must",
-          "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "id": "git-object-model",
+          "title": "Git Object Model (Blob, Tree, Commit, Tag) & SHA-1",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
         },
         {
-          "id": "git-fed16f6997",
-          "title": "Interactive Rebase, Cherry-Pick & Stash",
+          "id": "git-detached-head",
+          "title": "HEAD, Detached HEAD State & Recovery",
           "tier": "must",
           "level": "junior",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "git-diff-variants",
+          "title": "git diff vs --staged vs main...HEAD (Two vs Three Dots)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "reliability",
-      "name": "Reliability",
+      "id": "branching-rewriting",
+      "name": "Branching, Merging & Rewriting History",
       "topics": [
         {
-          "id": "git-0f1f127cc3",
-          "title": "Reset (Soft, Mixed, Hard) vs Revert",
+          "id": "git-merge-rebase-squash",
+          "title": "Merge vs Rebase vs Squash & Merge",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "git-interactive-rebase",
+          "title": "Interactive Rebase, Cherry-Pick & Stash",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "git-fetch-vs-pull",
+          "title": "git fetch vs git pull & Tracking Branches",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "git-force-with-lease",
+          "title": "git push --force vs --force-with-lease",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "git-workflows",
+          "title": "Trunk-Based Development vs GitFlow",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "operations",
-      "name": "Operations",
+      "id": "undo-recovery",
+      "name": "Undoing Changes, Conflicts & Recovery",
       "topics": [
         {
-          "id": "git-42726f7c58",
+          "id": "git-reset-vs-revert",
+          "title": "Reset (Soft, Mixed, Hard) vs Revert",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "git-revert-merge",
+          "title": "Reverting a Merge Commit (-m 1) & Re-merging",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "git-merge-conflicts",
+          "title": "Resolving Merge/Rebase Conflicts & rerere",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "git-reflog-recovery",
           "title": "Git Reflog & Disaster Recovery",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "git-42dcc6e2c5",
+          "id": "git-bisect",
           "title": "Git Bisect for Binary-Searching Regressions",
-          "tier": "must",
+          "tier": "common",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 7
         }
       ]
     },
     {
-      "id": "q-a",
-      "name": "Q&A",
+      "id": "hygiene-advanced",
+      "name": "Repo Hygiene & Advanced Workflows",
       "topics": [
         {
-          "id": "git-74426ad457",
-          "title": "Q: What is the difference between `git fetch` and `git pull`?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "git-fe827a09f4",
-          "title": "Q: Why use `git push --force-with-lease` instead of `git push --force`?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        },
-        {
-          "id": "git-468d4d55f2",
-          "title": "Q: What is a Detached HEAD state and how do you fix it?",
+          "id": "git-secret-cleanup",
+          "title": "Removing Committed Secrets or Large Binaries (filter-repo)",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 7
         },
         {
-          "id": "git-9312eaa8cd",
-          "title": "Q: How do you remove a secret or huge binary accidentally committed to Git?",
+          "id": "git-hooks-worktrees",
+          "title": "Git Hooks (pre-commit) & Git Worktrees",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "git-7e2f4df695",
-          "title": "Q: Trunk-Based Development vs GitFlow \u2014 when do you use each?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "git-58f085cda3",
-          "title": "Q: How do you resolve a complex merge conflict cleanly?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "git-df25bf5b3b",
-          "title": "Q: How do `git diff`, `git diff --staged`, and `git diff main...HEAD` differ?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "git-876d1640ab",
-          "title": "Q: How do you revert a bad merge commit?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

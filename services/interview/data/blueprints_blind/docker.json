@@ -1,0 +1,172 @@
+{
+  "tech": "Docker",
+  "tech_key": "docker",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "kernel-image-internals",
+      "name": "Linux Internals & Image Architecture",
+      "topics": [
+        {
+          "id": "docker-namespaces-cgroups",
+          "title": "Containers vs VMs: Linux namespaces, cgroups v1/v2, and chroot/pivot_root",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "docker-overlayfs-cow",
+          "title": "Union filesystems (OverlayFS), immutable layers, and copy-on-write",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "docker-multistage-cache",
+          "title": "Multi-stage builds, layer caching order, and eliminating image bloat",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "docker-instructions",
+          "title": "COPY vs ADD, CMD vs ENTRYPOINT, and exec vs shell form",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "docker-buildkit",
+          "title": "BuildKit features: cache mounts, secret mounts, and multi-arch builds",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "docker-oci-runtimes",
+          "title": "OCI image spec, containerd, and runc vs Firecracker/gVisor",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "networking-storage",
+      "name": "Networking & Persistent Storage",
+      "topics": [
+        {
+          "id": "docker-network-drivers",
+          "title": "Bridge, Host, None, and Overlay networking plus embedded DNS",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "docker-storage-types",
+          "title": "Named volumes vs bind mounts vs tmpfs and filesystem performance on macOS",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        },
+        {
+          "id": "docker-compose-prod",
+          "title": "Docker Compose networking, depends_on healthchecks, and profiles",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "runtime-debugging",
+      "name": "Runtime Lifecycle, Signals & Troubleshooting",
+      "topics": [
+        {
+          "id": "docker-pid1-signals",
+          "title": "PID 1 zombie reaping, tini, SIGTERM vs SIGKILL, and graceful shutdown",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "docker-oom-crashes",
+          "title": "Memory/CPU limits, OOM killer, and Exit Codes (137, 139, 143)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "docker-debugging",
+          "title": "Debugging CrashLoop/distroless containers (docker exec, nsenter, ephemeral debug)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "docker-logging-rotation",
+          "title": "Logging drivers (json-file, journald, fluentd) and disk exhaustion",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "docker-compose-vs-k8s",
+          "title": "docker run vs Docker Compose vs Kubernetes orchestration scope",
+          "tier": "common",
+          "level": "junior",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "security-supply-chain",
+      "name": "Container Security & Supply Chain",
+      "topics": [
+        {
+          "id": "docker-rootless-caps",
+          "title": "Non-root users, dropping Linux capabilities, and read-only rootfs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "docker-distroless-sbom",
+          "title": "Distroless/scratch images, CVE scanning, SBOMs, and image signing",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "docker-seccomp-apparmor",
+          "title": "Seccomp/AppArmor profiles and preventing container escape",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "docker-dind-kaniko",
+          "title": "Docker-in-Docker (DinD) risks vs rootless BuildKit/Kaniko in CI",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "docker-registry-gc",
+          "title": "Container registries, digest pinning vs mutable tags, and layer garbage collection",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
+        },
+        {
+          "id": "docker-healthchecks",
+          "title": "HEALTHCHECK directive design and avoiding cascading restarts",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

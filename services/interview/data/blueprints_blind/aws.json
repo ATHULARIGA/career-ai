@@ -1,0 +1,220 @@
+{
+  "tech": "AWS",
+  "tech_key": "aws",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "iam-security-kms",
+      "name": "IAM, Identity & Encryption",
+      "topics": [
+        {
+          "id": "aws-iam-evaluation",
+          "title": "IAM policy evaluation logic (explicit deny, SCPs, boundaries, resource policies)",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "aws-sts-roles",
+          "title": "IAM roles, STS AssumeRole, OIDC federation, and instance profiles",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "aws-cross-account",
+          "title": "Cross-account access patterns: role assumption vs resource-based policies",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-kms-envelope",
+          "title": "KMS customer-managed keys, envelope encryption, and key rotation",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-secrets-ssm",
+          "title": "Secrets Manager (auto-rotation) vs SSM Parameter Store",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "vpc-networking",
+      "name": "VPC Networking, Load Balancing & Edge",
+      "topics": [
+        {
+          "id": "aws-vpc-routing",
+          "title": "VPC CIDR design, public/private subnets, route tables, IGW, and NAT Gateways",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "aws-sg-nacl",
+          "title": "Security Groups (stateful) vs Network ACLs (stateless)",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "aws-privatelink-peering",
+          "title": "VPC Peering vs Transit Gateway vs PrivateLink / VPC Endpoints",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "aws-alb-nlb-cloudfront",
+          "title": "ALB vs NLB, CloudFront edge caching, and Origin Access Control",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-route53-waf",
+          "title": "Route 53 routing policies, health checks, and AWS WAF / Shield",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "compute-serverless",
+      "name": "Compute, Containers & Serverless",
+      "topics": [
+        {
+          "id": "aws-compute-selection",
+          "title": "EC2 vs ECS/Fargate vs EKS vs Lambda selection criteria",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-lambda-execution",
+          "title": "Lambda execution environment, cold starts, concurrency limits, and SnapStart",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws-api-gateway",
+          "title": "API Gateway (REST vs HTTP APIs), throttling, and Lambda authorizers",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-autoscaling",
+          "title": "Auto Scaling policies, target tracking, and Spot vs On-Demand vs Savings Plans",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "storage-databases",
+      "name": "Storage & Databases",
+      "topics": [
+        {
+          "id": "aws-s3-consistency-classes",
+          "title": "S3 strong consistency, storage classes, lifecycle policies, and presigned URLs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-s3-scale",
+          "title": "S3 prefix partitioning, multipart uploads, and cross-region replication",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-rds-aurora",
+          "title": "RDS Multi-AZ vs Read Replicas vs Aurora storage-level replication",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-dynamodb-modeling",
+          "title": "DynamoDB single-table design, partition/sort keys, GSIs, and hot partitions",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "aws-elasticache",
+          "title": "ElastiCache (Redis vs Memcached) and DynamoDB DAX",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "async-ha-ops",
+      "name": "Messaging, Resilience, Observability & FinOps",
+      "topics": [
+        {
+          "id": "aws-sqs-sns-eb",
+          "title": "SQS (Standard vs FIFO) vs SNS vs EventBridge",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "aws-sqs-dlq-visibility",
+          "title": "SQS visibility timeout, long polling, and dead-letter queue handling",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws-multi-az-dr",
+          "title": "Multi-AZ high availability and Multi-Region DR (RPO/RTO patterns)",
+          "tier": "must",
+          "level": "senior",
+          "weight": 9
+        },
+        {
+          "id": "aws-observability",
+          "title": "CloudWatch Logs/Metrics, X-Ray distributed tracing, and CloudTrail auditing",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "aws-cost-finops",
+          "title": "AWS FinOps: NAT Gateway costs, S3 tiering, right-sizing, and Graviton",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "aws-step-functions",
+          "title": "Step Functions (Standard vs Express) for distributed orchestration",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        },
+        {
+          "id": "aws-iac-drift",
+          "title": "Infrastructure as Code (CDK/Terraform), state locking, and drift management",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        }
+      ]
+    }
+  ]
+}

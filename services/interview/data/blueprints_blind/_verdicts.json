@@ -1,0 +1,1843 @@
+[
+  {
+    "tech": "sql",
+    "card_id": "sql-0327cdda51",
+    "topic_id": "sql-logical-order",
+    "verdict": "yes",
+    "reason": "Lists the exact logical execution order from FROM/JOIN through LIMIT/OFFSET and explains SELECT alias visibility."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-e1c418d2fc",
+    "topic_id": "sql-join-algebra",
+    "verdict": "yes",
+    "reason": "Covers INNER, LEFT, FULL OUTER, CROSS, and anti-join (LEFT JOIN ... IS NULL / NOT EXISTS) semantics."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-fcf7b26f20",
+    "topic_id": "sql-windows-ranking",
+    "verdict": "yes",
+    "reason": "Explains OVER (PARTITION BY ... ORDER BY ...) and contrasts ROW_NUMBER, RANK, and DENSE_RANK."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-f7c39ec375",
+    "topic_id": "sql-cte-recursive",
+    "verdict": "yes",
+    "reason": "Contrasts CTEs (including WITH RECURSIVE), inline subqueries, and indexed session temp tables."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-08c3624a55",
+    "topic_id": "sql-btree-sargable",
+    "verdict": "partly",
+    "reason": "Explains SARGable predicates and INCLUDE covering indexes, but omits B-tree internals and composite column ordering."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-08c3624a55",
+    "topic_id": "sql-covering-index-only",
+    "verdict": "yes",
+    "reason": "Explains covering indexes (INCLUDE) satisfying queries directly from the index without heap lookups."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-430f18b084",
+    "topic_id": "sql-normalization-forms",
+    "verdict": "yes",
+    "reason": "Defines 1NF, 2NF, 3NF and intentional denormalization for read-heavy OLAP systems."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-9977b90c32",
+    "topic_id": "sql-acid-isolation",
+    "verdict": "yes",
+    "reason": "Defines all 3 anomalies (dirty, non-repeatable, phantom reads) and maps Read Committed, Repeatable Read, Serializable."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-fcacd84204",
+    "topic_id": "sql-top-n-dedup",
+    "verdict": "yes",
+    "reason": "Covers DENSE_RANK() in a CTE for Nth highest/Top-N and ROW_NUMBER() partitioned by key for deduplication."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-fcacd84204",
+    "topic_id": "sql-windows-ranking",
+    "verdict": "yes",
+    "reason": "Explains OVER (PARTITION BY ... ORDER BY ...) and contrasts ROW_NUMBER, RANK, and DENSE_RANK."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-a2902f7e52",
+    "topic_id": "sql-top-n-dedup",
+    "verdict": "yes",
+    "reason": "Covers DENSE_RANK() in a CTE for Nth highest/Top-N and ROW_NUMBER() partitioned by key for deduplication."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-909d0d3f46",
+    "topic_id": "sql-grouping-having",
+    "verdict": "yes",
+    "reason": "Directly contrasts WHERE vs HAVING and COUNT(*) vs COUNT(col) NULL handling."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-909d0d3f46",
+    "topic_id": "sql-three-valued-null",
+    "verdict": "yes",
+    "reason": "Explains UNKNOWN three-valued logic in comparisons and IS NULL / IS DISTINCT FROM / COALESCE."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-295ba18e7a",
+    "topic_id": "sql-dml-ddl-truncate",
+    "verdict": "partly",
+    "reason": "Explains DELETE, TRUNCATE, and DROP well, but does not mention cascading referential actions."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-2ddd2b7891",
+    "topic_id": "sql-three-valued-null",
+    "verdict": "yes",
+    "reason": "Explains UNKNOWN three-valued logic in comparisons and IS NULL / IS DISTINCT FROM / COALESCE."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-fc6eb35385",
+    "topic_id": "sql-explain-diagnostics",
+    "verdict": "partly",
+    "reason": "Mentions running EXPLAIN ANALYZE as step 1, but does not explain how to read plan nodes or fix bad cardinality estimates."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-fc6eb35385",
+    "topic_id": "sql-btree-sargable",
+    "verdict": "partly",
+    "reason": "Explains SARGable predicates and INCLUDE covering indexes, but omits B-tree internals and composite column ordering."
+  },
+  {
+    "tech": "sql",
+    "card_id": "sql-c740715196",
+    "topic_id": "sql-n-plus-one-orm",
+    "verdict": "yes",
+    "reason": "Defines N+1 and gives JOIN, IN (...), and ORM eager-loading fixes."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-52a05e8881",
+    "topic_id": "react-fiber-scheduling",
+    "verdict": "partly",
+    "reason": "Covers Fiber linked-list tree and interruptible rendering, but omits priority lanes."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-52a05e8881",
+    "topic_id": "react-concurrent-transitions",
+    "verdict": "yes",
+    "reason": "Explains useTransition marking non-urgent updates interruptible so urgent typing stays responsive."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-f5caeb3ec8",
+    "topic_id": "react-memoization-cost",
+    "verdict": "partly",
+    "reason": "Explains React.memo, useCallback, and useMemo, but does not explain when memoization hurts."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-e01d1911d7",
+    "topic_id": "react-reconciliation-keys",
+    "verdict": "yes",
+    "reason": "Explains O(n) Fiber tree diffing heuristics, element-type teardown, and why index keys break reordered lists."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-eb2b97560f",
+    "topic_id": "react-effect-lifecycle",
+    "verdict": "yes",
+    "reason": "Explains post-commit useEffect execution, cleanup functions, and AbortController for async race conditions."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-6c71545eef",
+    "topic_id": "react-state-colocation",
+    "verdict": "yes",
+    "reason": "Explains state colocation and splitting State/Dispatch contexts to avoid consumer re-render cascades."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-50ff494aa1",
+    "topic_id": "react-code-splitting",
+    "verdict": "yes",
+    "reason": "Covers React.lazy/dynamic import() bundle splitting and windowing/virtualization for long lists."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-a88d059adf",
+    "topic_id": "react-error-suspense",
+    "verdict": "partly",
+    "reason": "Covers Error Boundaries and Suspense loading states, but omits streaming SSR."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-671f9a9b81",
+    "topic_id": "react-ssr-hydration",
+    "verdict": "partly",
+    "reason": "Explains CSR, SSR, SSG, ISR, and RSC, but omits hydration mismatch debugging."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-671f9a9b81",
+    "topic_id": "react-server-components",
+    "verdict": "partly",
+    "reason": "Mentions RSC running on server with zero client JS, but omits server actions and client/server boundaries."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-c87a15c8cf",
+    "topic_id": "react-xss-security",
+    "verdict": "yes",
+    "reason": "Covers default JSX escaping, dangerouslySetInnerHTML, javascript: hrefs, and DOMPurify sanitization."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-31ee0ddeb4",
+    "topic_id": "react-custom-hooks",
+    "verdict": "yes",
+    "reason": "Explains extracting reusable stateful logic into custom hooks without wrapper hell."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-31ee0ddeb4",
+    "topic_id": "react-controlled-forms",
+    "verdict": "yes",
+    "reason": "Contrasts controlled inputs (React state) vs uncontrolled inputs (refs/DOM state) and form use cases."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-7aab4d8524",
+    "topic_id": "react-hooks-rules",
+    "verdict": "yes",
+    "reason": "Explains Fiber ordered linked-list hook tracking by call index and why conditionals/loops corrupt state."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-348b9e2e08",
+    "topic_id": "react-stale-closures",
+    "verdict": "yes",
+    "reason": "Explains stale closures from omitted dependencies and fixes via deps, functional updates, and useRef."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-e8768380ca",
+    "topic_id": "react-strict-mode",
+    "verdict": "yes",
+    "reason": "Explains StrictMode mount-unmount-remount stress testing for effect idempotency and missing cleanups."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-e8768380ca",
+    "topic_id": "react-effect-lifecycle",
+    "verdict": "yes",
+    "reason": "Explains post-commit useEffect execution, cleanup functions, and AbortController for async race conditions."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-eaed915723",
+    "topic_id": "react-client-vs-server-state",
+    "verdict": "yes",
+    "reason": "Contrasts Context, Zustand/Redux Toolkit for client state, and TanStack Query/SWR for server state."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-eaed915723",
+    "topic_id": "react-state-colocation",
+    "verdict": "yes",
+    "reason": "Explains state colocation and splitting State/Dispatch contexts to avoid consumer re-render cascades."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-6b8f79c7fd",
+    "topic_id": "react-profiler-debugging",
+    "verdict": "yes",
+    "reason": "Walks through React DevTools Profiler + Chrome Performance tab diagnosis and concrete remediation steps."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-6b8f79c7fd",
+    "topic_id": "react-memoization-cost",
+    "verdict": "partly",
+    "reason": "Explains React.memo, useCallback, and useMemo, but does not explain when memoization hurts."
+  },
+  {
+    "tech": "react",
+    "card_id": "react-1421c42470",
+    "topic_id": "react-layout-vs-effect",
+    "verdict": "partly",
+    "reason": "Contrasts useEffect (post-paint) vs useLayoutEffect (pre-paint), but omits useInsertionEffect."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-f190256674",
+    "topic_id": "aws-sts-roles",
+    "verdict": "yes",
+    "reason": "Covers IAM roles, STS temporary credentials, IRSA/OIDC, and sts:AssumeRole cross-account usage."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-f190256674",
+    "topic_id": "aws-iam-evaluation",
+    "verdict": "partly",
+    "reason": "Mentions explicit Deny > Allow and least-privilege conditions, but omits SCPs, permission boundaries, and resource policies."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-8ae22f43b8",
+    "topic_id": "aws-vpc-routing",
+    "verdict": "yes",
+    "reason": "Explains VPC public subnets -> IGW vs private subnets -> NAT Gateway routing."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-8ae22f43b8",
+    "topic_id": "aws-sg-nacl",
+    "verdict": "yes",
+    "reason": "Accurately contrasts stateful ENI Security Groups (Allow-only) vs stateless subnet NACLs (numbered Allow/Deny + ephemeral ports)."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-cc1c9307ee",
+    "topic_id": "aws-compute-selection",
+    "verdict": "yes",
+    "reason": "Contrasts EC2, ECS/Fargate, EKS, and Lambda execution/scaling tradeoffs."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-e811638d55",
+    "topic_id": "aws-s3-consistency-classes",
+    "verdict": "yes",
+    "reason": "Covers 11-nines durability, strong read-after-write consistency, Lifecycle/Glacier, and Presigned URLs."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-1538672d01",
+    "topic_id": "aws-rds-aurora",
+    "verdict": "partly",
+    "reason": "Mentions Multi-AZ synchronous failover and read replicas, but omits Aurora storage-level replication."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-1538672d01",
+    "topic_id": "aws-dynamodb-modeling",
+    "verdict": "partly",
+    "reason": "Mentions Partition + Sort keys and access-pattern modeling, but omits single-table design, GSIs, and hot partitions."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-90e206597c",
+    "topic_id": "aws-sqs-sns-eb",
+    "verdict": "yes",
+    "reason": "Contrasts SQS (Standard vs FIFO), SNS push fan-out, and EventBridge content-based event bus routing."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-1df488f8af",
+    "topic_id": "aws-alb-nlb-cloudfront",
+    "verdict": "partly",
+    "reason": "Covers CloudFront edge caching and L7 ALB routing, but omits NLB and Origin Access Control."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-1df488f8af",
+    "topic_id": "aws-autoscaling",
+    "verdict": "partly",
+    "reason": "Covers ASG/ECS target tracking policies, but omits Spot vs On-Demand vs Savings Plans."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-ba6d7c7805",
+    "topic_id": "aws-kms-envelope",
+    "verdict": "partly",
+    "reason": "Mentions KMS CMKs for envelope encryption, but omits DEK/KEK mechanics and key rotation."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-ba6d7c7805",
+    "topic_id": "aws-secrets-ssm",
+    "verdict": "yes",
+    "reason": "Contrasts Secrets Manager (automated credential rotation) vs SSM Parameter Store (hierarchical config)."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-3e8c15e771",
+    "topic_id": "aws-multi-az-dr",
+    "verdict": "partly",
+    "reason": "Covers Multi-AZ HA architecture, but omits Multi-Region DR and RPO/RTO patterns."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-3e8c15e771",
+    "topic_id": "aws-alb-nlb-cloudfront",
+    "verdict": "partly",
+    "reason": "Covers CloudFront edge caching and L7 ALB routing, but omits NLB and Origin Access Control."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-735f1aea39",
+    "topic_id": "aws-sg-nacl",
+    "verdict": "yes",
+    "reason": "Accurately contrasts stateful ENI Security Groups (Allow-only) vs stateless subnet NACLs (numbered Allow/Deny + ephemeral ports)."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-7905def2a1",
+    "topic_id": "aws-cost-finops",
+    "verdict": "yes",
+    "reason": "Covers Compute Optimizer right-sizing, Savings Plans/RI/Spot, S3 Intelligent-Tiering, and VPC Endpoints vs NAT fees."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-65a2bf4446",
+    "topic_id": "aws-lambda-execution",
+    "verdict": "partly",
+    "reason": "Covers lean packages, context reuse, Provisioned Concurrency, and ARM64, but omits concurrency limits and SnapStart."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-3ff3f41a20",
+    "topic_id": "aws-sqs-dlq-visibility",
+    "verdict": "partly",
+    "reason": "Covers Visibility Timeout and maxReceiveCount DLQ redrive, but omits long polling."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-3ff3f41a20",
+    "topic_id": "aws-sqs-sns-eb",
+    "verdict": "yes",
+    "reason": "Contrasts SQS (Standard vs FIFO), SNS push fan-out, and EventBridge content-based event bus routing."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-501db2913f",
+    "topic_id": "aws-s3-scale",
+    "verdict": "partly",
+    "reason": "Covers S3 prefix auto-partitioning and request limits, but omits multipart uploads and cross-region replication."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-501db2913f",
+    "topic_id": "aws-s3-consistency-classes",
+    "verdict": "yes",
+    "reason": "Covers 11-nines durability, strong read-after-write consistency, Lifecycle/Glacier, and Presigned URLs."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-739429d84b",
+    "topic_id": "aws-cross-account",
+    "verdict": "yes",
+    "reason": "Contrasts sts:AssumeRole permission swapping vs Resource-Based Policies keeping caller permissions."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-739429d84b",
+    "topic_id": "aws-sts-roles",
+    "verdict": "yes",
+    "reason": "Covers IAM roles, STS temporary credentials, IRSA/OIDC, and sts:AssumeRole cross-account usage."
+  },
+  {
+    "tech": "aws",
+    "card_id": "aws-776745c589",
+    "topic_id": "aws-observability",
+    "verdict": "yes",
+    "reason": "Covers X-Ray/OpenTelemetry trace propagation, CloudWatch Logs Insights, and p99/5xx/DLQ alarms (omits CloudTrail)."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-13088d5bab",
+    "topic_id": "sd-load-balancers",
+    "verdict": "yes",
+    "reason": "Contrasts L4 TCP/UDP vs L7 HTTP/TLS load balancing and lists Round Robin, Least Connections, and Consistent Hashing."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-1c4d0422f8",
+    "topic_id": "sd-cap-pacelc",
+    "verdict": "yes",
+    "reason": "Explains CAP (CP vs AP under partition) and PACELC (Latency vs Consistency when healthy)."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-7792151839",
+    "topic_id": "sd-consistent-hashing",
+    "verdict": "yes",
+    "reason": "Explains 0..2^32-1 hash rings, ~1/N key movement, and virtual nodes vs modulo hashing."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-327a1cbf15",
+    "topic_id": "sd-caching-patterns",
+    "verdict": "yes",
+    "reason": "Covers multi-tier caching (Browser -> CDN -> L1 -> Redis -> DB), Cache-Aside/Write-Through, and stampede mitigation."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-91b07ff83b",
+    "topic_id": "sd-db-scaling",
+    "verdict": "partly",
+    "reason": "Covers read replicas, partitioning, and sharding tradeoffs, but omits replication lag and shard key selection."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-c53f878995",
+    "topic_id": "sd-rate-limiting",
+    "verdict": "yes",
+    "reason": "Explains Token Bucket, Leaky Bucket, Fixed Window, and Sliding Window Log/Counter."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-5124310dfe",
+    "topic_id": "sd-idempotency-retries",
+    "verdict": "yes",
+    "reason": "Explains Idempotency-Key header deduplication paired with exponential backoff + jitter."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-9278ef7de6",
+    "topic_id": "sd-circuit-bulkhead",
+    "verdict": "partly",
+    "reason": "Covers Circuit Breaker states, Bulkheads, and Backpressure, but omits load shedding."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-f3ad42b47b",
+    "topic_id": "sd-distributed-tx",
+    "verdict": "yes",
+    "reason": "Contrasts blocking 2PC locks vs Saga local transactions + compensating actions (Choreography/Orchestration)."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-5ba7cd45a9",
+    "topic_id": "sd-interview-structure",
+    "verdict": "yes",
+    "reason": "Covers the 5-step 45-minute flow from requirements and capacity math to high-level design, deep dives, and trade-offs."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-e4356996bf",
+    "topic_id": "sd-url-shortener",
+    "verdict": "yes",
+    "reason": "Covers 100:1 read ratio, Base62 IDs (Snowflake/ranges), Redis caching, and 301 vs 302."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-e4356996bf",
+    "topic_id": "sd-distributed-ids",
+    "verdict": "yes",
+    "reason": "Explains 64-bit Snowflake bit layout and UUIDv7 vs random UUIDv4 B-Tree fragmentation."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-2a6274a398",
+    "topic_id": "sd-news-feed",
+    "verdict": "yes",
+    "reason": "Contrasts Fan-out on Write, Fan-out on Read, and the celebrity Hybrid model."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-2a6274a398",
+    "topic_id": "sd-caching-patterns",
+    "verdict": "yes",
+    "reason": "Covers multi-tier caching (Browser -> CDN -> L1 -> Redis -> DB), Cache-Aside/Write-Through, and stampede mitigation."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-20f565a9c6",
+    "topic_id": "sd-realtime-transport",
+    "verdict": "yes",
+    "reason": "Contrasts Long Polling, SSE (unidirectional HTTP), and WebSockets (full-duplex TCP) with use cases."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-4244bb5457",
+    "topic_id": "sd-distributed-ids",
+    "verdict": "yes",
+    "reason": "Explains 64-bit Snowflake bit layout and UUIDv7 vs random UUIDv4 B-Tree fragmentation."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-5472661195",
+    "topic_id": "sd-sli-slo-sla",
+    "verdict": "yes",
+    "reason": "Defines SLI, SLO (with error budget), SLA, and contrasts Availability vs Reliability."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-b242fd9105",
+    "topic_id": "sd-notifications",
+    "verdict": "yes",
+    "reason": "Covers SQS/Kafka tenant partitioning, timeouts, backoff+jitter, circuit breakers, HMAC signatures, and DLQs."
+  },
+  {
+    "tech": "system_design",
+    "card_id": "system-b242fd9105",
+    "topic_id": "sd-idempotency-retries",
+    "verdict": "yes",
+    "reason": "Explains Idempotency-Key header deduplication paired with exponential backoff + jitter."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-be7dc12aad",
+    "topic_id": "dj-mvt-middleware",
+    "verdict": "yes",
+    "reason": "Traces HTTP -> WSGI/ASGI -> Request Middleware -> URL Resolver -> View -> ORM/Templates -> Response Middleware."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-7ba52f816c",
+    "topic_id": "dj-orm-eager",
+    "verdict": "yes",
+    "reason": "Explains lazy QuerySet evaluation and select_related (SQL JOIN) vs prefetch_related (IN query + Python join)."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-7fa72985c0",
+    "topic_id": "dj-migrations-zerodowntime",
+    "verdict": "partly",
+    "reason": "Covers makemigrations/migrate and separating column drops, but omits squashing and expand/contract backfills."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-7674687157",
+    "topic_id": "dj-atomic-locking",
+    "verdict": "yes",
+    "reason": "Explains lost-update races and fixes via SQL-level F() expressions and atomic() + select_for_update()."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-5d10e9a113",
+    "topic_id": "dj-web-security",
+    "verdict": "yes",
+    "reason": "Covers ORM SQLi protection, template XSS escaping, and CsrfViewMiddleware tokens."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-5d10e9a113",
+    "topic_id": "dj-drf-permissions",
+    "verdict": "partly",
+    "reason": "Mentions IsAuthenticated and has_object_permission, but omits auth classes and queryset filtering."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-c2cea102e9",
+    "topic_id": "dj-celery-oncommit",
+    "verdict": "yes",
+    "reason": "Explains offloading to Celery inside transaction.on_commit() to prevent pre-commit race conditions."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-bffb925263",
+    "topic_id": "dj-orm-eager",
+    "verdict": "yes",
+    "reason": "Explains lazy QuerySet evaluation and select_related (SQL JOIN) vs prefetch_related (IN query + Python join)."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-92c98fb11c",
+    "topic_id": "dj-field-null-blank",
+    "verdict": "yes",
+    "reason": "Explains DB null=True vs form/serializer blank=True and Django's empty-string convention."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-3cbe384fd0",
+    "topic_id": "dj-signals-services",
+    "verdict": "yes",
+    "reason": "Explains hidden side effects of post_save signals and bulk-op bypasses, recommending service-layer functions."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-3530fe1142",
+    "topic_id": "dj-qs-methods",
+    "verdict": "yes",
+    "reason": "Contrasts len(qs) memory instantiation vs SELECT COUNT(*) vs SELECT 1 LIMIT 1."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-1821b472fc",
+    "topic_id": "dj-drf-serializers",
+    "verdict": "yes",
+    "reason": "Covers Serializer/ModelSerializer, PageNumber/CursorPagination, and Redis-backed RateThrottle."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-0d307cf426",
+    "topic_id": "dj-testing-queries",
+    "verdict": "yes",
+    "reason": "Covers TestCase transaction wrapping, assertNumQueries(N), and override_settings (omits TransactionTestCase)."
+  },
+  {
+    "tech": "django",
+    "card_id": "django-a934d3b82e",
+    "topic_id": "dj-wsgi-asgi",
+    "verdict": "yes",
+    "reason": "Contrasts sync WSGI vs async ASGI/Channels and notes sync_to_async / Django async ORM methods."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-13ba7fc831",
+    "topic_id": "docker-namespaces-cgroups",
+    "verdict": "yes",
+    "reason": "Contrasts VMs vs containers sharing host kernel via Linux namespaces (visibility) and cgroups (resource limits)."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-65c12efda4",
+    "topic_id": "docker-overlayfs-cow",
+    "verdict": "yes",
+    "reason": "Explains immutable OverlayFS lowerdir layers, writable upperdir, and Copy-on-Write."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-c3e20f7e07",
+    "topic_id": "docker-multistage-cache",
+    "verdict": "yes",
+    "reason": "Explains multi-stage builds, layer caching order, and why deleting files in a later RUN fails to shrink images."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-62e04a08d1",
+    "topic_id": "docker-rootless-caps",
+    "verdict": "partly",
+    "reason": "Covers non-root USER, dropping capabilities, and CVE scanning, but omits read-only rootfs."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-62e04a08d1",
+    "topic_id": "docker-distroless-sbom",
+    "verdict": "partly",
+    "reason": "Mentions minimal/distroless bases and Trivy/Snyk CVE scans, but omits SBOMs and image signing."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-4006a985f3",
+    "topic_id": "docker-network-drivers",
+    "verdict": "yes",
+    "reason": "Explains default vs user-defined bridge (DNS), host mode, and overlay multi-host networking."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-7fc5be7b1c",
+    "topic_id": "docker-storage-types",
+    "verdict": "yes",
+    "reason": "Contrasts named volumes, bind mounts, and tmpfs RAM mounts."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-18da85ff86",
+    "topic_id": "docker-pid1-signals",
+    "verdict": "yes",
+    "reason": "Explains PID 1 signal handling, zombie reaping, exec-form vs shell-form, and --init (tini)."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-d5a00e60a8",
+    "topic_id": "docker-compose-prod",
+    "verdict": "partly",
+    "reason": "Explains HEALTHCHECK and Compose depends_on service_healthy, but omits Compose networking and profiles."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-d5a00e60a8",
+    "topic_id": "docker-healthchecks",
+    "verdict": "yes",
+    "reason": "Explains Docker HEALTHCHECK probing and Compose condition: service_healthy."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-ed95b2dcb1",
+    "topic_id": "docker-instructions",
+    "verdict": "yes",
+    "reason": "Contrasts COPY vs ADD and ENTRYPOINT vs CMD."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-f2c495f576",
+    "topic_id": "docker-oom-crashes",
+    "verdict": "yes",
+    "reason": "Explains 128 + signal math for Exit Codes 137 (SIGKILL/OOM), 139 (SIGSEGV), and 143 (SIGTERM)."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-008fe455ae",
+    "topic_id": "docker-multistage-cache",
+    "verdict": "yes",
+    "reason": "Explains multi-stage builds, layer caching order, and why deleting files in a later RUN fails to shrink images."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-008fe455ae",
+    "topic_id": "docker-overlayfs-cow",
+    "verdict": "yes",
+    "reason": "Explains immutable OverlayFS lowerdir layers, writable upperdir, and Copy-on-Write."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-2bed4f9b23",
+    "topic_id": "docker-debugging",
+    "verdict": "yes",
+    "reason": "Covers docker logs/inspect, --entrypoint /bin/sh, and docker/kubectl debug ephemeral containers."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-5af4dc90db",
+    "topic_id": "docker-buildkit",
+    "verdict": "yes",
+    "reason": "Covers BuildKit parallel stage builds, content-addressable cache, and --mount=type=secret."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-5af4dc90db",
+    "topic_id": "docker-multistage-cache",
+    "verdict": "yes",
+    "reason": "Explains multi-stage builds, layer caching order, and why deleting files in a later RUN fails to shrink images."
+  },
+  {
+    "tech": "docker",
+    "card_id": "docker-891fffb42a",
+    "topic_id": "docker-compose-vs-k8s",
+    "verdict": "yes",
+    "reason": "Contrasts single-container docker run, single-host docker compose, and multi-node Kubernetes."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-58c37e0557",
+    "topic_id": "fa-asgi-starlette",
+    "verdict": "yes",
+    "reason": "Explains Starlette/Pydantic foundation, Uvicorn ASGI server, /docs OpenAPI generation, and HTTP method decorators."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-eb60749f4a",
+    "topic_id": "fa-asgi-starlette",
+    "verdict": "yes",
+    "reason": "Explains Starlette/Pydantic foundation, Uvicorn ASGI server, /docs OpenAPI generation, and HTTP method decorators."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-71cc3a892e",
+    "topic_id": "fa-params-validation",
+    "verdict": "yes",
+    "reason": "Covers Path/Query parameters, type hints, 422 validation errors, and Path()/Query() constraints."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-46ec0b099e",
+    "topic_id": "fa-params-validation",
+    "verdict": "yes",
+    "reason": "Covers Path/Query parameters, type hints, 422 validation errors, and Path()/Query() constraints."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-4f1734fe2c",
+    "topic_id": "fa-pydantic-v2",
+    "verdict": "yes",
+    "reason": "Covers Pydantic v2 Field(), @field_validator, and automatic 422 error responses."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-aacf8a77f1",
+    "topic_id": "fa-pydantic-v2",
+    "verdict": "yes",
+    "reason": "Covers Pydantic v2 Field(), @field_validator, and automatic 422 error responses."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-04b2ebba2e",
+    "topic_id": "fa-response-filtering",
+    "verdict": "yes",
+    "reason": "Explains response_model output validation/filtering to prevent leaking internal fields."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-f4399431fe",
+    "topic_id": "fa-error-handlers",
+    "verdict": "partly",
+    "reason": "Covers status_code and HTTPException, but omits RequestValidationError overrides."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-e100cbf322",
+    "topic_id": "fa-depends-yield",
+    "verdict": "yes",
+    "reason": "Explains Depends() resolution and yield generators for post-request cleanup."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-5ea87839d8",
+    "topic_id": "fa-routers-structure",
+    "verdict": "yes",
+    "reason": "Explains APIRouter modularization with prefixes, tags, dependencies, and app.include_router()."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-60eb3ddac0",
+    "topic_id": "fa-oauth2-jwt",
+    "verdict": "partly",
+    "reason": "Covers /token OAuth2 Bearer JWT issuance, but omits scopes and refresh token flows."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-92af515131",
+    "topic_id": "fa-async-vs-sync",
+    "verdict": "yes",
+    "reason": "Contrasts async def on the asyncio event loop vs def in the AnyIO worker threadpool."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-2582ced0ab",
+    "topic_id": "fa-background-vs-workers",
+    "verdict": "partly",
+    "reason": "Explains BackgroundTasks post-response execution, but omits Celery/ARQ durability tradeoffs."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-833af0ae58",
+    "topic_id": "fa-testing-overrides",
+    "verdict": "yes",
+    "reason": "Covers TestClient in-process execution and app.dependency_overrides (though not httpx AsyncClient)."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-5888f6fca0",
+    "topic_id": "fa-framework-tradeoffs",
+    "verdict": "yes",
+    "reason": "Contrasts Flask, Django, and FastAPI async/validation/OpenAPI tradeoffs (omits Litestar)."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-5888f6fca0",
+    "topic_id": "fa-async-vs-sync",
+    "verdict": "yes",
+    "reason": "Contrasts async def on the asyncio event loop vs def in the AnyIO worker threadpool."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-fb6467f133",
+    "topic_id": "fa-framework-tradeoffs",
+    "verdict": "yes",
+    "reason": "Contrasts Flask, Django, and FastAPI async/validation/OpenAPI tradeoffs (omits Litestar)."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-61977765bd",
+    "topic_id": "fa-db-session-async",
+    "verdict": "partly",
+    "reason": "Covers per-request yield session cleanup, but omits async SQLAlchemy and connection pooling."
+  },
+  {
+    "tech": "fastapi",
+    "card_id": "fastap-61977765bd",
+    "topic_id": "fa-depends-yield",
+    "verdict": "yes",
+    "reason": "Explains Depends() resolution and yield generators for post-request cleanup."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-38c76b0f58",
+    "topic_id": "git-objects-dag",
+    "verdict": "yes",
+    "reason": "Explains SHA-1/SHA-256 content-addressable Blobs, Trees, Commits, and branch pointer files."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-10895ad89e",
+    "topic_id": "git-merge-rebase-squash",
+    "verdict": "yes",
+    "reason": "Contrasts git merge, git rebase, and git merge --squash history tradeoffs."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-0f1f127cc3",
+    "topic_id": "git-reset-revert-restore",
+    "verdict": "partly",
+    "reason": "Covers reset (--soft/--mixed/--hard) and revert, but omits git restore."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-42726f7c58",
+    "topic_id": "git-reflog-recovery",
+    "verdict": "yes",
+    "reason": "Explains local 90-day reflog retention and recovering lost commits after reset --hard/rebase."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-42dcc6e2c5",
+    "topic_id": "git-bisect",
+    "verdict": "yes",
+    "reason": "Explains O(log N) binary search across commit history and automated git bisect run."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-fed16f6997",
+    "topic_id": "git-interactive-rebase",
+    "verdict": "yes",
+    "reason": "Covers git rebase -i (reorder, squash, fixup, reword, drop), cherry-pick, and stash."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-74426ad457",
+    "topic_id": "git-fetch-pull",
+    "verdict": "yes",
+    "reason": "Contrasts git fetch (updates remote-tracking refs only) vs git pull (fetch + merge/rebase)."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-fe827a09f4",
+    "topic_id": "git-force-with-lease",
+    "verdict": "yes",
+    "reason": "Explains why --force-with-lease protects teammates' remote commits compared to --force."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-468d4d55f2",
+    "topic_id": "git-refs-head",
+    "verdict": "yes",
+    "reason": "Explains HEAD pointing to commit SHAs vs branch refs and recovering Detached HEAD via git switch -c."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-9312eaa8cd",
+    "topic_id": "git-filter-repo-secrets",
+    "verdict": "yes",
+    "reason": "Explains rewriting history with git filter-repo and immediately rotating/revoking leaked secrets."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-7e2f4df695",
+    "topic_id": "git-workflows",
+    "verdict": "yes",
+    "reason": "Contrasts Trunk-Based Development (short-lived branches + feature flags) vs GitFlow release branches."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-58f085cda3",
+    "topic_id": "git-conflicts-rerere",
+    "verdict": "yes",
+    "reason": "Walks through conflict markers, 3-way merge tools, and git rerere."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-df25bf5b3b",
+    "topic_id": "git-diff-ranges",
+    "verdict": "yes",
+    "reason": "Explains working vs index, --staged vs HEAD, and two-dot (A..B) vs three-dot (A...B) diffs."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-876d1640ab",
+    "topic_id": "git-revert-merge",
+    "verdict": "yes",
+    "reason": "Explains git revert -m 1 parent selection and why reverting the revert is needed before re-merging."
+  },
+  {
+    "tech": "git",
+    "card_id": "git-876d1640ab",
+    "topic_id": "git-reset-revert-restore",
+    "verdict": "partly",
+    "reason": "Covers reset (--soft/--mixed/--hard) and revert, but omits git restore."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-70c02ceaff",
+    "topic_id": "gql-sdl-operations",
+    "verdict": "yes",
+    "reason": "Covers SDL types, Queries, sequential Mutations, and WebSocket/SSE Subscriptions."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-49652ef81f",
+    "topic_id": "gql-dataloader-n1",
+    "verdict": "yes",
+    "reason": "Explains nested resolver N+1 queries, per-tick batching, and why DataLoader must be per-request."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-23d7639ec6",
+    "topic_id": "gql-pagination",
+    "verdict": "yes",
+    "reason": "Explains Relay Connections (edges, node, cursor, pageInfo) vs unstable offset pagination."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-ab16cb5f21",
+    "topic_id": "gql-dos-protection",
+    "verdict": "yes",
+    "reason": "Covers max query depth, weighted complexity limits, persisted queries, and disabling introspection."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-07ae903a43",
+    "topic_id": "gql-caching-persisted",
+    "verdict": "yes",
+    "reason": "Explains POST caching limits, APQ GET hashes, normalized Apollo/Relay caches, and server DataLoader/Redis caching."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-cf038c4886",
+    "topic_id": "gql-federation-stitching",
+    "verdict": "partly",
+    "reason": "Covers Apollo Federation subgraphs and @key entities, but does not contrast against schema stitching."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-08b8e17118",
+    "topic_id": "gql-vs-rest-grpc",
+    "verdict": "yes",
+    "reason": "Contrasts REST, GraphQL (over-fetching/aggregation), and gRPC (internal Protobuf RPC)."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-997c6c2266",
+    "topic_id": "gql-errors-modeling",
+    "verdict": "yes",
+    "reason": "Explains 200 OK partial errors[] vs typed union result modeling and gateway HTTP 401/429."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-a23d5367a8",
+    "topic_id": "gql-auth-field-authz",
+    "verdict": "yes",
+    "reason": "Explains HTTP middleware auth attaching currentUser to context plus directive/service-layer field authz."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-d9b83003ed",
+    "topic_id": "gql-dataloader-n1",
+    "verdict": "yes",
+    "reason": "Explains nested resolver N+1 queries, per-tick batching, and why DataLoader must be per-request."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-873753ea7a",
+    "topic_id": "gql-file-uploads",
+    "verdict": "yes",
+    "reason": "Explains avoiding GraphQL multipart streams in favor of presigned S3 upload URL mutations."
+  },
+  {
+    "tech": "graphql",
+    "card_id": "graphq-dcf0bc5cbb",
+    "topic_id": "gql-schema-evolution",
+    "verdict": "yes",
+    "reason": "Explains additive changes, @deprecated, field usage telemetry, and avoiding URL versioning."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-5d951dbc80",
+    "topic_id": "kafka-log-partitions",
+    "verdict": "yes",
+    "reason": "Explains append-only commit log, topics, partitions across brokers, sequential offsets, and replay."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-80843a40b1",
+    "topic_id": "kafka-producers-acks",
+    "verdict": "yes",
+    "reason": "Covers acks=0/1/all and enable.idempotence=true producer IDs/sequences."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-b8098022c4",
+    "topic_id": "kafka-consumer-groups",
+    "verdict": "yes",
+    "reason": "Explains 1-consumer-per-partition exclusivity, parallelism cap, and CooperativeStickyAssignor."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-b8098022c4",
+    "topic_id": "kafka-rebalancing",
+    "verdict": "partly",
+    "reason": "Explains CooperativeStickyAssignor incremental rebalances, but omits Eager vs static membership."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-4297adbe7b",
+    "topic_id": "kafka-zero-copy",
+    "verdict": "yes",
+    "reason": "Covers sequential disk append, Linux OS page cache, and sendfile() zero-copy transfer."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-5b0706532e",
+    "topic_id": "kafka-isr-replication",
+    "verdict": "partly",
+    "reason": "Explains leader/follower ISR and unclean.leader.election.enable=false, but omits min.insync.replicas."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-cfe3d276b1",
+    "topic_id": "kafka-dlq-retry-topics",
+    "verdict": "yes",
+    "reason": "Explains non-blocking exponential-backoff retry topics and DLQ routing for poison pills."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-095810e0f7",
+    "topic_id": "kafka-schema-registry",
+    "verdict": "yes",
+    "reason": "Explains out-of-band versioned schemas (4-byte ID) and BACKWARD/FULL compatibility checks."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-ca29af2f4f",
+    "topic_id": "kafka-consumer-groups",
+    "verdict": "yes",
+    "reason": "Explains 1-consumer-per-partition exclusivity, parallelism cap, and CooperativeStickyAssignor."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-e213f932ee",
+    "topic_id": "kafka-consumer-lag",
+    "verdict": "yes",
+    "reason": "Defines lag (Log-End - Committed Offset), 4 root causes, and concrete fixes."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-385c6e310c",
+    "topic_id": "kafka-eos-transactions",
+    "verdict": "yes",
+    "reason": "Details idempotent producers, Kafka Transactions (sendOffsetsToTransaction), and idempotent external sinks."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-385c6e310c",
+    "topic_id": "kafka-producers-acks",
+    "verdict": "yes",
+    "reason": "Covers acks=0/1/all and enable.idempotence=true producer IDs/sequences."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-dc75ec813e",
+    "topic_id": "kafka-vs-brokers",
+    "verdict": "yes",
+    "reason": "Contrasts Kafka event streaming/replay vs RabbitMQ/SQS per-message task queues."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-d93e297969",
+    "topic_id": "kafka-compaction",
+    "verdict": "yes",
+    "reason": "Contrasts time/size retention vs cleanup.policy=compact retaining latest value per key."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-7d68d83fb4",
+    "topic_id": "kafka-hot-partitions",
+    "verdict": "yes",
+    "reason": "Explains skewed-key partition overload and composite-key salting / round-robin fixes."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-20955f85fe",
+    "topic_id": "kafka-outbox-cdc",
+    "verdict": "yes",
+    "reason": "Explains solving dual-writes via same-transaction outbox table + Debezium WAL CDC."
+  },
+  {
+    "tech": "kafka",
+    "card_id": "kafka-9062d46fee",
+    "topic_id": "kafka-kraft-metadata",
+    "verdict": "yes",
+    "reason": "Explains KRaft replacing external ZooKeeper with an embedded Raft controller quorum."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-0fc997b80d",
+    "topic_id": "k8s-control-plane",
+    "verdict": "yes",
+    "reason": "Covers API Server, etcd, Scheduler, Controller Manager, kubelet, kube-proxy, and CRI."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-6ae083241d",
+    "topic_id": "k8s-pods-deployments",
+    "verdict": "yes",
+    "reason": "Defines Pods, ReplicaSets, Deployments, and DaemonSets."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-fe42c9350f",
+    "topic_id": "k8s-services-ingress",
+    "verdict": "yes",
+    "reason": "Covers ClusterIP, NodePort, LoadBalancer, Ingress, and Gateway API."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-8fe7707737",
+    "topic_id": "k8s-probes",
+    "verdict": "yes",
+    "reason": "Defines Startup, Readiness, and Liveness probes and how each affects traffic/restarts."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-57282a348d",
+    "topic_id": "k8s-resources-qos",
+    "verdict": "yes",
+    "reason": "Covers requests vs limits (CPU throttling, OOMKill), Guaranteed QoS, and HPA."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-57282a348d",
+    "topic_id": "k8s-autoscaling",
+    "verdict": "partly",
+    "reason": "Covers HPA replica scaling, but omits VPA and Cluster Autoscaler / Karpenter."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-5937a7b2a2",
+    "topic_id": "k8s-rbac-netpol",
+    "verdict": "yes",
+    "reason": "Covers RBAC Roles/Bindings, Pod Security Standards, and L3/L4 NetworkPolicies."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-d5f0ce7764",
+    "topic_id": "k8s-stateful-pvc",
+    "verdict": "partly",
+    "reason": "Covers StatefulSet stable identities and PVCs, but omits headless services and StorageClasses."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-d5f0ce7764",
+    "topic_id": "k8s-workload-selection",
+    "verdict": "yes",
+    "reason": "Contrasts Deployment, StatefulSet, DaemonSet, and Job/CronJob with use cases."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-884319fb63",
+    "topic_id": "k8s-zero-downtime",
+    "verdict": "yes",
+    "reason": "Covers maxSurge/maxUnavailable, PDBs, preStop sleep hooks, SIGTERM, and rollback."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-1f9352e17a",
+    "topic_id": "k8s-troubleshooting",
+    "verdict": "yes",
+    "reason": "Walks through kubectl describe/logs --previous for Pending, ImagePullBackOff, and CrashLoopBackOff (137)."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-88fdf5adc0",
+    "topic_id": "k8s-apply-loop",
+    "verdict": "yes",
+    "reason": "Traces kubectl apply -> API Server -> admission -> etcd -> Deployment/RS/Scheduler/Kubelet."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-88fdf5adc0",
+    "topic_id": "k8s-control-plane",
+    "verdict": "yes",
+    "reason": "Covers API Server, etcd, Scheduler, Controller Manager, kubelet, kube-proxy, and CRI."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-a967d5adcf",
+    "topic_id": "k8s-workload-selection",
+    "verdict": "yes",
+    "reason": "Contrasts Deployment, StatefulSet, DaemonSet, and Job/CronJob with use cases."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-ca7fb9ede5",
+    "topic_id": "k8s-scheduling-constraints",
+    "verdict": "yes",
+    "reason": "Contrasts node Taints/Tolerations vs Pod Node Affinity (omits topology spread constraints)."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-c05be67dca",
+    "topic_id": "k8s-services-ingress",
+    "verdict": "yes",
+    "reason": "Covers ClusterIP, NodePort, LoadBalancer, Ingress, and Gateway API."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-fb973cd3c3",
+    "topic_id": "k8s-zero-downtime",
+    "verdict": "yes",
+    "reason": "Covers maxSurge/maxUnavailable, PDBs, preStop sleep hooks, SIGTERM, and rollback."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-fb973cd3c3",
+    "topic_id": "k8s-probes",
+    "verdict": "yes",
+    "reason": "Defines Startup, Readiness, and Liveness probes and how each affects traffic/restarts."
+  },
+  {
+    "tech": "kubernetes",
+    "card_id": "kubern-793a882c1c",
+    "topic_id": "k8s-cni-coredns",
+    "verdict": "yes",
+    "reason": "Explains unique Pod IPs via CNI, CoreDNS Service resolution, and kube-proxy/Cilium eBPF routing."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-24e880f9d9",
+    "topic_id": "mongo-bson-wiredtiger",
+    "verdict": "yes",
+    "reason": "Covers BSON types, 16MB limit, 12-byte ObjectId anatomy, and WiredTiger concurrency/compression/WAL."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-51c12ba34f",
+    "topic_id": "mongo-embed-vs-ref",
+    "verdict": "yes",
+    "reason": "Explains embedding vs referencing, 16MB/unbounded-array anti-patterns, and Bucket/Subset patterns."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-6a7765c190",
+    "topic_id": "mongo-esr-indexes",
+    "verdict": "yes",
+    "reason": "Explains Equality-Sort-Range compound index ordering plus multikey, TTL, and partial indexes."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-29da7b8c01",
+    "topic_id": "mongo-aggregation-opt",
+    "verdict": "yes",
+    "reason": "Covers pipeline stages, early $match/$sort index pushdown, and 100MB / allowDiskUse."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-5ce2032fa9",
+    "topic_id": "mongo-replica-sets",
+    "verdict": "yes",
+    "reason": "Covers Primary/Secondary replication via oplog.rs, w:'majority', and readConcern:'majority'."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-5ce2032fa9",
+    "topic_id": "mongo-read-write-concern",
+    "verdict": "partly",
+    "reason": "Covers w:'majority' and readConcern:'majority', but omits local/linearizable and readPreference."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-0e3499d2b3",
+    "topic_id": "mongo-sharding-keys",
+    "verdict": "yes",
+    "reason": "Covers mongos routers, Config Servers, range/hashed keys, and shard key selection criteria."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-a9a81a6838",
+    "topic_id": "mongo-esr-indexes",
+    "verdict": "yes",
+    "reason": "Explains Equality-Sort-Range compound index ordering plus multikey, TTL, and partial indexes."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-933656aa0c",
+    "topic_id": "mongo-acid-transactions",
+    "verdict": "yes",
+    "reason": "Covers 4.0/4.2 multi-document ACID transactions and why single-document atomicity is preferred."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-ff5e852d3a",
+    "topic_id": "mongo-vs-sql",
+    "verdict": "yes",
+    "reason": "Contrasts PostgreSQL (joins, ACID, JSONB) vs MongoDB (polymorphic schemas, sharded documents)."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-a1945180c5",
+    "topic_id": "mongo-bson-wiredtiger",
+    "verdict": "yes",
+    "reason": "Covers BSON types, 16MB limit, 12-byte ObjectId anatomy, and WiredTiger concurrency/compression/WAL."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-bbd82a5cb4",
+    "topic_id": "mongo-embed-vs-ref",
+    "verdict": "yes",
+    "reason": "Explains embedding vs referencing, 16MB/unbounded-array anti-patterns, and Bucket/Subset patterns."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-331ab44095",
+    "topic_id": "mongo-explain-plans",
+    "verdict": "yes",
+    "reason": "Contrasts COLLSCAN, IXSCAN + FETCH, and Covered Queries (totalDocsExamined: 0)."
+  },
+  {
+    "tech": "mongodb",
+    "card_id": "mongod-c0f73d0e2f",
+    "topic_id": "mongo-change-streams",
+    "verdict": "yes",
+    "reason": "Explains collection.watch() oplog tailing with resume tokens for reactive sync/audits."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-4fd50201b6",
+    "topic_id": "node-event-loop-phases",
+    "verdict": "yes",
+    "reason": "Lists all 6 libuv event loop phases, nextTick > Promise microtask order, and I/O setImmediate vs setTimeout(0)."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-96717ea3dd",
+    "topic_id": "node-libuv-threadpool",
+    "verdict": "yes",
+    "reason": "Contrasts OS kernel async network I/O vs libuv threadpool (fs, dns.lookup, crypto, zlib) and UV_THREADPOOL_SIZE."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-f7b50bbd9b",
+    "topic_id": "node-streams-backpressure",
+    "verdict": "yes",
+    "reason": "Explains constant-memory chunked streaming and stream.pipeline() backpressure/cleanup."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-836510e8d5",
+    "topic_id": "node-cluster-workers",
+    "verdict": "partly",
+    "reason": "Contrasts Cluster processes vs Worker Threads, but omits child_process (fork/spawn)."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-33d9c4ffd8",
+    "topic_id": "node-graceful-shutdown",
+    "verdict": "yes",
+    "reason": "Covers uncaught exceptions/rejections, SIGTERM server.close() draining, and closing DB pools."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-a135ee795e",
+    "topic_id": "node-v8-gc-leaks",
+    "verdict": "yes",
+    "reason": "Covers New/Old Space GC, common listener/timer/closure leaks, and --heap-snapshot debugging."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-b11e8d24c3",
+    "topic_id": "node-security-hardening",
+    "verdict": "yes",
+    "reason": "Covers ReDoS event-loop blocking, prototype pollution, Zod validation, helmet, and npm audit."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-97c43dd2bc",
+    "topic_id": "node-event-loop-phases",
+    "verdict": "yes",
+    "reason": "Lists all 6 libuv event loop phases, nextTick > Promise microtask order, and I/O setImmediate vs setTimeout(0)."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-1873942e9f",
+    "topic_id": "node-graceful-shutdown",
+    "verdict": "yes",
+    "reason": "Covers uncaught exceptions/rejections, SIGTERM server.close() draining, and closing DB pools."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-1873942e9f",
+    "topic_id": "node-event-loop-phases",
+    "verdict": "yes",
+    "reason": "Lists all 6 libuv event loop phases, nextTick > Promise microtask order, and I/O setImmediate vs setTimeout(0)."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-4d7a5fbb1f",
+    "topic_id": "node-buffers-binary",
+    "verdict": "yes",
+    "reason": "Explains off-heap C++ Buffer slabs vs UTF-16 immutable JS strings."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-6e83cb0c64",
+    "topic_id": "node-cjs-esm",
+    "verdict": "partly",
+    "reason": "Contrasts sync CommonJS vs async/tree-shakeable ESM and top-level await, but omits dual-package hazard."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-af91414a23",
+    "topic_id": "node-promise-combinators",
+    "verdict": "yes",
+    "reason": "Accurately contrasts Promise.all, allSettled, race, and any."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-19a223db88",
+    "topic_id": "node-asynclocalstorage",
+    "verdict": "yes",
+    "reason": "Explains AsyncLocalStorage async-safe request context propagation across Promises and timers."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-0dd1b37cdc",
+    "topic_id": "node-v8-gc-leaks",
+    "verdict": "yes",
+    "reason": "Covers New/Old Space GC, common listener/timer/closure leaks, and --heap-snapshot debugging."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-4ece85b823",
+    "topic_id": "node-high-concurrency",
+    "verdict": "yes",
+    "reason": "Covers multi-core scaling behind L7 LB, non-blocking loop, keep-alive, Redis state, and streaming."
+  },
+  {
+    "tech": "nodejs",
+    "card_id": "nodejs-4ece85b823",
+    "topic_id": "node-cluster-workers",
+    "verdict": "partly",
+    "reason": "Contrasts Cluster processes vs Worker Threads, but omits child_process (fork/spawn)."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-ef7432e153",
+    "topic_id": "redis-single-thread-mux",
+    "verdict": "yes",
+    "reason": "Explains single-threaded RAM execution, epoll/kqueue multiplexing, Redis 6 I/O threads, and KEYS * stalls vs SCAN/UNLINK."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-b678e37ac1",
+    "topic_id": "redis-data-types",
+    "verdict": "yes",
+    "reason": "Covers Strings, Hashes, Lists, Streams, Sets, ZSets (skip list), and HyperLogLog."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-0228a1e114",
+    "topic_id": "redis-cache-patterns",
+    "verdict": "yes",
+    "reason": "Contrasts Cache-Aside, Write-Through, and Write-Behind tradeoffs."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-55429f13b2",
+    "topic_id": "redis-persistence",
+    "verdict": "yes",
+    "reason": "Contrasts RDB fork snapshots vs AOF appendfsync policies and hybrid RDB+AOF."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-5ab46208a7",
+    "topic_id": "redis-locks-lua",
+    "verdict": "yes",
+    "reason": "Explains atomic SET key token NX PX + Lua token-verified DEL (omits Redlock controversy)."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-5692751872",
+    "topic_id": "redis-eviction-ttl",
+    "verdict": "yes",
+    "reason": "Covers maxmemory policies (allkeys-lru, allkeys-lfu, volatile-ttl, noeviction)."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-225233bff6",
+    "topic_id": "redis-replication-sentinel",
+    "verdict": "yes",
+    "reason": "Covers async primary-replica replication and Redis Sentinel quorum failover."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-225233bff6",
+    "topic_id": "redis-cluster-slots",
+    "verdict": "yes",
+    "reason": "Covers 16,384 hash slots, CRC16 sharding, and hot-key mitigation (L1 cache, key replication, tracking)."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-6c4b7a96fa",
+    "topic_id": "redis-pipeline-multi",
+    "verdict": "partly",
+    "reason": "Covers TCP pipelining and Lua rate limiting, but omits MULTI/EXEC transactions."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-1663d7e5ef",
+    "topic_id": "redis-security-acl",
+    "verdict": "yes",
+    "reason": "Covers private VPC binding, TLS, Redis 6+ ACLs, and disabling/renaming FLUSHALL/CONFIG."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-631674663b",
+    "topic_id": "redis-cache-anomalies",
+    "verdict": "yes",
+    "reason": "Defines and gives fixes for Cache Stampede, Penetration, and Avalanche."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-7d7782ad54",
+    "topic_id": "redis-single-thread-mux",
+    "verdict": "yes",
+    "reason": "Explains single-threaded RAM execution, epoll/kqueue multiplexing, Redis 6 I/O threads, and KEYS * stalls vs SCAN/UNLINK."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-8ae654106e",
+    "topic_id": "redis-db-consistency",
+    "verdict": "yes",
+    "reason": "Explains DB-first update + cache invalidation (delete) and CDC/Debezium for strict consistency."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-8ae654106e",
+    "topic_id": "redis-cache-patterns",
+    "verdict": "yes",
+    "reason": "Contrasts Cache-Aside, Write-Through, and Write-Behind tradeoffs."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-061355f3f6",
+    "topic_id": "redis-pubsub-streams",
+    "verdict": "yes",
+    "reason": "Contrasts fire-and-forget Pub/Sub vs persistent Redis Streams with consumer groups and XACK."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-4d759ad6b0",
+    "topic_id": "redis-single-thread-mux",
+    "verdict": "yes",
+    "reason": "Explains single-threaded RAM execution, epoll/kqueue multiplexing, Redis 6 I/O threads, and KEYS * stalls vs SCAN/UNLINK."
+  },
+  {
+    "tech": "redis",
+    "card_id": "redis-f56b458956",
+    "topic_id": "redis-cluster-slots",
+    "verdict": "yes",
+    "reason": "Covers 16,384 hash slots, CRC16 sharding, and hot-key mitigation (L1 cache, key replication, tracking)."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-d5fa94b210",
+    "topic_id": "ts-structural-nominal",
+    "verdict": "yes",
+    "reason": "Explains compile-time structural typing and simulating nominal typing via branded unique-symbol types."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-8bcc0f9028",
+    "topic_id": "ts-unknown-any-never",
+    "verdict": "yes",
+    "reason": "Contrasts unsafe any, type-safe top type unknown, and bottom type never."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-4f1f474161",
+    "topic_id": "ts-discriminated-unions",
+    "verdict": "yes",
+    "reason": "Explains literal discriminant unions and never exhaustiveness checking."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-c0128941b4",
+    "topic_id": "ts-generics-constraints",
+    "verdict": "yes",
+    "reason": "Covers generic parameterization, extends constraints, and K extends keyof T."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-3fd8754f9f",
+    "topic_id": "ts-builtin-utilities",
+    "verdict": "yes",
+    "reason": "Covers Partial, Omit, Pick, and Record with practical DTO examples."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-6d248d4dce",
+    "topic_id": "ts-narrowing-predicates",
+    "verdict": "yes",
+    "reason": "Covers typeof/instanceof/in narrowing, type predicates (is), and assertion functions."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-269d748948",
+    "topic_id": "ts-mapped-conditional",
+    "verdict": "partly",
+    "reason": "Covers basic mapped and conditional types, but omits key remapping, infer, and distributive unions."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-02d2d48704",
+    "topic_id": "ts-interface-type",
+    "verdict": "yes",
+    "reason": "Contrasts interface (declaration merging, hierarchy caching) vs type (primitives, unions, tuples, mapped)."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-7545fbf41f",
+    "topic_id": "ts-runtime-validation",
+    "verdict": "yes",
+    "reason": "Explains compile-time type erasure and Zod runtime boundary validation + z.infer."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-dea03982ac",
+    "topic_id": "ts-satisfies-readonly",
+    "verdict": "yes",
+    "reason": "Contrasts as, : Type, satisfies (validation + narrow inference), and deep readonly as const."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-bdc22158b8",
+    "topic_id": "ts-satisfies-readonly",
+    "verdict": "yes",
+    "reason": "Contrasts as, : Type, satisfies (validation + narrow inference), and deep readonly as const."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-bdc22158b8",
+    "topic_id": "ts-enums-unions",
+    "verdict": "yes",
+    "reason": "Contrasts as const / string literal unions vs TS enums (zero runtime JS, tree-shaking, numeric enum pitfalls)."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-9f43348e62",
+    "topic_id": "ts-tsconfig-strict",
+    "verdict": "partly",
+    "reason": "Only explains noUncheckedIndexedAccess; omits strict, exactOptionalPropertyTypes, and moduleResolution."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-d207ab01cd",
+    "topic_id": "ts-react-generics",
+    "verdict": "partly",
+    "reason": "Covers function props vs React.FC and ComponentPropsWithoutRef, but omits polymorphic props, forwarded refs, and generic hooks."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-d207ab01cd",
+    "topic_id": "ts-generics-constraints",
+    "verdict": "yes",
+    "reason": "Covers generic parameterization, extends constraints, and K extends keyof T."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-46d5c001c3",
+    "topic_id": "ts-variance",
+    "verdict": "yes",
+    "reason": "Explains covariant return types and contravariant function parameters under strictFunctionTypes."
+  },
+  {
+    "tech": "typescript",
+    "card_id": "typesc-d6e68628f1",
+    "topic_id": "ts-enums-unions",
+    "verdict": "yes",
+    "reason": "Contrasts as const / string literal unions vs TS enums (zero runtime JS, tree-shaking, numeric enum pitfalls)."
+  }
+]

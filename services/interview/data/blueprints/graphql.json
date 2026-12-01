@@ -1,130 +1,108 @@
 {
-  "tech": "graphql",
-  "version": "2026-11",
+  "tech": "GraphQL",
+  "tech_key": "graphql",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "basics",
-      "name": "Basics",
+      "id": "schema-execution",
+      "name": "Schema, Types & Protocol Basics",
       "topics": [
         {
-          "id": "graphq-70c02ceaff",
+          "id": "gql-sdl-operations",
           "title": "Schema-First SDL, Types, Queries, Mutations & Subscriptions",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "performance",
-      "name": "Performance",
-      "topics": [
-        {
-          "id": "graphq-49652ef81f",
-          "title": "The N+1 Problem & DataLoader Batching",
-          "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "graphq-07ae903a43",
-          "title": "GraphQL Caching & Persisted Queries",
+          "id": "gql-vs-rest-grpc",
+          "title": "GraphQL vs REST vs gRPC Tradeoffs",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "architecture",
-      "name": "Architecture",
-      "topics": [
-        {
-          "id": "graphq-23d7639ec6",
-          "title": "Cursor-Based Pagination (Relay Connections)",
-          "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "graphq-cf038c4886",
-          "title": "GraphQL Federation & Schema Stitching",
+          "id": "gql-errors",
+          "title": "Error Handling: 200 OK + errors[] vs Union Error Types",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
+        },
+        {
+          "id": "gql-schema-evolution",
+          "title": "Schema Evolution, @deprecated & Versioning",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "gql-fragments-directives",
+          "title": "Fragments, Interfaces, Unions & Custom Directives",
+          "tier": "common",
+          "level": "mid",
+          "weight": 6
         }
       ]
     },
     {
-      "id": "security",
-      "name": "Security",
+      "id": "performance-pagination",
+      "name": "Performance, N+1 & Pagination",
       "topics": [
         {
-          "id": "graphq-ab16cb5f21",
+          "id": "gql-dataloader-n1",
+          "title": "The N+1 Problem & Per-Request DataLoader Batching",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "gql-pagination",
+          "title": "Cursor-Based Pagination (Relay Connections) vs Offset",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-caching-persisted",
+          "title": "GraphQL Caching (Client/CDN) & Persisted Queries",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "security-architecture",
+      "name": "Security, Federation & Files",
+      "topics": [
+        {
+          "id": "gql-auth-authz",
+          "title": "Authentication & Field-Level Authorization",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "gql-query-protection",
           "title": "Query Depth Limiting, Complexity Analysis & Introspection",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "q-a",
-      "name": "Q&A",
-      "topics": [
-        {
-          "id": "graphq-08b8e17118",
-          "title": "Q: GraphQL vs REST vs gRPC \u2014 when do you choose each?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "graphq-997c6c2266",
-          "title": "Q: How does GraphQL handle errors vs HTTP status codes?",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "id": "gql-federation",
+          "title": "GraphQL Federation (Subgraphs/Supergraph) vs Stitching",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
         },
         {
-          "id": "graphq-a23d5367a8",
-          "title": "Q: How do you handle authentication and field-level authorization in GraphQL?",
+          "id": "gql-file-uploads",
+          "title": "File Uploads (Presigned URLs vs Multipart)",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "graphq-d9b83003ed",
-          "title": "Q: Why must DataLoader be created per-request rather than globally?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "graphq-873753ea7a",
-          "title": "Q: How do you handle file uploads in GraphQL?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "graphq-dcf0bc5cbb",
-          "title": "Q: How do you evolve a GraphQL schema without breaking old mobile clients?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

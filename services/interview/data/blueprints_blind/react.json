@@ -1,0 +1,206 @@
+{
+  "tech": "React",
+  "tech_key": "react",
+  "version": "2026-12",
+  "status": "authored_draft",
+  "areas": [
+    {
+      "id": "rendering-reconciliation",
+      "name": "Rendering, Reconciliation & Fiber",
+      "topics": [
+        {
+          "id": "react-reconciliation-keys",
+          "title": "Virtual DOM diffing, reconciliation heuristics, and stable keys",
+          "tier": "must",
+          "level": "junior",
+          "weight": 10
+        },
+        {
+          "id": "react-render-commit-phases",
+          "title": "Render vs commit phases and what triggers component re-renders",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react-fiber-scheduling",
+          "title": "React Fiber architecture, priority lanes, and interruptible rendering",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "react-concurrent-transitions",
+          "title": "useTransition, useDeferredValue, and keeping UI responsive under load",
+          "tier": "common",
+          "level": "senior",
+          "weight": 7
+        },
+        {
+          "id": "react-controlled-forms",
+          "title": "Controlled vs uncontrolled inputs, refs, and form validation tradeoffs",
+          "tier": "must",
+          "level": "junior",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "hooks-closures",
+      "name": "Hooks Mechanics, Effects & Closures",
+      "topics": [
+        {
+          "id": "react-hooks-rules",
+          "title": "Rules of Hooks and call-order linked list internals",
+          "tier": "must",
+          "level": "junior",
+          "weight": 9
+        },
+        {
+          "id": "react-effect-lifecycle",
+          "title": "useEffect dependency arrays, cleanup functions, and async race conditions",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "react-stale-closures",
+          "title": "Stale closures in hooks, functional state updates, and useRef escape hatches",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react-layout-vs-effect",
+          "title": "useEffect vs useLayoutEffect vs useInsertionEffect and browser paint timing",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "react-strict-mode",
+          "title": "StrictMode double-invocation and writing idempotent effects/reducers",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "react-custom-hooks",
+          "title": "Extracting reusable custom hooks and avoiding over-abstraction",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        }
+      ]
+    },
+    {
+      "id": "state-data-fetching",
+      "name": "State Architecture & Data Fetching",
+      "topics": [
+        {
+          "id": "react-state-colocation",
+          "title": "State colocation, lifting state, and splitting contexts to avoid cascade renders",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react-client-vs-server-state",
+          "title": "Local state vs Context vs external stores (Zustand/Redux) vs TanStack Query",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react-optimistic-caching",
+          "title": "Server-state caching, stale-while-revalidate, and optimistic UI updates",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "react-external-store",
+          "title": "useSyncExternalStore and tearing prevention in concurrent rendering",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    },
+    {
+      "id": "performance-bundles",
+      "name": "Performance & Bundle Optimization",
+      "topics": [
+        {
+          "id": "react-memoization-cost",
+          "title": "React.memo, useMemo, useCallback, and when memoization hurts",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react-code-splitting",
+          "title": "Route/component code splitting, React.lazy, and list virtualization",
+          "tier": "common",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react-profiler-debugging",
+          "title": "Diagnosing slow renders with React DevTools Profiler and flamegraphs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        }
+      ]
+    },
+    {
+      "id": "ssr-rsc-reliability",
+      "name": "SSR, Server Components, Reliability & Security",
+      "topics": [
+        {
+          "id": "react-ssr-hydration",
+          "title": "CSR vs SSR vs SSG vs ISR and hydration mismatch debugging",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "react-server-components",
+          "title": "React Server Components (RSC), server actions, and client/server bundle boundaries",
+          "tier": "common",
+          "level": "senior",
+          "weight": 8
+        },
+        {
+          "id": "react-error-suspense",
+          "title": "Error Boundaries, Suspense boundaries, and streaming SSR",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react-xss-security",
+          "title": "XSS risks (dangerouslySetInnerHTML, javascript: URLs) and safe escaping",
+          "tier": "must",
+          "level": "mid",
+          "weight": 8
+        },
+        {
+          "id": "react-testing-a11y",
+          "title": "Testing user behavior (React Testing Library) and ARIA/keyboard accessibility",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "react-compiler-internals",
+          "title": "React Compiler automatic memoization and rules of React purity",
+          "tier": "advanced",
+          "level": "senior",
+          "weight": 6
+        }
+      ]
+    }
+  ]
+}

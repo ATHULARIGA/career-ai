@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Technology blueprint (syllabus)",
+  "type": "object",
+  "required": ["tech", "tech_key", "version", "status", "areas"],
+  "properties": {
+    "tech": {"type": "string", "minLength": 1},
+    "tech_key": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "version": {"type": "string"},
+    "status": {"enum": ["authored_draft", "authored_reviewed", "seed_from_deck", "ai_generated"]},
+    "areas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "topics"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+          "name": {"type": "string"},
+          "topics": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "title", "tier", "level", "weight"],
+              "additionalProperties": false,
+              "properties": {
+                "id": {"type": "string", "minLength": 1},
+                "title": {"type": "string", "minLength": 1},
+                "tier": {"enum": ["must", "common", "advanced"]},
+                "level": {"enum": ["junior", "mid", "senior"]},
+                "weight": {"type": "integer", "minimum": 1, "maximum": 10},
+                "follow_ups": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

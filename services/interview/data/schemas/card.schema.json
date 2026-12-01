@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cheatsheet deck",
+  "type": "object",
+  "required": ["tech", "tech_key", "deck_version", "cards"],
+  "properties": {
+    "tech": {"type": "string", "minLength": 1},
+    "tech_key": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "deck_version": {"type": "integer", "minimum": 3},
+    "notes": {"type": "string"},
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "topic_id", "category", "title", "question", "answer_30s", "code", "pitfalls",
+                     "typical_use", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]{1,6}-[0-9a-f]{10}$"},
+          "topic_id": {"type": ["string", "null"], "minLength": 1},
+          "covers": {"type": "array", "items": {"type": "string"}},
+          "partially_covers": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+            "uniqueItems": true
+          },
+          "category": {"type": "string", "minLength": 1},
+          "title": {"type": "string", "minLength": 1},
+          "question": {"type": "string", "minLength": 1},
+          "answer_30s": {"type": "string", "minLength": 1},
+          "deep_dive": {"type": "string"},
+          "code": {
+            "type": "object",
+            "required": ["lang", "body"],
+            "properties": {"lang": {"type": "string"}, "body": {"type": "string"}},
+            "additionalProperties": false
+          },
+          "pitfalls": {"type": "array", "items": {"type": "string"}},
+          "follow_ups": {"type": "array", "items": {"type": "string"}},
+          "typical_use": {"type": "string"},
+          "versions": {"type": "string"},
+          "status": {"enum": ["reviewed", "unreviewed", "flagged"]},
+          "reviewed_on": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+          "source": {"type": "string"}
+        },
+        "if": {"properties": {"topic_id": {"const": null}}},
+        "then": {
+          "required": ["partially_covers"],
+          "properties": {"partially_covers": {"minItems": 1}}
+        }
+      }
+    }
+  }
+}

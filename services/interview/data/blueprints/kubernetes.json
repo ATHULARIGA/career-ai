@@ -1,160 +1,135 @@
 {
-  "tech": "kubernetes",
-  "version": "2026-11",
+  "tech": "Kubernetes",
+  "tech_key": "kubernetes",
+  "version": "2026-12",
+  "status": "authored_draft",
   "areas": [
     {
-      "id": "architecture",
-      "name": "Architecture",
+      "id": "architecture-workloads",
+      "name": "Cluster Architecture & Workloads",
       "topics": [
         {
-          "id": "kubern-0fc997b80d",
-          "title": "Control Plane vs Worker Node Components",
+          "id": "k8s-control-plane-nodes",
+          "title": "Control Plane (API Server, etcd, Scheduler) & Worker Nodes",
           "tier": "must",
           "level": "mid",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 9
         },
         {
-          "id": "kubern-fe42c9350f",
-          "title": "Services (ClusterIP, NodePort, LoadBalancer) & Ingress",
-          "tier": "must",
-          "level": "mid",
-          "weight": 9,
-          "follow_ups": []
-        },
-        {
-          "id": "kubern-d5f0ce7764",
-          "title": "StatefulSets, Headless Services & PersistentVolumeClaims",
-          "tier": "must",
-          "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "basics",
-      "name": "Basics",
-      "topics": [
-        {
-          "id": "kubern-6ae083241d",
+          "id": "k8s-pods-deployments",
           "title": "Pods, ReplicaSets, Deployments & DaemonSets",
           "tier": "must",
           "level": "junior",
-          "weight": 9,
-          "follow_ups": []
+          "weight": 10
+        },
+        {
+          "id": "k8s-workload-types",
+          "title": "Deployment vs StatefulSet vs DaemonSet vs Job/CronJob",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-apply-reconcile",
+          "title": "Declarative Reconciliation Loop (kubectl apply Flow)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "k8s-stateful-storage",
+          "title": "StatefulSets, Headless Services & PV / PVC Storage",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
         }
       ]
     },
     {
-      "id": "reliability",
-      "name": "Reliability",
+      "id": "networking-scheduling",
+      "name": "Networking & Scheduling",
       "topics": [
         {
-          "id": "kubern-8fe7707737",
+          "id": "k8s-services-ingress",
+          "title": "Services (ClusterIP, NodePort, LB), Ingress & Gateway API",
+          "tier": "must",
+          "level": "mid",
+          "weight": 10
+        },
+        {
+          "id": "k8s-dns-pod-networking",
+          "title": "Kubernetes DNS (CoreDNS) & Pod-to-Pod Networking (CNI)",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        },
+        {
+          "id": "k8s-taints-affinity",
+          "title": "Taints/Tolerations vs Node Affinity & Pod Anti-Affinity",
+          "tier": "common",
+          "level": "mid",
+          "weight": 7
+        }
+      ]
+    },
+    {
+      "id": "reliability-scaling",
+      "name": "Probes, Scaling & Zero-Downtime Rollouts",
+      "topics": [
+        {
+          "id": "k8s-probes",
           "title": "Startup, Readiness & Liveness Probes",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 10
         },
         {
-          "id": "kubern-884319fb63",
-          "title": "Rolling Updates, Graceful Shutdown & PodDisruptionBudgets",
+          "id": "k8s-resources-hpa",
+          "title": "Resource Requests, Limits, QoS Classes & HPA",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
+          "weight": 9
+        },
+        {
+          "id": "k8s-rollouts-pdb",
+          "title": "Rolling Updates, Graceful Shutdown (preStop) & PDBs",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
+        },
+        {
+          "id": "k8s-troubleshooting",
+          "title": "Debugging Pending, ImagePullBackOff & CrashLoopBackOff",
+          "tier": "must",
+          "level": "mid",
+          "weight": 9
         }
       ]
     },
     {
-      "id": "performance",
-      "name": "Performance",
+      "id": "security-config",
+      "name": "Security, Config & Operations",
       "topics": [
         {
-          "id": "kubern-57282a348d",
-          "title": "Resource Requests, Limits, QoS & HPA",
+          "id": "k8s-rbac-networkpolicy",
+          "title": "RBAC, Pod Security Standards & NetworkPolicies",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "security",
-      "name": "Security",
-      "topics": [
+          "weight": 9
+        },
         {
-          "id": "kubern-5937a7b2a2",
-          "title": "RBAC, Pod Security & NetworkPolicies",
+          "id": "k8s-configmaps-secrets",
+          "title": "ConfigMaps, Secrets & External Secrets Management",
           "tier": "must",
           "level": "mid",
-          "weight": 8,
-          "follow_ups": []
-        }
-      ]
-    },
-    {
-      "id": "q-a",
-      "name": "Q&A",
-      "topics": [
-        {
-          "id": "kubern-1f9352e17a",
-          "title": "Q: How do you troubleshoot a Pod stuck in Pending, ImagePullBackOff, or CrashLoopBackOff?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 8
         },
         {
-          "id": "kubern-88fdf5adc0",
-          "title": "Q: What happens step by step when `kubectl apply` creates a Deployment?",
+          "id": "k8s-helm-gitops",
+          "title": "Helm Charts, Kustomize & GitOps (ArgoCD/Flux)",
           "tier": "common",
           "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "kubern-a967d5adcf",
-          "title": "Q: Deployment vs StatefulSet vs DaemonSet vs Job \u2014 when do you use each?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "kubern-ca7fb9ede5",
-          "title": "Q: How do Taints/Tolerations differ from Node Affinity?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "kubern-c05be67dca",
-          "title": "Q: What is the difference between a Service and an Ingress (or Gateway API)?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "kubern-fb973cd3c3",
-          "title": "Q: How do you achieve zero-downtime deployments and safe rollbacks?",
-          "tier": "common",
-          "level": "senior",
-          "weight": 6,
-          "follow_ups": []
-        },
-        {
-          "id": "kubern-793a882c1c",
-          "title": "Q: How does Kubernetes DNS and Pod-to-Pod networking work?",
-          "tier": "common",
-          "level": "mid",
-          "weight": 6,
-          "follow_ups": []
+          "weight": 6
         }
       ]
     }

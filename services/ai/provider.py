@@ -4,10 +4,13 @@ Eliminates duplicate OpenAI/Gemini/OpenRouter/Groq client setup across services.
 """
 
 import json
+import logging
 import os
 from typing import Any, Optional
 
 from openai import OpenAI
+
+_log = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODELS = ["gemini-3-flash-preview", "gemini-3.5-flash", "gemini-3.6-flash"]
 DEFAULT_OPENROUTER_MODELS = [
@@ -114,6 +117,37 @@ def invoke_json_llm(
                 data = json.loads(content)
                 if isinstance(data, dict):
                     return data
-            except Exception:
+            except Exception as exc:
+                status = getattr(exc, "status_code", None)
+                if status == 402:
+                    _log.warning(
+                        "AI provider %s (%s) failed with HTTP 402 (insufficient credits/quota): %s",
+                        _provider_name,
+                        model,
+                        exc,
+                    )
+                elif status == 429:
+                    _log.warning(
+                        "AI provider %s (%s) rate-limited with HTTP 429 (quota/RPM exceeded): %s",
+                        _provider_name,
+                        model,
+                        exc,
+                    )
+                elif status is not None:
+                    _log.warning(
+                        "AI provider %s (%s) failed with HTTP %s: %s",
+                        _provider_name,
+                        model,
+                        status,
+                        exc,
+                    )
+                else:
+                    _log.warning(
+                        "AI provider %s (%s) failed (%s): %s",
+                        _provider_name,
+                        model,
+                        type(exc).__name__,
+                        exc,
+                    )
                 continue
     return None

@@ -20,7 +20,13 @@ from core.database import (
     save_user_cheatsheet,
     update_cheatsheet_revised,
 )
-from services.interview.blueprints import build_plan, load_blueprint, load_deck, score_jd_relevance
+from services.interview.blueprints import (
+    build_plan,
+    load_blueprint,
+    load_deck,
+    resolve_tech_key,
+    score_jd_relevance,
+)
 from services.interview.cheatsheet_generator import (
     build_standalone_cheatsheet_html,
     compute_resume_hash,
@@ -254,7 +260,6 @@ async def interview_chat_json(request: Request):
 @router.post("/interview/finish", response_class=JSONResponse)
 async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
     """Score the full conversation and return verdict + breakdown."""
-    import asyncio
 
     # Gap 1: auth check
     session_email = (request.session.get("user_email") or "").strip().lower()
@@ -1113,7 +1118,7 @@ def api_interview_technologies(request: Request, resume_id: str = ""):
 
 
 @router.get("/api/interview/cheatsheet", response_class=JSONResponse)
-def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = ""):
+def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = "", force_ai: bool = False):
     """Returns the interview cheat sheet for a specific technology, tailored for the resume."""
     try:
         tech_name = tech.strip()
@@ -1134,8 +1139,10 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
                 revised_indices = rec.get("revised_indices", [])
                 cs_obj = rec.get("cheatsheet")
                 if (
-                    isinstance(cs_obj, dict)
+                    not force_ai
+                    and isinstance(cs_obj, dict)
                     and cs_obj.get("cards")
+                    and cs_obj.get("source") != "template"
                     and cs_obj.get("deck_version", 1) >= 3
                     and len(cs_obj.get("cards", [])) >= 12
                     and cs_obj.get("resume_hash", "") == current_resume_hash
@@ -1149,9 +1156,12 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
         if cached_payload:
             payload = cached_payload
         else:
-            payload = get_cheatsheet_for_technology(tech_name, resume_text=resume_text, target_role=target_role)
+            payload = get_cheatsheet_for_technology(
+                tech_name, resume_text=resume_text, target_role=target_role, force_ai=force_ai
+            )
             if user_email:
-                save_user_cheatsheet(user_email, payload["tech_name"], payload, is_custom=False, revised_indices=revised_indices)
+                if payload.get("source") in ("curated", "ai_generated"):
+                    save_user_cheatsheet(user_email, payload["tech_name"], payload, is_custom=False, revised_indices=revised_indices)
             else:
                 # Keep session cookie compact: store only lightweight metadata, not the full deck
                 request.session[f"revised_{payload['tech_name'].lower()}"] = revised_indices
@@ -1223,16 +1233,17 @@ async def api_interview_cheatsheet_add(request: Request):
         if clean_tech.lower() in [x.lower() for x in excluded]:
             request.session["excluded_technologies"] = [x for x in excluded if x.lower() != clean_tech.lower()]
 
-        if user_email:
-            save_user_cheatsheet(user_email, payload["tech_name"], payload, is_custom=True, revised_indices=[])
-        else:
-            session_custom = request.session.get("session_custom_cheatsheets", [])
-            filtered = [c for c in session_custom if c.get("tech_name", "").lower() != payload["tech_name"].lower()]
-            filtered.append({
-                "tech_name": payload["tech_name"],
-                "is_custom": True,
-            })
-            request.session["session_custom_cheatsheets"] = filtered
+        if payload.get("source") in ("curated", "ai_generated"):
+            if user_email:
+                save_user_cheatsheet(user_email, payload["tech_name"], payload, is_custom=True, revised_indices=[])
+            else:
+                session_custom = request.session.get("session_custom_cheatsheets", [])
+                filtered = [c for c in session_custom if c.get("tech_name", "").lower() != payload["tech_name"].lower()]
+                filtered.append({
+                    "tech_name": payload["tech_name"],
+                    "is_custom": True,
+                })
+                request.session["session_custom_cheatsheets"] = filtered
 
         return JSONResponse(payload)
     except Exception as e:
@@ -1370,26 +1381,40 @@ async def api_interview_cheatsheet_plan(request: Request):
     except Exception:
         return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
 
-    tech_name = str(body.get("tech", "")).strip().lower()
+    tech_name = str(body.get("tech", "")).strip()
     minutes = max(10, min(600, int(body.get("minutes_available", 60))))
     level = str(body.get("level", "senior")).strip().lower()
     jd_text = str(body.get("jd_text", "")).strip()
-    norm_key = re.sub(r"[^a-z0-9_]+", "", tech_name)
+    norm_key = resolve_tech_key(tech_name)
     bp = load_blueprint(norm_key)
     if not bp:
         return JSONResponse({"plan_ids": [], "minutes_available": minutes, "level": level})
 
     dk = load_deck(norm_key)
-    jd_weights = score_jd_relevance((dk or {}).get("cards") or [], jd_text) if jd_text else {}
+    cards = (dk or {}).get("cards") or []
+    jd_weights = score_jd_relevance(cards, jd_text) if jd_text else {}
 
     user_email = (request.session.get("user_email") or "").strip().lower()
+    state_key = norm_key or tech_name.lower()
     states = (
-        get_user_card_states(user_email, tech_name)
+        get_user_card_states(user_email, state_key)
         if user_email
-        else request.session.get(f"study_{tech_name}", {})
+        else request.session.get(f"study_{state_key}", {})
     )
-    plan_ids = build_plan(bp, state=states, jd_weights=jd_weights, minutes_available=minutes, level=level)
-    return JSONResponse({"plan_ids": plan_ids, "minutes_available": minutes, "level": level})
+    topic_plan_ids = build_plan(bp, state=states, jd_weights=jd_weights, minutes_available=minutes, level=level)
+    topic_to_card_id: dict[str, str] = {}
+    for c in cards:
+        cid = str(c.get("id") or "")
+        refs = (
+            ([c.get("topic_id")] if c.get("topic_id") else [])
+            + list(c.get("covers") or [])
+            + list(c.get("partially_covers") or [])
+        )
+        for ref in refs:
+            if ref and ref not in topic_to_card_id and cid:
+                topic_to_card_id[str(ref)] = cid
+    plan_ids = [topic_to_card_id.get(tid, tid) for tid in topic_plan_ids]
+    return JSONResponse({"plan_ids": plan_ids, "topic_ids": topic_plan_ids, "minutes_available": minutes, "level": level})
 
 
 @router.post("/api/interview/cheatsheet/jd", response_class=JSONResponse)
@@ -1406,8 +1431,22 @@ async def api_interview_cheatsheet_jd(request: Request):
         return JSONResponse({"error": "tech is required"}, status_code=400)
 
     cs = get_cheatsheet_for_technology(tech_name)
-    jd_weights = score_jd_relevance(cs.get("structured_cards") or [], jd_text)
-    matched_ids = [cid for cid, w in jd_weights.items() if w > 1.0]
+    cards = cs.get("structured_cards") or []
+    jd_weights = score_jd_relevance(cards, jd_text)
+    matched_topics = {tid for tid, w in jd_weights.items() if w > 1.0}
+    matched_ids = [
+        str(c.get("id") or c.get("topic_id") or "")
+        for c in cards
+        if any(
+            ref in matched_topics
+            for ref in (
+                ([c.get("topic_id")] if c.get("topic_id") else [])
+                + list(c.get("covers") or [])
+                + list(c.get("partially_covers") or [])
+                + [c.get("id")]
+            )
+        )
+    ]
     return JSONResponse({"jd_weights": jd_weights, "matched_ids": matched_ids})
 
 
