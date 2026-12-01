@@ -18,7 +18,7 @@ DEFAULT_OPENROUTER_MODELS = [
     "meta-llama/llama-3.3-70b-instruct",
     "google/gemma-4-26b-a4b-it:free",
 ]
-DEFAULT_GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+DEFAULT_GROQ_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
 
 
 def get_openrouter_client(timeout: int = 25) -> OpenAI:
