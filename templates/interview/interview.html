@@ -489,6 +489,18 @@
   min-height: 1.2em; font-style: italic; opacity: 0.8;
 }
 .app-loader.hidden { display: none !important; }
+.theme-dark .app-loader { background: rgba(26, 25, 24, 0.78); }
+.theme-dark .app-loader-card {
+  background: #2b2a29;
+  border-color: var(--brand-border, #615e5b);
+  border-radius: var(--brand-card-radius, 8px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+.theme-dark .app-loader-text { color: #f8fafc; }
+.theme-dark .app-loader-spinner {
+  border-color: #3a3836;
+  border-top-color: var(--brand-accent, #ff4b4b);
+}
 
 /* ── Main Tab Navigation ───────────────────────────────── */
 .iv-tab-nav {
@@ -3540,6 +3552,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Expose cheatsheet helpers globally
 window.switchMainTab = switchMainTab;
 window.selectTechnology = selectTechnology;
+window.retryCheatsheetGeneration = retryCheatsheetGeneration;
 window.toggleTechNav = toggleTechNav;
 window.hideTechNav = hideTechNav;
 window.toggleAddTechBar = toggleAddTechBar;

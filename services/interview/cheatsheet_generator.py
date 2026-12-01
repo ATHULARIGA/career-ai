@@ -187,7 +187,9 @@ _SKILL_STOPWORDS = {
 
 def _clean_skill_token(raw: str) -> str:
     """Normalizes a raw skill token extracted from a resume skills line."""
-    tok = re.sub(r"\([^)]*\)", "", raw).strip(" .,:;-•*|/\t\r\n")
+    tok = re.sub(r"\([^)]*\)", "", raw)
+    tok = re.sub(r"\([^)]*$", "", tok)
+    tok = tok.replace("\\\\", " ").strip(" .,:;-•*|/\\()\t\r\n")
     if not tok or len(tok) > 35 or len(tok) < 2:
         return ""
     if tok.lower() in _SKILL_STOPWORDS:
