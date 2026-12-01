@@ -326,6 +326,24 @@ def test_jd_single_body_token_capped_at_1_3():
     assert weights["t2"] > 1.3
 
 
+def test_infer_tier_level_weight_produces_all_three_tiers():
+    sample = [
+        ("Concurrency", "Async FastAPI endpoints"),
+        ("Concurrency", "Thread-safe cache updates with locks"),
+        ("Concurrency", "Limiting jobs with asyncio.Semaphore"),
+        ("Performance", "Latency profiling with cProfile"),
+        ("Performance", "Database connection pooling"),
+        ("Performance", "Horizontal scaling with sharding"),
+        ("Basics", "RAG Overview"),
+        ("Basics", "Vector Store Fundamentals"),
+        ("Basics", "Prompt Engineering"),
+        ("Architecture", "Core Runtime Model"),
+        ("Architecture", "Internals of FAISS Integration"),
+    ]
+    tiers = {bp.infer_tier_level_weight(cat, title, i)[0] for i, (cat, title) in enumerate(sample)}
+    assert tiers == {"must", "common", "advanced"}
+
+
 def test_resolve_tech_key_aliases():
     from pathlib import Path
     from services.interview.cheatsheet_generator import EXTENDED_TECH_ALIASES, TECH_REGISTRY
