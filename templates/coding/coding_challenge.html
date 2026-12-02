@@ -25,8 +25,19 @@
 @media (max-width: 900px) { .cc-grid { grid-template-columns: 1fr; } }
 .cc-card { padding: 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; }
 .theme-dark .cc-card { background: #252423; border-color: #3c3a38; }
-.cc-ace { width: 100%; height: 340px; border-radius: 8px; border: 1px solid #cbd5e1; }
-.theme-dark .cc-ace { border-color: #615e5b; }
+.cc-ace { width: 100%; height: 360px; border-radius: 0; border: 0; }
+.theme-dark .cc-ace .ace_editor,
+.theme-dark .cc-ace .ace_gutter { background-color: #1e1d1c !important; }
+.theme-dark .cc-ace .ace_gutter { color: #6b6865 !important; }
+.cc-editor-status {
+  display: flex; justify-content: space-between; align-items: center; padding: 4px 12px;
+  font-size: 0.76rem; color: var(--ui-text-muted); border-top: 1px solid #e2e8f0; background: #f8fafc;
+}
+.theme-dark .cc-editor-status { background: #1f1e1d; border-top-color: #333230; }
+.cc-err-box {
+  margin-top: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.12); color: #fca5a5; font-family: monospace; font-size: 0.84rem; white-space: pre-wrap;
+}
 .cc-report-hero {
   padding: 24px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
 }
@@ -167,29 +178,41 @@
       {% endfor %}
     </div>
 
-    <div class="cc-card">
+    <div class="cc-card" style="padding:0; overflow:hidden;">
       <form id="ccForm" method="post" action="/coding/challenge/submit">
         <input type="hidden" name="problem_id" value="{{ selected_problem_id }}">
         <input type="hidden" name="code" id="ccCodeField" value="{{ code|e }}">
         <input type="hidden" name="mode" id="ccModeField" value="submit">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <select name="language" id="ccLang" class="cp-language-select" onchange="window.location.href='/coding/challenge?problem={{ selected_problem_id }}&language=' + this.value">
-            <option value="python" {% if language == 'python' %}selected{% endif %}>Python</option>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 12px; border-bottom:1px solid rgba(148,163,184,0.2);">
+          <div style="display:flex; align-items:center; gap:7px;">
+            <span style="font-size:0.84rem; font-weight:700; color:#2cbe60;">&lt;/&gt;</span>
+            <span style="font-size:0.84rem; font-weight:700;">Code</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:0.82rem;" onclick="submitChallengeCode('run')">&#9654; Run</button>
+            <button type="button" class="rr-submit" style="padding:5px 14px; font-size:0.82rem;" onclick="submitChallengeCode('submit')">&#9729; Submit</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 12px; border-bottom:1px solid rgba(148,163,184,0.16);">
+          <select name="language" id="ccLang" style="border:0; background:transparent; color:inherit; font-weight:600; font-size:0.84rem;" onchange="window.location.href='/coding/challenge?problem={{ selected_problem_id }}&language=' + this.value">
+            <option value="python" {% if language == 'python' %}selected{% endif %}>Python3</option>
             <option value="javascript" {% if language == 'javascript' %}selected{% endif %}>JavaScript</option>
             <option value="java" {% if language == 'java' %}selected{% endif %}>Java</option>
             <option value="cpp" {% if language == 'cpp' %}selected{% endif %}>C++</option>
           </select>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-secondary" onclick="submitChallengeCode('run')">Run Sample</button>
-            <button type="button" class="rr-submit" style="padding:9px 16px;" onclick="submitChallengeCode('submit')">Submit Solution</button>
-          </div>
+          <button type="button" style="border:0; background:transparent; color:var(--ui-text-muted); cursor:pointer; font-size:0.9rem;" onclick="formatChallengeCode()" title="Format Code">&#8801; Format</button>
         </div>
         <div id="ccEditor" class="cc-ace"></div>
+        <div class="cc-editor-status">
+          <span id="ccSaveStatus">Saved</span>
+          <span id="ccCursorPos">Ln 1, Col 1</span>
+        </div>
       </form>
 
       {% if result %}
-      <div style="margin-top:14px; padding:12px; border-radius:8px; border:1px solid {{ '#10b981' if result.status == 'Accepted' else '#ef4444' }};">
+      <div style="margin:12px; padding:12px; border-radius:8px; border:1px solid {{ '#10b981' if result.status == 'Accepted' else '#ef4444' }};">
         <strong>{{ result.status }}</strong> &middot; Passed {{ result.passed }}/{{ result.total }} &middot; {{ result.runtime_ms }} ms
+        {% if result.status == 'Runtime Error' and result.cases %}<div class="cc-err-box">{{ result.cases[0].actual }}</div>{% endif %}
         {% if result.error %}<pre style="margin:6px 0 0; white-space:pre-wrap;">{{ result.error }}</pre>{% endif %}
       </div>
       {% endif %}
@@ -204,12 +227,33 @@ let ccEditor = null;
 const editorEl = document.getElementById('ccEditor');
 if (editorEl && window.ace) {
   ccEditor = ace.edit('ccEditor');
-  const isDark = document.body.classList.contains('theme-dark');
-  ccEditor.setTheme(isDark ? 'ace/theme/tomorrow_night' : 'ace/theme/github');
+  const syncCcTheme = () => {
+    const isDark = document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
+    ccEditor.setTheme(isDark ? 'ace/theme/tomorrow_night' : 'ace/theme/github');
+  };
+  syncCcTheme();
+  new MutationObserver(syncCcTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(syncCcTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const lang = (document.getElementById('ccLang') || {}).value || 'python';
   const modeMap = { python: 'python', javascript: 'javascript', java: 'java', cpp: 'c_cpp' };
   ccEditor.session.setMode('ace/mode/' + (modeMap[lang] || 'python'));
+  ccEditor.setOptions({ fontSize: '13.5px', showPrintMargin: false });
   ccEditor.setValue(document.getElementById('ccCodeField').value || '', -1);
+  ccEditor.selection.on('changeCursor', () => {
+    const p = ccEditor.getCursorPosition();
+    const el = document.getElementById('ccCursorPos');
+    if (el) el.textContent = 'Ln ' + (p.row + 1) + ', Col ' + (p.column + 1);
+  });
+  ccEditor.session.on('change', () => {
+    const el = document.getElementById('ccSaveStatus');
+    if (el) el.textContent = 'Modified';
+  });
+}
+
+function formatChallengeCode() {
+  if (!ccEditor) return;
+  const out = ccEditor.getValue().replace(/\r\n/g, '\n').split('\n').map(l => l.replace(/\t/g, '    ').replace(/[ \t]+$/g, '')).join('\n').trimEnd() + '\n';
+  ccEditor.setValue(out, -1);
 }
 
 function submitChallengeCode(mode) {
