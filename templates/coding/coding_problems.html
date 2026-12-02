@@ -1012,6 +1012,17 @@
       </div>
 
       <p class="cp-empty-text" id="cpEmptyText" {% if visible_count > 0 %}hidden style="display:none;"{% endif %}>No problems found matching your current filters.</p>
+      <div id="cpPaginationBar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.2);">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <select id="cpPageSize" aria-label="Problems per page" class="cp-challenge-select" style="padding:5px 10px; font-size:0.82rem;" onchange="cpCurrentPage = 1; renderCpPagination();">
+            <option value="25" selected>25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="9999">All</option>
+          </select>
+          <span id="cpPageInfo" style="font-size:0.82rem; color:var(--ui-text-muted);"></span>
+        </div>
+        <div id="cpPageBtns" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"></div>
+      </div>
     </div>
       </div>
 
@@ -1261,10 +1272,14 @@ function applyProblemFilters() {
     );
 
     const show = matchQ && matchDiff && matchComp && matchTopic && matchFreq && matchStatus;
+    row.dataset.matched = show ? '1' : '0';
     row.hidden = !show;
     row.style.display = show ? '' : 'none';
     if (show) visibleCount += 1;
   });
+
+  cpCurrentPage = 1;
+  renderCpPagination();
 
   const countEl = document.getElementById('cpCountText');
   if (countEl) {
@@ -1295,6 +1310,56 @@ function applyProblemFilters() {
   history.replaceState(null, '', qs ? `/coding/problems?${qs}` : '/coding/problems');
 }
 
-document.addEventListener('DOMContentLoaded', renderBookmarkButtons);
+let cpCurrentPage = 1;
+
+function setCpPage(page) {
+  cpCurrentPage = page;
+  renderCpPagination();
+  const card = document.querySelector('.cp-problems-card');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderCpPagination() {
+  const pageSize = Number((document.getElementById('cpPageSize') || {}).value || 25);
+  const rows = [...document.querySelectorAll('#cpProblemsStack .cp-problem-row')];
+  const matched = rows.filter((r) => {
+    if (r.dataset.matched !== undefined) return r.dataset.matched === '1';
+    return !r.hidden && r.style.display !== 'none';
+  });
+  const total = matched.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (cpCurrentPage > totalPages) cpCurrentPage = totalPages;
+  if (cpCurrentPage < 1) cpCurrentPage = 1;
+  const start = (cpCurrentPage - 1) * pageSize;
+  const end = start + pageSize;
+
+  matched.forEach((row, idx) => {
+    const onPage = idx >= start && idx < end;
+    row.hidden = !onPage;
+    row.style.display = onPage ? '' : 'none';
+  });
+
+  const info = document.getElementById('cpPageInfo');
+  if (info) {
+    info.textContent = total ? `Showing ${start + 1}-${Math.min(end, total)} of ${total}` : '0 results';
+  }
+  const btns = document.getElementById('cpPageBtns');
+  if (!btns) return;
+  if (totalPages <= 1) {
+    btns.innerHTML = '';
+    return;
+  }
+  let html = `<button type="button" class="cp-topic-pill" ${cpCurrentPage === 1 ? 'disabled style="opacity:0.45;"' : ''} onclick="setCpPage(${cpCurrentPage - 1})">&lsaquo; Prev</button>`;
+  for (let p = 1; p <= totalPages; p++) {
+    html += `<button type="button" class="cp-topic-pill ${p === cpCurrentPage ? 'active' : ''}" onclick="setCpPage(${p})">${p}</button>`;
+  }
+  html += `<button type="button" class="cp-topic-pill" ${cpCurrentPage === totalPages ? 'disabled style="opacity:0.45;"' : ''} onclick="setCpPage(${cpCurrentPage + 1})">Next &rsaquo;</button>`;
+  btns.innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderBookmarkButtons();
+  renderCpPagination();
+});
 </script>
 {% endblock %}
