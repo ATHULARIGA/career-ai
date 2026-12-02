@@ -213,10 +213,19 @@ suggestions.{% endblock %}
 
     .rr-advanced-toggle {
         margin-top: 16px;
-        border: 1px solid var(--ui-border);
+        border: 1px solid var(--ui-border, #e2e8f0);
         border-radius: 10px;
-        background: var(--ui-surface-subtle, transparent);
+        background: var(--ui-surface-subtle, #f8fafc);
         padding: 12px 16px;
+    }
+
+    .theme-dark .rr-advanced-toggle {
+        background: #252423;
+        border-color: #3c3a38;
+    }
+
+    .theme-dark .rr-advanced-body {
+        border-top-color: #3c3a38;
     }
 
     .rr-advanced-toggle summary {
