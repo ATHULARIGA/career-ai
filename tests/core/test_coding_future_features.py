@@ -163,6 +163,9 @@ def test_problem_list_status_badges_and_progress(tmp_path):
     assert "cp-freq" in resp.text
     assert "High Freq" in resp.text
     assert "toggleBookmark" in resp.text
+    assert "Your Performance" in resp.text
+    assert "Topic Performance" in resp.text
+    assert "Recent Challenge Attempts" in resp.text
 
     freq_resp = client.get("/coding/problems?frequency=High")
     assert freq_resp.status_code == 200
