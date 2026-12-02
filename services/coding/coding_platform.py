@@ -1798,6 +1798,60 @@ def review_code_heuristic(problem: dict[str, Any], code: str, result: dict[str, 
     }
 
 
+def ai_code_review(
+    problem: dict[str, Any],
+    code: str,
+    language: str = "python",
+    result: Any = None,
+) -> dict[str, Any]:
+    """AI-powered code review & optimal solution walkthrough with heuristic fallback."""
+    fallback = review_code_heuristic(problem, code, result or {}, language=language)
+    fallback_out = {
+        "source": "heuristic",
+        "summary": fallback.get("summary", "Heuristic code review"),
+        "time_complexity": fallback.get("complexity", {}).get("estimated", "O(n)"),
+        "space_complexity": "O(n)",
+        "bugs_or_edge_cases": fallback.get("notes", []),
+        "optimal_approach": f"Target {fallback.get('complexity', {}).get('expected', 'O(n) or better')} using the core pattern for {problem.get('title', 'this problem')}.",
+        "optimal_code": "",
+    }
+    try:
+        from services.ai.provider import get_ai_providers, invoke_json_llm
+
+        providers = get_ai_providers()
+        if not providers:
+            return fallback_out
+
+        prompt = (
+            f"You are a senior algorithms interviewer reviewing a candidate's {language} solution.\n"
+            f"Problem: {problem.get('title')} ({problem.get('difficulty')})\n"
+            f"Description: {problem.get('description')}\n"
+            f"Candidate Code:\n```{language}\n{(code or '')[:4000]}\n```\n"
+            f"Last Test Status: {(result or {}).get('status', 'Not run')}\n\n"
+            "Return ONLY a JSON object with keys:\n"
+            '- "summary": 1-2 sentence concise review\n'
+            '- "time_complexity": e.g. "O(n)"\n'
+            '- "space_complexity": e.g. "O(n)"\n'
+            '- "bugs_or_edge_cases": list of 2-4 concise strings\n'
+            '- "optimal_approach": 1-2 sentence explanation of the optimal algorithm\n'
+            f'- "optimal_code": clean optimal {language} implementation using def solve(input_data: str) -> str (or equivalent)'
+        )
+        data = invoke_json_llm(providers, prompt, max_tokens=900, temperature=0.2)
+        if isinstance(data, dict) and data.get("summary"):
+            return {
+                "source": "ai",
+                "summary": str(data.get("summary") or ""),
+                "time_complexity": str(data.get("time_complexity") or fallback_out["time_complexity"]),
+                "space_complexity": str(data.get("space_complexity") or "O(n)"),
+                "bugs_or_edge_cases": [str(x) for x in (data.get("bugs_or_edge_cases") or [])][:5],
+                "optimal_approach": str(data.get("optimal_approach") or fallback_out["optimal_approach"]),
+                "optimal_code": str(data.get("optimal_code") or ""),
+            }
+    except Exception:
+        pass
+    return fallback_out
+
+
 def weak_tags_for_user(user_email: str, window_days: int = 30) -> list[dict[str, Any]]:
     email = (user_email or "").strip().lower()
     if not email:

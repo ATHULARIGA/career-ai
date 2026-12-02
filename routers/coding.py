@@ -4,6 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core import *
+from services.coding.coding_platform import get_problem_timeline, get_user_problem_statuses
 from core.helpers import (
     _apply_timed_mode_selection,
     _clear_timed_mode,
@@ -349,12 +350,17 @@ def coding_api_run(
         explanation=explanation,
         result=result,
     )
+    user_email = request.session.get("user_email", "")
+    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+    solved_count = sum(1 for v in statuses.values() if v == "solved")
     return JSONResponse({
         "ok": True,
         "result": result,
         "editorial": editorial_bundle(selected, result, code, language=language),
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
+        "solved_count": solved_count,
+        "timeline": get_problem_timeline(user_email, selected["id"], limit=12),
     })
 
 
@@ -417,13 +423,34 @@ def coding_api_submit(
     if timed_state.get("enabled"):
         _mark_timed_mode_submitted(request, selected["id"])
         timed_state = _timed_mode_state(request, selected["id"])
+    user_email = request.session.get("user_email", "")
+    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+    solved_count = sum(1 for v in statuses.values() if v == "solved")
     return JSONResponse({
         "ok": True,
         "result": result,
         "editorial": editorial_bundle(selected, result, code, language=language),
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
+        "solved_count": solved_count,
+        "timeline": get_problem_timeline(user_email, selected["id"], limit=12),
     })
+
+
+@router.post("/coding/api/ai-review", response_class=JSONResponse)
+def coding_api_ai_review(
+    request: Request,
+    problem_id: str = Form(...),
+    code: str = Form(""),
+    language: str = Form("python"),
+):
+    from services.coding.coding_platform import ai_code_review
+
+    selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    review = ai_code_review(selected, (code or "")[:CODING_MAX_CODE_CHARS], language=language)
+    return JSONResponse({"ok": True, "review": review})
 
 
 @router.get("/coding/judge-status/{job_id}")

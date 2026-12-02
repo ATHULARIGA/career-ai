@@ -46,3 +46,38 @@ def test_sandbox_piston_provider(monkeypatch):
     ok, out, err, _ = coding_platform.run_code_once("def solve(x):\n    return '42'", "1", language="python")
     assert ok
     assert out.strip() == "42"
+
+
+def test_sandbox_auto_falls_back_to_piston_when_runtime_missing(monkeypatch):
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "local")
+    monkeypatch.setenv("CODING_SANDBOX_NO_REMOTE", "0")
+    monkeypatch.setattr(sandbox.shutil, "which", lambda _: None)
+
+    class FakeResp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"run": {"code": 0, "stdout": "0 1\n", "stderr": ""}}
+
+    monkeypatch.setattr(sandbox.requests, "post", lambda *a, **kw: FakeResp())
+    ok, out, err, _ = coding_platform.run_code_once("public class Solution { public static String solve(String x){ return \"0 1\"; } }", "2 7\n9", language="java")
+    assert ok
+    assert out.strip() == "0 1"
+
+
+def test_ai_review_and_api_run_sync():
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+    rev = client.post("/coding/api/ai-review", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"})
+    assert rev.status_code == 200
+    assert rev.json()["ok"] is True
+    assert "time_complexity" in rev.json()["review"]
+
+    run_resp = client.post("/coding/api/run", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"})
+    assert run_resp.status_code == 200
+    payload = run_resp.json()
+    assert "solved_count" in payload
+    assert isinstance(payload.get("timeline"), list)

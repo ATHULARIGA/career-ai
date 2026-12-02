@@ -635,7 +635,7 @@
           </option>
           {% endfor %}
         </select>
-        <span class="lc-kpi-pill">Solved: <strong>{{ solved_count }}/{{ problems|length }}</strong></span>
+        <span class="lc-kpi-pill">Solved: <strong id="lcSolvedCount">{{ solved_count }}</strong><strong>/{{ problems|length }}</strong></span>
         {% if timed_state.enabled %}
         <span id="timedStatus" class="lc-kpi-pill">{{ "Expired" if timed_state.expired else "Live" }} · {{ timed_state.duration_min }}m</span>
         <span id="timedCountdown" class="lc-kpi-pill" data-remaining="{{ timed_state.remaining_sec }}">--:--</span>
@@ -765,56 +765,69 @@
           </div>
 
           <div id="lc-editorial-tab" class="cp-tab-panel">
-            {% if code_review %}
-            <div class="cp-case ok" style="margin-bottom:12px;">
-              <p><strong>Code Review</strong></p>
-              <p>{{ code_review.summary }}</p>
-              <ul>{% for note in code_review.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+              <strong style="font-size:0.95rem;">AI Code Review &amp; Optimal Approach</strong>
+              <button type="button" id="lcAiReviewBtn" class="rr-submit" style="padding:6px 14px; font-size:0.82rem;" onclick="requestAiCodeReview()">Analyze My Code</button>
             </div>
-            {% endif %}
+            <div id="lcAiReviewBox" style="margin-bottom:12px;"></div>
 
-            {% if editorial %}
-            <div class="cp-case ok" style="margin-bottom:12px;">
-              <p><strong>Editorial Compare</strong></p>
-              <p>{{ editorial.approach }}</p>
-              <div class="cp-result-meta">
-                <span>Optimal: <strong>{{ editorial.optimal_complexity }}</strong></span>
-                <span>Your Estimate: <strong>{{ editorial.user_complexity }}</strong></span>
+            <div id="lcEditorialContent">
+              {% if code_review %}
+              <div class="cp-case ok" style="margin-bottom:12px;">
+                <p><strong>Code Review</strong></p>
+                <p>{{ code_review.summary }}</p>
+                <ul>{% for note in code_review.notes %}<li>{{ note }}</li>{% endfor %}</ul>
               </div>
-              <p class="cp-muted">{{ editorial.comparison }}</p>
-              <p><strong>Pitfalls Checklist</strong></p>
-              <ul>{% for p in editorial.pitfalls %}<li>{{ p }}</li>{% endfor %}</ul>
-              <p><strong>Next Step</strong>: {{ editorial.next_step }}</p>
-            </div>
-            {% endif %}
+              {% endif %}
 
-            {% if followups %}
-            <div class="cp-case ok">
-              <p><strong>Mock Interview Follow-ups</strong></p>
-              <ol>{% for f in followups %}<li>{{ f }}</li>{% endfor %}</ol>
-            </div>
-            {% endif %}
+              {% if editorial %}
+              <div class="cp-case ok" style="margin-bottom:12px;">
+                <p><strong>Editorial Compare</strong></p>
+                <p>{{ editorial.approach }}</p>
+                <div class="cp-result-meta">
+                  <span>Optimal: <strong>{{ editorial.optimal_complexity }}</strong></span>
+                  <span>Your Estimate: <strong>{{ editorial.user_complexity }}</strong></span>
+                </div>
+                <p class="cp-muted">{{ editorial.comparison }}</p>
+                <p><strong>Pitfalls Checklist</strong></p>
+                <ul>{% for p in editorial.pitfalls %}<li>{{ p }}</li>{% endfor %}</ul>
+                <p><strong>Next Step</strong>: {{ editorial.next_step }}</p>
+              </div>
+              {% endif %}
 
-            {% if not code_review and not editorial and not followups %}
-            <p class="cp-muted">Run or submit your code to unlock editorial comparison and interview follow-ups.</p>
-            {% endif %}
+              {% if followups %}
+              <div class="cp-case ok">
+                <p><strong>Mock Interview Follow-ups</strong></p>
+                <ol>{% for f in followups %}<li>{{ f }}</li>{% endfor %}</ol>
+              </div>
+              {% endif %}
+
+              {% if not code_review and not editorial and not followups %}
+              <p class="cp-muted">Click <strong>Analyze My Code</strong> or Run/Submit to see complexity analysis and optimal approach.</p>
+              {% endif %}
+            </div>
           </div>
 
           <div id="lc-subs-tab" class="cp-tab-panel">
-            {% if problem_timeline %}
-            <div class="cp-timeline">
+            <div id="lcSubsTimeline" class="cp-timeline">
+              {% if problem_timeline %}
               {% for t in problem_timeline %}
               <div class="cp-case {{ 'ok' if t.status == 'Accepted' else 'bad' }}" style="margin-bottom:10px;">
-                <p><strong>{{ t.mode|upper }}</strong> · {{ t.status }} · {{ t.score }} · {{ t.runtime_ms }} ms</p>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong>{{ t.mode|upper }} · {{ t.status }} · {{ t.score }} · {{ t.runtime_ms }} ms</strong>
+                  {% if t.code_preview %}
+                  <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="loadTimelineCode(this)" data-code="{{ t.code_preview|e }}">Load into Editor</button>
+                  {% endif %}
+                </div>
                 {% if t.failure_reason %}<p class="cp-muted">Failure: {{ t.failure_reason }}</p>{% endif %}
                 {% if t.explanation %}<p class="cp-muted">Notes: {{ t.explanation }}</p>{% endif %}
                 {% if t.code_preview %}<pre class="lc-ex-pre">{{ t.code_preview }}</pre>{% endif %}
               </div>
               {% endfor %}
+              {% else %}
+              <p class="cp-muted">No submissions for this problem yet.</p>
+              {% endif %}
             </div>
-            {% else %}
-            <p class="cp-muted">No submissions for this problem yet.</p>
-            {% endif %}
           </div>
         </div>
       </div>
@@ -1256,6 +1269,86 @@ function escHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
+function loadTimelineCode(btn) {
+  const code = btn?.dataset?.code || "";
+  const edEl = document.getElementById("editorCode");
+  if (edEl && window.ace && code) {
+    ace.edit(edEl).setValue(code, -1);
+  }
+}
+
+function renderAjaxTimeline(timeline) {
+  const box = document.getElementById("lcSubsTimeline");
+  if (!box || !Array.isArray(timeline)) return;
+  if (!timeline.length) {
+    box.innerHTML = '<p class="cp-muted">No submissions for this problem yet.</p>';
+    return;
+  }
+  box.innerHTML = timeline.map((t) => `
+    <div class="cp-case ${t.status === "Accepted" ? "ok" : "bad"}" style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong>${escHtml((t.mode || "").toUpperCase())} · ${escHtml(t.status)} · ${escHtml(t.score)} · ${escHtml(t.runtime_ms)} ms</strong>
+        ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" data-code="${escHtml(t.code_preview)}" onclick="loadTimelineCode(this)">Load into Editor</button>` : ""}
+      </div>
+      ${t.failure_reason ? `<p class="cp-muted">Failure: ${escHtml(t.failure_reason)}</p>` : ""}
+      ${t.code_preview ? `<pre class="lc-ex-pre">${escHtml(t.code_preview)}</pre>` : ""}
+    </div>
+  `).join("");
+}
+
+function renderAjaxEditorial(editorial) {
+  const box = document.getElementById("lcEditorialContent");
+  if (!box || !editorial) return;
+  const pitfalls = (editorial.pitfalls || []).map((p) => `<li>${escHtml(p)}</li>`).join("");
+  box.innerHTML = `
+    <div class="cp-case ok" style="margin-bottom:12px;">
+      <p><strong>Editorial Compare</strong></p>
+      <p>${escHtml(editorial.approach || "")}</p>
+      <div class="cp-result-meta">
+        <span>Optimal: <strong>${escHtml(editorial.optimal_complexity || "")}</strong></span>
+        <span>Your Estimate: <strong>${escHtml(editorial.user_complexity || "")}</strong></span>
+      </div>
+      <p class="cp-muted">${escHtml(editorial.comparison || "")}</p>
+      ${pitfalls ? `<p><strong>Pitfalls Checklist</strong></p><ul>${pitfalls}</ul>` : ""}
+      <p><strong>Next Step</strong>: ${escHtml(editorial.next_step || "")}</p>
+    </div>
+  `;
+}
+
+async function requestAiCodeReview() {
+  const btn = document.getElementById("lcAiReviewBtn");
+  const box = document.getElementById("lcAiReviewBox");
+  const form = document.getElementById("editorForm");
+  const edEl = document.getElementById("editorCode");
+  if (!form || !box) return;
+  if (edEl && window.ace) document.getElementById("codeField").value = ace.edit(edEl).getValue();
+  const orig = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Analyzing..."; }
+  try {
+    const resp = await fetch("/coding/api/ai-review", { method: "POST", body: new FormData(form), credentials: "same-origin" });
+    const data = await resp.json();
+    const rev = data.review;
+    if (!data.ok || !rev) return;
+    const notes = (rev.bugs_or_edge_cases || []).map((n) => `<li>${escHtml(n)}</li>`).join("");
+    const optCode = rev.optimal_code ? `<pre class="lc-ex-pre" style="margin-top:8px;">${escHtml(rev.optimal_code)}</pre>` : "";
+    box.innerHTML = `
+      <div class="cp-case ok">
+        <p><strong>${rev.source === "ai" ? "AI Code Review" : "Code Review"}</strong></p>
+        <p>${escHtml(rev.summary)}</p>
+        <div class="cp-result-meta">
+          <span>Time: <strong>${escHtml(rev.time_complexity)}</strong></span>
+          <span>Space: <strong>${escHtml(rev.space_complexity)}</strong></span>
+        </div>
+        ${notes ? `<ul>${notes}</ul>` : ""}
+        <p><strong>Optimal Approach:</strong> ${escHtml(rev.optimal_approach)}</p>
+        ${optCode}
+      </div>
+    `;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+  }
+}
+
 function renderAjaxResult(result) {
   const panel = document.getElementById("lc-result-tab");
   if (!panel || !result) return;
@@ -1408,6 +1501,12 @@ document.addEventListener("DOMContentLoaded", function () {
       if (data.result) {
         renderAjaxResult(data.result);
       }
+      if (typeof data.solved_count === "number") {
+        const sc = document.getElementById("lcSolvedCount");
+        if (sc) sc.textContent = String(data.solved_count);
+      }
+      if (data.editorial) renderAjaxEditorial(data.editorial);
+      if (data.timeline) renderAjaxTimeline(data.timeline);
       const saveEl = document.getElementById("lcSaveStatus");
       if (saveEl) saveEl.textContent = "Saved";
     } catch (e) {

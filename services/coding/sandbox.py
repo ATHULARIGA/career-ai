@@ -189,6 +189,16 @@ def run_sandboxed(
             return False, "", violation, 0.0
 
     provider = (os.getenv("CODING_SANDBOX_PROVIDER") or "local").strip().lower()
+    no_remote = os.getenv("CODING_SANDBOX_NO_REMOTE", "0") == "1"
+    if provider == "local" and not no_remote:
+        missing_local = (
+            (lang == "javascript" and shutil.which("node") is None)
+            or (lang == "java" and (shutil.which("javac") is None or shutil.which("java") is None))
+            or (lang == "cpp" and shutil.which("g++") is None)
+        )
+        if missing_local:
+            provider = "piston"
+
     if provider == "piston":
         remote_code = wrapped_code
         if lang == "java" and java_pair:
