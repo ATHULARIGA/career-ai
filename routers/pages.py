@@ -743,14 +743,22 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
 
 @router.get("/book-call", response_class=HTMLResponse)
 def book(request: Request):
+    from services.booking.booking_db import get_bookings_for_user
+
     log_event("page_view", "book_call_page", metadata={"path": "/book-call"})
+    user_email = request.session.get("user_email", "")
     prefill = {
-        "name": request.query_params.get("name", ""),
-        "email": request.query_params.get("email", ""),
+        "name": request.query_params.get("name", "") or request.session.get("user_name", ""),
+        "email": request.query_params.get("email", "") or user_email,
         "topic": request.query_params.get("topic", ""),
         "outcome": request.query_params.get("outcome", ""),
     }
-    return templates.TemplateResponse(request=request, name="book_call.html", context={"request": request, "prefill": prefill})
+    my_bookings = get_bookings_for_user(email=user_email, booking_ids=request.session.get("my_booking_ids", []))
+    return templates.TemplateResponse(
+        request=request,
+        name="book_call.html",
+        context={"request": request, "prefill": prefill, "my_bookings": my_bookings},
+    )
 
 
 @router.get("/career-map", response_class=HTMLResponse)
