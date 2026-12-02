@@ -524,26 +524,84 @@ def generate(
     return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
 
 @router.post("/evaluate", response_class=HTMLResponse)
-def evaluate(request: Request,
-             question: str = Form(...),
-             answer: str = Form(...),
-             answer_time_sec: float = Form(0.0),
-             db_conn = Depends(db.get_conn)):
-    start = time.time()
+def _next_adaptive_difficulty(overall_score: float) -> str:
+    if overall_score >= 8:
+        return "advanced"
+    if overall_score <= 5:
+        return "beginner"
+    return "intermediate"
 
-    # Prune session to avoid Cookes size limits (>4KB base64 overhead)
+
+def _append_next_question(request: Request, config: dict, questions: list, current: int, difficulty: str) -> list:
+    if bool(config.get("fixed_questions", False)):
+        return questions
+
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    resume_report = get_latest_resume_report_for_user(user_email) if user_email else {}
+    resume_context = (resume_report.get("fixed_resume_md", "") or resume_report.get("resume_text", ""))[:2000] if resume_report else ""
+    next_q = generate_questions(
+        topic=str(config.get("topic", "General")),
+        role=str(config.get("role", "")),
+        company=str(config.get("company", "")),
+        round_type=str(config.get("round_type", "technical")),
+        difficulty=difficulty,
+        persona=str(config.get("persona", "Neutral")),
+        skill_gaps=list(config.get("skill_gaps", [])),
+        num_questions=1,
+        resume_context=resume_context,
+    )
+    next_q = [normalize_question(q) for q in next_q if str(q).strip()]
+    if not next_q:
+        next_q = bank_questions(
+            topic=str(config.get("topic", "General")),
+            role=str(config.get("role", "")),
+            round_type=str(config.get("round_type", "")),
+            limit=1,
+        )
+
+    updated = list(questions) + ([next_q[0]] if next_q else [])
+    for idx in range(min(current, len(updated))):
+        if isinstance(updated[idx], str) and len(updated[idx]) > 35:
+            updated[idx] = updated[idx][:32] + "..."
+    request.session["questions"] = updated
+    return updated
+
+
+def _load_and_append_session_history(db_conn, session_id_val: Optional[str], round_entry: dict) -> list:
+    if not session_id_val:
+        return []
+    cur = db_conn.cursor()
+    db.execute(cur, "SELECT qa_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
+    row = cur.fetchone()
+    if not row:
+        return []
+    try:
+        history = json.loads(row[0])
+    except Exception:
+        history = []
+    history.append(round_entry)
+    return history
+
+
+def evaluate(
+    request: Request,
+    question: str = Form(...),
+    answer: str = Form(...),
+    answer_time_sec: float = Form(0.0),
+    db_conn=Depends(db.get_conn),
+):
+    start = time.time()
     request.session.pop("resume_versions", None)
     request.session.pop("audit_logs", None)
-    
+
     questions = request.session.get("questions", [])
-    ideal = request.session.get("ideal", [])
+    if not questions:
+        return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
+
     current = request.session.get("current", 0)
     timeline = request.session.get("timeline", [])
     config = request.session.get("interview_config", {})
     max_rounds = int(config.get("max_rounds", max(len(questions), 5)))
-
-    if not questions:
-        return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
 
     import concurrent.futures
 
@@ -558,11 +616,10 @@ def evaluate(request: Request,
             round_type=str(config.get("round_type", "technical")),
             persona=str(config.get("persona", "Neutral")),
         )
-
         try:
             ideal_answer = future_ideal.result(timeout=10)
-        except Exception as e:
-            print(f"IDEAL GENERATION ERROR: {e}")
+        except Exception as exc:
+            print(f"IDEAL GENERATION ERROR: {exc}")
             ideal_answer = "Ideal answer unavailable. Explain your approach clearly with tradeoffs and impact."
         ideal_answer = normalize_question(ideal_answer)
 
@@ -573,35 +630,17 @@ def evaluate(request: Request,
             round_type=str(config.get("round_type", "technical")),
             answer_time_sec=float(answer_time_sec or 0),
         )
-
         try:
             next_followup = future_followup.result(timeout=10)
         except Exception:
             next_followup = None
 
-    print("SCORE:", result.get("overall"))
-    print("======================\n")
-
-    min_result = {
-        "overall": result.get("overall", 0),
-        "voice_pace": result.get("voice_pace", {})
-    }
-    timeline = timeline + [min_result]
+    timeline = timeline + [{"overall": result.get("overall", 0), "voice_pace": result.get("voice_pace", {})}]
     current += 1
-
+    adaptive_difficulty = _next_adaptive_difficulty(float(result.get("overall", 0)))
+    config["adaptive_difficulty"] = adaptive_difficulty
     request.session["current"] = current
     request.session["timeline"] = timeline
-
-    # Adaptive interviewer: difficulty shifts with current performance.
-    adaptive_difficulty = str(config.get("difficulty", "intermediate"))
-    overall_now = float(result.get("overall", 0))
-    if overall_now >= 8:
-        adaptive_difficulty = "advanced"
-    elif overall_now <= 5:
-        adaptive_difficulty = "beginner"
-    else:
-        adaptive_difficulty = "intermediate"
-    config["adaptive_difficulty"] = adaptive_difficulty
     request.session["interview_config"] = config
     request.session["next_followup"] = next_followup
 
@@ -609,66 +648,22 @@ def evaluate(request: Request,
     final_score = float(request.session.get("final_score", 0) or 0)
     hiring_result = request.session.get("hiring_result")
 
+    session_id_val = request.session.get("interview_id")
+    round_entry = {
+        "round": len(timeline),
+        "question": question,
+        "user_answer": answer,
+        "ideal_answer": ideal_answer,
+        "score": result.get("overall", 0),
+        "feedback": result.get("improvements", ["Solid performance"])[0] if result.get("improvements") else "Solid performance",
+    }
+    full_history = _load_and_append_session_history(db_conn, session_id_val, round_entry)
+
     if not finished:
-        if not bool(config.get("fixed_questions", False)):
-            user_email = (request.session.get("user_email") or "").strip().lower()
-            resume_report = get_latest_resume_report_for_user(user_email) if user_email else {}
-            resume_context = (resume_report.get("fixed_resume_md", "") or resume_report.get("resume_text", ""))[:2000] if resume_report else ""
-            # Skill-gap driven + role/company mode + adaptive difficulty in one prompt.
-            next_q = generate_questions(
-                topic=str(config.get("topic", "General")),
-                role=str(config.get("role", "")),
-                company=str(config.get("company", "")),
-                round_type=str(config.get("round_type", "technical")),
-                difficulty=adaptive_difficulty,
-                persona=str(config.get("persona", "Neutral")),
-                skill_gaps=list(config.get("skill_gaps", [])),
-                num_questions=1,
-                resume_context=resume_context,
-            )
-            next_q = [normalize_question(q) for q in next_q if str(q).strip()]
-            if not next_q:
-                next_q = bank_questions(
-                    topic=str(config.get("topic", "General")),
-                    role=str(config.get("role", "")),
-                    round_type=str(config.get("round_type", "")),
-                    limit=1,
-                )
-            if next_q:
-                questions = questions + [next_q[0]]
-                
-            # Truncate past question contents in session buffer to shrink cookie size securely
-            questions = list(questions)
-            for idx in range(min(current, len(questions))):
-                if isinstance(questions[idx], str) and len(questions[idx]) > 35:
-                     questions[idx] = questions[idx][:32] + "..."
-                     
-            request.session["questions"] = questions
+        questions = _append_next_question(request, config, questions, current, adaptive_difficulty)
     else:
-        full_timeline = []
-        session_id_val = request.session.get("interview_id")
-        if session_id_val:
-            cur = db_conn.cursor()
-            db.execute(cur, "SELECT qa_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
-            row = cur.fetchone()
-            if row:
-                try:
-                    full_timeline = json.loads(row[0])
-                except Exception:
-                    full_timeline = []
-            
-            # Append current round to complete timeline detail before operations
-            full_timeline.append({
-                "round": len(timeline),
-                "question": question,
-                "user_answer": answer,
-                "ideal_answer": ideal_answer,
-                "score": result.get("overall", 0),
-                "feedback": result.get("improvements", ["Solid performance"])[0] if result.get("improvements") else "Solid performance"
-            })
-        # Fallback to existing session timeline if DB load fails
-        eval_timeline = full_timeline if full_timeline else timeline
-        total = sum([float(s.get("overall", s.get("score", 0))) for s in eval_timeline])
+        eval_timeline = full_history or timeline
+        total = sum(float(s.get("overall", s.get("score", 0))) for s in eval_timeline)
         final_score = round(total / max(1, len(eval_timeline)), 1)
         hiring_result = hiring_decision(eval_timeline)
         request.session["final_score"] = final_score
@@ -676,33 +671,15 @@ def evaluate(request: Request,
         request.session["finished"] = True
         current = max(0, min(current - 1, len(questions) - 1))
         request.session["current"] = current
-        
-    session_id_val = request.session.get("interview_id")
-    if session_id_val:
-        cur = db_conn.cursor()
-        db.execute(cur, "SELECT qa_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
-        row = cur.fetchone()
-        if row:
-            try:
-                hist = json.loads(row[0])
-            except Exception:
-                hist = []
-            hist.append({
-                "round": len(timeline),
-                "question": question,
-                "user_answer": answer,
-                "ideal_answer": ideal_answer,
-                "score": result.get("overall", 0),
-                "feedback": result.get("improvements", ["Solid performance"])[0] if result.get("improvements") else "Solid performance"
-            })
-            if final_score is not None:
-                cur = db_conn.cursor()
-                db.execute(cur, "UPDATE interview_sessions SET qa_history_json=?, overall_score=? WHERE session_id=?", (json.dumps(hist), final_score, session_id_val))
-            else:
-                cur = db_conn.cursor()
-                db.execute(cur, "UPDATE interview_sessions SET qa_history_json=? WHERE session_id=?", (json.dumps(hist), session_id_val))
-            db_conn.commit()
 
+    if session_id_val and full_history:
+        cur = db_conn.cursor()
+        db.execute(
+            cur,
+            "UPDATE interview_sessions SET qa_history_json=?, overall_score=? WHERE session_id=?",
+            (json.dumps(full_history), final_score, session_id_val),
+        )
+        db_conn.commit()
         log_event(
             "interview_completed" if finished else "interview_progress",
             "mock_interview",
@@ -714,18 +691,8 @@ def evaluate(request: Request,
             },
         )
 
-    log_event(
-        "interview_round_scored",
-        "mock_interview",
-        role=str(config.get("role", "")),
-        metadata={"round": current, "overall": result.get("overall", 0)},
-    )
-    log_model_health(
-        "mock_interview_eval",
-        "embedding+heuristics",
-        success=True,
-        latency_ms=(time.time() - start) * 1000.0,
-    )
+    log_event("interview_round_scored", "mock_interview", role=str(config.get("role", "")), metadata={"round": current, "overall": result.get("overall", 0)})
+    log_model_health("mock_interview_eval", "embedding+heuristics", success=True, latency_ms=(time.time() - start) * 1000.0)
 
     return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(
         request,
@@ -1079,6 +1046,63 @@ async def api_interview_upload_resume(
     except Exception as e:
         logger.exception("api_interview_upload_resume failed: %s", e)
         return JSONResponse({"error": f"Failed to upload resume: {e!s}"}, status_code=500)
+
+
+@router.delete("/api/interview/resume", response_class=JSONResponse)
+def api_interview_delete_resume(request: Request, resume_id: str = ""):
+    """Deletes an uploaded or saved resume from the interview/cheatsheet selector and re-tailors to the next available resume."""
+    try:
+        target_id = (resume_id or "").strip()
+        if not target_id or target_id == "__upload__":
+            return JSONResponse({"error": "Invalid resume_id"}, status_code=400)
+
+        user_email = (request.session.get("user_email") or "").strip().lower()
+        deleted = False
+
+        uploaded = request.session.get("interview_uploaded_resume")
+        if isinstance(uploaded, dict) and uploaded.get("id") == target_id:
+            request.session.pop("interview_uploaded_resume", None)
+            deleted = True
+
+        if target_id.startswith("saved_"):
+            if not user_email:
+                return JSONResponse({"error": "Sign in to delete saved resumes."}, status_code=401)
+            try:
+                raw_id = int(target_id[len("saved_"):])
+            except ValueError:
+                return JSONResponse({"error": "Invalid saved resume id"}, status_code=400)
+            from core.database import delete_user_saved_resume
+
+            if delete_user_saved_resume(raw_id, user_email):
+                deleted = True
+
+        if not deleted:
+            return JSONResponse({"error": "Resume not found or could not be deleted."}, status_code=404)
+
+        selectable = get_selectable_resumes_for_user(user_email, request)
+        next_id = selectable[0]["id"] if selectable else ""
+        request.session["selected_resume_id"] = next_id
+
+        resume_report, resume_text, target_role = resolve_resume_context(next_id, user_email, request)
+        resume_techs = extract_technologies_from_resume(resume_text, resume_report) if resume_text else [
+            "FastAPI", "Python", "PostgreSQL", "Docker", "React"
+        ]
+        active_tech = resume_techs[0] if resume_techs else "FastAPI"
+        cheatsheet = get_cheatsheet_for_technology(active_tech, resume_text=resume_text, target_role=target_role)
+
+        return JSONResponse({
+            "success": True,
+            "deleted_resume_id": target_id,
+            "selected_resume_id": next_id,
+            "target_role": target_role,
+            "resumes": selectable,
+            "resume_technologies": resume_techs,
+            "active_technology": active_tech,
+            "cheatsheet": cheatsheet,
+        })
+    except Exception as e:
+        logger.exception("api_interview_delete_resume failed: %s", e)
+        return JSONResponse({"error": f"Failed to delete resume: {e!s}"}, status_code=500)
 
 
 @router.get("/api/interview/technologies", response_class=JSONResponse)

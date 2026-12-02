@@ -1693,6 +1693,10 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
             <span>+ Upload Resume</span>
           </button>
+          <button type="button" id="csDeleteResumeBtn" class="cs-action-btn" onclick="deleteSelectedCheatsheetResume()" aria-label="Delete selected resume" title="Delete selected resume">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+            <span>Delete</span>
+          </button>
         </div>
       </div>
 
@@ -3350,67 +3354,7 @@ async function handleResumeFileSelected(input) {
     }
 
     currentSelectedResumeId = data.selected_resume_id;
-
-    const populateSelect = (selectEl, selectedId) => {
-      if (!selectEl) return;
-      selectEl.innerHTML = '';
-      (data.resumes || []).forEach(r => {
-        const opt = document.createElement('option');
-        opt.value = r.id;
-        opt.textContent = r.title;
-        if (r.target_role) opt.setAttribute('data-role', r.target_role);
-        if (r.id === selectedId) opt.selected = true;
-        selectEl.appendChild(opt);
-      });
-      const uploadOpt = document.createElement('option');
-      uploadOpt.value = '__upload__';
-      uploadOpt.textContent = '+ Upload New Resume...';
-      selectEl.appendChild(uploadOpt);
-    };
-
-    const setupSelect = document.getElementById('iv-selected-resume');
-    const csSelect = document.getElementById('csResumeSelect');
-    populateSelect(setupSelect, data.selected_resume_id);
-    populateSelect(csSelect, data.selected_resume_id);
-
-    if (roleInput && data.target_role) {
-      roleInput.value = data.target_role;
-    }
-
-    const nav = document.getElementById('csTechNav');
-    if (nav && data.resume_technologies) {
-      const customWraps = [...nav.querySelectorAll('.cs-tech-pill-wrap')];
-      const addBtn = nav.querySelector('.cs-add-tech-btn');
-      nav.innerHTML = '';
-      data.resume_technologies.forEach((t, i) => {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = `cs-tech-pill ${i === 0 ? 'active' : ''}`;
-        pill.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
-        pill.setAttribute('data-tech', t);
-        pill.onclick = () => selectTechnology(t, pill);
-        pill.innerHTML = `<span>${escapeHtml(t)}</span><span class="cs-tech-tag">Resume</span>`;
-        nav.appendChild(pill);
-      });
-      customWraps.forEach(w => nav.appendChild(w));
-      if (addBtn) nav.appendChild(addBtn);
-    }
-
-    currentTech = data.active_technology || 'FastAPI';
-    if (data.cheatsheet && data.cheatsheet.cards) {
-      cheatsheetCards = data.cheatsheet.cards;
-      revisedIndices = new Set(data.cheatsheet.revised_indices || []);
-      activeCategory = 'All';
-
-      const titleEl = document.getElementById('csTechTitle');
-      const subEl = document.getElementById('csSubText');
-      if (titleEl) titleEl.textContent = `${data.cheatsheet.tech_name} interview cheatsheet`;
-      if (subEl) {
-        const rolePart = data.target_role ? `Tailored for ${data.target_role} interviews. ` : '';
-        subEl.textContent = `${data.cheatsheet.total_cards} cards. ${rolePart}Tap a card to open it: interview answer, example, use case, and tip.`;
-      }
-      renderCards();
-    }
+    applyResumeListAndTailoring(data);
     showToast('Resume uploaded and cheat sheets tailored', 'success', 3500);
   } catch (err) {
     hideLoader();
@@ -3419,6 +3363,106 @@ async function handleResumeFileSelected(input) {
     syncDropdownsToPrevious();
   } finally {
     input.value = '';
+  }
+}
+
+function applyResumeListAndTailoring(data) {
+  const populateSelect = (selectEl, selectedId) => {
+    if (!selectEl) return;
+    selectEl.innerHTML = '';
+    (data.resumes || []).forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.title;
+      if (r.target_role) opt.setAttribute('data-role', r.target_role);
+      if (r.id === selectedId) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+    const uploadOpt = document.createElement('option');
+    uploadOpt.value = '__upload__';
+    uploadOpt.textContent = '+ Upload New Resume...';
+    selectEl.appendChild(uploadOpt);
+  };
+
+  const setupSelect = document.getElementById('iv-selected-resume');
+  const csSelect = document.getElementById('csResumeSelect');
+  populateSelect(setupSelect, data.selected_resume_id);
+  populateSelect(csSelect, data.selected_resume_id);
+
+  const roleInput = document.getElementById('iv-role');
+  if (roleInput && data.target_role) {
+    roleInput.value = data.target_role;
+  }
+
+  const nav = document.getElementById('csTechNav');
+  if (nav && data.resume_technologies) {
+    const customWraps = [...nav.querySelectorAll('.cs-tech-pill-wrap')];
+    const addBtn = nav.querySelector('.cs-add-tech-btn');
+    nav.innerHTML = '';
+    data.resume_technologies.forEach((t, i) => {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `cs-tech-pill ${i === 0 ? 'active' : ''}`;
+      pill.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      pill.setAttribute('data-tech', t);
+      pill.onclick = () => selectTechnology(t, pill);
+      pill.innerHTML = `<span>${escapeHtml(t)}</span><span class="cs-tech-tag">Resume</span>`;
+      nav.appendChild(pill);
+    });
+    customWraps.forEach(w => nav.appendChild(w));
+    if (addBtn) nav.appendChild(addBtn);
+  }
+
+  currentTech = data.active_technology || 'FastAPI';
+  if (data.cheatsheet && data.cheatsheet.cards) {
+    cheatsheetCards = data.cheatsheet.cards;
+    structuredCards = data.cheatsheet.structured_cards || [];
+    blueprintSummary = data.cheatsheet.blueprint_summary || null;
+    cheatsheetSource = data.cheatsheet.source || 'curated';
+    revisedIndices = new Set(data.cheatsheet.revised_indices || []);
+    activeCategory = 'All';
+
+    const titleEl = document.getElementById('csTechTitle');
+    const subEl = document.getElementById('csSubText');
+    if (titleEl) titleEl.textContent = `${data.cheatsheet.tech_name} interview cheatsheet`;
+    if (subEl) {
+      const rolePart = data.target_role ? `Tailored for ${data.target_role} interviews. ` : '';
+      subEl.textContent = `${data.cheatsheet.total_cards} cards. ${rolePart}Tap a card to open it: interview answer, example, use case, and tip.`;
+    }
+    renderCards();
+  }
+}
+
+async function deleteSelectedCheatsheetResume() {
+  const csSelect = document.getElementById('csResumeSelect');
+  const resumeId = csSelect ? csSelect.value : currentSelectedResumeId;
+  if (!resumeId || resumeId === '__upload__') {
+    showToast('Select a resume to delete.', 'info');
+    return;
+  }
+  const label = csSelect && csSelect.selectedIndex >= 0 ? csSelect.options[csSelect.selectedIndex].textContent.trim() : 'this resume';
+  if (!window.confirm(`Delete "${label}" from your saved resumes?`)) {
+    return;
+  }
+
+  showLoader('Removing resume and updating cheat sheets…');
+  try {
+    const res = await fetch(`/api/interview/resume?resume_id=${encodeURIComponent(resumeId)}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json();
+    hideLoader();
+    if (!res.ok || !data || !data.success) {
+      showToast((data && data.error) || 'Could not delete resume.', 'error');
+      return;
+    }
+    currentSelectedResumeId = data.selected_resume_id || '';
+    applyResumeListAndTailoring(data);
+    showToast('Resume removed', 'info', 3000);
+  } catch (err) {
+    hideLoader();
+    console.error('Failed to delete resume:', err);
+    showToast('Error deleting resume. Please try again.', 'error');
   }
 }
 
