@@ -414,3 +414,143 @@ def coding_interviewer(
     )
 
 
+def _challenge_context(request: Request, challenge: dict, problem_id: str = "", language: str = "python", code: str = "", result: dict = None):
+    from services.coding.coding_platform import CHALLENGE_PRESETS, score_timed_challenge, starter_for_language
+
+    pids = list(challenge.get("problem_ids") or [])
+    if not problem_id or problem_id not in pids:
+        problem_id = pids[0] if pids else ""
+    selected = get_problem(problem_id) if problem_id else get_problem("fizzbuzz")
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+
+    now = int(time.time())
+    ends_ts = int(challenge.get("ends_ts") or now)
+    remaining_sec = max(0, ends_ts - now)
+    if remaining_sec == 0 and not challenge.get("finished"):
+        challenge["finished"] = True
+        challenge["finished_ts"] = ends_ts
+        request.session["coding_challenge"] = challenge
+
+    challenge_problems = [get_problem(pid) for pid in pids]
+    active_code = code if code else request.session.get(f"ch_code_{selected['id']}_{language}") or starter_for_language(selected, language)
+    report = score_timed_challenge(challenge) if challenge.get("finished") else None
+
+    return {
+        "request": request,
+        "challenge": challenge,
+        "challenge_problems": challenge_problems,
+        "problem": selected,
+        "selected_problem_id": selected["id"],
+        "language": language,
+        "code": active_code,
+        "result": result,
+        "remaining_sec": remaining_sec,
+        "report": report,
+        "presets": list(CHALLENGE_PRESETS.values()),
+    }
+
+
+@router.get("/coding/challenge", response_class=HTMLResponse)
+def coding_challenge_page(request: Request, problem: str = "", language: str = "python"):
+    from services.coding.coding_platform import build_timed_challenge
+
+    challenge = request.session.get("coding_challenge")
+    if not isinstance(challenge, dict) or not challenge.get("problem_ids"):
+        challenge = build_timed_challenge("interview")
+        request.session["coding_challenge"] = challenge
+
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_challenge.html",
+        context=_challenge_context(request, challenge, problem_id=problem, language=language),
+    )
+
+
+@router.post("/coding/challenge/start", response_class=RedirectResponse)
+def coding_challenge_start(request: Request, preset: str = Form("interview")):
+    from services.coding.coding_platform import build_timed_challenge
+
+    challenge = build_timed_challenge(preset)
+    request.session["coding_challenge"] = challenge
+    log_event("coding_challenge_started", "coding_platform", metadata={"preset": preset, "challenge_id": challenge["challenge_id"]})
+    return RedirectResponse("/coding/challenge", status_code=303)
+
+
+@router.post("/coding/challenge/submit", response_class=HTMLResponse)
+def coding_challenge_submit(
+    request: Request,
+    problem_id: str = Form(...),
+    code: str = Form(""),
+    language: str = Form("python"),
+    mode: str = Form("submit"),
+):
+    from services.coding.coding_platform import build_timed_challenge
+
+    challenge = request.session.get("coding_challenge")
+    if not isinstance(challenge, dict) or not challenge.get("problem_ids"):
+        challenge = build_timed_challenge("interview")
+
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    selected = get_problem(problem_id)
+    code = (code or "")[:CODING_MAX_CODE_CHARS]
+    request.session[f"ch_code_{selected['id']}_{language}"] = code
+
+    eval_mode = "run" if mode == "run" else "submit"
+    result = evaluate_submission(selected, code, language=language, mode=eval_mode)
+
+    if eval_mode == "submit" and not challenge.get("finished"):
+        results_map = dict(challenge.get("results") or {})
+        prev = dict(results_map.get(selected["id"]) or {})
+        attempts = int(prev.get("attempts") or 0) + 1
+        was_accepted = prev.get("status") == "Accepted"
+        new_status = "Accepted" if (was_accepted or result.get("status") == "Accepted") else result.get("status", "Wrong Answer")
+        results_map[selected["id"]] = {
+            "status": new_status,
+            "attempts": attempts,
+            "passed": max(int(prev.get("passed") or 0), int(result.get("passed") or 0)),
+            "total": int(result.get("total") or 0),
+            "runtime_ms": float(result.get("runtime_ms") or 0.0),
+        }
+        challenge["results"] = results_map
+        save_submission(
+            problem_id=selected["id"],
+            language=language,
+            mode="submit",
+            status=result["status"],
+            passed=result["passed"],
+            total=result["total"],
+            runtime_ms=result["runtime_ms"],
+            user_email=request.session.get("user_email", ""),
+        )
+
+    request.session["coding_challenge"] = challenge
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_challenge.html",
+        context=_challenge_context(request, challenge, problem_id=selected["id"], language=language, code=code, result=result),
+    )
+
+
+@router.post("/coding/challenge/finish", response_class=HTMLResponse)
+def coding_challenge_finish(request: Request):
+    from services.coding.coding_platform import build_timed_challenge
+
+    challenge = request.session.get("coding_challenge")
+    if not isinstance(challenge, dict) or not challenge.get("problem_ids"):
+        challenge = build_timed_challenge("interview")
+
+    if not challenge.get("finished"):
+        challenge["finished"] = True
+        challenge["finished_ts"] = int(time.time())
+        request.session["coding_challenge"] = challenge
+        log_event("coding_challenge_finished", "coding_platform", metadata={"challenge_id": challenge.get("challenge_id")})
+
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_challenge.html",
+        context=_challenge_context(request, challenge),
+    )
+
+

@@ -789,6 +789,22 @@
       </div>
     </div>
 
+    <!-- Timed Coding Challenges Card -->
+    <div class="rr-form cp-daily-card" style="border-color: #cbd5e1 !important;">
+      <div>
+        <p class="cp-daily-eyebrow" style="margin-bottom:2px;">Timed Coding Challenges</p>
+        <p class="cp-progress-meta" style="margin:0;">Solve a timed problem set against the clock and get an end-of-challenge performance report.</p>
+      </div>
+      <form method="post" action="/coding/challenge/start" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
+        <select name="preset" aria-label="Choose timed challenge preset" class="cp-language-select" style="padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+          <option value="sprint">Quick Sprint (20m · 2 problems)</option>
+          <option value="interview" selected>Standard Interview (45m · 3 problems)</option>
+          <option value="hardcore">Hardcore Contest (60m · 3 problems)</option>
+        </select>
+        <button type="submit" class="rr-submit cp-header-btn">Start Timed Challenge &rarr;</button>
+      </form>
+    </div>
+
     <!-- Daily Challenge Banner -->
     {% if daily_challenge %}
     {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}

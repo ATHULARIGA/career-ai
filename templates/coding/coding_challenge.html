@@ -1,0 +1,241 @@
+{% extends "layout.html" %}
+{% block title %}{{ challenge.title }} | Timed Coding Challenge | ResuMate{% endblock %}
+{% block extra_head %}
+<style>
+.cc-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+.cc-topbar {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding: 16px 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
+}
+.theme-dark .cc-topbar { background: #252423; border-color: #3c3a38; }
+.cc-timer {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 1.25rem; font-weight: 700;
+  padding: 6px 14px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+}
+.theme-dark .cc-timer { background: rgba(255, 75, 75, 0.14); color: #ff4b4b; border-color: rgba(255, 75, 75, 0.4); }
+.cc-prob-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cc-prob-tab {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc;
+  color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.92rem;
+}
+.cc-prob-tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+.theme-dark .cc-prob-tab { background: #252423; border-color: #3c3a38; color: #d5d3d1; }
+.theme-dark .cc-prob-tab.active { background: #ff4b4b; color: #1a1918; border-color: #ff4b4b; }
+.cc-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
+@media (max-width: 900px) { .cc-grid { grid-template-columns: 1fr; } }
+.cc-card { padding: 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; }
+.theme-dark .cc-card { background: #252423; border-color: #3c3a38; }
+.cc-ace { width: 100%; height: 340px; border-radius: 8px; border: 1px solid #cbd5e1; }
+.theme-dark .cc-ace { border-color: #615e5b; }
+.cc-report-hero {
+  padding: 24px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
+}
+.theme-dark .cc-report-hero { background: #252423; border-color: #3c3a38; }
+.cc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.cc-kpi { padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.theme-dark .cc-kpi { background: #1a1918; border-color: #3c3a38; }
+.cc-kpi-label { font-size: 0.78rem; color: #64748b; text-transform: uppercase; font-weight: 700; }
+.cc-kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+.cc-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.cc-table th, .cc-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+.theme-dark .cc-table th, .theme-dark .cc-table td { border-bottom-color: #3c3a38; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="cc-wrap">
+  <div class="cc-topbar">
+    <div>
+      <p class="rr-eyebrow" style="margin:0 0 4px;">Timed Coding Challenge</p>
+      <h1 style="margin:0; font-size:1.4rem;">{{ challenge.title }} ({{ challenge.duration_min }} min)</h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      {% if not challenge.finished %}
+      <span id="ccTimer" class="cc-timer" data-remaining="{{ remaining_sec }}">--:--</span>
+      <form id="ccFinishForm" method="post" action="/coding/challenge/finish" style="margin:0;">
+        <button type="submit" class="rr-submit" style="padding:9px 16px;">Finish &amp; View Report</button>
+      </form>
+      {% endif %}
+      <a href="/coding/problems" class="btn-secondary">Back to Problems</a>
+    </div>
+  </div>
+
+  {% if challenge.finished and report %}
+  <!-- End-of-Challenge Performance Report -->
+  <div class="cc-report-hero">
+    <p class="rr-eyebrow" style="margin:0 0 4px;">Performance Report</p>
+    <h2 style="margin:0 0 6px;">{{ report.verdict }}</h2>
+    <p style="margin:0; color:var(--ui-text-muted);">
+      You solved <strong>{{ report.solved_count }} of {{ report.total_problems }}</strong> problems in <strong>{{ report.time_used_str }}</strong>.
+    </p>
+    <div class="cc-kpis">
+      <div class="cc-kpi">
+        <div class="cc-kpi-label">Solved</div>
+        <div class="cc-kpi-val">{{ report.solved_count }}/{{ report.total_problems }} ({{ report.solve_pct }}%)</div>
+      </div>
+      <div class="cc-kpi">
+        <div class="cc-kpi-label">Test Cases Passed</div>
+        <div class="cc-kpi-val">{{ report.test_pct }}%</div>
+      </div>
+      <div class="cc-kpi">
+        <div class="cc-kpi-label">Time Used</div>
+        <div class="cc-kpi-val">{{ report.time_used_str }} / {{ report.duration_min }}m</div>
+      </div>
+      <div class="cc-kpi">
+        <div class="cc-kpi-label">Attempted</div>
+        <div class="cc-kpi-val">{{ report.attempted_count }}/{{ report.total_problems }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cc-card" style="margin-bottom:16px;">
+    <h2 style="margin-top:0;">Problem-by-Problem Breakdown</h2>
+    <table class="cc-table">
+      <thead>
+        <tr>
+          <th>Problem</th>
+          <th>Difficulty</th>
+          <th>Status</th>
+          <th>Tests</th>
+          <th>Attempts</th>
+          <th>Runtime</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr>
+          <td><strong>{{ row.title }}</strong></td>
+          <td>{{ row.difficulty }}</td>
+          <td>{{ row.status }}</td>
+          <td>{{ row.passed }}/{{ row.total }}</td>
+          <td>{{ row.attempts }}</td>
+          <td>{{ row.runtime_ms }} ms</td>
+          <td><a href="/coding?problem={{ row.id }}" class="cp-inline-link">Practice &rarr;</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if report.strong_tags or report.weak_tags %}
+    <div style="margin-top:16px; display:flex; gap:18px; flex-wrap:wrap;">
+      {% if report.strong_tags %}
+      <div><strong>Strong Topics:</strong> {{ report.strong_tags|join(', ') }}</div>
+      {% endif %}
+      {% if report.weak_tags %}
+      <div><strong>Focus Next:</strong> {{ report.weak_tags|join(', ') }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="cc-card">
+    <h3 style="margin-top:0;">Start Another Timed Challenge</h3>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      {% for pr in presets %}
+      <form method="post" action="/coding/challenge/start" style="margin:0;">
+        <input type="hidden" name="preset" value="{{ pr.key }}">
+        <button type="submit" class="btn-secondary">{{ pr.title }} ({{ pr.duration_min }}m)</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Active Challenge Workspace -->
+  <div class="cc-prob-tabs">
+    {% for cp in challenge_problems %}
+    {% set r = (challenge.results or {}).get(cp.id, {}) %}
+    <a href="/coding/challenge?problem={{ cp.id }}&language={{ language }}" class="cc-prob-tab {% if cp.id == selected_problem_id %}active{% endif %}">
+      {{ loop.index }}. {{ cp.title }}
+      {% if r.status == 'Accepted' %}&#10003;{% elif r.attempts %}&#9680;{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="cc-grid">
+    <div class="cc-card">
+      <h2 style="margin-top:0;">{{ problem.title }} <small style="font-weight:500;">({{ problem.difficulty }})</small></h2>
+      <p>{{ problem.description }}</p>
+      <h3>Examples</h3>
+      {% for t in problem.sample_tests %}
+      <div style="margin-bottom:10px; padding:10px; border-radius:8px; background:rgba(148,163,184,0.12);">
+        <div><strong>Input:</strong></div>
+        <pre style="margin:4px 0;">{{ t.input }}</pre>
+        <div><strong>Expected:</strong></div>
+        <pre style="margin:4px 0;">{{ t.expected }}</pre>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="cc-card">
+      <form id="ccForm" method="post" action="/coding/challenge/submit">
+        <input type="hidden" name="problem_id" value="{{ selected_problem_id }}">
+        <input type="hidden" name="code" id="ccCodeField" value="{{ code|e }}">
+        <input type="hidden" name="mode" id="ccModeField" value="submit">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <select name="language" id="ccLang" class="cp-language-select" onchange="window.location.href='/coding/challenge?problem={{ selected_problem_id }}&language=' + this.value">
+            <option value="python" {% if language == 'python' %}selected{% endif %}>Python</option>
+            <option value="javascript" {% if language == 'javascript' %}selected{% endif %}>JavaScript</option>
+            <option value="java" {% if language == 'java' %}selected{% endif %}>Java</option>
+            <option value="cpp" {% if language == 'cpp' %}selected{% endif %}>C++</option>
+          </select>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-secondary" onclick="submitChallengeCode('run')">Run Sample</button>
+            <button type="button" class="rr-submit" style="padding:9px 16px;" onclick="submitChallengeCode('submit')">Submit Solution</button>
+          </div>
+        </div>
+        <div id="ccEditor" class="cc-ace"></div>
+      </form>
+
+      {% if result %}
+      <div style="margin-top:14px; padding:12px; border-radius:8px; border:1px solid {{ '#10b981' if result.status == 'Accepted' else '#ef4444' }};">
+        <strong>{{ result.status }}</strong> &middot; Passed {{ result.passed }}/{{ result.total }} &middot; {{ result.runtime_ms }} ms
+        {% if result.error %}<pre style="margin:6px 0 0; white-space:pre-wrap;">{{ result.error }}</pre>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.0/ace.js"></script>
+<script>
+let ccEditor = null;
+const editorEl = document.getElementById('ccEditor');
+if (editorEl && window.ace) {
+  ccEditor = ace.edit('ccEditor');
+  const isDark = document.body.classList.contains('theme-dark');
+  ccEditor.setTheme(isDark ? 'ace/theme/tomorrow_night' : 'ace/theme/github');
+  const lang = (document.getElementById('ccLang') || {}).value || 'python';
+  const modeMap = { python: 'python', javascript: 'javascript', java: 'java', cpp: 'c_cpp' };
+  ccEditor.session.setMode('ace/mode/' + (modeMap[lang] || 'python'));
+  ccEditor.setValue(document.getElementById('ccCodeField').value || '', -1);
+}
+
+function submitChallengeCode(mode) {
+  if (ccEditor) {
+    document.getElementById('ccCodeField').value = ccEditor.getValue();
+  }
+  document.getElementById('ccModeField').value = mode;
+  document.getElementById('ccForm').submit();
+}
+
+const timerEl = document.getElementById('ccTimer');
+if (timerEl) {
+  let rem = parseInt(timerEl.dataset.remaining || '0', 10);
+  const tick = () => {
+    const m = Math.floor(rem / 60);
+    const s = rem % 60;
+    timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    if (rem <= 0) {
+      const f = document.getElementById('ccFinishForm');
+      if (f) f.submit();
+      return;
+    }
+    rem -= 1;
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+</script>
+{% endblock %}
