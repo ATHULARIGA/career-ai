@@ -151,6 +151,16 @@
   padding: 6px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
 }
+.cp-popover-menu[hidden] {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .cp-popover-menu {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 32px);
+  }
+}
 .theme-dark .cp-popover-menu {
   background: #252423;
   border-color: #3c3a38;
@@ -772,7 +782,6 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <label for="cp-search" class="visually-hidden">Search questions</label>
           <input type="text" id="cp-search" name="q" class="cp-search-pill" placeholder="Search questions" aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
         </div>
 
