@@ -580,7 +580,7 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
 
 
 @router.get("/coding/problems", response_class=HTMLResponse)
-def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All"):
+def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All", plan: str = ""):
     import datetime
     import random
     from collections import Counter
@@ -651,6 +651,32 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
         else:
             problem_freq[pid] = ("low", 35)
 
+    plan = (plan or "").strip().lower()
+    _plan_specs = [
+        ("top-interview", "Top Interview", "Must-know high-frequency questions", lambda p: p["id"] in _HIGH_FREQ_IDS),
+        ("easy-starter", "Easy Starter", "Build core fluency step by step", lambda p: str(p.get("difficulty", "")).lower() == "easy"),
+        ("graphs-dp", "Graphs & DP", "Master recursion, BFS/DFS & DP", lambda p: any(t in ("DP", "Graph", "DFS", "BFS") for t in p.get("tags", []))),
+        ("arrays-window", "Arrays & Window", "Two pointers, sliding window & maps", lambda p: any(t in ("Array", "Two Pointers", "Sliding Window", "Hash Map") for t in p.get("tags", []))),
+    ]
+    study_plans = []
+    problem_plans: dict[str, list[str]] = {}
+    for slug, title, subtitle, pred in _plan_specs:
+        pids = [p["id"] for p in all_problems if pred(p)]
+        if slug == "easy-starter":
+            pids = pids[:25]
+        solved_in_plan = sum(1 for pid in pids if statuses.get(pid) == "solved")
+        pct = round((solved_in_plan / len(pids)) * 100) if pids else 0
+        study_plans.append({
+            "slug": slug,
+            "title": title,
+            "subtitle": subtitle,
+            "total": len(pids),
+            "solved": solved_in_plan,
+            "pct": pct,
+        })
+        for pid in pids:
+            problem_plans.setdefault(pid, []).append(slug)
+
     qv = (q or "").strip().lower()
     dv = (difficulty or "All").strip().lower()
     sv = (status or "All").strip().lower()
@@ -660,6 +686,8 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
     visible_ids: set[str] = set()
     for p in all_problems:
         pid = p["id"]
+        if plan and plan not in problem_plans.get(pid, []):
+            continue
         if company and company not in problem_companies.get(pid, []):
             continue
         if qv and not (
@@ -697,6 +725,9 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             "status_filter": status,
             "frequency_filter": frequency,
             "topic_filter": topic,
+            "plan_filter": plan,
+            "study_plans": study_plans,
+            "problem_plans": problem_plans,
             "topic_counts": topic_counts,
             "company_sets": c_sets,
             "problem_companies": problem_companies,
