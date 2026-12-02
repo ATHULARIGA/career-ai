@@ -344,7 +344,7 @@
   display: inline-block;
 }
 .theme-dark .cp-daily-card {
-  border: 1px solid rgba(255, 75, 75, 0.55) !important;
+  border: 1px solid #3c3a38 !important;
   background: #252423;
 }
 .cp-daily-eyebrow {
@@ -353,11 +353,11 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #1d4ed8;
+  color: #64748b;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 .theme-dark .cp-daily-eyebrow {
-  color: #ff4b4b;
+  color: #a8a5a2;
 }
 .cp-daily-title {
   margin: 0;
@@ -533,13 +533,13 @@
   font-size: 0.78rem;
 }
 .theme-dark .cp-topic-pill:hover {
-  border-color: #ff4b4b;
+  border-color: #615e5b;
   color: #ffffff;
 }
 .theme-dark .cp-topic-pill.active {
-  background: #ff4b4b;
+  background: #f5f5f4;
   color: #1a1918;
-  border-color: #ff4b4b;
+  border-color: #f5f5f4;
   font-weight: 700;
 }
 .cp-problem-chip {
@@ -1035,7 +1035,7 @@
               <span class="cp-status-solved">&#10003; Solved</span>
               {% endif %}
             </div>
-            <a class="rr-submit cp-header-btn" style="padding:7px 14px; font-size:0.84rem;" href="/coding?problem={{ daily_challenge.id }}">
+            <a class="btn-secondary cp-header-btn" style="padding:7px 14px; font-size:0.84rem;" href="/coding?problem={{ daily_challenge.id }}">
               {{ "Review →" if daily_status == 'solved' else "Solve →" }}
             </a>
           </div>
@@ -1068,7 +1068,7 @@
               <option value="interview" selected>Standard Interview (45m)</option>
               <option value="hardcore">Hardcore Contest (60m)</option>
             </select>
-            <button type="submit" class="rr-submit cp-header-btn" style="width:100%;">Start Timed Set &rarr;</button>
+            <button type="submit" class="btn-secondary cp-header-btn" style="width:100%;">Start Timed Set &rarr;</button>
           </form>
         </div>
 
