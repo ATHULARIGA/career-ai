@@ -57,9 +57,100 @@
 }
 .cp-filter-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
   gap: 12px;
   align-items: center;
+}
+.cp-progress-card {
+  margin-bottom: 18px;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.cp-progress-main {
+  flex: 1;
+  min-width: 240px;
+}
+.cp-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.cp-progress-title {
+  font-size: 1.0rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.theme-dark .cp-progress-title {
+  color: #f5f4f2;
+}
+.cp-progress-meta {
+  font-size: 0.86rem;
+  color: #475569;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+.theme-dark .cp-progress-meta {
+  color: #a8a5a2;
+}
+.cp-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.theme-dark .cp-progress-track {
+  background: #2b2a29;
+}
+.cp-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+  transition: width 0.25s ease;
+}
+.theme-dark .cp-progress-fill {
+  background: #ff4b4b;
+}
+.cp-status-solved {
+  background-color: #ecfdf5;
+  color: #065f46;
+  border: 1.5px solid #10b981;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-block;
+}
+.cp-status-attempted {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #f59e0b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-block;
+}
+.theme-dark .cp-status-solved {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+}
+.theme-dark .cp-status-attempted {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
 }
 @media (max-width: 768px) {
   .cp-filter-grid {
@@ -284,11 +375,35 @@
       </div>
     </div>
 
+    <!-- Progress Tracker -->
+    {% if progress %}
+    <div class="rr-form cp-progress-card">
+      <div class="cp-progress-main">
+        <div class="cp-progress-head">
+          <span class="cp-progress-title">Progress: {{ progress.solved }} / {{ progress.total }} Solved ({{ progress.pct }}%)</span>
+          <span class="cp-progress-meta">
+            Easy {{ progress.by_difficulty.Easy[0] }}/{{ progress.by_difficulty.Easy[1] }}
+            &middot; Medium {{ progress.by_difficulty.Medium[0] }}/{{ progress.by_difficulty.Medium[1] }}
+            &middot; Hard {{ progress.by_difficulty.Hard[0] }}/{{ progress.by_difficulty.Hard[1] }}
+          </span>
+        </div>
+        <div class="cp-progress-track" role="progressbar" aria-valuenow="{{ progress.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Solved problems progress">
+          <div class="cp-progress-fill" style="width: {{ progress.pct }}%;"></div>
+        </div>
+      </div>
+      {% if pick_random_id %}
+      <div>
+        <a class="rr-submit cp-header-btn" href="/coding?problem={{ pick_random_id }}">Pick Random &rarr;</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
     <!-- Filter Card -->
     <div class="rr-form cp-filter-card">
       <div class="cp-filter-top">
         <span class="cp-filter-title">Find Problems Faster</span>
-        {% if query or (difficulty and difficulty != "All") or company %}
+        {% if query or (difficulty and difficulty != "All") or company or (status_filter and status_filter != "All") %}
         <a href="/coding/problems" class="cp-filter-clear">Clear filters</a>
         {% endif %}
       </div>
@@ -315,6 +430,15 @@
             {% endfor %}
           </select>
         </div>
+        <div class="rr-field cp-filter-field">
+          <label for="cp-status" class="visually-hidden">Filter by status</label>
+          <select id="cp-status" name="status" aria-label="Filter by status">
+            <option value="All" {% if not status_filter or status_filter == "All" %}selected{% endif %}>All Status</option>
+            <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
+            <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
+            <option value="Attempted" {% if status_filter == "Attempted" %}selected{% endif %}>Attempted</option>
+          </select>
+        </div>
         <div>
           <button type="submit" class="rr-submit cp-filter-submit" aria-label="Apply filters">Apply</button>
         </div>
@@ -338,6 +462,13 @@
               {{ p.description[:170] }}{% if p.description|length > 170 %}...{% endif %}
             </p>
             <div class="cp-tag-group">
+              {% set p_status = (statuses or {}).get(p.id, '') %}
+              {% if p_status == 'solved' %}
+              <span class="cp-status-solved">&#10003; Solved</span>
+              {% elif p_status == 'attempted' %}
+              <span class="cp-status-attempted">&#9680; Attempted</span>
+              {% endif %}
+
               {% if (p.difficulty or '')|lower == 'easy' %}
               <span class="cp-badge-easy">Easy</span>
               {% elif (p.difficulty or '')|lower == 'medium' %}
