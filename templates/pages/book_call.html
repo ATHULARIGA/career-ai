@@ -1,123 +1,236 @@
 {% extends "layout.html" %}
-{% block title %}1:1 Mock Interview & Senior Mentor Sessions | ResuMate{% endblock %}
+{% block title %}1:1 Mock Interview &amp; Senior Mentor Sessions | ResuMate{% endblock %}
 {% block meta_desc %}Schedule 1-on-1 live mock interviews and portfolio feedback sessions with senior industry engineering mentors.{% endblock %}
-{% block og_title %}1:1 Mock Interview & Senior Mentor Sessions | ResuMate{% endblock %}
+{% block og_title %}1:1 Mock Interview &amp; Senior Mentor Sessions | ResuMate{% endblock %}
 {% block og_desc %}Book a personalized live mock interview and portfolio review session with an experienced mentor.{% endblock %}
+{% block extra_head %}
+<style>
+.bc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 920px) {
+  .bc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.bc-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bc-session-item {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  margin-bottom: 10px;
+}
+.theme-dark .bc-session-item {
+  background: #1a1918;
+  border-color: #3c3a38;
+}
+.bc-status-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+.bc-status-confirmed { background: rgba(16, 185, 129, 0.14); color: #10b981; }
+.bc-status-cancelled { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+.theme-dark .rr-page input[type="datetime-local"] {
+  color-scheme: dark;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <section class="rr-page">
-    <div class="rr-container">
-        <div class="rr-header">
-            <p class="rr-eyebrow">1:1 Mentorship</p>
-            <h1>Expert Mock Interview & Mentorship</h1>
-            <p>Book a live mock interview and strategic portfolio review with an industry expert.</p>
-            <div class="rr-chip-row">
-                <span class="rr-chip">FAANG & Senior Mentors</span>
-                <span class="rr-chip">Real-Time Mock Interview</span>
-                <span class="rr-chip">Actionable Offer Feedback</span>
-            </div>
-        </div>
-
-        {% if error %}
-        <p class="al-error" style="margin-bottom:14px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; padding: 10px 14px; border-radius: 8px; font-weight: 500;">
-            {{ error }}
-        </p>
-        {% endif %}
-
-        <form action="/schedule" method="post" class="rr-form">
-            <input type="text" name="website" autocomplete="off" tabindex="-1" style="display:none">
-            
-            <div class="rr-grid-2">
-                <div class="rr-field">
-                    <label for="name">Full Name</label>
-                    <input id="name" name="name" value="{{ prefill.name if prefill else '' }}" placeholder="John Doe" required>
-                </div>
-                <div class="rr-field">
-                    <label for="email">Email Address</label>
-                    <input id="email" name="email" value="{{ prefill.email if prefill else '' }}" type="email" placeholder="john@example.com" required>
-                </div>
-            </div>
-
-            <div class="rr-grid-2">
-                <div class="rr-field">
-                    <label for="topic">Specialization</label>
-                    <select id="topic" name="topic">
-                        <option {% if prefill and prefill.topic == "Python Developer" %}selected{% endif %}>Python Developer</option>
-                        <option {% if prefill and prefill.topic == "Data Analyst (SQL)" %}selected{% endif %}>Data Analyst (SQL)</option>
-                        <option {% if prefill and prefill.topic == "Frontend Engineer (React)" %}selected{% endif %}>Frontend Engineer (React)</option>
-                        <option {% if prefill and prefill.topic == "Product Manager" %}selected{% endif %}>Product Manager</option>
-                    </select>
-                </div>
-                <div class="rr-field">
-                    <label for="outcome">Target Outcome</label>
-                    <input id="outcome" name="outcome" value="{{ prefill.outcome if prefill else '' }}" placeholder="Example: improve system design answers" required>
-                </div>
-            </div>
-
-            <div class="rr-field">
-                <label for="datetime">Preferred Date & Time</label>
-                <input id="datetime" type="datetime-local" name="datetime" required>
-            </div>
-
-            <div class="rr-field">
-                <label for="context_notes">Context Notes (Optional)</label>
-                <textarea id="context_notes" name="context_notes" rows="4" placeholder="Share your current challenge, interview stage, or portfolio context..."></textarea>
-            </div>
-
-            <div class="rr-actions">
-                <button type="submit" class="rr-submit">Confirm Booking</button>
-            </div>
-        </form>
-
-        {% if link %}
-        <div class="rr-form" style="margin-top: 24px; text-align: center;">
-            <p style="margin: 0 0 8px 0; font-size: 1.15rem; font-weight: 700; color: #10b981;">Booking Confirmed</p>
-            <p style="margin: 0 0 16px 0; font-size: 0.92rem; color: var(--ui-text-muted);">Your meeting link is ready:</p>
-            <div>
-                <a href="{{link}}" target="_blank" class="rr-submit" style="display: inline-block; text-decoration: none; padding: 12px 24px;">Join Meeting →</a>
-            </div>
-            
-            {% if mentor_notified %}
-            <p style="margin: 14px 0 0 0; color: var(--ui-text-muted); font-size: 0.88rem;">Mentor has been notified by email.</p>
-            {% else %}
-            <p style="margin: 14px 0 0 0; color: var(--ui-text-muted); font-size: 0.88rem;">Assign mentor email for this meeting from Admin to send the brief.</p>
-            {% endif %}
-
-            {% if brief %}
-            <div class="bc-brief-box bc-brief-first">
-                <p class="bc-brief-title">Auto-generated pre-session brief</p>
-                <pre class="bc-brief-pre">{{ brief }}</pre>
-            </div>
-            {% endif %}
-
-            {% if checklist %}
-            <div class="bc-brief-box">
-                <p class="bc-brief-title">Pre-session checklist</p>
-                <ul class="bc-brief-list">
-                    {% for item in checklist %}
-                    <li>{{ item }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}
-
-            {% if action_plan %}
-            <div class="bc-brief-box">
-                <p class="bc-brief-title">Post-session action plan</p>
-                <ol class="bc-brief-list">
-                    {% for item in action_plan %}
-                    <li>{{ item }}</li>
-                    {% endfor %}
-                </ol>
-            </div>
-            {% endif %}
-
-            {% if rebook_url %}
-            <div style="margin-top: 18px;">
-                <a href="{{ rebook_url }}" class="btn-secondary" style="display: inline-block; padding: 10px 18px; text-decoration: none;">Rebook same setup</a>
-            </div>
-            {% endif %}
-        </div>
-        {% endif %}
+  <div class="rr-container" style="max-width: 1180px;">
+    <div class="rr-header" style="margin-bottom: 18px;">
+      <p class="rr-eyebrow">1:1 Mentorship</p>
+      <h1>Expert Mock Interview &amp; Mentorship</h1>
+      <p>Book a live 45-minute mock interview or portfolio review with instant calendar invite &amp; pre-session brief.</p>
     </div>
+
+    {% if error %}
+    <p class="al-error" style="margin-bottom:16px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; padding: 10px 14px; border-radius: 8px; font-weight: 600;">
+      {{ error }}
+    </p>
+    {% endif %}
+
+    <div class="bc-grid">
+      <!-- Left Column: Booking Form -->
+      <form action="/schedule" method="post" class="rr-form" style="margin-bottom:0;">
+        <input type="text" name="website" autocomplete="off" tabindex="-1" style="display:none">
+        <input type="hidden" id="bcTimezone" name="timezone" value="">
+
+        <h2 style="margin:0 0 14px; font-size:1.15rem;">Schedule a Session</h2>
+
+        <div class="rr-grid-2">
+          <div class="rr-field">
+            <label for="name">Full Name</label>
+            <input id="name" name="name" value="{{ prefill.name if prefill else '' }}" placeholder="John Doe" required>
+          </div>
+          <div class="rr-field">
+            <label for="email">Email Address</label>
+            <input id="email" name="email" value="{{ prefill.email if prefill else '' }}" type="email" placeholder="john@example.com" required>
+          </div>
+        </div>
+
+        <div class="rr-grid-2">
+          <div class="rr-field">
+            <label for="topic">Specialization</label>
+            <select id="topic" name="topic">
+              <option {% if prefill and prefill.topic == "Python Developer" %}selected{% endif %}>Python Developer</option>
+              <option {% if prefill and prefill.topic == "Data Analyst (SQL)" %}selected{% endif %}>Data Analyst (SQL)</option>
+              <option {% if prefill and prefill.topic == "Frontend Engineer (React)" %}selected{% endif %}>Frontend Engineer (React)</option>
+              <option {% if prefill and prefill.topic == "Product Manager" %}selected{% endif %}>Product Manager</option>
+            </select>
+          </div>
+          <div class="rr-field">
+            <label for="outcome">Target Outcome</label>
+            <input id="outcome" name="outcome" value="{{ prefill.outcome if prefill else '' }}" placeholder="e.g. Improve system design answers" required>
+          </div>
+        </div>
+
+        <div class="rr-field">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="datetime">Preferred Date &amp; Time</label>
+            <span id="bcTzLabel" style="font-size:0.78rem; color:var(--ui-text-muted);"></span>
+          </div>
+          <input id="datetime" type="datetime-local" name="datetime" required>
+        </div>
+
+        <div class="rr-field">
+          <label for="context_notes">Context Notes (Optional)</label>
+          <textarea id="context_notes" name="context_notes" rows="4" placeholder="Share your current challenge, interview stage, or portfolio context..."></textarea>
+        </div>
+
+        <div class="rr-actions">
+          <button type="submit" class="rr-submit">Confirm Booking &rarr;</button>
+        </div>
+      </form>
+
+      <!-- Right Column: Confirmation Card + Scheduled Sessions -->
+      <div class="bc-side-stack">
+        {% if link %}
+        <div class="rr-form" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <p style="margin:0; font-size:1.1rem; font-weight:700; color:#10b981;">Booking Confirmed</p>
+            <span class="bc-status-pill bc-status-confirmed">45 min</span>
+          </div>
+          <p style="margin:0 0 14px; font-size:0.9rem; color:var(--ui-text-muted);">
+            Your meeting room and calendar invite are ready.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <a href="{{ link }}" target="_blank" class="rr-submit" style="text-decoration:none; padding:9px 16px;">Join Meeting &rarr;</a>
+            {% if google_cal_url %}
+            <a href="{{ google_cal_url }}" target="_blank" class="btn-secondary" style="text-decoration:none; padding:9px 14px;">+ Google Calendar</a>
+            {% endif %}
+            {% if ics_url %}
+            <a href="{{ ics_url }}" class="btn-secondary" style="text-decoration:none; padding:9px 14px;">Download .ics</a>
+            {% endif %}
+          </div>
+
+          {% if brief %}
+          <div class="bc-brief-box bc-brief-first" style="text-align:left;">
+            <p class="bc-brief-title">Pre-Session Brief</p>
+            <pre class="bc-brief-pre">{{ brief }}</pre>
+          </div>
+          {% endif %}
+
+          {% if checklist %}
+          <div class="bc-brief-box" style="text-align:left;">
+            <p class="bc-brief-title">Prep Checklist</p>
+            <ul class="bc-brief-list">
+              {% for item in checklist %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if action_plan %}
+          <div class="bc-brief-box" style="text-align:left;">
+            <p class="bc-brief-title">Post-Session Action Plan</p>
+            <ol class="bc-brief-list">
+              {% for item in action_plan %}<li>{{ item }}</li>{% endfor %}
+            </ol>
+          </div>
+          {% endif %}
+
+          {% if rebook_url %}
+          <div style="margin-top:12px;">
+            <a href="{{ rebook_url }}" class="btn-secondary" style="display:inline-block; padding:8px 14px; text-decoration:none; font-size:0.84rem;">Rebook Same Setup</a>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="rr-form" style="margin-bottom:0;">
+          <h2 style="margin:0 0 12px; font-size:1.08rem;">Your Scheduled Sessions</h2>
+          {% if my_bookings %}
+          {% for b in my_bookings %}
+          {% set st = (b.status or 'confirmed')|lower %}
+          <div class="bc-session-item">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+              <strong>{{ b.topic }}</strong>
+              <span class="bc-status-pill {{ 'bc-status-cancelled' if st == 'cancelled' else 'bc-status-confirmed' }}">{{ st }}</span>
+            </div>
+            <div style="font-size:0.84rem; color:var(--ui-text-muted); margin-bottom:8px;">
+              {{ b.datetime }}{% if b.timezone %} ({{ b.timezone }}){% endif %}
+            </div>
+            {% if st != 'cancelled' %}
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <a href="{{ b.link }}" target="_blank" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; text-decoration:none;">Join</a>
+              <a href="/book-call/{{ b.id }}/ics" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; text-decoration:none;">.ics</a>
+              <button type="button" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleReschedule({{ b.id }})">Reschedule</button>
+              <form method="post" action="/book-call/{{ b.id }}/cancel" style="margin:0;">
+                <button type="submit" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; color:#ef4444;">Cancel</button>
+              </form>
+            </div>
+            <form id="resched-{{ b.id }}" method="post" action="/book-call/{{ b.id }}/reschedule" style="display:none; margin-top:8px; gap:6px; align-items:center;">
+              <input type="datetime-local" name="new_datetime" required style="flex:1; padding:6px 8px; font-size:0.82rem;">
+              <button type="submit" class="rr-submit" style="padding:6px 12px; font-size:0.8rem;">Save</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% else %}
+          <p style="margin:0; font-size:0.88rem; color:var(--ui-text-muted);">
+            No sessions scheduled yet. Book a 45-minute slot on the left to get your meeting link &amp; calendar invite.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
+
+<script>
+(function() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const tzInput = document.getElementById('bcTimezone');
+    const tzLabel = document.getElementById('bcTzLabel');
+    if (tzInput) tzInput.value = tz;
+    if (tzLabel && tz) tzLabel.textContent = tz;
+  } catch (e) {}
+
+  const dtInput = document.getElementById('datetime');
+  if (dtInput) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    dtInput.min = now.toISOString().slice(0, 16);
+  }
+})();
+
+function toggleReschedule(id) {
+  const form = document.getElementById('resched-' + id);
+  if (!form) return;
+  form.style.display = form.style.display === 'flex' ? 'none' : 'flex';
+}
+</script>
 {% endblock %}

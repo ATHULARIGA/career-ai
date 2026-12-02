@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import json
 import uuid
 from typing import Any
@@ -8,6 +9,7 @@ from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
     RedirectResponse,
+    Response,
 )
 
 from core import *
@@ -706,6 +708,23 @@ def evaluate(
     ))
     
 # BOOK CALL
+def _build_gcal_url(topic: str, dt_str: str, link: str, brief: str) -> str:
+    from urllib.parse import quote
+    try:
+        dt = datetime.datetime.fromisoformat(dt_str.strip())
+        dt_end = dt + datetime.timedelta(minutes=45)
+        dates = f"{dt.strftime('%Y%m%dT%H%M%S')}/{dt_end.strftime('%Y%m%dT%H%M%S')}"
+    except Exception:
+        dates = ""
+    details = f"Join Meeting: {link}\n\n{brief}"
+    return (
+        "https://calendar.google.com/calendar/render?action=TEMPLATE"
+        f"&text={quote('ResuMate 1:1 Session - ' + topic)}"
+        + (f"&dates={dates}" if dates else "")
+        + f"&details={quote(details)}&location={quote(link)}"
+    )
+
+
 @router.post("/schedule", response_class=HTMLResponse)
 def schedule(request: Request,
              background_tasks: BackgroundTasks,
@@ -715,10 +734,46 @@ def schedule(request: Request,
              datetime: str = Form(...),
              outcome: str = Form(""),
              context_notes: str = Form(""),
+             timezone: str = Form(""),
              website: str = Form("")):
+    from urllib.parse import quote
+    import datetime as dt_mod
+    from services.booking.booking_db import get_bookings_for_user, is_slot_booked
+
+    user_email = request.session.get("user_email", "")
+    prefill = {"name": name, "email": email, "topic": topic, "outcome": outcome}
+    my_bookings = get_bookings_for_user(email=user_email or email, booking_ids=request.session.get("my_booking_ids", []))
+
     if (website or "").strip():
         log_event("honeypot_triggered", "mentorship", metadata={"ip": getattr(request.client, "host", "unknown")})
-        return templates.TemplateResponse(request=request, name="book_call.html", context={"request": request, "error": "Request blocked.", "prefill": {}})
+        return templates.TemplateResponse(request=request, name="book_call.html", context={"request": request, "error": "Request blocked.", "prefill": {}, "my_bookings": my_bookings})
+
+    # Validate future time (with 5-min grace) and prevent double-booking
+    try:
+        parsed_dt = dt_mod.datetime.fromisoformat((datetime or "").strip())
+        if parsed_dt < (dt_mod.datetime.now() - dt_mod.timedelta(minutes=5)):
+            return templates.TemplateResponse(
+                request=request,
+                name="book_call.html",
+                status_code=400,
+                context={"request": request, "error": "Please select a future date and time.", "prefill": prefill, "my_bookings": my_bookings},
+            )
+    except ValueError:
+        return templates.TemplateResponse(
+            request=request,
+            name="book_call.html",
+            status_code=400,
+            context={"request": request, "error": "Invalid date/time format.", "prefill": prefill, "my_bookings": my_bookings},
+        )
+
+    if is_slot_booked(datetime):
+        return templates.TemplateResponse(
+            request=request,
+            name="book_call.html",
+            status_code=409,
+            context={"request": request, "error": "That time slot is already booked. Please choose another time.", "prefill": prefill, "my_bookings": my_bookings},
+        )
+
     start = time.time()
 
     safe_topic = re.sub(r'[^a-zA-Z0-9]+', '-', topic.strip()).strip('-') or 'session'
@@ -737,11 +792,18 @@ def schedule(request: Request,
         "Update resume bullets based on mentor feedback.",
     ]
     brief = build_pre_session_brief(name, email, topic, datetime, outcome, context_notes, link)
-    save_booking(name, email, topic, datetime, link, outcome=outcome, context_notes=context_notes, brief=brief)
+    booking_id = save_booking(name, email, topic, datetime, link, outcome=outcome, context_notes=context_notes, brief=brief, timezone=timezone)
+    if booking_id:
+        my_ids = list(request.session.get("my_booking_ids") or [])
+        if booking_id not in my_ids:
+            my_ids.insert(0, booking_id)
+        request.session["my_booking_ids"] = my_ids[:20]
 
     # User confirmation mail
     user_body = f"""
 Your mentorship session is booked.
+
+Date/Time: {datetime}{(' (' + timezone + ')') if timezone else ''}
 
 Meeting Link:
 {link}
@@ -770,17 +832,101 @@ Prep Checklist:
     )
     log_model_health("mentorship_booking", "app_internal", success=True, latency_ms=(time.time() - start) * 1000.0)
 
-    prefill = {"name": name, "email": email, "topic": topic, "outcome": outcome}
+    my_bookings = get_bookings_for_user(email=user_email or email, booking_ids=request.session.get("my_booking_ids", []))
+    rebook_url = f"/book-call?name={quote(name)}&email={quote(email)}&topic={quote(topic)}&outcome={quote(outcome)}"
+    google_cal_url = _build_gcal_url(topic, datetime, link, brief)
+    ics_url = f"/book-call/{booking_id}/ics" if booking_id else ""
+
     return templates.TemplateResponse(
         request=request,
         name="book_call.html",
         context={
             "request": request,
             "prefill": prefill,
+            "link": link,
+            "brief": brief,
+            "checklist": checklist,
+            "action_plan": action_plan,
+            "mentor_notified": mentor_notified,
+            "rebook_url": rebook_url,
+            "google_cal_url": google_cal_url,
+            "ics_url": ics_url,
+            "my_bookings": my_bookings,
             "user_plan": current_user_plan(request),
-            "user_role": request.session.get("user_role") or "user"
-        }
+            "user_role": request.session.get("user_role") or "user",
+        },
     )
+
+
+def _owns_booking(request: Request, booking: Any) -> bool:
+    if not booking:
+        return False
+    b_id = booking.get("id") if isinstance(booking, dict) else booking[0]
+    b_email = str((booking.get("email") if isinstance(booking, dict) else booking[2]) or "").strip().lower()
+    user_email = str(request.session.get("user_email") or "").strip().lower()
+    my_ids = [int(x) for x in (request.session.get("my_booking_ids") or []) if str(x).isdigit()]
+    return (b_id in my_ids) or (bool(user_email) and user_email == b_email)
+
+
+@router.get("/book-call/{booking_id}/ics")
+def download_booking_ics(booking_id: int):
+    from services.booking.booking_db import get_booking
+
+    b = get_booking(booking_id)
+    if not b:
+        return Response("Booking not found", status_code=404)
+    topic = b.get("topic") if isinstance(b, dict) else b[3]
+    dt_raw = b.get("datetime") if isinstance(b, dict) else b[4]
+    link = b.get("link") if isinstance(b, dict) else b[5]
+    try:
+        dt = datetime.datetime.fromisoformat(str(dt_raw).strip())
+        dt_end = dt + datetime.timedelta(minutes=45)
+        dt_start_ics = dt.strftime("%Y%m%dT%H%M%S")
+        dt_end_ics = dt_end.strftime("%Y%m%dT%H%M%S")
+    except Exception:
+        dt_start_ics = dt_end_ics = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+
+    ics = "\r\n".join([
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//ResuMate//Mentorship//EN",
+        "BEGIN:VEVENT",
+        f"UID:resumate-booking-{booking_id}@resumate",
+        f"DTSTAMP:{datetime.datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')}",
+        f"DTSTART:{dt_start_ics}",
+        f"DTEND:{dt_end_ics}",
+        f"SUMMARY:ResuMate 1:1 Session - {topic}",
+        f"DESCRIPTION:Join Meeting: {link}",
+        f"LOCATION:{link}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ])
+    return Response(
+        content=ics,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="resumate-session-{booking_id}.ics"'},
+    )
+
+
+@router.post("/book-call/{booking_id}/reschedule", response_class=RedirectResponse)
+def reschedule_booking_route(request: Request, booking_id: int, new_datetime: str = Form(...)):
+    from services.booking.booking_db import get_booking, is_slot_booked, reschedule_booking
+
+    b = get_booking(booking_id)
+    if _owns_booking(request, b) and new_datetime.strip() and not is_slot_booked(new_datetime):
+        reschedule_booking(booking_id, new_datetime)
+    return RedirectResponse("/book-call", status_code=303)
+
+
+@router.post("/book-call/{booking_id}/cancel", response_class=RedirectResponse)
+def cancel_booking_route(request: Request, booking_id: int):
+    from services.booking.booking_db import cancel_booking, get_booking
+
+    b = get_booking(booking_id)
+    if _owns_booking(request, b):
+        cancel_booking(booking_id)
+    return RedirectResponse("/book-call", status_code=303)
 
 
 @router.post("/mindmap")
