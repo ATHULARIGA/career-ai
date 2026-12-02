@@ -239,75 +239,6 @@
 .cp-tags-hidden .cp-problem-chip {
   display: none !important;
 }
-.cp-perf-card {
-  margin-bottom: 16px;
-  padding: 16px 24px;
-}
-.cp-perf-summary-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  cursor: pointer;
-  list-style: none;
-}
-.cp-perf-summary-row::-webkit-details-marker {
-  display: none;
-}
-.cp-perf-kpis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  font-size: 0.92rem;
-  color: #334155;
-}
-.theme-dark .cp-perf-kpis {
-  color: #d5d3d1;
-}
-.cp-perf-body {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--ui-border);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
-.theme-dark .cp-perf-body {
-  border-top-color: #3c3a38;
-}
-.cp-perf-subhead {
-  margin: 0 0 8px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #475569;
-}
-.theme-dark .cp-perf-subhead {
-  color: #a8a5a2;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-.cp-perf-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.88rem;
-}
-.cp-perf-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-.theme-dark .cp-perf-item {
-  background: #1a1918;
-  border-color: #3c3a38;
-}
 .cp-freq-high {
   font-size: 0.8rem;
   font-weight: 700;
@@ -858,54 +789,6 @@
       </div>
       {% endif %}
     </div>
-    {% endif %}
-
-    <!-- Coding Challenges Performance Summary -->
-    {% if perf_summary %}
-    <details class="rr-form cp-perf-card">
-      <summary class="cp-perf-summary-row">
-        <span class="cp-progress-title">Your Performance</span>
-        <div class="cp-perf-kpis">
-          <span>Submissions: <strong>{{ perf_summary.total }}</strong></span>
-          <span>Accept Rate: <strong>{{ perf_summary.accept_rate }}%</strong></span>
-          <span>Streak: <strong>{{ daily_goal.streak_days if daily_goal else 0 }}d</strong></span>
-          <span>Avg Runtime: <strong>{{ perf_summary.avg_runtime_ms }} ms</strong></span>
-          <span class="cp-filter-clear" style="font-size:0.84rem;">Details &#9662;</span>
-        </div>
-      </summary>
-      <div class="cp-perf-body">
-        <div>
-          <p class="cp-perf-subhead">Topic Performance</p>
-          {% if topic_mastery %}
-          <div class="cp-perf-list">
-            {% for tm in topic_mastery[:5] %}
-            <div class="cp-perf-item">
-              <button type="button" class="cp-topic-pill" style="padding:2px 8px; font-size:0.78rem;" onclick="selectTopicFilter('{{ tm.tag|e }}')">{{ tm.tag }}</button>
-              <span>{{ tm.level }} &middot; <strong>{{ tm.accept_rate }}%</strong> ({{ tm.accepted }}/{{ tm.attempts }})</span>
-            </div>
-            {% endfor %}
-          </div>
-          {% else %}
-          <p class="cp-progress-meta" style="margin:0;">Submit a solution in the workspace to see topic strengths &amp; weak areas.</p>
-          {% endif %}
-        </div>
-        <div>
-          <p class="cp-perf-subhead">Recent Challenge Attempts</p>
-          {% if perf_summary.recent %}
-          <div class="cp-perf-list">
-            {% for att in perf_summary.recent[:5] %}
-            <div class="cp-perf-item">
-              <a href="/coding?problem={{ att.problem_id }}" style="font-weight:600; text-decoration:none; color:inherit;">{{ att.title or att.problem_id }}</a>
-              <span>{{ att.status }} &middot; {{ att.runtime_ms }} ms</span>
-            </div>
-            {% endfor %}
-          </div>
-          {% else %}
-          <p class="cp-progress-meta" style="margin:0;">No submissions recorded yet.</p>
-          {% endif %}
-        </div>
-      </div>
-    </details>
     {% endif %}
 
     <!-- Filter Card (LeetCode-style compact toolbar) -->

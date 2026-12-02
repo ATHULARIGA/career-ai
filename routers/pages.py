@@ -584,46 +584,17 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
     import datetime
     import random
     from collections import Counter
-    from services.coding.coding_platform import (
-        daily_goal_progress,
-        get_user_problem_statuses,
-        get_user_submission_summary,
-        topic_mastery_report,
-    )
+    from services.coding.coding_platform import get_user_problem_statuses
 
     log_event("page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
     company = (company or "").strip()
     topic = (topic or "").strip()
     all_problems = get_all_problems()
     c_sets = company_sets()
-    user_email = (request.session.get("user_email") or "").strip().lower()
-    session_attempts = request.session.get("coding_attempts", []) or []
     statuses = get_user_problem_statuses(
-        user_email=user_email,
-        session_attempts=session_attempts,
+        user_email=request.session.get("user_email", ""),
+        session_attempts=request.session.get("coding_attempts", []),
     )
-
-    perf_summary = {"total": 0, "accepted": 0, "accept_rate": 0.0, "avg_runtime_ms": 0.0, "recent": []}
-    daily_goal = {"streak_days": 0, "accepted_today": 0, "goal_accepted": 1}
-    topic_mastery: list[dict] = []
-    if user_email:
-        try:
-            perf_summary = get_user_submission_summary(user_email, limit=50)
-            daily_goal = daily_goal_progress(user_email)
-            topic_mastery = topic_mastery_report(user_email)
-        except Exception:
-            pass
-    elif session_attempts:
-        acc = sum(1 for a in session_attempts if isinstance(a, dict) and a.get("status") == "Accepted")
-        tot = len(session_attempts)
-        avg_rt = round(sum(float(a.get("runtime_ms", 0) or 0) for a in session_attempts if isinstance(a, dict)) / max(1, tot), 1)
-        perf_summary = {
-            "total": tot,
-            "accepted": acc,
-            "accept_rate": round((acc / max(1, tot)) * 100.0, 1),
-            "avg_runtime_ms": avg_rt,
-            "recent": session_attempts[:5],
-        }
 
     by_diff = {"Easy": [0, 0], "Medium": [0, 0], "Hard": [0, 0]}
     tag_counter: Counter = Counter()
@@ -735,9 +706,6 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             "pick_random_id": pick_random_id,
             "daily_challenge": daily_challenge,
             "daily_date": today_date.isoformat(),
-            "perf_summary": perf_summary,
-            "daily_goal": daily_goal,
-            "topic_mastery": topic_mastery,
         },
     )
 
