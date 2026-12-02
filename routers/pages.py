@@ -580,7 +580,7 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
 
 
 @router.get("/coding/problems", response_class=HTMLResponse)
-def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = ""):
+def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All"):
     import datetime
     import random
     from collections import Counter
@@ -631,9 +631,24 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
         for pid in pids:
             problem_companies.setdefault(str(pid), []).append(cname)
 
+    _HIGH_FREQ_IDS = {
+        "two-sum-indices", "lru-cache-ops", "valid-parentheses", "longest-substring-no-repeat",
+        "coin-change-min", "merge-two-sorted", "climbing-stairs", "max-subarray-sum", "group-anagrams",
+    }
+    problem_freq: dict[str, tuple[str, int]] = {}
+    for p in all_problems:
+        pid = p["id"]
+        if pid in _HIGH_FREQ_IDS:
+            problem_freq[pid] = ("high", 90)
+        elif pid in problem_companies:
+            problem_freq[pid] = ("medium", 65)
+        else:
+            problem_freq[pid] = ("low", 35)
+
     qv = (q or "").strip().lower()
     dv = (difficulty or "All").strip().lower()
     sv = (status or "All").strip().lower()
+    fv = (frequency or "All").strip().lower()
     tv = topic.lower()
 
     visible_ids: set[str] = set()
@@ -650,6 +665,8 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
         if dv and dv != "all" and str(p.get("difficulty", "")).lower() != dv:
             continue
         if tv and not any(tv == str(t).lower() for t in p.get("tags", [])):
+            continue
+        if fv and fv != "all" and problem_freq[pid][0] != fv:
             continue
         p_st = statuses.get(pid, "")
         if sv == "solved" and p_st != "solved":
@@ -672,10 +689,12 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             "difficulty": difficulty,
             "company": company,
             "status_filter": status,
+            "frequency_filter": frequency,
             "topic_filter": topic,
             "topic_counts": topic_counts,
             "company_sets": c_sets,
             "problem_companies": problem_companies,
+            "problem_freq": problem_freq,
             "statuses": statuses,
             "progress": progress,
             "pick_random_id": pick_random_id,

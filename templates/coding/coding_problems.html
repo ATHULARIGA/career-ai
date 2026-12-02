@@ -57,9 +57,41 @@
 }
 .cp-filter-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
-  gap: 12px;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr auto;
+  gap: 10px;
   align-items: center;
+}
+.cp-freq-high {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #be123c;
+  background: #ffe4e6;
+  border: 1px solid #fecdd3;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.cp-freq-medium {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.theme-dark .cp-freq-high {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.35);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.74rem;
+}
+.theme-dark .cp-freq-medium {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.35);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.74rem;
 }
 .cp-daily-card {
   margin-bottom: 16px;
@@ -606,9 +638,19 @@
           </select>
         </div>
         <div class="rr-field cp-filter-field">
+          <label for="cp-freq" class="visually-hidden">Filter by frequency</label>
+          <select id="cp-freq" name="frequency" aria-label="Filter by frequency" onchange="applyProblemFilters()">
+            <option value="All" {% if not frequency_filter or frequency_filter == "All" %}selected{% endif %}>All Frequency</option>
+            <option value="High" {% if frequency_filter == "High" %}selected{% endif %}>High Frequency</option>
+            <option value="Medium" {% if frequency_filter == "Medium" %}selected{% endif %}>Medium Frequency</option>
+            <option value="Low" {% if frequency_filter == "Low" %}selected{% endif %}>Low Frequency</option>
+          </select>
+        </div>
+        <div class="rr-field cp-filter-field">
           <label for="cp-sort" class="visually-hidden">Sort problems</label>
           <select id="cp-sort" aria-label="Sort problems" onchange="applyProblemFilters()">
             <option value="default">Sort: Default</option>
+            <option value="freq_desc">Frequency: High &rarr; Low</option>
             <option value="diff_asc">Difficulty: Easy &rarr; Hard</option>
             <option value="diff_desc">Difficulty: Hard &rarr; Easy</option>
             <option value="acc_desc">Acceptance: High &rarr; Low</option>
@@ -649,12 +691,15 @@
         {% set is_visible = (visible_ids is not defined) or (p.id in visible_ids) %}
         {% set diff_l = (p.difficulty or '')|lower %}
         {% set diff_rank = 1 if diff_l == 'easy' else (2 if diff_l == 'medium' else 3) %}
+        {% set freq_pair = (problem_freq or {}).get(p.id, ('low', 35)) %}
         <div
           class="cp-problem-row"
           data-id="{{ p.id }}"
           data-order="{{ loop.index0 }}"
           data-diff-rank="{{ diff_rank }}"
           data-acceptance="{{ p.acceptance_rate or 0 }}"
+          data-freq="{{ freq_pair[0] }}"
+          data-freq-score="{{ freq_pair[1] }}"
           data-title="{{ (p.title or '')|lower|e }}"
           data-desc="{{ (p.description or '')|lower|e }}"
           data-difficulty="{{ diff_l|e }}"
@@ -685,6 +730,12 @@
 
               {% if p.acceptance_rate %}
               <span class="cp-acceptance-badge">{{ "%.1f"|format(p.acceptance_rate) }}% acceptance</span>
+              {% endif %}
+
+              {% if freq_pair[0] == 'high' %}
+              <span class="cp-freq-high">High Freq</span>
+              {% elif freq_pair[0] == 'medium' %}
+              <span class="cp-freq-medium">Med Freq</span>
               {% endif %}
 
               {% for t in p.tags %}
@@ -769,12 +820,14 @@ function resetProblemFilters() {
   const diffEl = document.getElementById('cp-diff');
   const compEl = document.getElementById('cp-company');
   const statusEl = document.getElementById('cp-status');
+  const freqEl = document.getElementById('cp-freq');
   const sortEl = document.getElementById('cp-sort');
   const topicEl = document.getElementById('cp-topic');
   if (qEl) qEl.value = '';
   if (diffEl) diffEl.value = 'All';
   if (compEl) compEl.value = '';
   if (statusEl) statusEl.value = 'All';
+  if (freqEl) freqEl.value = 'All';
   if (sortEl) sortEl.value = 'default';
   if (topicEl) topicEl.value = '';
   document.querySelectorAll('#cpTopicBar .cp-topic-pill').forEach((btn) => {
@@ -788,6 +841,7 @@ function applyProblemFilters() {
   const diff = ((document.getElementById('cp-diff') || {}).value || 'All').trim().toLowerCase();
   const comp = ((document.getElementById('cp-company') || {}).value || '').trim().toLowerCase();
   const status = ((document.getElementById('cp-status') || {}).value || 'All').trim().toLowerCase();
+  const freq = ((document.getElementById('cp-freq') || {}).value || 'All').trim().toLowerCase();
   const sortMode = ((document.getElementById('cp-sort') || {}).value || 'default').trim().toLowerCase();
   const topic = ((document.getElementById('cp-topic') || {}).value || '').trim().toLowerCase();
   const bookmarks = getBookmarks();
@@ -795,6 +849,7 @@ function applyProblemFilters() {
   const stack = document.getElementById('cpProblemsStack');
   const rows = [...document.querySelectorAll('#cpProblemsStack .cp-problem-row')];
   rows.sort((a, b) => {
+    if (sortMode === 'freq_desc') return Number(b.dataset.freqScore) - Number(a.dataset.freqScore) || Number(a.dataset.order) - Number(b.dataset.order);
     if (sortMode === 'diff_asc') return Number(a.dataset.diffRank) - Number(b.dataset.diffRank) || Number(a.dataset.order) - Number(b.dataset.order);
     if (sortMode === 'diff_desc') return Number(b.dataset.diffRank) - Number(a.dataset.diffRank) || Number(a.dataset.order) - Number(b.dataset.order);
     if (sortMode === 'acc_desc') return Number(b.dataset.acceptance) - Number(a.dataset.acceptance);
@@ -811,6 +866,7 @@ function applyProblemFilters() {
     const title = row.dataset.title || '';
     const desc = row.dataset.desc || '';
     const rDiff = row.dataset.difficulty || '';
+    const rFreq = row.dataset.freq || 'low';
     const tags = (row.dataset.tags || '').split('|').filter(Boolean);
     const comps = (row.dataset.companies || '').split('|').filter(Boolean);
     const rStatus = row.dataset.status || '';
@@ -819,6 +875,7 @@ function applyProblemFilters() {
     const matchDiff = diff === 'all' || rDiff === diff;
     const matchComp = !comp || comps.includes(comp);
     const matchTopic = !topic || tags.includes(topic);
+    const matchFreq = freq === 'all' || rFreq === freq;
     const matchStatus = (
       status === 'all' ||
       (status === 'solved' && rStatus === 'solved') ||
@@ -827,7 +884,7 @@ function applyProblemFilters() {
       (status === 'bookmarked' && bookmarks.has(pid))
     );
 
-    const show = matchQ && matchDiff && matchComp && matchTopic && matchStatus;
+    const show = matchQ && matchDiff && matchComp && matchTopic && matchFreq && matchStatus;
     row.hidden = !show;
     row.style.display = show ? '' : 'none';
     if (show) visibleCount += 1;
@@ -844,7 +901,7 @@ function applyProblemFilters() {
   }
   const clearBtn = document.getElementById('cpClearFiltersBtn');
   if (clearBtn) {
-    const hasFilters = Boolean(q || diff !== 'all' || comp || status !== 'all' || topic || sortMode !== 'default');
+    const hasFilters = Boolean(q || diff !== 'all' || comp || status !== 'all' || freq !== 'all' || topic || sortMode !== 'default');
     clearBtn.style.display = hasFilters ? '' : 'none';
   }
 
@@ -853,6 +910,7 @@ function applyProblemFilters() {
   if (diff !== 'all') params.set('difficulty', (document.getElementById('cp-diff') || {}).value);
   if (comp) params.set('company', (document.getElementById('cp-company') || {}).value);
   if (status !== 'all' && status !== 'bookmarked') params.set('status', (document.getElementById('cp-status') || {}).value);
+  if (freq !== 'all') params.set('frequency', (document.getElementById('cp-freq') || {}).value);
   if (topic) params.set('topic', (document.getElementById('cp-topic') || {}).value);
   const qs = params.toString();
   history.replaceState(null, '', qs ? `/coding/problems?${qs}` : '/coding/problems');

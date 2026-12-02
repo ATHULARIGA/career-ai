@@ -160,7 +160,13 @@ def test_problem_list_status_badges_and_progress(tmp_path):
     assert "applyProblemFilters" in resp.text
     assert "Daily Challenge" in resp.text
     assert "cp-sort" in resp.text
+    assert "cp-freq" in resp.text
+    assert "High Freq" in resp.text
     assert "toggleBookmark" in resp.text
+
+    freq_resp = client.get("/coding/problems?frequency=High")
+    assert freq_resp.status_code == 200
+    assert "9 problems available" in freq_resp.text
 
     topic_resp = client.get("/coding/problems?topic=Math")
     assert topic_resp.status_code == 200
