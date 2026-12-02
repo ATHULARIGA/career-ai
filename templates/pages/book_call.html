@@ -180,7 +180,7 @@
               <span class="bc-status-pill {{ 'bc-status-cancelled' if st == 'cancelled' else 'bc-status-confirmed' }}">{{ st }}</span>
             </div>
             <div style="font-size:0.84rem; color:var(--ui-text-muted); margin-bottom:8px;">
-              {{ b.datetime }}{% if b.timezone %} ({{ b.timezone }}){% endif %}
+              <span class="bc-dt-fmt" data-iso="{{ b.datetime }}">{{ b.datetime|replace('T', ' · ') }}</span>{% if b.timezone %} ({{ b.timezone }}){% endif %}
             </div>
             {% if st != 'cancelled' %}
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -225,6 +225,22 @@
     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     dtInput.min = now.toISOString().slice(0, 16);
   }
+
+  document.querySelectorAll('.bc-dt-fmt[data-iso]').forEach((el) => {
+    const raw = (el.dataset.iso || '').trim();
+    if (!raw) return;
+    const d = new Date(raw);
+    if (!isNaN(d.getTime())) {
+      el.textContent = d.toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+    }
+  });
 })();
 
 function toggleReschedule(id) {
