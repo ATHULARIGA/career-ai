@@ -55,11 +55,175 @@
 .theme-dark .cp-filter-clear:hover, .theme-dark .cp-filter-clear:focus {
   color: #ff6262;
 }
-.cp-filter-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr auto;
-  gap: 10px;
+.cp-toolbar-row {
+  display: flex;
   align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cp-search-pill-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 380px;
+}
+.cp-search-pill-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+.theme-dark .cp-search-pill-icon {
+  color: #93908d;
+}
+.cp-search-pill {
+  width: 100%;
+  padding: 9px 14px 9px 38px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  font-size: 0.94rem !important;
+}
+.theme-dark .cp-search-pill {
+  background: #2b2a29 !important;
+  border-color: #3c3a38 !important;
+  color: #f5f4f2 !important;
+}
+.theme-dark .cp-search-pill:focus {
+  border-color: #ff4b4b !important;
+  outline: none;
+}
+.cp-popover-wrap {
+  position: relative;
+}
+.cp-icon-circle-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+}
+.cp-icon-circle-btn:hover,
+.cp-icon-circle-btn[aria-expanded="true"] {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+.theme-dark .cp-icon-circle-btn {
+  background: #2b2a29;
+  border-color: #3c3a38;
+  color: #d5d3d1;
+}
+.theme-dark .cp-icon-circle-btn:hover,
+.theme-dark .cp-icon-circle-btn[aria-expanded="true"] {
+  border-color: #ff4b4b;
+  color: #ffffff;
+  background: #353331;
+}
+.cp-filter-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ff4b4b;
+  display: none;
+}
+.cp-popover-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  min-width: 220px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+}
+.theme-dark .cp-popover-menu {
+  background: #252423;
+  border-color: #3c3a38;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+}
+.cp-sort-item {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #0f172a;
+  cursor: pointer;
+  text-align: left;
+}
+.cp-sort-item:hover,
+.cp-sort-item.active {
+  background: #f1f5f9;
+}
+.theme-dark .cp-sort-item {
+  color: #e7e5e4;
+}
+.theme-dark .cp-sort-item:hover,
+.theme-dark .cp-sort-item.active {
+  background: #353331;
+}
+.cp-sort-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 6px 4px;
+}
+.theme-dark .cp-sort-divider {
+  background: #3c3a38;
+}
+.cp-filter-popover {
+  min-width: 260px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cp-filter-popover label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #475569;
+}
+.theme-dark .cp-filter-popover label {
+  color: #a8a5a2;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+.cp-filter-popover select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+.theme-dark .cp-filter-popover select {
+  background: #1a1918;
+  border-color: #615e5b;
+  color: #f5f4f2;
+  border-radius: 4px;
+}
+.cp-tags-hidden .cp-problem-chip {
+  display: none !important;
 }
 .cp-freq-high {
   font-size: 0.8rem;
@@ -597,69 +761,102 @@
     </div>
     {% endif %}
 
-    <!-- Filter Card -->
+    <!-- Filter Card (LeetCode-style compact toolbar) -->
     <div class="rr-form cp-filter-card">
-      <div class="cp-filter-top">
-        <span class="cp-filter-title">Find Problems Faster</span>
-        <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
-      </div>
-      <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-filter-grid" onsubmit="event.preventDefault(); applyProblemFilters();">
+      <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" onsubmit="event.preventDefault(); applyProblemFilters();">
         <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
-        <div class="rr-field cp-filter-field">
-          <label for="cp-search" class="visually-hidden">Search problems</label>
-          <input type="text" id="cp-search" name="q" placeholder="Search by title, description, or tags..." aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
+        <input type="hidden" id="cp-sort" value="default">
+
+        <div class="cp-search-pill-wrap">
+          <svg class="cp-search-pill-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <label for="cp-search" class="visually-hidden">Search questions</label>
+          <input type="text" id="cp-search" name="q" class="cp-search-pill" placeholder="Search questions" aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
         </div>
-        <div class="rr-field cp-filter-field">
-          <label for="cp-diff" class="visually-hidden">Filter by difficulty</label>
-          <select id="cp-diff" name="difficulty" aria-label="Filter by difficulty" onchange="applyProblemFilters()">
-            <option value="All" {% if difficulty == "All" %}selected{% endif %}>All Difficulties</option>
-            <option value="Easy" {% if difficulty == "Easy" %}selected{% endif %}>Easy</option>
-            <option value="Medium" {% if difficulty == "Medium" %}selected{% endif %}>Medium</option>
-            <option value="Hard" {% if difficulty == "Hard" %}selected{% endif %}>Hard</option>
-          </select>
+
+        <!-- Sort Popover -->
+        <div class="cp-popover-wrap">
+          <button type="button" id="cpSortMenuBtn" class="cp-icon-circle-btn" aria-label="Sort problems" aria-expanded="false" onclick="toggleCpPopover('cpSortPopover', 'cpSortMenuBtn')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 15V4"></path><path d="M3 8l4-4 4 4"></path>
+              <path d="M17 9v11"></path><path d="M13 16l4 4 4-4"></path>
+            </svg>
+          </button>
+          <div id="cpSortPopover" class="cp-popover-menu" hidden>
+            <button type="button" class="cp-sort-item active" data-sort="default" onclick="setSortMode('default', this)">
+              <span>Custom</span><span class="cp-sort-check">&#10003;</span>
+            </button>
+            <button type="button" class="cp-sort-item" data-sort="freq_desc" onclick="setSortMode('freq_desc', this)">
+              <span>Frequency</span><span class="cp-sort-check"></span>
+            </button>
+            <button type="button" class="cp-sort-item" data-sort="diff_asc" onclick="setSortMode('diff_asc', this)">
+              <span>Difficulty</span><span class="cp-sort-check"></span>
+            </button>
+            <button type="button" class="cp-sort-item" data-sort="acc_desc" onclick="setSortMode('acc_desc', this)">
+              <span>Acceptance</span><span class="cp-sort-check"></span>
+            </button>
+            <button type="button" class="cp-sort-item" data-sort="id_asc" onclick="setSortMode('id_asc', this)">
+              <span>Question ID</span><span class="cp-sort-check"></span>
+            </button>
+            <div class="cp-sort-divider"></div>
+            <button type="button" id="cpToggleTagsBtn" class="cp-sort-item" onclick="toggleRowTags()">
+              <span>Tags</span><span id="cpTagsEyeIcon" aria-hidden="true">&#128065;</span>
+            </button>
+          </div>
         </div>
-        <div class="rr-field cp-filter-field">
-          <label for="cp-company" class="visually-hidden">Filter by question set</label>
-          <select id="cp-company" name="company" aria-label="Filter by question set" onchange="applyProblemFilters()">
-            <option value="" {% if not company %}selected{% endif %}>All Sets</option>
-            {% for cname, _ids in company_sets.items() %}
-            <option value="{{ cname }}" {% if company == cname %}selected{% endif %}>{{ cname }} Set</option>
-            {% endfor %}
-          </select>
+
+        <!-- Filter Popover -->
+        <div class="cp-popover-wrap">
+          <button type="button" id="cpFilterMenuBtn" class="cp-icon-circle-btn" aria-label="Filter problems" aria-expanded="false" onclick="toggleCpPopover('cpFilterPopover', 'cpFilterMenuBtn')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span id="cpFilterDot" class="cp-filter-dot"></span>
+          </button>
+          <div id="cpFilterPopover" class="cp-popover-menu cp-filter-popover" hidden>
+            <div>
+              <label for="cp-diff">Difficulty</label>
+              <select id="cp-diff" name="difficulty" aria-label="Filter by difficulty" onchange="applyProblemFilters()">
+                <option value="All" {% if difficulty == "All" %}selected{% endif %}>All Difficulties</option>
+                <option value="Easy" {% if difficulty == "Easy" %}selected{% endif %}>Easy</option>
+                <option value="Medium" {% if difficulty == "Medium" %}selected{% endif %}>Medium</option>
+                <option value="Hard" {% if difficulty == "Hard" %}selected{% endif %}>Hard</option>
+              </select>
+            </div>
+            <div>
+              <label for="cp-company">Question Set</label>
+              <select id="cp-company" name="company" aria-label="Filter by question set" onchange="applyProblemFilters()">
+                <option value="" {% if not company %}selected{% endif %}>All Sets</option>
+                {% for cname, _ids in company_sets.items() %}
+                <option value="{{ cname }}" {% if company == cname %}selected{% endif %}>{{ cname }} Set</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label for="cp-status">Status</label>
+              <select id="cp-status" name="status" aria-label="Filter by status" onchange="applyProblemFilters()">
+                <option value="All" {% if not status_filter or status_filter == "All" %}selected{% endif %}>All Status</option>
+                <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
+                <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
+                <option value="Attempted" {% if status_filter == "Attempted" %}selected{% endif %}>Attempted</option>
+                <option value="Bookmarked">Bookmarked ★</option>
+              </select>
+            </div>
+            <div>
+              <label for="cp-freq">Frequency</label>
+              <select id="cp-freq" name="frequency" aria-label="Filter by frequency" onchange="applyProblemFilters()">
+                <option value="All" {% if not frequency_filter or frequency_filter == "All" %}selected{% endif %}>All Frequency</option>
+                <option value="High" {% if frequency_filter == "High" %}selected{% endif %}>High Frequency</option>
+                <option value="Medium" {% if frequency_filter == "Medium" %}selected{% endif %}>Medium Frequency</option>
+                <option value="Low" {% if frequency_filter == "Low" %}selected{% endif %}>Low Frequency</option>
+              </select>
+            </div>
+          </div>
         </div>
-        <div class="rr-field cp-filter-field">
-          <label for="cp-status" class="visually-hidden">Filter by status</label>
-          <select id="cp-status" name="status" aria-label="Filter by status" onchange="applyProblemFilters()">
-            <option value="All" {% if not status_filter or status_filter == "All" %}selected{% endif %}>All Status</option>
-            <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
-            <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
-            <option value="Attempted" {% if status_filter == "Attempted" %}selected{% endif %}>Attempted</option>
-            <option value="Bookmarked">Bookmarked ★</option>
-          </select>
-        </div>
-        <div class="rr-field cp-filter-field">
-          <label for="cp-freq" class="visually-hidden">Filter by frequency</label>
-          <select id="cp-freq" name="frequency" aria-label="Filter by frequency" onchange="applyProblemFilters()">
-            <option value="All" {% if not frequency_filter or frequency_filter == "All" %}selected{% endif %}>All Frequency</option>
-            <option value="High" {% if frequency_filter == "High" %}selected{% endif %}>High Frequency</option>
-            <option value="Medium" {% if frequency_filter == "Medium" %}selected{% endif %}>Medium Frequency</option>
-            <option value="Low" {% if frequency_filter == "Low" %}selected{% endif %}>Low Frequency</option>
-          </select>
-        </div>
-        <div class="rr-field cp-filter-field">
-          <label for="cp-sort" class="visually-hidden">Sort problems</label>
-          <select id="cp-sort" aria-label="Sort problems" onchange="applyProblemFilters()">
-            <option value="default">Sort: Default</option>
-            <option value="freq_desc">Frequency: High &rarr; Low</option>
-            <option value="diff_asc">Difficulty: Easy &rarr; Hard</option>
-            <option value="diff_desc">Difficulty: Hard &rarr; Easy</option>
-            <option value="acc_desc">Acceptance: High &rarr; Low</option>
-            <option value="acc_asc">Acceptance: Low &rarr; High</option>
-          </select>
-        </div>
-        <div>
-          <button type="submit" class="rr-submit cp-filter-submit" aria-label="Apply filters">Apply</button>
-        </div>
+
+        <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; margin-left:auto; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or (frequency_filter and frequency_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
       </form>
 
       {% if topic_counts %}
@@ -801,6 +998,48 @@ function toggleBookmark(problemId, btn) {
   }
 }
 
+function toggleCpPopover(menuId, btnId) {
+  const menu = document.getElementById(menuId);
+  const btn = document.getElementById(btnId);
+  if (!menu) return;
+  const willOpen = menu.hidden;
+  document.querySelectorAll('.cp-popover-menu').forEach((m) => { m.hidden = true; });
+  document.querySelectorAll('.cp-icon-circle-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  menu.hidden = !willOpen;
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+
+function setSortMode(mode, clickedBtn) {
+  const sortEl = document.getElementById('cp-sort');
+  if (sortEl) sortEl.value = mode;
+  document.querySelectorAll('#cpSortPopover .cp-sort-item[data-sort]').forEach((btn) => {
+    const isMatch = btn === clickedBtn || btn.dataset.sort === mode;
+    btn.classList.toggle('active', isMatch);
+    const chk = btn.querySelector('.cp-sort-check');
+    if (chk) chk.innerHTML = isMatch ? '&#10003;' : '';
+  });
+  const menu = document.getElementById('cpSortPopover');
+  const btn = document.getElementById('cpSortMenuBtn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  applyProblemFilters();
+}
+
+function toggleRowTags() {
+  const stack = document.getElementById('cpProblemsStack');
+  const eye = document.getElementById('cpTagsEyeIcon');
+  if (!stack) return;
+  const hiddenNow = stack.classList.toggle('cp-tags-hidden');
+  if (eye) eye.style.opacity = hiddenNow ? '0.45' : '1';
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.cp-popover-wrap')) {
+    document.querySelectorAll('.cp-popover-menu').forEach((m) => { m.hidden = true; });
+    document.querySelectorAll('.cp-icon-circle-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  }
+});
+
 function selectTopicFilter(topic) {
   const topicInput = document.getElementById('cp-topic');
   if (!topicInput) return;
@@ -854,6 +1093,7 @@ function applyProblemFilters() {
     if (sortMode === 'diff_desc') return Number(b.dataset.diffRank) - Number(a.dataset.diffRank) || Number(a.dataset.order) - Number(b.dataset.order);
     if (sortMode === 'acc_desc') return Number(b.dataset.acceptance) - Number(a.dataset.acceptance);
     if (sortMode === 'acc_asc') return Number(a.dataset.acceptance) - Number(b.dataset.acceptance);
+    if (sortMode === 'id_asc') return (a.dataset.id || '').localeCompare(b.dataset.id || '');
     return Number(a.dataset.order) - Number(b.dataset.order);
   });
   if (stack) {
@@ -900,8 +1140,11 @@ function applyProblemFilters() {
     emptyEl.style.display = visibleCount > 0 ? 'none' : '';
   }
   const clearBtn = document.getElementById('cpClearFiltersBtn');
+  const filterDot = document.getElementById('cpFilterDot');
+  const hasPopoverFilter = Boolean(diff !== 'all' || comp || status !== 'all' || freq !== 'all');
+  if (filterDot) filterDot.style.display = hasPopoverFilter ? 'block' : 'none';
   if (clearBtn) {
-    const hasFilters = Boolean(q || diff !== 'all' || comp || status !== 'all' || freq !== 'all' || topic || sortMode !== 'default');
+    const hasFilters = Boolean(q || hasPopoverFilter || topic || sortMode !== 'default');
     clearBtn.style.display = hasFilters ? '' : 'none';
   }
 
