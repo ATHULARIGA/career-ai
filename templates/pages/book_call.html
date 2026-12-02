@@ -44,6 +44,20 @@
 .theme-dark .rr-page input[type="datetime-local"] {
   color-scheme: dark;
 }
+.rr-page select {
+  padding-right: 32px !important;
+}
+.bc-action-btn {
+  padding: 4px 8px !important;
+  font-size: 0.74rem !important;
+  letter-spacing: 0.02em !important;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bc-cancel-btn {
+  color: #ef4444 !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+}
 </style>
 {% endblock %}
 
@@ -183,12 +197,12 @@
               <span class="bc-dt-fmt" data-iso="{{ b.datetime }}">{{ b.datetime|replace('T', ' · ') }}</span>{% if b.timezone %} ({{ b.timezone }}){% endif %}
             </div>
             {% if st != 'cancelled' %}
-            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <a href="{{ b.link }}" target="_blank" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; text-decoration:none;">Join</a>
-              <a href="/book-call/{{ b.id }}/ics" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; text-decoration:none;">.ics</a>
-              <button type="button" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleReschedule({{ b.id }})">Reschedule</button>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+              <a href="{{ b.link }}" target="_blank" class="btn-secondary bc-action-btn">Join</a>
+              <a href="/book-call/{{ b.id }}/ics" class="btn-secondary bc-action-btn">.ics</a>
+              <button type="button" class="btn-secondary bc-action-btn" onclick="toggleReschedule({{ b.id }})">Reschedule</button>
               <form method="post" action="/book-call/{{ b.id }}/cancel" style="margin:0;">
-                <button type="submit" class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; color:#ef4444;">Cancel</button>
+                <button type="submit" class="btn-secondary bc-action-btn bc-cancel-btn">Cancel</button>
               </form>
             </div>
             <form id="resched-{{ b.id }}" method="post" action="/book-call/{{ b.id }}/reschedule" style="display:none; margin-top:8px; gap:6px; align-items:center;">
