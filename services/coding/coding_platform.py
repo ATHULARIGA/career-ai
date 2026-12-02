@@ -2402,94 +2402,31 @@ def run_code_once(
     language: str = "python",
     timeout_sec: float = 2.0,
 ) -> tuple[bool, str, str, float]:
-    language = (language or "python").lower()
-    start = time.time()
-    temp_dir = None
+    from services.coding.sandbox import run_sandboxed
 
-    try:
-        temp_dir = tempfile.mkdtemp(prefix="coding-")
+    lang = (language or "python").lower()
+    if lang == "javascript":
+        wrapped = _runner_script_js(code)
+        java_pair = None
+    elif lang == "java":
+        wrapped = ""
+        java_pair = _runner_script_java(code)
+    elif lang == "cpp":
+        wrapped = _runner_script_cpp(code)
+        java_pair = None
+    else:
+        wrapped = _runner_script_python(code)
+        java_pair = None
 
-        if language == "javascript":
-            if shutil.which("node") is None:
-                return False, "", "Node.js runtime not found on server.", (time.time() - start) * 1000.0
-            script_path = os.path.join(temp_dir, "main.js")
-            with open(script_path, "w", encoding="utf-8") as f:
-                f.write(_runner_script_js(code))
-            cmd = ["node", script_path]
-
-        elif language == "java":
-            if shutil.which("javac") is None or shutil.which("java") is None:
-                return False, "", "Java runtime/compiler not found on server.", (time.time() - start) * 1000.0
-            solution_src, main_src = _runner_script_java(code)
-            solution_path = os.path.join(temp_dir, "Solution.java")
-            main_path = os.path.join(temp_dir, "Main.java")
-            with open(solution_path, "w", encoding="utf-8") as f:
-                f.write(solution_src)
-            with open(main_path, "w", encoding="utf-8") as f:
-                f.write(main_src)
-
-            compile_proc = subprocess.run(
-                ["javac", "Solution.java", "Main.java"],
-                cwd=temp_dir,
-                capture_output=True,
-                text=True,
-                timeout=max(2.5, timeout_sec),
-            )
-            if compile_proc.returncode != 0:
-                elapsed = (time.time() - start) * 1000.0
-                return False, "", normalize_runtime_error(compile_proc.stderr.strip() or "Compilation Error"), elapsed
-            cmd = ["java", "-cp", temp_dir, "Main"]
-
-        elif language == "cpp":
-            if shutil.which("g++") is None:
-                return False, "", "g++ compiler not found on server.", (time.time() - start) * 1000.0
-            source_path = os.path.join(temp_dir, "main.cpp")
-            bin_path = os.path.join(temp_dir, "main.out")
-            with open(source_path, "w", encoding="utf-8") as f:
-                f.write(_runner_script_cpp(code))
-
-            compile_proc = subprocess.run(
-                ["g++", source_path, "-std=c++17", "-O2", "-o", bin_path],
-                cwd=temp_dir,
-                capture_output=True,
-                text=True,
-                timeout=max(3.0, timeout_sec),
-            )
-            if compile_proc.returncode != 0:
-                elapsed = (time.time() - start) * 1000.0
-                return False, "", normalize_runtime_error(compile_proc.stderr.strip() or "Compilation Error"), elapsed
-            cmd = [bin_path]
-
-        else:
-            script_path = os.path.join(temp_dir, "main.py")
-            with open(script_path, "w", encoding="utf-8") as f:
-                f.write(_runner_script_python(code))
-            cmd = [sys.executable, script_path]
-
-        proc = subprocess.run(
-            cmd,
-            input=input_data,
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
-            cwd=temp_dir,
-        )
-        elapsed = (time.time() - start) * 1000.0
-        ok = proc.returncode == 0
-        return ok, proc.stdout, normalize_runtime_error(proc.stderr), elapsed
-
-    except subprocess.TimeoutExpired:
-        elapsed = (time.time() - start) * 1000.0
-        return False, "", normalize_runtime_error("Time Limit Exceeded"), elapsed
-    except Exception as e:
-        elapsed = (time.time() - start) * 1000.0
-        return False, "", normalize_runtime_error(f"Execution Error: {e}"), elapsed
-    finally:
-        if temp_dir and os.path.exists(temp_dir):
-            try:
-                shutil.rmtree(temp_dir, ignore_errors=True)
-            except Exception:
-                pass
+    ok, stdout, stderr, elapsed = run_sandboxed(
+        user_code=code,
+        wrapped_code=wrapped,
+        input_data=input_data,
+        language=lang,
+        timeout_sec=timeout_sec,
+        java_pair=java_pair,
+    )
+    return ok, stdout, normalize_runtime_error(stderr), elapsed
 
 
 def evaluate_submission(
