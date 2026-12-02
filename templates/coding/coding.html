@@ -179,76 +179,40 @@ textarea.cp-custom-input,
       <div class="cp-header-copy">
         <p class="cp-eyebrow">Coding Practice</p>
         <h1>{{ problem.title }}</h1>
-        <p class="cp-header-description">{{ problem.description }}</p>
         <div class="cp-hero-meta">
           <span class="cp-chip cp-chip-difficulty cp-difficulty-{{ (problem.difficulty or 'medium')|lower }}">{{ problem.difficulty }}</span>
           {% if problem.acceptance_rate %}
           <span class="cp-chip">{{ "%.1f"|format(problem.acceptance_rate) }}% acceptance</span>
           {% endif %}
           <span class="cp-chip">{{ language|upper }}</span>
-          <span class="cp-chip">{{ problem.tags|length }} topic{{ "" if (problem.tags|length) == 1 else "s" }}</span>
+          {% for t in problem.tags %}
+          <span class="cp-chip">{{ t }}</span>
+          {% endfor %}
         </div>
       </div>
       <div class="cp-summary">
         <div class="cp-summary-kpis">
           <span>Solved: <strong>{{ solved_count }}/{{ problems|length }}</strong></span>
           <span>Streak: <strong>{{ daily_goal.streak_days if daily_goal else 0 }}d</strong></span>
-          <span>Accepted today: <strong>{{ daily_goal.accepted_today if daily_goal else 0 }}</strong></span>
           <span>Accept rate: <strong>{{ user_submission_summary.accept_rate }}%</strong></span>
+          <span>Avg runtime: <strong>{{ user_submission_summary.avg_runtime_ms }} ms</strong></span>
         </div>
-        <a class="btn-secondary" href="/coding/problems">Problem List</a>
-      </div>
-    </header>
-
-    <div class="cp-replit-shell">
-      <aside class="cp-explorer cp-panel">
-        <div class="cp-panel-head">
-          <h2>Explorer</h2>
-          <a href="/coding/problems" class="cp-inline-link">Browse</a>
-        </div>
-
-        <div class="cp-explorer-block">
-          <p class="cp-eyebrow">Workspace</p>
-          <ul class="cp-file-tree" id="fileTree">
-            <li class="active" data-file-kind="code"><button type="button"><span id="activeFileName">main.py</span></button></li>
-            <li data-file-kind="input"><button type="button">input.txt</button></li>
-            <li data-file-kind="notes"><button type="button">notes.md</button></li>
-          </ul>
-        </div>
-
-        <div class="cp-explorer-block">
-          <label for="problem" class="cp-eyebrow cp-block-label">Problem</label>
-          <form method="get" action="/coding" class="cp-problem-select">
-            <select id="problem" name="problem" aria-label="Select Coding Problem">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <form method="get" action="/coding" style="display:flex; gap:6px; align-items:center; margin:0;">
+            <select id="problem" name="problem" aria-label="Select Coding Problem" class="cp-language-select" style="max-width:220px;" onchange="this.form.submit()">
               {% for p in problems %}
               <option value="{{ p.id }}" {% if p.id == selected_problem_id %}selected{% endif %}>
                 {{ p.title }} · {{ p.difficulty }}
               </option>
               {% endfor %}
             </select>
-            <button type="submit" class="btn-secondary cp-switch-btn">Switch</button>
           </form>
+          <a class="btn-secondary" href="/coding/problems">Problem List</a>
         </div>
+      </div>
+    </header>
 
-        <div class="cp-explorer-block">
-          <p class="cp-eyebrow">Tags</p>
-          <div class="cp-tags">
-            {% for t in problem.tags %}
-            <span class="cp-chip">{{ t }}</span>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="cp-explorer-block">
-          <p class="cp-eyebrow">Session Stats</p>
-          <div class="cp-result-meta">
-            <span>Submissions: <strong>{{ user_submission_summary.total }}</strong></span>
-            <span>Accepted: <strong>{{ user_submission_summary.accepted }}</strong></span>
-            <span>Avg runtime: <strong>{{ user_submission_summary.avg_runtime_ms }} ms</strong></span>
-          </div>
-        </div>
-      </aside>
-
+    <div class="cp-replit-shell" style="grid-template-columns: 1fr;">
       <div class="cp-ide-stage">
         <form id="editorForm" method="post" action="/coding/run" class="cp-ide-form">
           <input type="hidden" name="problem_id" value="{{ selected_problem_id }}">
@@ -263,19 +227,23 @@ textarea.cp-custom-input,
           <div class="cp-ide-toolbar">
             <div class="cp-ide-toolbar-left">
               <span class="cp-active-file-tab"><span class="cp-file-dot"></span><span id="activeFileTabName">main.py</span></span>
-              <label for="language">Language</label>
-              <select id="language" name="language" class="cp-language-select">
-                <option value="python" {% if language == "python" %}selected{% endif %}>Python</option>
-                <option value="java" {% if language == "java" %}selected{% endif %}>Java</option>
-                <option value="cpp" {% if language == "cpp" %}selected{% endif %}>C++</option>
-                <option value="javascript" {% if language == "javascript" %}selected{% endif %}>JavaScript</option>
-              </select>
-              <label for="timed_mode">Timed mode</label>
-              <select id="timed_mode" name="timed_mode" class="cp-language-select">
-                <option value="" {% if not timed_mode %}selected{% endif %}>Off</option>
-                <option value="35" {% if timed_mode == "35" %}selected{% endif %}>35 min interview</option>
-                <option value="45" {% if timed_mode == "45" %}selected{% endif %}>45 min</option>
-              </select>
+              <span style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <label for="language">Language</label>
+                <select id="language" name="language" class="cp-language-select">
+                  <option value="python" {% if language == "python" %}selected{% endif %}>Python</option>
+                  <option value="java" {% if language == "java" %}selected{% endif %}>Java</option>
+                  <option value="cpp" {% if language == "cpp" %}selected{% endif %}>C++</option>
+                  <option value="javascript" {% if language == "javascript" %}selected{% endif %}>JavaScript</option>
+                </select>
+              </span>
+              <span style="display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <label for="timed_mode">Timed mode</label>
+                <select id="timed_mode" name="timed_mode" class="cp-language-select">
+                  <option value="" {% if not timed_mode %}selected{% endif %}>Off</option>
+                  <option value="35" {% if timed_mode == "35" %}selected{% endif %}>35 min interview</option>
+                  <option value="45" {% if timed_mode == "45" %}selected{% endif %}>45 min</option>
+                </select>
+              </span>
               {% if timed_state.enabled %}
               <span id="timedStatus" class="cp-badge-good">{{ "Expired" if timed_state.expired else "Live" }} · {{ timed_state.duration_min }}m</span>
               <span id="timedCountdown" class="cp-muted-mono" data-remaining="{{ timed_state.remaining_sec }}">--:--</span>
@@ -326,16 +294,19 @@ textarea.cp-custom-input,
             </div>
           </div>
 
-          <div class="cp-ide-notes">
-            <div>
-              <label class="cp-inline-label" for="explanation">Approach Notes</label>
-              <textarea id="explanation" name="explanation" rows="4" class="cp-custom-input" spellcheck="false" placeholder="Explain decisions, tradeoffs, and complexity...">{{ explanation or "" }}</textarea>
+          <details class="cp-panel" style="margin-top:10px; padding:10px 14px;" {% if explanation or last_custom_input %}open{% endif %}>
+            <summary style="cursor:pointer; font-weight:600; font-size:0.9rem;">Custom Input &amp; Approach Notes</summary>
+            <div class="cp-ide-notes" style="margin-top:10px;">
+              <div>
+                <label class="cp-inline-label" for="explanation">Approach Notes</label>
+                <textarea id="explanation" name="explanation" rows="3" class="cp-custom-input" spellcheck="false" placeholder="Explain decisions, tradeoffs, and complexity...">{{ explanation or "" }}</textarea>
+              </div>
+              <div>
+                <label class="cp-inline-label" for="custom_input">Custom Input (Run only)</label>
+                <textarea id="custom_input" name="custom_input" rows="3" class="cp-custom-input" spellcheck="false">{{ last_custom_input }}</textarea>
+              </div>
             </div>
-            <div>
-              <label class="cp-inline-label" for="custom_input">Custom Input (Run only)</label>
-              <textarea id="custom_input" name="custom_input" rows="4" class="cp-custom-input" spellcheck="false">{{ last_custom_input }}</textarea>
-            </div>
-          </div>
+          </details>
 
           <p class="cp-shortcuts">Ctrl/Cmd+Enter: Run · Ctrl/Cmd+Shift+Enter: Submit</p>
         </form>
