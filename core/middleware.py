@@ -38,6 +38,7 @@ PUBLIC_PATHS = {
     "/llms.txt",
     "/llms-full.txt",
     "/theme-tokens.css",
+    "/favicon.ico",
     "/openapi.json",
     "/google0159a71a230a2359.html",
     "/resume",
@@ -94,6 +95,82 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
         return RedirectResponse("/?auth=required", status_code=303)
 
 
+_CSP_STRICT_SCRIPT = (
+    "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net "
+    "https://d3js.org https://www.clarity.ms https://*.clarity.ms; "
+)
+_CSP_APP_SCRIPT = (
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com "
+    "https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms; "
+)
+_CSP_COMMON_TAIL = (
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    "img-src 'self' data: https: blob: https://*.clarity.ms; "
+    "connect-src 'self' https: https://*.clarity.ms; "
+    "worker-src 'self' blob:; "
+    "object-src 'none'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self';"
+)
+_PRIVATE_ROBOTS_PATHS = {"/login", "/signup", "/admin-login", "/forgot-password", "/reset-password", "/account"}
+_TRAFFIC_SKIP_PATHS = {"/favicon.ico", "/robots.txt", "/sitemap.xml"}
+
+
+def _is_rate_limited_ip(ip: str, now: float) -> bool:
+    dq = _rate_hits[ip]
+    while dq and now - dq[0] > 60:
+        dq.popleft()
+    dq.append(now)
+    return len(dq) > REQUESTS_PER_MINUTE
+
+
+def _apply_security_headers(request: Request, response, req_id: str, path: str) -> None:
+    response.headers["X-Request-ID"] = req_id
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=()"
+
+    normalized_path = path.rstrip("/") or "/"
+    host = (request.headers.get("host") or "").lower()
+    is_preview = os.getenv("VERCEL_ENV", "").lower() == "preview" or "career-ai-dev" in host
+    is_private = normalized_path in _PRIVATE_ROBOTS_PATHS or path.startswith("/admin")
+    if is_preview or is_private:
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+
+    script_src = _CSP_STRICT_SCRIPT if path == "/" else _CSP_APP_SCRIPT
+    response.headers["Content-Security-Policy"] = f"default-src 'self'; {script_src}{_CSP_COMMON_TAIL}"
+
+    if request.url.scheme == "https" or APP_ENV == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
+
+def _record_traffic_safely(request: Request, ip: str, path: str, status_code: int) -> None:
+    if path.startswith(("/healthz", "/readyz")) or path in _TRAFFIC_SKIP_PATHS:
+        return
+    try:
+        geo = get_client_geo(request)
+        user_id = "anonymous"
+        if "session" in request.scope:
+            session = request.session
+            user_id = str(session.get("user_id") or session.get("user_email") or session.get("admin_user") or "anonymous")
+        record_visitor_traffic(
+            ip=ip,
+            country=geo.get("country", "Unknown"),
+            region=geo.get("region", "Unknown"),
+            city=geo.get("city", "Unknown"),
+            path=path,
+            method=request.method,
+            status_code=status_code,
+            user_agent=request.headers.get("user-agent", ""),
+            user_id=user_id,
+        )
+    except Exception:
+        pass
+
+
 class RequestGuardMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path or "/"
@@ -106,96 +183,20 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
         request.state.request_id = req_id
         ip = get_client_ip(request)
 
-        # Global abuse throttle.
-        now = time.time()
-        dq = _rate_hits[ip]
-        while dq and now - dq[0] > 60:
-            dq.popleft()
-        dq.append(now)
-        if len(dq) > REQUESTS_PER_MINUTE:
+        if _is_rate_limited_ip(ip, time.time()):
             return PlainTextResponse("Too Many Requests", status_code=429, headers={"X-Request-ID": req_id})
 
-        # CSRF origin guard for state-changing browser requests.
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-            csrf_exempt = (
-                path.startswith("/mindmap")
-                or path.startswith("/skill-info")
-                or path.startswith("/healthz")
-            )
+            csrf_exempt = path.startswith(("/mindmap", "/skill-info", "/healthz"))
             if not csrf_exempt and not _same_origin(request):
                 return PlainTextResponse("CSRF validation failed", status_code=403, headers={"X-Request-ID": req_id})
 
         started = time.time()
         response = await call_next(request)
         latency_ms = round((time.time() - started) * 1000.0, 1)
-        response.headers["X-Request-ID"] = req_id
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=()"
 
-        normalized_path = path.rstrip("/") or "/"
-        host = (request.headers.get("host") or "").lower()
-        is_preview = os.getenv("VERCEL_ENV", "").lower() == "preview" or "career-ai-dev" in host
-        is_private_page = (
-            normalized_path in {"/login", "/signup", "/admin-login", "/forgot-password", "/reset-password", "/account"}
-            or path.startswith("/admin")
-        )
-        if is_preview or is_private_page:
-            response.headers["X-Robots-Tag"] = "noindex, nofollow"
-
-        # Asynchronously record visitor traffic with real IP and geographic metadata
-        if not (path.startswith("/healthz") or path.startswith("/readyz") or path in ("/favicon.ico", "/robots.txt", "/sitemap.xml")):
-            try:
-                geo = get_client_geo(request)
-                ua = request.headers.get("user-agent", "")
-                user_id = "anonymous"
-                if "session" in request.scope:
-                    session = request.session
-                    user_id = str(session.get("user_id") or session.get("user_email") or session.get("admin_user") or "anonymous")
-                record_visitor_traffic(
-                    ip=ip,
-                    country=geo.get("country", "Unknown"),
-                    region=geo.get("region", "Unknown"),
-                    city=geo.get("city", "Unknown"),
-                    path=path,
-                    method=request.method,
-                    status_code=response.status_code,
-                    user_agent=ua,
-                    user_id=user_id,
-                )
-            except Exception:
-                pass
-        if path == "/":
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; "
-                "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms; "
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                "font-src 'self' https://fonts.gstatic.com data:; "
-                "img-src 'self' data: https: blob: https://*.clarity.ms; "
-                "connect-src 'self' https: https://*.clarity.ms; "
-                "worker-src 'self' blob:; "
-                "object-src 'none'; "
-                "frame-ancestors 'none'; "
-                "base-uri 'self'; "
-                "form-action 'self';"
-            )
-        else:
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; "
-                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms; "
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                "font-src 'self' https://fonts.gstatic.com data:; "
-                "img-src 'self' data: https: blob: https://*.clarity.ms; "
-                "connect-src 'self' https: https://*.clarity.ms; "
-                "worker-src 'self' blob:; "
-                "object-src 'none'; "
-                "frame-ancestors 'none'; "
-                "base-uri 'self'; "
-                "form-action 'self';"
-            )
-        if request.url.scheme == "https" or APP_ENV == "production":
-            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        _apply_security_headers(request, response, req_id, path)
+        _record_traffic_safely(request, ip, path, response.status_code)
         logger.info("request_id=%s method=%s path=%s status=%s latency_ms=%s", req_id, request.method, path, response.status_code, latency_ms)
         return response
 
