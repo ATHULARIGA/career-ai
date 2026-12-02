@@ -408,6 +408,10 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
     },
 ]
 
+from services.coding.problem_bank_extra import EXTRA_PROBLEMS
+
+DEFAULT_PROBLEMS.extend(EXTRA_PROBLEMS)
+
 
 def _conn():
     return db.get_conn()
@@ -2558,10 +2562,33 @@ def starter_for_language(problem: dict[str, Any], language: str) -> str:
 
 
 COMPANY_SETS = {
-    "Amazon": ["two-sum-indices", "merge-two-sorted", "product-except-self", "coin-change-min", "lru-cache-ops"],
-    "Google": ["longest-substring-no-repeat", "group-anagrams", "kth-largest-element", "max-subarray-sum"],
-    "Meta": ["valid-parentheses", "anagram-check", "first-unique-char", "climbing-stairs"],
-    "Vercel": ["fizzbuzz", "reverse-string", "binary-search-index", "move-zeroes"],
+    "Amazon": [
+        "two-sum-indices", "merge-two-sorted", "product-except-self", "coin-change-min", "lru-cache-ops",
+        "number-of-islands", "rotting-oranges", "merge-intervals", "k-closest-points-origin", "top-k-frequent-words",
+        "trapping-rain-water", "word-ladder-length", "meeting-rooms-ii", "course-schedule",
+    ],
+    "Google": [
+        "longest-substring-no-repeat", "group-anagrams", "kth-largest-element", "max-subarray-sum",
+        "median-two-sorted-arrays", "word-search-grid", "network-delay-time", "longest-increasing-subsequence",
+        "binary-tree-max-path-sum", "evaluate-reverse-polish-notation", "eval-reverse-polish-notation",
+        "pacific-atlantic-water-flow", "n-queens-count", "edit-distance",
+    ],
+    "Meta": [
+        "valid-parentheses", "anagram-check", "first-unique-char", "climbing-stairs",
+        "three-sum", "subarray-sum-equals-k", "binary-tree-right-side-view", "lowest-common-ancestor",
+        "lca-of-bst", "minimum-window-substring", "basic-calculator-ii", "merge-k-sorted-lists",
+        "valid-sudoku-rows", "diameter-binary-tree",
+    ],
+    "Microsoft": [
+        "reverse-linked-list", "validate-bst", "spiral-matrix", "search-rotated-sorted-array",
+        "house-robber", "word-break", "longest-palindromic-substring", "implement-trie-ops",
+        "course-schedule-ii", "container-with-most-water",
+    ],
+    "Vercel": [
+        "fizzbuzz", "reverse-string", "binary-search-index", "move-zeroes",
+        "contains-duplicate", "best-time-buy-sell-stock", "top-k-frequent-elements", "time-based-kv-store",
+        "daily-temperatures", "decode-string",
+    ],
 }
 
 
@@ -2577,3 +2604,143 @@ def get_company_problems(company: str) -> list[dict[str, Any]]:
     if not wanted:
         return []
     return [p for p in get_all_problems() if p.get("id") in wanted]
+
+
+CHALLENGE_PRESETS: dict[str, dict[str, Any]] = {
+    "sprint": {
+        "key": "sprint",
+        "title": "Quick Sprint",
+        "duration_min": 20,
+        "mix": [("Easy", 1), ("Medium", 1)],
+        "description": "20 min · 1 Easy + 1 Medium problem",
+    },
+    "interview": {
+        "key": "interview",
+        "title": "Standard Interview",
+        "duration_min": 45,
+        "mix": [("Easy", 1), ("Medium", 2)],
+        "description": "45 min · 1 Easy + 2 Medium problems",
+    },
+    "hardcore": {
+        "key": "hardcore",
+        "title": "Hardcore Contest",
+        "duration_min": 60,
+        "mix": [("Medium", 2), ("Hard", 1)],
+        "description": "60 min · 2 Medium + 1 Hard problem",
+    },
+}
+
+
+def build_timed_challenge(preset_key: str = "interview") -> dict[str, Any]:
+    """Create a timed coding challenge session with a balanced problem mix."""
+    import random
+    import uuid
+
+    preset = CHALLENGE_PRESETS.get((preset_key or "").strip().lower(), CHALLENGE_PRESETS["interview"])
+    all_probs = get_all_problems()
+    by_diff: dict[str, list[dict[str, Any]]] = {"Easy": [], "Medium": [], "Hard": []}
+    for p in all_probs:
+        d = str(p.get("difficulty") or "Medium")
+        if d in by_diff:
+            by_diff[d].append(p)
+
+    chosen: list[str] = []
+    for diff, count in preset["mix"]:
+        pool = list(by_diff.get(diff, []))
+        random.shuffle(pool)
+        for item in pool[:count]:
+            if item["id"] not in chosen:
+                chosen.append(item["id"])
+
+    now = int(time.time())
+    duration_min = int(preset["duration_min"])
+    return {
+        "challenge_id": uuid.uuid4().hex[:10],
+        "preset": preset["key"],
+        "title": preset["title"],
+        "duration_min": duration_min,
+        "started_ts": now,
+        "ends_ts": now + duration_min * 60,
+        "problem_ids": chosen,
+        "results": {},
+        "finished": False,
+        "finished_ts": 0,
+    }
+
+
+def score_timed_challenge(challenge: dict[str, Any]) -> dict[str, Any]:
+    """Compute final performance breakdown for a timed coding challenge."""
+    probs_by_id = {p["id"]: p for p in get_all_problems()}
+    pids = list(challenge.get("problem_ids") or [])
+    results_map = dict(challenge.get("results") or {})
+    started_ts = int(challenge.get("started_ts") or time.time())
+    finished_ts = int(challenge.get("finished_ts") or time.time())
+    elapsed_sec = max(1, finished_ts - started_ts)
+    allowed_sec = max(60, int(challenge.get("duration_min") or 45) * 60)
+    used_sec = min(elapsed_sec, allowed_sec)
+
+    rows: list[dict[str, Any]] = []
+    solved_count = 0
+    attempted_count = 0
+    total_passed = 0
+    total_cases = 0
+    strong_tags: list[str] = []
+    weak_tags: list[str] = []
+
+    for pid in pids:
+        prob = probs_by_id.get(pid) or {"id": pid, "title": pid, "difficulty": "Medium", "tags": []}
+        rec = results_map.get(pid) or {}
+        status = str(rec.get("status") or "Not Attempted")
+        attempts = int(rec.get("attempts") or 0)
+        passed = int(rec.get("passed") or 0)
+        total = int(rec.get("total") or 0)
+        runtime_ms = float(rec.get("runtime_ms") or 0.0)
+        if attempts > 0:
+            attempted_count += 1
+        if status == "Accepted":
+            solved_count += 1
+            strong_tags.extend(prob.get("tags") or [])
+        else:
+            weak_tags.extend(prob.get("tags") or [])
+        total_passed += passed
+        total_cases += total
+        rows.append({
+            "id": pid,
+            "title": prob.get("title", pid),
+            "difficulty": prob.get("difficulty", "Medium"),
+            "tags": prob.get("tags") or [],
+            "status": status,
+            "attempts": attempts,
+            "passed": passed,
+            "total": total,
+            "runtime_ms": round(runtime_ms, 1),
+        })
+
+    n_probs = max(1, len(pids))
+    solve_pct = round((solved_count / n_probs) * 100)
+    test_pct = round((total_passed / max(1, total_cases)) * 100) if total_cases else 0
+    if solved_count == len(pids):
+        verdict = "Strong Hire / Ace Performance"
+        verdict_level = "strong"
+    elif solve_pct >= 50:
+        verdict = "Good Progress / Almost Ready"
+        verdict_level = "good"
+    else:
+        verdict = "Needs More Practice"
+        verdict_level = "needs_work"
+
+    mins, secs = divmod(used_sec, 60)
+    return {
+        "total_problems": len(pids),
+        "solved_count": solved_count,
+        "attempted_count": attempted_count,
+        "solve_pct": solve_pct,
+        "test_pct": test_pct,
+        "time_used_str": f"{mins}m {secs:02d}s",
+        "duration_min": int(challenge.get("duration_min") or 45),
+        "verdict": verdict,
+        "verdict_level": verdict_level,
+        "strong_tags": list(dict.fromkeys(strong_tags))[:5],
+        "weak_tags": list(dict.fromkeys(t for t in weak_tags if t not in strong_tags))[:5],
+        "rows": rows,
+    }

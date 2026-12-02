@@ -1,0 +1,156 @@
+{% extends "layout.html" %}
+{% block title %}{{ round.title }} — Organizer Results | ResuMate{% endblock %}
+{% block extra_head %}
+<style>
+.crr-wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 56px; }
+.crr-card { padding: 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px; }
+.theme-dark .crr-card { background: #252423; border-color: #3c3a38; }
+.crr-share-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.crr-link-input {
+  flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #f8fafc; color: #0f172a; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 0.85rem;
+}
+.theme-dark .crr-link-input { background: #1a1918; border-color: #4a4845; color: #f5f5f4; }
+.crr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.crr-kpi { padding: 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; }
+.theme-dark .crr-kpi { background: #252423; border-color: #3c3a38; }
+.crr-kpi-label { font-size: 0.76rem; text-transform: uppercase; font-weight: 700; color: var(--ui-text-muted); }
+.crr-kpi-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+.crr-table { width: 100%; border-collapse: collapse; }
+.crr-table th, .crr-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.25); font-size: 0.9rem; }
+.crr-code { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.82rem; margin: 8px 0 0; }
+.crr-banner { padding: 12px 16px; border-radius: 10px; border: 1px solid #10b981; background: rgba(16,185,129,0.12); color: #10b981; margin-bottom: 16px; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="crr-wrap">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+    <div>
+      <p class="rr-eyebrow" style="margin:0 0 4px;">Organizer Dashboard</p>
+      <h1 style="margin:0; font-size:1.7rem;">{{ round.title }}</h1>
+      <p style="margin:4px 0 0; color:var(--ui-text-muted); font-size:0.9rem;">
+        {{ round.questions|length }} question(s) &middot; {{ round.duration_min }} min
+        {% if round.organizer_email %} &middot; Email alerts to <strong>{{ round.organizer_email }}</strong>{% endif %}
+      </p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a href="/coding/rounds/new" class="btn-secondary">+ Schedule Another</a>
+      <a href="/coding/problems" class="btn-secondary">Problems</a>
+    </div>
+  </div>
+
+  {% if just_created %}
+  <div class="crr-banner">
+    Coding round created! Share the Candidate Test Link below, and bookmark your Organizer Results Link.
+  </div>
+  {% endif %}
+
+  <div class="crr-card">
+    <div style="margin-bottom:14px;">
+      <strong style="font-size:0.92rem;">Shareable Candidate Test Link</strong>
+      <div class="crr-share-row">
+        <input id="candidateShareUrl" class="crr-link-input" type="text" readonly value="{{ candidate_url }}">
+        <button type="button" class="rr-submit" style="padding:9px 16px;" onclick="copyUrl('candidateShareUrl', this)">Copy Test Link</button>
+        <a href="{{ candidate_url }}" class="btn-secondary" style="padding:9px 14px;">Open Test &rarr;</a>
+      </div>
+    </div>
+    <div>
+      <strong style="font-size:0.92rem;">Private Organizer Results Link (bookmark this to view results anytime)</strong>
+      <div class="crr-share-row">
+        <input id="organizerResultsUrl" class="crr-link-input" type="text" readonly value="{{ results_url }}">
+        <button type="button" class="btn-secondary" style="padding:9px 16px;" onclick="copyUrl('organizerResultsUrl', this)">Copy Results Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="crr-kpis">
+    <div class="crr-kpi">
+      <div class="crr-kpi-label">Candidates Started</div>
+      <div class="crr-kpi-val">{{ attempts|length }}</div>
+    </div>
+    <div class="crr-kpi">
+      <div class="crr-kpi-label">Completed</div>
+      <div class="crr-kpi-val">{{ completed_count }}</div>
+    </div>
+    <div class="crr-kpi">
+      <div class="crr-kpi-label">Average Score</div>
+      <div class="crr-kpi-val">{{ avg_score }}%</div>
+    </div>
+    <div class="crr-kpi">
+      <div class="crr-kpi-label">Questions</div>
+      <div class="crr-kpi-val">{{ round.questions|length }}</div>
+    </div>
+  </div>
+
+  <div class="crr-card">
+    <h2 style="margin:0 0 12px; font-size:1.1rem;">Candidate Results</h2>
+    {% if not attempts %}
+    <p style="margin:0; color:var(--ui-text-muted);">No candidates have started this coding round yet. Share the test link above to begin.</p>
+    {% else %}
+    <div style="overflow-x:auto;">
+      <table class="crr-table">
+        <thead>
+          <tr>
+            <th>Candidate</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Time</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in attempts %}
+          <tr>
+            <td><strong>{{ a.candidate_name }}</strong></td>
+            <td>{{ a.candidate_email or '—' }}</td>
+            <td>{{ 'Completed' if a.status == 'completed' else 'In Progress' }}</td>
+            <td><strong>{{ a.solved_count }}/{{ a.total_problems }}</strong> ({{ a.score_pct }}%)</td>
+            <td>{{ a.time_used_str }}</td>
+            <td>
+              <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="toggleDetails('det-{{ a.attempt_id }}')">View Breakdown</button>
+            </td>
+          </tr>
+          <tr id="det-{{ a.attempt_id }}" style="display:none;">
+            <td colspan="6" style="background:rgba(148,163,184,0.06);">
+              {% for q in round.questions %}
+              {% set r = a.results.get(q.id, {}) %}
+              {% set c = a.code.get(q.id, {}) %}
+              <div style="margin-bottom:12px;">
+                <div>
+                  <strong>{{ loop.index }}. {{ q.title }}</strong> ({{ q.difficulty }}) —
+                  <span>{{ r.get('status', 'Not Submitted') }}</span>
+                  {% if r.get('total') %} &middot; {{ r.get('passed', 0) }}/{{ r.get('total', 0) }} tests{% endif %}
+                  {% if r.get('language') %} &middot; {{ r.get('language') }}{% endif %}
+                </div>
+                {% if c.get('code') %}
+                <pre class="crr-code">{{ c.get('code') }}</pre>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+function copyUrl(id, btn) {
+  const el = document.getElementById(id);
+  el.select();
+  navigator.clipboard?.writeText(el.value);
+  const orig = btn.textContent;
+  btn.textContent = 'Copied!';
+  setTimeout(() => { btn.textContent = orig; }, 1500);
+}
+function toggleDetails(id) {
+  const row = document.getElementById(id);
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+</script>
+{% endblock %}

@@ -155,3 +155,37 @@ def test_problem_list_status_badges_and_progress(tmp_path):
     assert resp.status_code == 200
     assert "Progress:" in resp.text
     assert "Pick Random" in resp.text
+    assert "All Topics (" in resp.text
+    assert "% acceptance" in resp.text
+    assert "applyProblemFilters" in resp.text
+    assert "Daily Challenge" in resp.text
+    assert "cp-sort" in resp.text
+    assert "cp-freq" in resp.text
+    assert "High Freq" in resp.text
+    assert "toggleBookmark" in resp.text
+
+    freq_resp = client.get("/coding/problems?frequency=High")
+    assert freq_resp.status_code == 200
+    assert "34 problems available" in freq_resp.text
+    assert len(coding_platform.DEFAULT_PROBLEMS) >= 125
+
+
+def test_timed_coding_challenge_flow_and_performance_report(tmp_path):
+    _set_temp_sqlite(tmp_path)
+    from fastapi.testclient import TestClient
+    import main
+
+    client = TestClient(main.app)
+    start_resp = client.post("/coding/challenge/start", data={"preset": "sprint"}, follow_redirects=True)
+    assert start_resp.status_code == 200
+    assert "Quick Sprint (20 min)" in start_resp.text
+    assert "Finish &amp; View Report" in start_resp.text
+
+    finish_resp = client.post("/coding/challenge/finish")
+    assert finish_resp.status_code == 200
+    assert "Performance Report" in finish_resp.text
+    assert "Problem-by-Problem Breakdown" in finish_resp.text
+
+    topic_resp = client.get("/coding/problems?topic=Math")
+    assert topic_resp.status_code == 200
+    assert "FizzBuzz Stream" in topic_resp.text

@@ -1,0 +1,237 @@
+{% extends "layout.html" %}
+{% block title %}Schedule Coding Round | ResuMate{% endblock %}
+{% block extra_head %}
+<style>
+.cr-wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 56px; }
+.cr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.cr-card { padding: 22px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 18px; }
+.theme-dark .cr-card { background: #252423; border-color: #3c3a38; }
+.cr-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cr-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 780px) { .cr-grid-2, .cr-grid-3 { grid-template-columns: 1fr; } }
+.cr-field label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; }
+.cr-input, .cr-textarea, .cr-select {
+  width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #f8fafc; color: #0f172a; font-size: 0.92rem; font-family: inherit; box-sizing: border-box;
+}
+.theme-dark .cr-input, .theme-dark .cr-textarea, .theme-dark .cr-select {
+  background: #1a1918; border-color: #4a4845; color: #f5f5f4;
+}
+.cr-bank-list {
+  max-height: 300px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; margin-top: 8px;
+}
+.theme-dark .cr-bank-list { border-color: #3c3a38; background: #1a1918; }
+.cr-bank-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 0.9rem;
+}
+.cr-bank-item:hover { background: rgba(148, 163, 184, 0.14); }
+.cr-bank-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cr-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.cr-easy { background: rgba(16,185,129,0.15); color: #10b981; }
+.cr-medium { background: rgba(245,158,11,0.15); color: #f59e0b; }
+.cr-hard { background: rgba(239,68,68,0.15); color: #ef4444; }
+.cr-err { padding: 12px 16px; border-radius: 8px; background: rgba(239,68,68,0.12); border: 1px solid #ef4444; color: #ef4444; margin-bottom: 16px; font-weight: 600; }
+.cr-custom-chip {
+  display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+  border-radius: 8px; border: 1px solid #cbd5e1; margin-top: 8px; font-size: 0.88rem;
+}
+.theme-dark .cr-custom-chip { border-color: #3c3a38; background: #1a1918; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="cr-wrap">
+  <div class="cr-head">
+    <div>
+      <p class="rr-eyebrow" style="margin:0 0 4px;">Shareable Assessment</p>
+      <h1 style="margin:0; font-size:1.75rem;">Schedule a Coding Round</h1>
+      <p style="margin:6px 0 0; color:var(--ui-text-muted);">
+        Pick questions from our bank or write your own, share the test link, and get candidate results on the website &amp; by email.
+      </p>
+    </div>
+    <a href="/coding/problems" class="btn-secondary">Back to Problems</a>
+  </div>
+
+  {% if error_msg %}
+  <div class="cr-err">{{ error_msg }}</div>
+  {% endif %}
+
+  <form id="crCreateForm" method="post" action="/coding/rounds" onsubmit="syncCustomQuestions()">
+    <input type="hidden" id="custom_questions_json" name="custom_questions_json" value="">
+
+    <div class="cr-card">
+      <h2 style="margin:0 0 14px; font-size:1.1rem;">1. Round Details &amp; Organizer Notifications</h2>
+      <div class="cr-grid-2">
+        <div class="cr-field">
+          <label for="cr-title">Round Title</label>
+          <input id="cr-title" class="cr-input" type="text" name="title" placeholder="e.g. Backend Python Screening" value="Coding Round" required>
+        </div>
+        <div class="cr-field">
+          <label for="cr-duration">Duration</label>
+          <select id="cr-duration" class="cr-select" name="duration_min">
+            <option value="20">20 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="45" selected>45 minutes</option>
+            <option value="60">60 minutes</option>
+            <option value="90">90 minutes</option>
+          </select>
+        </div>
+        <div class="cr-field">
+          <label for="cr-org-name">Organizer Name (optional)</label>
+          <input id="cr-org-name" class="cr-input" type="text" name="organizer_name" placeholder="Your name or company">
+        </div>
+        <div class="cr-field">
+          <label for="cr-org-email">Organizer Email (for emailed results, optional)</label>
+          <input id="cr-org-email" class="cr-input" type="email" name="organizer_email" value="{{ default_email }}" placeholder="you@company.com">
+        </div>
+        <div class="cr-field">
+          <label for="cr-starts">Scheduled Start (optional — blank = open now)</label>
+          <input id="cr-starts" class="cr-input" type="datetime-local" name="starts_at">
+        </div>
+        <div class="cr-field">
+          <label for="cr-expires">Link Expiry (optional — blank = never expires)</label>
+          <input id="cr-expires" class="cr-input" type="datetime-local" name="expires_at">
+        </div>
+      </div>
+    </div>
+
+    <div class="cr-grid-2">
+      <div class="cr-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; font-size:1.1rem;">2A. Pick from Question Bank</h2>
+          <span id="crBankCount" style="font-size:0.82rem; font-weight:700; color:#ff4b4b;">0 selected</span>
+        </div>
+        <input id="crBankSearch" class="cr-input" type="text" placeholder="Filter problems by title or topic..." oninput="filterBankList()">
+        <div id="crBankList" class="cr-bank-list">
+          {% for p in problems %}
+          <label class="cr-bank-item" data-search="{{ (p.title ~ ' ' ~ (p.tags|join(' ')) ~ ' ' ~ p.difficulty)|lower }}">
+            <span class="cr-bank-left">
+              <input type="checkbox" name="problem_ids" value="{{ p.id }}" onchange="updateBankCount()">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ p.title }}</span>
+            </span>
+            <span class="cr-badge cr-{{ (p.difficulty or 'medium')|lower }}">{{ p.difficulty }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="cr-card">
+        <h2 style="margin:0 0 10px; font-size:1.1rem;">2B. Or Add Your Own Question</h2>
+        <div class="cr-field" style="margin-bottom:10px;">
+          <label for="custom_title">Question Title</label>
+          <input id="custom_title" name="custom_title" class="cr-input" type="text" placeholder="e.g. Find First Unique Character">
+        </div>
+        <div class="cr-field" style="margin-bottom:10px;">
+          <label for="custom_difficulty">Difficulty</label>
+          <select id="custom_difficulty" name="custom_difficulty" class="cr-select">
+            <option value="Easy">Easy</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+        <div class="cr-field" style="margin-bottom:10px;">
+          <label for="custom_description">Problem Statement</label>
+          <textarea id="custom_description" name="custom_description" class="cr-textarea" rows="3" placeholder="Describe input format (read from input_data / stdin) and expected output..."></textarea>
+        </div>
+        <div class="cr-field" style="margin-bottom:10px;">
+          <label for="custom_sample_tests">Sample Test Cases (one per line: <code>input ||| expected</code>)</label>
+          <textarea id="custom_sample_tests" name="custom_sample_tests" class="cr-textarea" rows="2" placeholder="leetcode ||| 0&#10;loveleetcode ||| 2"></textarea>
+        </div>
+        <div class="cr-field" style="margin-bottom:10px;">
+          <label for="custom_hidden_tests">Hidden Test Cases (optional, <code>input ||| expected</code>)</label>
+          <textarea id="custom_hidden_tests" name="custom_hidden_tests" class="cr-textarea" rows="2" placeholder="aabb ||| -1"></textarea>
+        </div>
+        <button type="button" class="btn-secondary" onclick="addCustomQuestionToList()">+ Add Question to Round</button>
+        <div id="crCustomList"></div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:12px;">
+      <button type="submit" class="rr-submit" style="padding:12px 24px;">Create Shareable Coding Round &rarr;</button>
+    </div>
+  </form>
+
+  {% if my_rounds %}
+  <div class="cr-card" style="margin-top:24px;">
+    <h2 style="margin:0 0 10px; font-size:1.05rem;">Your Recently Created Rounds</h2>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      {% for r in my_rounds %}
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 0; border-bottom:1px solid rgba(148,163,184,0.2);">
+        <div>
+          <strong>{{ r.title }}</strong>
+          <span style="color:var(--ui-text-muted); font-size:0.85rem;"> &middot; {{ r.question_count }} questions &middot; {{ r.duration_min }}m</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a href="/coding/round/{{ r.round_id }}" class="btn-secondary" style="padding:5px 10px; font-size:0.82rem;">Test Link</a>
+          <a href="/coding/rounds/{{ r.round_id }}/results?token={{ r.organizer_token }}" class="rr-submit" style="padding:5px 12px; font-size:0.82rem;">View Results</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<script>
+const customQuestions = [];
+
+function updateBankCount() {
+  const checked = document.querySelectorAll('#crBankList input[type="checkbox"]:checked').length;
+  document.getElementById('crBankCount').textContent = checked + ' selected';
+}
+
+function filterBankList() {
+  const q = (document.getElementById('crBankSearch').value || '').trim().toLowerCase();
+  document.querySelectorAll('#crBankList .cr-bank-item').forEach((el) => {
+    const hay = el.getAttribute('data-search') || '';
+    el.style.display = !q || hay.includes(q) ? 'flex' : 'none';
+  });
+}
+
+function addCustomQuestionToList() {
+  const titleEl = document.getElementById('custom_title');
+  const diffEl = document.getElementById('custom_difficulty');
+  const descEl = document.getElementById('custom_description');
+  const sampleEl = document.getElementById('custom_sample_tests');
+  const hiddenEl = document.getElementById('custom_hidden_tests');
+  const title = titleEl.value.trim();
+  const description = descEl.value.trim();
+  if (!title || !description) {
+    alert('Please enter both a Question Title and Problem Statement.');
+    return;
+  }
+  customQuestions.push({
+    title,
+    difficulty: diffEl.value,
+    description,
+    sample_tests: sampleEl.value,
+    hidden_tests: hiddenEl.value,
+  });
+  titleEl.value = '';
+  descEl.value = '';
+  sampleEl.value = '';
+  hiddenEl.value = '';
+  renderCustomQuestions();
+}
+
+function removeCustomQuestion(idx) {
+  customQuestions.splice(idx, 1);
+  renderCustomQuestions();
+}
+
+function renderCustomQuestions() {
+  const box = document.getElementById('crCustomList');
+  box.innerHTML = customQuestions.map((q, i) => `
+    <div class="cr-custom-chip">
+      <span><strong>${q.title}</strong> (${q.difficulty})</span>
+      <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.78rem;" onclick="removeCustomQuestion(${i})">Remove</button>
+    </div>
+  `).join('');
+}
+
+function syncCustomQuestions() {
+  document.getElementById('custom_questions_json').value = JSON.stringify(customQuestions);
+}
+</script>
+{% endblock %}
