@@ -634,6 +634,12 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
     _HIGH_FREQ_IDS = {
         "two-sum-indices", "lru-cache-ops", "valid-parentheses", "longest-substring-no-repeat",
         "coin-change-min", "merge-two-sorted", "climbing-stairs", "max-subarray-sum", "group-anagrams",
+        "contains-duplicate", "top-k-frequent-elements", "three-sum", "container-with-most-water",
+        "trapping-rain-water", "best-time-buy-sell-stock", "minimum-window-substring", "daily-temperatures",
+        "search-rotated-sorted-array", "koko-eating-bananas", "reverse-linked-list", "merge-k-sorted-lists",
+        "invert-binary-tree", "binary-tree-level-order", "validate-bst", "merge-intervals",
+        "meeting-rooms-ii", "number-of-islands", "rotting-oranges", "course-schedule", "house-robber",
+        "word-break", "longest-increasing-subsequence", "edit-distance", "subarray-sum-equals-k",
     }
     problem_freq: dict[str, tuple[str, int]] = {}
     for p in all_problems:

@@ -166,7 +166,8 @@ def test_problem_list_status_badges_and_progress(tmp_path):
 
     freq_resp = client.get("/coding/problems?frequency=High")
     assert freq_resp.status_code == 200
-    assert "9 problems available" in freq_resp.text
+    assert "34 problems available" in freq_resp.text
+    assert len(coding_platform.DEFAULT_PROBLEMS) >= 125
 
     topic_resp = client.get("/coding/problems?topic=Math")
     assert topic_resp.status_code == 200

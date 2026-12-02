@@ -408,6 +408,10 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
     },
 ]
 
+from services.coding.problem_bank_extra import EXTRA_PROBLEMS
+
+DEFAULT_PROBLEMS.extend(EXTRA_PROBLEMS)
+
 
 def _conn():
     return db.get_conn()
@@ -2558,10 +2562,33 @@ def starter_for_language(problem: dict[str, Any], language: str) -> str:
 
 
 COMPANY_SETS = {
-    "Amazon": ["two-sum-indices", "merge-two-sorted", "product-except-self", "coin-change-min", "lru-cache-ops"],
-    "Google": ["longest-substring-no-repeat", "group-anagrams", "kth-largest-element", "max-subarray-sum"],
-    "Meta": ["valid-parentheses", "anagram-check", "first-unique-char", "climbing-stairs"],
-    "Vercel": ["fizzbuzz", "reverse-string", "binary-search-index", "move-zeroes"],
+    "Amazon": [
+        "two-sum-indices", "merge-two-sorted", "product-except-self", "coin-change-min", "lru-cache-ops",
+        "number-of-islands", "rotting-oranges", "merge-intervals", "k-closest-points-origin", "top-k-frequent-words",
+        "trapping-rain-water", "word-ladder-length", "meeting-rooms-ii", "course-schedule",
+    ],
+    "Google": [
+        "longest-substring-no-repeat", "group-anagrams", "kth-largest-element", "max-subarray-sum",
+        "median-two-sorted-arrays", "word-search-grid", "network-delay-time", "longest-increasing-subsequence",
+        "binary-tree-max-path-sum", "evaluate-reverse-polish-notation", "eval-reverse-polish-notation",
+        "pacific-atlantic-water-flow", "n-queens-count", "edit-distance",
+    ],
+    "Meta": [
+        "valid-parentheses", "anagram-check", "first-unique-char", "climbing-stairs",
+        "three-sum", "subarray-sum-equals-k", "binary-tree-right-side-view", "lowest-common-ancestor",
+        "lca-of-bst", "minimum-window-substring", "basic-calculator-ii", "merge-k-sorted-lists",
+        "valid-sudoku-rows", "diameter-binary-tree",
+    ],
+    "Microsoft": [
+        "reverse-linked-list", "validate-bst", "spiral-matrix", "search-rotated-sorted-array",
+        "house-robber", "word-break", "longest-palindromic-substring", "implement-trie-ops",
+        "course-schedule-ii", "container-with-most-water",
+    ],
+    "Vercel": [
+        "fizzbuzz", "reverse-string", "binary-search-index", "move-zeroes",
+        "contains-duplicate", "best-time-buy-sell-stock", "top-k-frequent-elements", "time-based-kv-store",
+        "daily-temperatures", "decode-string",
+    ],
 }
 
 
