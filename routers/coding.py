@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
@@ -552,5 +554,349 @@ def coding_challenge_finish(request: Request):
         name="coding_challenge.html",
         context=_challenge_context(request, challenge),
     )
+
+
+def _parse_optional_ts(raw: str) -> int:
+    val = (raw or "").strip()
+    if not val:
+        return 0
+    try:
+        return int(datetime.datetime.fromisoformat(val).timestamp())
+    except Exception:
+        return 0
+
+
+def _round_urls(request: Request, round_obj: dict) -> tuple[str, str]:
+    base = str(request.base_url).rstrip("/")
+    rid = round_obj["round_id"]
+    token = round_obj["organizer_token"]
+    return f"{base}/coding/round/{rid}", f"{base}/coding/rounds/{rid}/results?token={token}"
+
+
+def _round_take_context(
+    request: Request,
+    round_obj: dict,
+    attempt: dict | None = None,
+    problem_id: str = "",
+    language: str = "python",
+    code: str | None = None,
+    result: dict | None = None,
+    error_msg: str = "",
+) -> dict:
+    questions = round_obj.get("questions") or []
+    selected = questions[0] if questions else None
+    for q in questions:
+        if q.get("id") == problem_id:
+            selected = q
+            break
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+
+    remaining_sec = int(round_obj.get("duration_min") or 45) * 60
+    if attempt:
+        elapsed = max(0, int(time.time()) - int(attempt.get("started_ts") or time.time()))
+        remaining_sec = max(0, int(round_obj.get("duration_min") or 45) * 60 - elapsed)
+
+    if selected and code is None:
+        saved = ((attempt or {}).get("code") or {}).get(selected["id"], {})
+        if saved and saved.get("language") == language and saved.get("code") is not None:
+            code = saved["code"]
+        else:
+            code = (selected.get("starter_code") or {}).get(language) or ""
+
+    now_ts = int(time.time())
+    starts_ts = int(round_obj.get("starts_ts") or 0)
+    expires_ts = int(round_obj.get("expires_ts") or 0)
+    not_started = bool(starts_ts and now_ts < starts_ts)
+    expired = bool(expires_ts and now_ts > expires_ts)
+
+    return {
+        "round": round_obj,
+        "questions": questions,
+        "selected": selected,
+        "attempt": attempt,
+        "language": language,
+        "supported_languages": SUPPORTED_LANGUAGES,
+        "code": code or "",
+        "result": result,
+        "remaining_sec": remaining_sec,
+        "not_started": not_started,
+        "expired": expired,
+        "starts_str": datetime.datetime.fromtimestamp(starts_ts).strftime("%Y-%m-%d %H:%M") if starts_ts else "",
+        "expires_str": datetime.datetime.fromtimestamp(expires_ts).strftime("%Y-%m-%d %H:%M") if expires_ts else "",
+        "error_msg": error_msg,
+    }
+
+
+@router.get("/coding/rounds/new", response_class=HTMLResponse)
+def coding_rounds_new_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_round_create.html",
+        context={
+            "problems": get_all_problems(),
+            "default_email": request.session.get("user_email", ""),
+            "my_rounds": request.session.get("my_coding_rounds", []),
+            "error_msg": "",
+        },
+    )
+
+
+@router.post("/coding/rounds", response_class=HTMLResponse)
+def coding_rounds_create(
+    request: Request,
+    title: str = Form("Coding Round"),
+    organizer_name: str = Form(""),
+    organizer_email: str = Form(""),
+    duration_min: int = Form(45),
+    starts_at: str = Form(""),
+    expires_at: str = Form(""),
+    problem_ids: list[str] = Form(default=[]),
+    custom_questions_json: str = Form(""),
+    custom_title: str = Form(""),
+    custom_difficulty: str = Form("Medium"),
+    custom_description: str = Form(""),
+    custom_sample_tests: str = Form(""),
+    custom_hidden_tests: str = Form(""),
+    custom_constraints: str = Form(""),
+):
+    from services.coding.coding_rounds import build_custom_round_question, create_coding_round
+
+    custom_questions = []
+    if (custom_questions_json or "").strip():
+        try:
+            raw_list = json.loads(custom_questions_json)
+            if isinstance(raw_list, list):
+                for idx, item in enumerate(raw_list, start=1):
+                    if isinstance(item, dict):
+                        built = build_custom_round_question(
+                            title=str(item.get("title") or ""),
+                            difficulty=str(item.get("difficulty") or "Medium"),
+                            description=str(item.get("description") or ""),
+                            sample_tests_raw=str(item.get("sample_tests") or ""),
+                            hidden_tests_raw=str(item.get("hidden_tests") or ""),
+                            constraints_raw=str(item.get("constraints") or ""),
+                            index=idx,
+                        )
+                        if built:
+                            custom_questions.append(built)
+        except Exception:
+            pass
+
+    if (custom_title or "").strip() and (custom_description or "").strip():
+        built = build_custom_round_question(
+            title=custom_title,
+            difficulty=custom_difficulty,
+            description=custom_description,
+            sample_tests_raw=custom_sample_tests,
+            hidden_tests_raw=custom_hidden_tests,
+            constraints_raw=custom_constraints,
+            index=len(custom_questions) + 1,
+        )
+        if built:
+            custom_questions.append(built)
+
+    try:
+        round_obj = create_coding_round(
+            title=title,
+            organizer_name=organizer_name,
+            organizer_email=organizer_email,
+            duration_min=duration_min,
+            bank_problem_ids=problem_ids,
+            custom_questions=custom_questions,
+            starts_ts=_parse_optional_ts(starts_at),
+            expires_ts=_parse_optional_ts(expires_at),
+        )
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request=request,
+            name="coding_round_create.html",
+            status_code=400,
+            context={
+                "problems": get_all_problems(),
+                "default_email": organizer_email or request.session.get("user_email", ""),
+                "my_rounds": request.session.get("my_coding_rounds", []),
+                "error_msg": str(exc),
+            },
+        )
+
+    my_rounds = list(request.session.get("my_coding_rounds") or [])
+    my_rounds.insert(
+        0,
+        {
+            "round_id": round_obj["round_id"],
+            "title": round_obj["title"],
+            "organizer_token": round_obj["organizer_token"],
+            "created_ts": round_obj["created_ts"],
+            "question_count": len(round_obj.get("questions") or []),
+            "duration_min": round_obj["duration_min"],
+        },
+    )
+    request.session["my_coding_rounds"] = my_rounds[:15]
+    log_event("coding_round_created", "coding_platform", metadata={"round_id": round_obj["round_id"], "questions": len(round_obj.get("questions") or [])})
+    return RedirectResponse(f"/coding/rounds/{round_obj['round_id']}/results?token={round_obj['organizer_token']}&created=1", status_code=303)
+
+
+@router.get("/coding/rounds/{round_id}/results", response_class=HTMLResponse)
+def coding_round_results_page(request: Request, round_id: str, token: str = "", created: str = ""):
+    from services.coding.coding_rounds import get_coding_round, list_round_attempts
+
+    round_obj = get_coding_round(round_id)
+    if not round_obj:
+        return HTMLResponse("<h1>Coding round not found</h1>", status_code=404)
+
+    session_tokens = {r.get("round_id"): r.get("organizer_token") for r in (request.session.get("my_coding_rounds") or []) if isinstance(r, dict)}
+    effective_token = (token or "").strip() or session_tokens.get(round_id, "")
+    if effective_token != round_obj.get("organizer_token"):
+        return HTMLResponse("<h1>Invalid or missing organizer token</h1><p>Use the organizer results link provided when the coding round was created.</p>", status_code=403)
+
+    attempts = list_round_attempts(round_id)
+    completed = [a for a in attempts if a.get("status") == "completed"]
+    avg_score = round(sum(int(a.get("score_pct") or 0) for a in completed) / len(completed)) if completed else 0
+    candidate_url, results_url = _round_urls(request, round_obj)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_round_results.html",
+        context={
+            "round": round_obj,
+            "attempts": attempts,
+            "completed_count": len(completed),
+            "avg_score": avg_score,
+            "candidate_url": candidate_url,
+            "results_url": results_url,
+            "just_created": created == "1",
+        },
+    )
+
+
+@router.get("/coding/round/{round_id}", response_class=HTMLResponse)
+def coding_round_take_page(request: Request, round_id: str, attempt: str = "", problem: str = "", language: str = "python"):
+    from services.coding.coding_rounds import get_coding_round, get_round_attempt
+
+    round_obj = get_coding_round(round_id)
+    if not round_obj:
+        return HTMLResponse("<h1>Coding round not found</h1>", status_code=404)
+
+    attempt_id = (attempt or "").strip() or str(request.session.get(f"round_attempt_{round_id}") or "")
+    attempt_obj = get_round_attempt(attempt_id) if attempt_id else None
+    if attempt_obj and attempt_obj.get("round_id") != round_id:
+        attempt_obj = None
+
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_round_take.html",
+        context=_round_take_context(request, round_obj, attempt=attempt_obj, problem_id=problem, language=language),
+    )
+
+
+@router.post("/coding/round/{round_id}/start", response_class=RedirectResponse)
+def coding_round_start(
+    request: Request,
+    round_id: str,
+    candidate_name: str = Form(...),
+    candidate_email: str = Form(""),
+):
+    from services.coding.coding_rounds import get_coding_round, start_round_attempt
+
+    round_obj = get_coding_round(round_id)
+    if not round_obj:
+        return RedirectResponse("/coding/problems", status_code=303)
+
+    now_ts = int(time.time())
+    if (round_obj.get("starts_ts") and now_ts < int(round_obj["starts_ts"])) or (
+        round_obj.get("expires_ts") and now_ts > int(round_obj["expires_ts"])
+    ):
+        return RedirectResponse(f"/coding/round/{round_id}", status_code=303)
+
+    attempt_obj = start_round_attempt(round_obj, candidate_name, candidate_email)
+    request.session[f"round_attempt_{round_id}"] = attempt_obj["attempt_id"]
+    return RedirectResponse(f"/coding/round/{round_id}?attempt={attempt_obj['attempt_id']}", status_code=303)
+
+
+@router.post("/coding/round/{round_id}/submit", response_class=HTMLResponse)
+def coding_round_submit(
+    request: Request,
+    round_id: str,
+    attempt_id: str = Form(""),
+    problem_id: str = Form(...),
+    code: str = Form(""),
+    language: str = Form("python"),
+    mode: str = Form("submit"),
+):
+    from services.coding.coding_rounds import (
+        get_coding_round,
+        get_round_attempt,
+        record_round_problem_submission,
+    )
+
+    round_obj = get_coding_round(round_id)
+    if not round_obj:
+        return HTMLResponse("<h1>Coding round not found</h1>", status_code=404)
+
+    resolved_aid = (attempt_id or "").strip() or str(request.session.get(f"round_attempt_{round_id}") or "")
+    attempt_obj = get_round_attempt(resolved_aid) if resolved_aid else None
+    if not attempt_obj or attempt_obj.get("round_id") != round_id:
+        return RedirectResponse(f"/coding/round/{round_id}", status_code=303)
+
+    questions = round_obj.get("questions") or []
+    selected = next((q for q in questions if q.get("id") == problem_id), questions[0] if questions else None)
+    if not selected:
+        return HTMLResponse("<h1>No questions configured for this round</h1>", status_code=400)
+
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    safe_code = (code or "")[:CODING_MAX_CODE_CHARS]
+    updated_attempt, result = record_round_problem_submission(round_obj, attempt_obj, selected, safe_code, language, mode)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_round_take.html",
+        context=_round_take_context(
+            request,
+            round_obj,
+            attempt=updated_attempt,
+            problem_id=selected["id"],
+            language=language,
+            code=safe_code,
+            result=result,
+        ),
+    )
+
+
+@router.post("/coding/round/{round_id}/finish", response_class=HTMLResponse)
+def coding_round_finish(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    round_id: str,
+    attempt_id: str = Form(""),
+):
+    from services.coding.coding_rounds import (
+        finish_round_attempt,
+        get_coding_round,
+        get_round_attempt,
+        notify_organizer_of_result,
+    )
+
+    round_obj = get_coding_round(round_id)
+    if not round_obj:
+        return HTMLResponse("<h1>Coding round not found</h1>", status_code=404)
+
+    resolved_aid = (attempt_id or "").strip() or str(request.session.get(f"round_attempt_{round_id}") or "")
+    attempt_obj = get_round_attempt(resolved_aid) if resolved_aid else None
+    if not attempt_obj or attempt_obj.get("round_id") != round_id:
+        return RedirectResponse(f"/coding/round/{round_id}", status_code=303)
+
+    finished_attempt = finish_round_attempt(round_obj, attempt_obj)
+    _, results_url = _round_urls(request, round_obj)
+    if (round_obj.get("organizer_email") or "").strip():
+        background_tasks.add_task(notify_organizer_of_result, round_obj, finished_attempt, results_url)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_round_take.html",
+        context=_round_take_context(request, round_obj, attempt=finished_attempt),
+    )
+
 
 
