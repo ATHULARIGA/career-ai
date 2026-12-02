@@ -14,8 +14,23 @@
   width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
   background: #f8fafc; color: #0f172a; font-size: 0.92rem; font-family: inherit; box-sizing: border-box;
 }
-.theme-dark .cr-input, .theme-dark .cr-textarea, .theme-dark .cr-select {
-  background: #1a1918; border-color: #4a4845; color: #f5f5f4; color-scheme: dark;
+.theme-dark .cr-wrap .cr-input,
+.theme-dark .cr-wrap .cr-textarea,
+.theme-dark .cr-wrap .cr-select {
+  background: #1a1918 !important;
+  border-color: #4a4845 !important;
+  color: #f5f5f4 !important;
+  color-scheme: dark;
+}
+.theme-dark .cr-wrap .cr-input:focus,
+.theme-dark .cr-wrap .cr-textarea:focus,
+.theme-dark .cr-wrap .cr-select:focus {
+  border-color: #ff4b4b !important;
+  outline: none;
+}
+.theme-dark .cr-bank-item input[type="checkbox"] {
+  accent-color: #ff4b4b;
+  color-scheme: dark;
 }
 .cr-bank-list {
   max-height: 300px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; margin-top: 8px;
