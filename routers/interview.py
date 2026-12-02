@@ -914,7 +914,7 @@ def reschedule_booking_route(request: Request, booking_id: int, new_datetime: st
     from services.booking.booking_db import get_booking, is_slot_booked, reschedule_booking
 
     b = get_booking(booking_id)
-    if _owns_booking(request, b) and new_datetime.strip() and not is_slot_booked(new_datetime):
+    if _owns_booking(request, b) and new_datetime.strip() and not is_slot_booked(new_datetime, exclude_booking_id=booking_id):
         reschedule_booking(booking_id, new_datetime)
     return RedirectResponse("/book-call", status_code=303)
 

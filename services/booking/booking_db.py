@@ -65,20 +65,42 @@ def save_booking(name, email, topic, datetime, link, outcome="", context_notes="
     return int(row[0]) if row else 0
 
 
-def is_slot_booked(datetime_str: str) -> bool:
+def is_slot_booked(datetime_str: str, window_minutes: int = 45, exclude_booking_id: int | None = None) -> bool:
+    import datetime as dt_mod
+
     clean_dt = (datetime_str or "").strip()
     if not clean_dt:
         return False
+    try:
+        target_dt = dt_mod.datetime.fromisoformat(clean_dt)
+    except ValueError:
+        target_dt = None
+
     conn = db.get_conn()
     _ensure_booking_cols(conn)
     cur = conn.cursor()
-    db.execute(cur, "SELECT id, status FROM bookings WHERE datetime=?", (clean_dt,))
+    db.execute(cur, "SELECT id, datetime, status FROM bookings")
     rows = cur.fetchall()
     conn.close()
+
+    window_sec = max(1, int(window_minutes)) * 60
     for r in rows:
-        st = (r.get("status") if isinstance(r, dict) else (r[1] if len(r) > 1 else "")) or "confirmed"
-        if str(st).lower() != "cancelled":
+        bid = r.get("id") if isinstance(r, dict) else r[0]
+        raw_dt = str((r.get("datetime") if isinstance(r, dict) else r[1]) or "").strip()
+        st = (r.get("status") if isinstance(r, dict) else (r[2] if len(r) > 2 else "")) or "confirmed"
+        if str(st).lower() == "cancelled":
+            continue
+        if exclude_booking_id is not None and int(bid or 0) == int(exclude_booking_id):
+            continue
+        if raw_dt == clean_dt:
             return True
+        if target_dt is not None and raw_dt:
+            try:
+                existing_dt = dt_mod.datetime.fromisoformat(raw_dt)
+                if abs((target_dt - existing_dt).total_seconds()) < window_sec:
+                    return True
+            except ValueError:
+                pass
     return False
 
 

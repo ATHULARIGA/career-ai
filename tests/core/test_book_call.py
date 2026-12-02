@@ -7,8 +7,15 @@ from main import app
 from services.booking import booking_db
 
 
-def test_book_call_flow_calendar_reschedule_and_cancel(monkeypatch):
-    booking_db.init_booking_tables()
+import db.backend as db
+
+
+def test_book_call_flow_calendar_reschedule_and_cancel(tmp_path, monkeypatch):
+    from db.schema import init_all_schemas
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "book_call.db"))
+    init_all_schemas(run_seed=False)
     monkeypatch.setattr("routers.interview.send_mail", lambda *a, **kw: True)
 
     client = TestClient(app)
@@ -51,7 +58,7 @@ def test_book_call_flow_calendar_reschedule_and_cancel(monkeypatch):
     assert "+ Google Calendar" in ok_resp.text
     assert "Download .ics" in ok_resp.text
 
-    # Double-booking same slot rejected
+    # Double-booking same slot or overlapping within 45 min rejected
     dup_resp = client.post(
         "/schedule",
         data={
@@ -64,6 +71,19 @@ def test_book_call_flow_calendar_reschedule_and_cancel(monkeypatch):
     )
     assert dup_resp.status_code == 409
     assert "already booked" in dup_resp.text.lower()
+
+    overlap_dt = (dt.datetime.fromisoformat(future) + dt.timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M")
+    overlap_resp = client.post(
+        "/schedule",
+        data={
+            "name": "Bob",
+            "email": "bob@example.com",
+            "topic": "Python Developer",
+            "datetime": overlap_dt,
+            "outcome": "Practice",
+        },
+    )
+    assert overlap_resp.status_code == 409
 
     # Extract booking id from /book-call/{id}/ics
     m = re.search(r"/book-call/(\d+)/ics", ok_resp.text)
