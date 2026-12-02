@@ -873,6 +873,53 @@ def _code_preview(code: str, max_len: int = 480) -> str:
     return text[:max_len].rstrip() + "\n..."
 
 
+def get_user_problem_statuses(
+    user_email: str = "",
+    session_attempts: list[dict[str, Any]] = None,
+) -> dict[str, str]:
+    """Return {problem_id: 'solved' | 'attempted'} for a user/session."""
+    statuses: dict[str, str] = {}
+
+    for att in session_attempts or []:
+        if not isinstance(att, dict):
+            continue
+        pid = str(att.get("problem_id") or "").strip()
+        if not pid:
+            continue
+        is_accepted = str(att.get("status") or "").strip() == "Accepted"
+        if is_accepted:
+            statuses[pid] = "solved"
+        elif pid not in statuses:
+            statuses[pid] = "attempted"
+
+    email = (user_email or "").strip().lower()
+    if not email:
+        return statuses
+
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT problem_id, status FROM coding_submissions WHERE user_email=?",
+            (email,),
+        )
+        for pid_raw, sub_status in cur.fetchall() or []:
+            pid = str(pid_raw or "").strip()
+            if not pid:
+                continue
+            if str(sub_status or "").strip() == "Accepted":
+                statuses[pid] = "solved"
+            elif pid not in statuses:
+                statuses[pid] = "attempted"
+    except Exception:
+        pass
+    finally:
+        conn.close()
+
+    return statuses
+
+
 def save_attempt_timeline(
     problem_id: str,
     language: str,

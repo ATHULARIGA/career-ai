@@ -2,6 +2,12 @@ from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core import *
+from core.helpers import (
+    _apply_timed_mode_selection,
+    _clear_timed_mode,
+    _mark_timed_mode_submitted,
+    _timed_mode_state,
+)
 
 router = APIRouter()
 
@@ -103,123 +109,49 @@ def coding_run(
     )
 
 
-@router.post("/coding/submit", response_class=HTMLResponse)
-def coding_submit(
-    request: Request,
-    background_tasks: BackgroundTasks,
-    problem_id: str = Form(...),
-    code: str = Form(...),
-    language: str = Form("python"),
-    explanation: str = Form(""),
-    timed_mode: str = Form(""),
-    idem_key: str = Form(""),
-):
-    selected = get_problem(problem_id)
-    if language not in SUPPORTED_LANGUAGES:
-        language = "python"
-    code = code or ""
-    if len(code) > CODING_MAX_CODE_CHARS:
-        return templates.TemplateResponse(
-            request=request,
-            name="coding.html",
-            context=coding_context_payload(
-                request,
-                selected["id"],
-                language=language,
-                code=code[:CODING_MAX_CODE_CHARS],
-                premium_notice=f"Code too large. Max {CODING_MAX_CODE_CHARS} characters.",
-            ),
-        )
-    timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
-    if timed_state.get("enabled") and timed_state.get("expired"):
-        return templates.TemplateResponse(
-            request=request,
-            name="coding.html",
-            context=coding_context_payload(
-                request,
-                selected["id"],
-                language=language,
-                code=code,
-                explanation=explanation,
-                timed_mode=timed_mode,
-                timed_state=timed_state,
-                premium_notice="Timed interview mode expired. Start a new timed session to submit.",
-            ),
-        )
-    if timed_state.get("enabled") and timed_state.get("submitted"):
-        return templates.TemplateResponse(
-            request=request,
-            name="coding.html",
-            context=coding_context_payload(
-                request,
-                selected["id"],
-                language=language,
-                code=code,
-                explanation=explanation,
-                timed_mode=timed_mode,
-                timed_state=timed_state,
-                premium_notice="Timed interview mode allows only one submit attempt.",
-            ),
-        )
-    cached = fetch_idempotent_response(idem_key)
-    if cached:
-        return templates.TemplateResponse(
-            request=request,
-            name="coding.html",
-            context=coding_context_payload(
-                request,
-                selected["id"],
-                language=language,
-                code=code,
-                result=cached,
-                explanation=explanation,
-                timed_mode=timed_mode,
-                timed_state=timed_state,
-                followups=coding_followup_questions(selected, code, language=language),
-                code_review=review_code_heuristic(selected, code, cached, language=language),
-                editorial=editorial_bundle(selected, cached, code, language=language),
-            ),
-        )
-    request.session[f"lang_{selected['id']}"] = language
-    request.session[f"code_{selected['id']}_{language}"] = code
-    if CODING_ASYNC_JUDGE:
-        job_id = enqueue_judge_job(
-            user_email=request.session.get("user_email", ""),
-            problem_id=selected["id"],
-            language=language,
-            mode="submit",
-            code_text=code,
-            custom_input="",
-            explanation=explanation,
-            idem_key=idem_key,
-            timed_mode=timed_mode,
-        )
-        background_tasks.add_task(process_judge_job, job_id)
-        if timed_state.get("enabled"):
-            _mark_timed_mode_submitted(request, selected["id"], job_id=job_id)
-            timed_state = _timed_mode_state(request, selected["id"])
-        log_event(
-            "coding_submit_queued",
-            "coding_platform",
-            role=selected["title"],
-            metadata={"job_id": job_id, "language": language},
-        )
-        return templates.TemplateResponse(
-            request=request,
-            name="coding.html",
-            context=coding_context_payload(
-                request,
-                selected["id"],
-                language=language,
-                code=code,
-                explanation=explanation,
-                timed_mode=timed_mode,
-                timed_state=timed_state,
-                judge_job={"job_id": job_id, "status": "queued", "problem_id": selected["id"], "language": language},
-            ),
-        )
+def _coding_page(request: Request, problem_id: str, **kwargs) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request,
+        name="coding.html",
+        context=coding_context_payload(request, problem_id, **kwargs),
+    )
 
-    result = evaluate_submission(selected, code, language=language, mode="submit")
+
+def _coding_result_response(
+    request: Request,
+    selected: dict,
+    language: str,
+    code: str,
+    result: dict,
+    explanation: str,
+    timed_mode: str,
+    timed_state: dict,
+) -> HTMLResponse:
+    return _coding_page(
+        request,
+        selected["id"],
+        language=language,
+        code=code,
+        result=result,
+        explanation=explanation,
+        timed_mode=timed_mode,
+        timed_state=timed_state,
+        followups=coding_followup_questions(selected, code, language=language),
+        code_review=review_code_heuristic(selected, code, result, language=language),
+        editorial=editorial_bundle(selected, result, code, language=language),
+    )
+
+
+def _record_coding_submission(
+    request: Request,
+    selected: dict,
+    language: str,
+    code: str,
+    explanation: str,
+    idem_key: str,
+    result: dict,
+) -> None:
+    user_email = request.session.get("user_email", "")
     attempts = request.session.get("coding_attempts", [])
     attempts.insert(
         0,
@@ -243,7 +175,7 @@ def coding_submit(
         passed=result["passed"],
         total=result["total"],
         runtime_ms=result["runtime_ms"],
-        user_email=request.session.get("user_email", ""),
+        user_email=user_email,
         explanation=explanation,
         session_idem=idem_key,
     )
@@ -256,18 +188,104 @@ def coding_submit(
         total=result["total"],
         runtime_ms=result["runtime_ms"],
         code=code,
-        user_email=request.session.get("user_email", ""),
+        user_email=user_email,
         explanation=explanation,
         result=result,
     )
     store_idempotent_response(
         idem_key=idem_key,
-        user_email=request.session.get("user_email", ""),
+        user_email=user_email,
         problem_id=selected["id"],
         language=language,
         mode="submit",
         response=result,
     )
+
+
+@router.post("/coding/submit", response_class=HTMLResponse)
+def coding_submit(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    problem_id: str = Form(...),
+    code: str = Form(...),
+    language: str = Form("python"),
+    explanation: str = Form(""),
+    timed_mode: str = Form(""),
+    idem_key: str = Form(""),
+):
+    selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    code = code or ""
+    if len(code) > CODING_MAX_CODE_CHARS:
+        return _coding_page(
+            request,
+            selected["id"],
+            language=language,
+            code=code[:CODING_MAX_CODE_CHARS],
+            premium_notice=f"Code too large. Max {CODING_MAX_CODE_CHARS} characters.",
+        )
+
+    timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
+    if timed_state.get("enabled") and timed_state.get("expired"):
+        return _coding_page(
+            request,
+            selected["id"],
+            language=language,
+            code=code,
+            explanation=explanation,
+            timed_mode=timed_mode,
+            timed_state=timed_state,
+            premium_notice="Timed interview mode expired. Start a new timed session to submit.",
+        )
+    if timed_state.get("enabled") and timed_state.get("submitted"):
+        return _coding_page(
+            request,
+            selected["id"],
+            language=language,
+            code=code,
+            explanation=explanation,
+            timed_mode=timed_mode,
+            timed_state=timed_state,
+            premium_notice="Timed interview mode allows only one submit attempt.",
+        )
+
+    if cached := fetch_idempotent_response(idem_key):
+        return _coding_result_response(request, selected, language, code, cached, explanation, timed_mode, timed_state)
+
+    request.session[f"lang_{selected['id']}"] = language
+    request.session[f"code_{selected['id']}_{language}"] = code
+
+    if CODING_ASYNC_JUDGE:
+        job_id = enqueue_judge_job(
+            user_email=request.session.get("user_email", ""),
+            problem_id=selected["id"],
+            language=language,
+            mode="submit",
+            code_text=code,
+            custom_input="",
+            explanation=explanation,
+            idem_key=idem_key,
+            timed_mode=timed_mode,
+        )
+        background_tasks.add_task(process_judge_job, job_id)
+        if timed_state.get("enabled"):
+            _mark_timed_mode_submitted(request, selected["id"], job_id=job_id)
+            timed_state = _timed_mode_state(request, selected["id"])
+        log_event("coding_submit_queued", "coding_platform", role=selected["title"], metadata={"job_id": job_id, "language": language})
+        return _coding_page(
+            request,
+            selected["id"],
+            language=language,
+            code=code,
+            explanation=explanation,
+            timed_mode=timed_mode,
+            timed_state=timed_state,
+            judge_job={"job_id": job_id, "status": "queued", "problem_id": selected["id"], "language": language},
+        )
+
+    result = evaluate_submission(selected, code, language=language, mode="submit")
+    _record_coding_submission(request, selected, language, code, explanation, idem_key, result)
     if timed_state.get("enabled"):
         _mark_timed_mode_submitted(request, selected["id"])
         timed_state = _timed_mode_state(request, selected["id"])
@@ -277,23 +295,7 @@ def coding_submit(
         role=selected["title"],
         metadata={"status": result["status"], "score": f"{result['passed']}/{result['total']}", "language": language},
     )
-    return templates.TemplateResponse(
-        request=request,
-        name="coding.html",
-        context=coding_context_payload(
-            request,
-            selected["id"],
-            language=language,
-            code=code,
-            result=result,
-            explanation=explanation,
-            timed_mode=timed_mode,
-            timed_state=timed_state,
-            followups=coding_followup_questions(selected, code, language=language),
-            code_review=review_code_heuristic(selected, code, result, language=language),
-            editorial=editorial_bundle(selected, result, code, language=language),
-        ),
-    )
+    return _coding_result_response(request, selected, language, code, result, explanation, timed_mode, timed_state)
 
 
 @router.get("/coding/judge-status/{job_id}")

@@ -580,9 +580,42 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
 
 
 @router.get("/coding/problems", response_class=HTMLResponse)
-def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = ""):
+def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All"):
+    import random
+    from services.coding.coding_platform import get_user_problem_statuses
+
     log_event("page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
     company = (company or "").strip()
+    all_problems = get_all_problems()
+    statuses = get_user_problem_statuses(
+        user_email=request.session.get("user_email", ""),
+        session_attempts=request.session.get("coding_attempts", []),
+    )
+
+    by_diff = {"Easy": [0, 0], "Medium": [0, 0], "Hard": [0, 0]}
+    unsolved_ids = []
+    for p in all_problems:
+        diff_label = str(p.get("difficulty") or "Easy").capitalize()
+        if diff_label not in by_diff:
+            diff_label = "Hard"
+        by_diff[diff_label][1] += 1
+        if statuses.get(p["id"]) == "solved":
+            by_diff[diff_label][0] += 1
+        else:
+            unsolved_ids.append(p["id"])
+
+    total_count = len(all_problems)
+    solved_count = sum(1 for p in all_problems if statuses.get(p["id"]) == "solved")
+    attempted_count = sum(1 for p in all_problems if statuses.get(p["id"]) == "attempted")
+    progress = {
+        "total": total_count,
+        "solved": solved_count,
+        "attempted": attempted_count,
+        "pct": round((solved_count / total_count) * 100) if total_count else 0,
+        "by_difficulty": by_diff,
+    }
+    pick_random_id = random.choice(unsolved_ids) if unsolved_ids else (all_problems[0]["id"] if all_problems else "")
+
     if company:
         base = get_company_problems(company)
         qv = (q or "").strip().lower()
@@ -599,6 +632,15 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             filtered = [p for p in filtered if str(p.get("difficulty", "")).lower() == dv]
     else:
         filtered = get_all_problems(query=q, difficulty=difficulty)
+
+    sv = (status or "All").strip().lower()
+    if sv == "solved":
+        filtered = [p for p in filtered if statuses.get(p["id"]) == "solved"]
+    elif sv == "attempted":
+        filtered = [p for p in filtered if statuses.get(p["id"]) == "attempted"]
+    elif sv == "todo":
+        filtered = [p for p in filtered if statuses.get(p["id"]) != "solved"]
+
     return templates.TemplateResponse(
         request=request,
         name="coding_problems.html",
@@ -608,7 +650,11 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             "query": q,
             "difficulty": difficulty,
             "company": company,
+            "status_filter": status,
             "company_sets": company_sets(),
+            "statuses": statuses,
+            "progress": progress,
+            "pick_random_id": pick_random_id,
         },
     )
 
