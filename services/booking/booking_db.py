@@ -47,14 +47,25 @@ def save_booking(name, email, topic, datetime, link, outcome="", context_notes="
     conn = db.get_conn()
     _ensure_booking_cols(conn)
     cur = conn.cursor()
-    db.execute(
-        cur,
-        """
+    insert_sql = """
         INSERT INTO bookings (name,email,topic,datetime,link,outcome,context_notes,brief,status,timezone)
         VALUES (?,?,?,?,?,?,?,?,?,?)
-        """,
-        (name, email, topic, datetime, link, outcome, context_notes, brief, "confirmed", timezone),
-    )
+    """
+    params = (name, email, topic, datetime, link, outcome, context_notes, brief, "confirmed", timezone)
+    try:
+        db.execute(cur, insert_sql, params)
+    except Exception as exc:
+        if db.is_postgres() and "bookings_pkey" in str(exc):
+            conn.rollback()
+            cur = conn.cursor()
+            db.execute(
+                cur,
+                "SELECT setval(pg_get_serial_sequence('bookings', 'id'), COALESCE((SELECT MAX(id) FROM bookings), 0) + 1, false)",
+            )
+            db.execute(cur, insert_sql, params)
+        else:
+            conn.close()
+            raise
     conn.commit()
     db.execute(cur, "SELECT id FROM bookings WHERE email=? AND datetime=? ORDER BY id DESC LIMIT 1", (email, datetime))
     row = cur.fetchone()
