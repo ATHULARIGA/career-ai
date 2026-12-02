@@ -602,7 +602,8 @@ def _round_take_context(
         if saved and saved.get("language") == language and saved.get("code") is not None:
             code = saved["code"]
         else:
-            code = (selected.get("starter_code") or {}).get(language) or ""
+            starters = selected.get("starter_codes") or selected.get("starter_code") or {}
+            code = starters.get(language) or ""
 
     now_ts = int(time.time())
     starts_ts = int(round_obj.get("starts_ts") or 0)

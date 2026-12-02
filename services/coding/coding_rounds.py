@@ -119,7 +119,7 @@ def build_custom_round_question(
         "examples": examples,
         "sample_tests": sample_tests,
         "hidden_tests": hidden_tests,
-        "starter_code": _starter_defaults(),
+        "starter_codes": _starter_defaults(),
     }
 
 

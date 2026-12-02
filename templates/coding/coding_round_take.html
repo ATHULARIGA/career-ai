@@ -2,44 +2,71 @@
 {% block title %}{{ round.title }} | Coding Round | ResuMate{% endblock %}
 {% block extra_head %}
 <style>
-.crt-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+.crt-wrap { max-width: 1360px; margin: 0 auto; padding: 20px 16px 48px; }
 .crt-topbar {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-  padding: 16px 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
+  padding: 14px 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 14px;
 }
 .theme-dark .crt-topbar { background: #252423; border-color: #3c3a38; }
+.crt-meta-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.crt-pill {
+  font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+}
+.theme-dark .crt-pill { background: #1a1918; color: #d5d3d1; border-color: #3c3a38; }
 .crt-timer {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 1.2rem; font-weight: 700;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 1.15rem; font-weight: 700;
   padding: 6px 14px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
 }
 .theme-dark .crt-timer { background: rgba(255, 75, 75, 0.14); color: #ff4b4b; border-color: rgba(255, 75, 75, 0.4); }
-.crt-card { padding: 22px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px; }
+.crt-card { padding: 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px; }
 .theme-dark .crt-card { background: #252423; border-color: #3c3a38; }
-.crt-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
-@media (max-width: 900px) { .crt-grid { grid-template-columns: 1fr; } }
-.crt-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.crt-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .crt-grid { grid-template-columns: 1fr; } }
+.crt-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .crt-tab {
   padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc;
-  color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+  color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;
 }
 .crt-tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
 .theme-dark .crt-tab { background: #252423; border-color: #3c3a38; color: #d5d3d1; }
 .theme-dark .crt-tab.active { background: #ff4b4b; color: #1a1918; border-color: #ff4b4b; }
-.crt-input {
-  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
-  background: #f8fafc; color: #0f172a; font-size: 0.95rem; box-sizing: border-box;
+.crt-diff { font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.crt-easy { background: rgba(16,185,129,0.14); color: #10b981; }
+.crt-medium { background: rgba(245,158,11,0.14); color: #f59e0b; }
+.crt-hard { background: rgba(239,68,68,0.14); color: #ef4444; }
+.crt-input, .crt-select {
+  padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #f8fafc; color: #0f172a; font-size: 0.9rem; box-sizing: border-box;
 }
-.theme-dark .crt-wrap .crt-input {
-  background: #1a1918 !important;
-  border-color: #4a4845 !important;
-  color: #f5f5f4 !important;
+.crt-input { width: 100%; }
+.theme-dark .crt-wrap .crt-input,
+.theme-dark .crt-wrap .crt-select {
+  background: #1a1918 !important; border-color: #4a4845 !important; color: #f5f5f4 !important;
 }
-.theme-dark .crt-wrap .crt-input:focus {
-  border-color: #ff4b4b !important;
-  outline: none;
+.theme-dark .crt-wrap .crt-input:focus,
+.theme-dark .crt-wrap .crt-select:focus { border-color: #ff4b4b !important; outline: none; }
+.crt-example-box {
+  margin-top: 10px; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc;
 }
-.crt-ace { width: 100%; height: 340px; border-radius: 8px; border: 1px solid #cbd5e1; }
-.theme-dark .crt-ace { border-color: #615e5b; }
+.theme-dark .crt-example-box { background: #1a1918; border-color: #3c3a38; }
+.crt-example-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 600px) { .crt-example-grid { grid-template-columns: 1fr; } }
+.crt-example-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--ui-text-muted); margin-bottom: 4px; }
+.crt-example-pre { margin: 0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 0.84rem; white-space: pre-wrap; word-break: break-word; }
+.crt-editor-toolbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid rgba(148,163,184,0.22);
+}
+.crt-ace { width: 100%; height: 410px; border-radius: 8px; border: 1px solid #cbd5e1; overflow: hidden; }
+.theme-dark .crt-ace { border-color: #4a4845; background: #1a1918; }
+.crt-console {
+  margin-top: 14px; padding: 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc;
+}
+.theme-dark .crt-console { background: #1a1918; border-color: #3c3a38; }
+.crt-case-card {
+  margin-top: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.22); font-size: 0.84rem;
+}
 .crt-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
 .crt-table th, .crt-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.25); }
 </style>
@@ -50,11 +77,14 @@
   <div class="crt-topbar">
     <div>
       <p class="rr-eyebrow" style="margin:0 0 4px;">Coding Round{% if round.organizer_name %} &middot; {{ round.organizer_name }}{% endif %}</p>
-      <h1 style="margin:0; font-size:1.45rem;">{{ round.title }} ({{ round.duration_min }} min)</h1>
+      <h1 style="margin:0; font-size:1.4rem;">{{ round.title }} ({{ round.duration_min }} min)</h1>
     </div>
     {% if attempt and attempt.status != 'completed' %}
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span style="font-size:0.88rem; color:var(--ui-text-muted);">{{ attempt.candidate_name }}</span>
+      <div class="crt-meta-pills">
+        <span class="crt-pill">{{ attempt.candidate_name }}</span>
+        <span class="crt-pill">{{ attempt.solved_count }}/{{ questions|length }} Solved</span>
+      </div>
       <span id="crtTimer" class="crt-timer" data-remaining="{{ remaining_sec }}">--:--</span>
       <form id="crtFinishForm" method="post" action="/coding/round/{{ round.round_id }}/finish" style="margin:0;">
         <input type="hidden" name="attempt_id" value="{{ attempt.attempt_id }}">
@@ -123,7 +153,7 @@
         <tr>
           <td>{{ loop.index }}</td>
           <td>{{ q.title }}</td>
-          <td>{{ q.difficulty }}</td>
+          <td><span class="crt-diff crt-{{ (q.difficulty or 'medium')|lower }}">{{ q.difficulty }}</span></td>
           <td><strong>{{ r.get('status', 'Not Submitted') }}</strong></td>
           <td>{{ r.get('passed', 0) }}/{{ r.get('total', (q.sample_tests|length) + (q.hidden_tests|length)) }}</td>
         </tr>
@@ -138,30 +168,42 @@
     {% set q_res = attempt.results.get(q.id) %}
     <a class="crt-tab {% if q.id == selected.id %}active{% endif %}"
        href="/coding/round/{{ round.round_id }}?attempt={{ attempt.attempt_id }}&problem={{ q.id }}&language={{ language }}">
-      {{ loop.index }}. {{ q.title }}
-      {% if q_res and q_res.status == 'Accepted' %} &#10003;{% endif %}
+      <span>{{ loop.index }}. {{ q.title }}</span>
+      {% if q_res and q_res.status == 'Accepted' %}<span>&#10003;</span>{% endif %}
     </a>
     {% endfor %}
   </div>
 
   <div class="crt-grid">
     <div class="crt-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-        <h2 style="margin:0; font-size:1.2rem;">{{ selected.title }}</h2>
-        <span class="rr-pill">{{ selected.difficulty }}</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:1.22rem;">{{ selected.title }}</h2>
+        <span class="crt-diff crt-{{ (selected.difficulty or 'medium')|lower }}">{{ selected.difficulty }}</span>
       </div>
-      <p style="white-space:pre-line; line-height:1.6;">{{ selected.description }}</p>
+      <p style="white-space:pre-line; line-height:1.62; margin:0;">{{ selected.description }}</p>
+
       {% if selected.constraints %}
-      <h3 style="font-size:0.95rem; margin:16px 0 6px;">Constraints</h3>
-      <ul style="margin:0; padding-left:18px; color:var(--ui-text-muted);">
+      <h3 style="font-size:0.92rem; margin:18px 0 6px; text-transform:uppercase; letter-spacing:0.04em; color:var(--ui-text-muted);">Constraints</h3>
+      <ul style="margin:0; padding-left:18px; line-height:1.6;">
         {% for c in selected.constraints %}<li>{{ c }}</li>{% endfor %}
       </ul>
       {% endif %}
+
       {% if selected.examples %}
-      <h3 style="font-size:0.95rem; margin:16px 0 6px;">Examples</h3>
+      <h3 style="font-size:0.92rem; margin:18px 0 6px; text-transform:uppercase; letter-spacing:0.04em; color:var(--ui-text-muted);">Examples</h3>
       {% for ex in selected.examples %}
-      <pre style="background:rgba(148,163,184,0.12); padding:10px; border-radius:8px; overflow-x:auto; font-size:0.86rem;">Input: {{ ex.input }}
-Output: {{ ex.output }}</pre>
+      <div class="crt-example-box">
+        <div class="crt-example-grid">
+          <div>
+            <div class="crt-example-label">Input</div>
+            <pre class="crt-example-pre">{{ (ex.input or '')|replace('\\n', '\n') }}</pre>
+          </div>
+          <div>
+            <div class="crt-example-label">Output</div>
+            <pre class="crt-example-pre">{{ (ex.output or '')|replace('\\n', '\n') }}</pre>
+          </div>
+        </div>
+      </div>
       {% endfor %}
       {% endif %}
     </div>
@@ -171,14 +213,17 @@ Output: {{ ex.output }}</pre>
         <input type="hidden" name="attempt_id" value="{{ attempt.attempt_id }}">
         <input type="hidden" name="problem_id" value="{{ selected.id }}">
         <input type="hidden" id="crtMode" name="mode" value="submit">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-          <select id="crtLang" name="language" class="cp-challenge-select"
-                  onchange="window.location='/coding/round/{{ round.round_id }}?attempt={{ attempt.attempt_id }}&problem={{ selected.id }}&language=' + this.value;">
-            {% for lang in supported_languages %}
-            <option value="{{ lang }}" {% if lang == language %}selected{% endif %}>{{ lang|capitalize }}</option>
-            {% endfor %}
-          </select>
-          <div style="display:flex; gap:8px;">
+        <div class="crt-editor-toolbar">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label for="crtLang" style="font-size:0.82rem; font-weight:600; color:var(--ui-text-muted);">Language</label>
+            <select id="crtLang" name="language" class="crt-select"
+                    onchange="window.location='/coding/round/{{ round.round_id }}?attempt={{ attempt.attempt_id }}&problem={{ selected.id }}&language=' + this.value;">
+              {% for lang in supported_languages %}
+              <option value="{{ lang }}" {% if lang == language %}selected{% endif %}>{{ lang|capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="submit" class="btn-secondary" onclick="document.getElementById('crtMode').value='run'">Run Sample Tests</button>
             <button type="submit" class="rr-submit" onclick="document.getElementById('crtMode').value='submit'">Submit Solution</button>
           </div>
@@ -188,14 +233,26 @@ Output: {{ ex.output }}</pre>
       </form>
 
       {% if result %}
-      <div style="margin-top:14px; padding:12px; border-radius:8px; border:1px solid #cbd5e1; background:rgba(148,163,184,0.08);">
-        <strong>{{ result.status }}</strong> &middot; {{ result.passed }}/{{ result.total }} tests passed &middot; {{ result.runtime_ms }} ms
+      <div class="crt-console">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="crt-diff {% if result.status == 'Accepted' or result.status == 'Ran' %}crt-easy{% else %}crt-hard{% endif %}">{{ result.status }}</span>
+          <span style="font-size:0.85rem; color:var(--ui-text-muted);">{{ result.passed }}/{{ result.total }} tests passed &middot; {{ result.runtime_ms }} ms</span>
+        </div>
         {% if result.cases %}
-        <div style="margin-top:8px; font-size:0.85rem;">
+        <div style="margin-top:8px;">
           {% for c in result.cases[:3] %}
-          <div style="margin-top:4px;">
-            Case {{ c.index }}: <strong>{{ 'Passed' if c.passed else 'Failed' }}</strong>
-            {% if not c.passed and not c.hidden %} (Expected: <code>{{ c.expected }}</code>, Got: <code>{{ c.actual }}</code>){% endif %}
+          <div class="crt-case-card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+              <strong>Case {{ c.index }}</strong>
+              <span style="font-weight:700; color:{{ '#10b981' if c.passed else '#ef4444' }};">{{ 'Passed' if c.passed else 'Failed' }}</span>
+            </div>
+            {% if not c.hidden %}
+            <div style="color:var(--ui-text-muted); font-family:monospace; font-size:0.8rem;">
+              <div>Input: {{ c.input }}</div>
+              <div>Expected: {{ c.expected }}</div>
+              {% if not c.passed %}<div>Got: {{ c.actual }}</div>{% endif %}
+            </div>
+            {% endif %}
           </div>
           {% endfor %}
         </div>
@@ -232,12 +289,22 @@ Output: {{ ex.output }}</pre>
 
   const hidden = document.getElementById('crtCodeHidden');
   const editorEl = document.getElementById('crtAceEditor');
+  function isDarkTheme() {
+    return document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
+  }
   if (window.ace && editorEl && hidden) {
     const editor = ace.edit(editorEl);
-    const isDark = document.documentElement.classList.contains('theme-dark');
-    editor.setTheme(isDark ? 'ace/theme/tomorrow_night' : 'ace/theme/github');
+    function syncAceTheme() {
+      editor.setTheme(isDarkTheme() ? 'ace/theme/tomorrow_night' : 'ace/theme/github');
+    }
+    syncAceTheme();
+    const obs = new MutationObserver(syncAceTheme);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
     const langMap = { python: 'python', javascript: 'javascript', java: 'java', cpp: 'c_cpp' };
     editor.session.setMode('ace/mode/' + (langMap['{{ language }}'] || 'python'));
+    editor.setOptions({ fontSize: '13.5px', showPrintMargin: false, tabSize: 4, useSoftTabs: true });
     editor.setValue(hidden.value || '', -1);
     document.getElementById('crtCodeForm').addEventListener('submit', function() {
       hidden.value = editor.getValue();
@@ -246,7 +313,7 @@ Output: {{ ex.output }}</pre>
     editorEl.style.display = 'none';
     hidden.style.display = 'block';
     hidden.style.width = '100%';
-    hidden.style.height = '320px';
+    hidden.style.height = '380px';
   }
 })();
 </script>
