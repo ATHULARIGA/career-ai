@@ -537,9 +537,9 @@
   color: #ffffff;
 }
 .theme-dark .cp-topic-pill.active {
-  background: #f5f5f4 !important;
-  color: #1a1918 !important;
-  border-color: #f5f5f4 !important;
+  background: #3f3e3b !important;
+  color: #ffffff !important;
+  border-color: #a8a5a2 !important;
   font-weight: 700;
 }
 .cp-problem-chip {
@@ -1194,7 +1194,7 @@ function selectTopicFilter(topic) {
   const next = (topic && current.toLowerCase() === topic.toLowerCase()) ? '' : (topic || '');
   topicInput.value = next;
 
-  document.querySelectorAll('#cpTopicBar .cp-topic-pill').forEach((btn) => {
+  document.querySelectorAll('#cpTopicBar .cp-topic-pill[data-topic]').forEach((btn) => {
     const val = (btn.dataset.topic || '').toLowerCase();
     btn.classList.toggle('active', val === next.toLowerCase());
   });
@@ -1216,7 +1216,7 @@ function resetProblemFilters() {
   if (freqEl) freqEl.value = 'All';
   if (sortEl) sortEl.value = 'default';
   if (topicEl) topicEl.value = '';
-  document.querySelectorAll('#cpTopicBar .cp-topic-pill').forEach((btn) => {
+  document.querySelectorAll('#cpTopicBar .cp-topic-pill[data-topic]').forEach((btn) => {
     btn.classList.toggle('active', (btn.dataset.topic || '') === '');
   });
   applyProblemFilters();
