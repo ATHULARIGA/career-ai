@@ -1344,6 +1344,8 @@ async function requestAiCodeReview() {
         ${optCode}
       </div>
     `;
+  } catch (err) {
+    box.innerHTML = '<div class="lc-err-box">AI review timed out or failed. Please try again.</div>';
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = orig; }
   }

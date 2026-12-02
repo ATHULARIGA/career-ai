@@ -101,6 +101,41 @@ def _apply_posix_limits(timeout_sec: float, max_mem_mb: int = 256) -> None:
                 pass
 
 
+def _execute_wandbox(wrapped_code: str, input_data: str, language: str, timeout_sec: float) -> tuple[bool, str, str, float]:
+    start = time.time()
+    url = (os.getenv("CODING_WANDBOX_URL") or "https://wandbox.org/api/compile.json").strip()
+    compiler_map = {
+        "python": "cpython-3.14.10",
+        "javascript": "nodejs-20.17.0",
+        "java": "openjdk-jdk-21+35",
+        "cpp": "gcc-13.2.0",
+    }
+    payload: dict[str, Any] = {
+        "compiler": compiler_map.get(language, "cpython-3.14.10"),
+        "code": wrapped_code,
+        "stdin": input_data or "",
+    }
+    if language == "cpp":
+        payload["options"] = "warning,gnu++17"
+    try:
+        resp = requests.post(url, json=payload, timeout=max(6.0, timeout_sec + 5.0))
+        resp.raise_for_status()
+        data = resp.json()
+        elapsed = (time.time() - start) * 1000.0
+        comp_err = str(data.get("compiler_error") or "")
+        if comp_err.strip():
+            return False, "", comp_err.strip(), elapsed
+        stdout = str(data.get("program_output") or "")
+        stderr = str(data.get("program_error") or "")
+        status = str(data.get("status") or "0")
+        signal_name = str(data.get("signal") or "")
+        if signal_name and not stderr:
+            return False, stdout, f"Terminated by signal {signal_name}", elapsed
+        return status == "0", stdout, stderr, elapsed
+    except Exception as exc:
+        return False, "", f"Sandbox Provider Error: {exc}", (time.time() - start) * 1000.0
+
+
 def _execute_piston(wrapped_code: str, input_data: str, language: str, timeout_sec: float) -> tuple[bool, str, str, float]:
     start = time.time()
     url = (os.getenv("CODING_PISTON_URL") or "https://emkc.org/api/v2/piston/execute").strip()
@@ -197,8 +232,13 @@ def run_sandboxed(
             or (lang == "cpp" and shutil.which("g++") is None)
         )
         if missing_local:
-            provider = "piston"
+            provider = "wandbox"
 
+    if provider == "wandbox":
+        remote_code = wrapped_code
+        if lang == "java" and java_pair:
+            remote_code = f"{java_pair[1]}\n\n{java_pair[0].replace('public class Solution', 'class Solution')}"
+        return _execute_wandbox(remote_code, input_data, lang, timeout_sec)
     if provider == "piston":
         remote_code = wrapped_code
         if lang == "java" and java_pair:
