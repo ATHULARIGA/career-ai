@@ -463,7 +463,12 @@ def coding_judge_status(request: Request, job_id: str):
     if status == "completed":
         pid = str(job.get("problem_id") or "")
         lang = str(job.get("language") or "python")
+        user_email = request.session.get("user_email", "")
+        statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
         payload["redirect_url"] = f"/coding?problem={pid}&language={lang}&job_id={job_id}"
+        payload["result"] = job.get("result") or {}
+        payload["solved_count"] = sum(1 for v in statuses.values() if v == "solved")
+        payload["timeline"] = get_problem_timeline(user_email, pid, limit=12)
     elif status == "failed":
         payload["error"] = str(job.get("error_text") or "Judge failed.")
     return JSONResponse(payload)

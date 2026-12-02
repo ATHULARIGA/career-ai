@@ -1495,7 +1495,36 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (data.judge_job && data.judge_job.job_id) {
-        window.location.reload();
+        const panel = document.getElementById("lc-result-tab");
+        if (panel) {
+          panel.innerHTML = '<div class="lc-verdict-row"><div class="lc-verdict-title">Judging...</div><span class="lc-kpi-pill">Queued</span></div>';
+          const cc = document.getElementById("lcConsoleCard");
+          if (cc) {
+            cc.querySelectorAll(".cp-tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
+            cc.querySelectorAll(".cp-tab-panel").forEach((p) => p.classList.remove("active"));
+            cc.querySelector('[data-tab="lc-result-tab"]')?.classList.add("active");
+            panel.classList.add("active");
+          }
+        }
+        const pollJob = async () => {
+          const jr = await fetch("/coding/judge-status/" + encodeURIComponent(data.judge_job.job_id), { credentials: "same-origin" });
+          const jd = await jr.json();
+          if (jd.status === "completed" && jd.result) {
+            renderAjaxResult(jd.result);
+            if (typeof jd.solved_count === "number") {
+              const sc = document.getElementById("lcSolvedCount");
+              if (sc) sc.textContent = String(jd.solved_count);
+            }
+            if (jd.timeline) renderAjaxTimeline(jd.timeline);
+            return;
+          }
+          if (jd.status === "failed") {
+            if (panel) panel.innerHTML = `<div class="lc-err-box">${escHtml(jd.error || "Judge failed.")}</div>`;
+            return;
+          }
+          setTimeout(pollJob, 1200);
+        };
+        setTimeout(pollJob, 800);
         return;
       }
       if (data.result) {
@@ -1531,7 +1560,15 @@ document.addEventListener("DOMContentLoaded", function () {
     form.submit();
   }
 
-  editor.setValue(codeField.value || "", -1);
+  const draftKey = "lc_draft_{{ selected_problem_id }}_" + (languageSelect.value || "python");
+  let initialCode = codeField.value || "";
+  try {
+    const savedDraft = localStorage.getItem(draftKey);
+    if (savedDraft && savedDraft.trim() && (!initialCode.trim() || initialCode === (starters[languageSelect.value] || ""))) {
+      initialCode = savedDraft;
+    }
+  } catch (e) {}
+  editor.setValue(initialCode, -1);
   editor.session.setMode(aceMode(languageSelect.value));
   syncTheme();
   syncFileNames();
@@ -1544,7 +1581,8 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
   editor.session.on("change", function () {
-    if (saveStatusEl) saveStatusEl.textContent = "Modified";
+    if (saveStatusEl) saveStatusEl.textContent = "Saved locally";
+    try { localStorage.setItem(draftKey, editor.getValue()); } catch (e) {}
   });
 
   applyEditorSettings(getEditorSettings());
@@ -1586,6 +1624,7 @@ document.addEventListener("DOMContentLoaded", function () {
   resetBtn.addEventListener("click", function () {
     editor.setValue(starters[languageSelect.value] || "", -1);
     syncCodeFromEditor();
+    try { localStorage.removeItem(draftKey); } catch (e) {}
   });
 
   editor.commands.addCommand({
