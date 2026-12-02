@@ -271,6 +271,37 @@
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: 0.74rem;
 }
+.cp-top-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.cp-top-cards .cp-daily-card {
+  margin-bottom: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+.cp-challenge-select {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+}
+.theme-dark .cp-challenge-select {
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
+  color: #f5f4f2 !important;
+  border-radius: 4px !important;
+}
+.cp-topic-extra {
+  display: none;
+}
+.cp-topic-bar.expanded .cp-topic-extra {
+  display: inline-block;
+}
 .cp-daily-card {
   margin-bottom: 16px;
   padding: 16px 24px;
@@ -281,7 +312,38 @@
   gap: 14px;
   border: 1.5px solid #3b82f6 !important;
 }
-.theme-dark .cp-daily-card {
+.theme-dark .cp-top-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.cp-top-cards .cp-daily-card {
+  margin-bottom: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+.cp-challenge-select {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.9rem;
+}
+.theme-dark .cp-challenge-select {
+  background: #1a1918 !important;
+  border-color: #615e5b !important;
+  color: #f5f4f2 !important;
+  border-radius: 4px !important;
+}
+.cp-topic-extra {
+  display: none;
+}
+.cp-topic-bar.expanded .cp-topic-extra {
+  display: inline-block;
+}
+.cp-daily-card {
   border: 1px solid rgba(255, 75, 75, 0.55) !important;
   background: #252423;
 }
@@ -709,87 +771,56 @@
         <p class="rr-eyebrow">Coding Practice 2.0</p>
         <h1>Problem List</h1>
         <p>Pick a problem, choose your language, and start solving with interview-style feedback.</p>
-        <div class="rr-chip-row">
-          <span class="rr-chip">Real-time Code Execution</span>
-          <span class="rr-chip">Interview Algorithms</span>
-          <span class="rr-chip">AI Hints & Feedback</span>
-        </div>
       </div>
       <div>
         <a class="rr-submit cp-header-btn" href="/coding">Open Workspace &rarr;</a>
       </div>
     </div>
 
-    <!-- Timed Coding Challenges Card -->
-    <div class="rr-form cp-daily-card" style="border-color: #cbd5e1 !important;">
-      <div>
-        <p class="cp-daily-eyebrow" style="margin-bottom:2px;">Timed Coding Challenges</p>
-        <p class="cp-progress-meta" style="margin:0;">Solve a timed problem set against the clock and get an end-of-challenge performance report.</p>
-      </div>
-      <form method="post" action="/coding/challenge/start" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
-        <select name="preset" aria-label="Choose timed challenge preset" class="cp-language-select" style="padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1;">
-          <option value="sprint">Quick Sprint (20m · 2 problems)</option>
-          <option value="interview" selected>Standard Interview (45m · 3 problems)</option>
-          <option value="hardcore">Hardcore Contest (60m · 3 problems)</option>
-        </select>
-        <button type="submit" class="rr-submit cp-header-btn">Start Timed Challenge &rarr;</button>
-      </form>
-    </div>
-
-    <!-- Daily Challenge Banner -->
-    {% if daily_challenge %}
-    {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
-    <div class="rr-form cp-daily-card">
-      <div>
-        <p class="cp-daily-eyebrow">Daily Challenge &middot; {{ daily_date }}</p>
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <h2 class="cp-daily-title">{{ daily_challenge.title }}</h2>
-          {% if daily_status == 'solved' %}
-          <span class="cp-status-solved">&#10003; Completed Today</span>
-          {% endif %}
-          {% if (daily_challenge.difficulty or '')|lower == 'easy' %}
-          <span class="cp-badge-easy">Easy</span>
-          {% elif (daily_challenge.difficulty or '')|lower == 'medium' %}
-          <span class="cp-badge-medium">Medium</span>
-          {% else %}
-          <span class="cp-badge-hard">Hard</span>
-          {% endif %}
-          {% if daily_challenge.acceptance_rate %}
-          <span class="cp-acceptance-badge">{{ "%.1f"|format(daily_challenge.acceptance_rate) }}% acceptance</span>
-          {% endif %}
+    <!-- Top Action Row: Daily Challenge + Timed Coding Challenge -->
+    <div class="cp-top-cards">
+      {% if daily_challenge %}
+      {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
+      <div class="rr-form cp-daily-card">
+        <div>
+          <p class="cp-daily-eyebrow">Daily Challenge &middot; {{ daily_date }}</p>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="cp-daily-title">{{ daily_challenge.title }}</h2>
+            {% if daily_status == 'solved' %}
+            <span class="cp-status-solved">&#10003; Solved</span>
+            {% endif %}
+            {% if (daily_challenge.difficulty or '')|lower == 'easy' %}
+            <span class="cp-badge-easy">Easy</span>
+            {% elif (daily_challenge.difficulty or '')|lower == 'medium' %}
+            <span class="cp-badge-medium">Medium</span>
+            {% else %}
+            <span class="cp-badge-hard">Hard</span>
+            {% endif %}
+          </div>
         </div>
-      </div>
-      <div>
-        <a class="rr-submit cp-header-btn" href="/coding?problem={{ daily_challenge.id }}">
-          {{ "Review Solution →" if daily_status == 'solved' else "Solve Daily Challenge →" }}
-        </a>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Progress Tracker -->
-    {% if progress %}
-    <div class="rr-form cp-progress-card">
-      <div class="cp-progress-main">
-        <div class="cp-progress-head">
-          <span class="cp-progress-title">Progress: {{ progress.solved }} / {{ progress.total }} Solved ({{ progress.pct }}%)</span>
-          <span class="cp-progress-meta">
-            Easy {{ progress.by_difficulty.Easy[0] }}/{{ progress.by_difficulty.Easy[1] }}
-            &middot; Medium {{ progress.by_difficulty.Medium[0] }}/{{ progress.by_difficulty.Medium[1] }}
-            &middot; Hard {{ progress.by_difficulty.Hard[0] }}/{{ progress.by_difficulty.Hard[1] }}
-          </span>
+        <div>
+          <a class="rr-submit cp-header-btn" href="/coding?problem={{ daily_challenge.id }}">
+            {{ "Review →" if daily_status == 'solved' else "Solve Daily →" }}
+          </a>
         </div>
-        <div class="cp-progress-track" role="progressbar" aria-valuenow="{{ progress.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Solved problems progress">
-          <div class="cp-progress-fill" style="width: {{ progress.pct }}%;"></div>
-        </div>
-      </div>
-      {% if pick_random_id %}
-      <div>
-        <a class="rr-submit cp-header-btn" href="/coding?problem={{ pick_random_id }}">Pick Random &rarr;</a>
       </div>
       {% endif %}
+
+      <div class="rr-form cp-daily-card" style="border-color: #cbd5e1 !important;">
+        <div style="flex:1; min-width:200px;">
+          <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Timed Coding Challenges</p>
+          <p class="cp-progress-meta" style="margin:0;">Solve a timed set &amp; get an end-of-challenge performance report.</p>
+        </div>
+        <form method="post" action="/coding/challenge/start" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
+          <select name="preset" aria-label="Choose timed challenge preset" class="cp-challenge-select">
+            <option value="sprint">Quick Sprint (20m)</option>
+            <option value="interview" selected>Standard Interview (45m)</option>
+            <option value="hardcore">Hardcore Contest (60m)</option>
+          </select>
+          <button type="submit" class="rr-submit cp-header-btn">Start &rarr;</button>
+        </form>
+      </div>
     </div>
-    {% endif %}
 
     <!-- Filter Card (LeetCode-style compact toolbar) -->
     <div class="rr-form cp-filter-card">
@@ -894,20 +925,38 @@
           All Topics ({{ problems|length }})
         </button>
         {% for tname, tcount in topic_counts %}
-        <button type="button" class="cp-topic-pill {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter('{{ tname|e }}')">
+        <button type="button" class="cp-topic-pill {% if loop.index > 8 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter('{{ tname|e }}')">
           {{ tname }} ({{ tcount }})
         </button>
         {% endfor %}
+        {% if topic_counts|length > 8 %}
+        <button type="button" id="cpTopicMoreBtn" class="cp-topic-pill" onclick="toggleMoreTopics(this)">More ({{ topic_counts|length - 8 }}) &#9662;</button>
+        {% endif %}
       </div>
       {% endif %}
     </div>
 
     <!-- Problems List Card -->
     <div class="rr-form cp-problems-card">
-      <div class="cp-count-bar">
-        <span class="cp-count-text" id="cpCountText">
-          {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
-        </span>
+      <div class="cp-count-bar" style="flex-wrap:wrap; gap:12px;">
+        <div style="display:flex; flex-direction:column; gap:4px;">
+          <span class="cp-count-text" id="cpCountText">
+            {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
+          </span>
+          {% if progress %}
+          <span class="cp-progress-meta">
+            Progress: <strong>{{ progress.solved }}/{{ progress.total }}</strong> ({{ progress.pct }}%)
+            &middot; Easy {{ progress.by_difficulty.Easy[0] }}/{{ progress.by_difficulty.Easy[1] }}
+            &middot; Medium {{ progress.by_difficulty.Medium[0] }}/{{ progress.by_difficulty.Medium[1] }}
+            &middot; Hard {{ progress.by_difficulty.Hard[0] }}/{{ progress.by_difficulty.Hard[1] }}
+          </span>
+          {% endif %}
+        </div>
+        {% if pick_random_id %}
+        <div>
+          <a class="rr-submit cp-header-btn" href="/coding?problem={{ pick_random_id }}">Pick Random &rarr;</a>
+        </div>
+        {% endif %}
       </div>
 
       <div class="cp-problems-stack" id="cpProblemsStack">
@@ -1052,6 +1101,13 @@ function setSortMode(mode, clickedBtn) {
   if (menu) menu.hidden = true;
   if (btn) btn.setAttribute('aria-expanded', 'false');
   applyProblemFilters();
+}
+
+function toggleMoreTopics(btn) {
+  const bar = document.getElementById('cpTopicBar');
+  if (!bar) return;
+  const expanded = bar.classList.toggle('expanded');
+  btn.innerHTML = expanded ? 'Less &#9652;' : `More (${bar.querySelectorAll('.cp-topic-extra').length}) &#9662;`;
 }
 
 function toggleRowTags() {
