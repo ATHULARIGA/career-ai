@@ -210,6 +210,51 @@ suggestions.{% endblock %}
         width: 15px;
         height: 15px;
     }
+
+    .rr-advanced-toggle {
+        margin-top: 16px;
+        border: 1px solid var(--ui-border);
+        border-radius: 10px;
+        background: var(--ui-surface-subtle, transparent);
+        padding: 12px 16px;
+    }
+
+    .rr-advanced-toggle summary {
+        cursor: pointer;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--ui-text);
+    }
+
+    .rr-advanced-toggle summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .rr-advanced-toggle summary .rr-adv-hint {
+        font-size: 0.82rem;
+        font-weight: 400;
+        color: var(--ui-text-muted);
+        margin-left: 8px;
+    }
+
+    .rr-advanced-toggle summary svg {
+        transition: transform 0.15s ease;
+        flex-shrink: 0;
+    }
+
+    .rr-advanced-toggle[open] summary svg {
+        transform: rotate(180deg);
+    }
+
+    .rr-advanced-body {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--ui-border);
+    }
 </style>
 {% endblock %}
 
@@ -217,17 +262,16 @@ suggestions.{% endblock %}
 <section class="rr-page">
     <div class="rr-container">
         <div class="rr-header">
-            <p class="rr-eyebrow">Resume Review 2.0</p>
+            <p class="rr-eyebrow">Resume Review</p>
             <h1>Role-targeted resume analysis</h1>
             <p>
-                Review your resume against a specific role with evidence-backed scoring,
-                rewrite suggestions, keyword gap priorities, and recruiter-style feedback.
+                Pick or upload your resume, enter your target role, and get instant ATS scoring and rewrite suggestions.
             </p>
             {% if (user_plan or "free") != "premium" %}
             <p class="rr-subtle" style="margin-top:8px; color: var(--ui-text-muted);">
-                Free plan: {{ (resume_quota.limit if resume_quota else 3) }} reviews/day.
+                Free plan: {{ (resume_quota.limit if resume_quota else 3) }} reviews/day ·
                 Remaining today: <strong style="color: var(--ui-text);">{{ (resume_quota.remaining if resume_quota else
-                    0) }}</strong>.
+                    0) }}</strong> ·
                 <a href="/pricing" class="rr-upgrade-link">Upgrade</a>
             </p>
             {% else %}
@@ -235,11 +279,6 @@ suggestions.{% endblock %}
                 Premium active: unlimited resume reviews.
             </p>
             {% endif %}
-            <div class="rr-chip-row">
-                <span class="rr-chip">ATS + recruiter lens</span>
-                <span class="rr-chip">Keyword priority engine</span>
-                <span class="rr-chip">Overleaf + LaTeX ready</span>
-            </div>
         </div>
 
         {% if quota_error %}
@@ -451,60 +490,67 @@ suggestions.{% endblock %}
                 </div>
             </div>
 
-            <!-- Target Role & Seniority -->
-            <div class="rr-grid-2">
-                <div class="rr-field">
-                    <label for="target_role">Target role</label>
-                    <input id="target_role" type="text" name="target_role"
-                        value="{{ (memory.target_role if memory else '') }}" placeholder="Backend Engineer">
-                </div>
-                <div class="rr-field">
-                    <label for="seniority">Seniority</label>
-                    <select id="seniority" name="seniority">
-                        <option value="">Select level</option>
-                        <option>Intern</option>
-                        <option>Entry-Level</option>
-                        <option>Mid-Level</option>
-                        <option>Senior</option>
-                        <option>Lead</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Region & Company Tier -->
-            <div class="rr-grid-2 rr-grid-compact">
-                <div class="rr-field">
-                    <label for="region">Region mode</label>
-                    <select id="region" name="region">
-                        <option value="US">US</option>
-                        <option value="India">India</option>
-                        <option value="EU">EU</option>
-                    </select>
-                </div>
-                <div class="rr-field">
-                    <label for="company_tier">Target Company Tier</label>
-                    <select id="company_tier" name="company_tier">
-                        <option value="General">General (Default)</option>
-                        <option value="FAANG">FAANG / Big Tech</option>
-                        <option value="Startup">Growth Startups</option>
-                        <option value="Enterprise">Traditional Enterprise</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Job Link or Job Description -->
+            <!-- Primary Target Role -->
             <div class="rr-field">
-                <label for="job_link">Job link (optional)</label>
-                <input type="url" id="job_link" name="job_link" placeholder="https://linkedin.com/jobs/view/12345">
-                <p style="font-size: 0.85rem; color: var(--ui-text-muted, #334155); margin-top:4px;">We'll scrape this
-                    URL automatically.</p>
+                <label for="target_role">Target role</label>
+                <input id="target_role" type="text" name="target_role"
+                    value="{{ (memory.target_role if memory else '') }}" placeholder="Backend Engineer">
             </div>
 
-            <div class="rr-field" style="margin-top:14px;">
-                <label for="job_description">Or paste Job description</label>
-                <textarea id="job_description" name="job_description" rows="7"
-                    placeholder="Paste the full job description to improve alignment, benchmark quality, and keyword suggestions."></textarea>
-            </div>
+            <!-- Optional Advanced Targeting & Job Description -->
+            <details class="rr-advanced-toggle">
+                <summary>
+                    <span>Advanced options <span class="rr-adv-hint">(Optional: Job description, Seniority, Region, Company tier)</span></span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </summary>
+                <div class="rr-advanced-body">
+                    <div class="rr-grid-2 rr-grid-compact">
+                        <div class="rr-field">
+                            <label for="seniority">Seniority</label>
+                            <select id="seniority" name="seniority">
+                                <option value="">Select level</option>
+                                <option>Intern</option>
+                                <option>Entry-Level</option>
+                                <option>Mid-Level</option>
+                                <option>Senior</option>
+                                <option>Lead</option>
+                            </select>
+                        </div>
+                        <div class="rr-field">
+                            <label for="region">Region mode</label>
+                            <select id="region" name="region">
+                                <option value="US">US</option>
+                                <option value="India">India</option>
+                                <option value="EU">EU</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="rr-grid-2 rr-grid-compact">
+                        <div class="rr-field">
+                            <label for="company_tier">Target Company Tier</label>
+                            <select id="company_tier" name="company_tier">
+                                <option value="General">General (Default)</option>
+                                <option value="FAANG">FAANG / Big Tech</option>
+                                <option value="Startup">Growth Startups</option>
+                                <option value="Enterprise">Traditional Enterprise</option>
+                            </select>
+                        </div>
+                        <div class="rr-field">
+                            <label for="job_link">Job link (optional)</label>
+                            <input type="url" id="job_link" name="job_link" placeholder="https://linkedin.com/jobs/view/12345">
+                        </div>
+                    </div>
+
+                    <div class="rr-field" style="margin-top:14px;">
+                        <label for="job_description">Or paste Job description</label>
+                        <textarea id="job_description" name="job_description" rows="5"
+                            placeholder="Paste the full job description to improve alignment, benchmark quality, and keyword suggestions."></textarea>
+                    </div>
+                </div>
+            </details>
 
             <div class="rr-actions">
                 <button type="submit" class="rr-submit" id="submitReviewBtn">Run Role Review &rarr;</button>
