@@ -580,19 +580,23 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
 
 
 @router.get("/coding/problems", response_class=HTMLResponse)
-def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All"):
+def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = ""):
     import random
+    from collections import Counter
     from services.coding.coding_platform import get_user_problem_statuses
 
     log_event("page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
     company = (company or "").strip()
+    topic = (topic or "").strip()
     all_problems = get_all_problems()
+    c_sets = company_sets()
     statuses = get_user_problem_statuses(
         user_email=request.session.get("user_email", ""),
         session_attempts=request.session.get("coding_attempts", []),
     )
 
     by_diff = {"Easy": [0, 0], "Medium": [0, 0], "Hard": [0, 0]}
+    tag_counter: Counter = Counter()
     unsolved_ids = []
     for p in all_problems:
         diff_label = str(p.get("difficulty") or "Easy").capitalize()
@@ -603,6 +607,8 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             by_diff[diff_label][0] += 1
         else:
             unsolved_ids.append(p["id"])
+        for t in p.get("tags") or []:
+            tag_counter[str(t)] += 1
 
     total_count = len(all_problems)
     solved_count = sum(1 for p in all_problems if statuses.get(p["id"]) == "solved")
@@ -615,43 +621,58 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
         "by_difficulty": by_diff,
     }
     pick_random_id = random.choice(unsolved_ids) if unsolved_ids else (all_problems[0]["id"] if all_problems else "")
+    topic_counts = sorted(tag_counter.items(), key=lambda x: (-x[1], x[0]))
 
-    if company:
-        base = get_company_problems(company)
-        qv = (q or "").strip().lower()
-        dv = (difficulty or "All").strip().lower()
-        filtered = base
-        if qv:
-            filtered = [
-                p for p in filtered
-                if qv in p.get("title", "").lower()
-                or qv in p.get("description", "").lower()
-                or any(qv in str(t).lower() for t in p.get("tags", []))
-            ]
-        if dv and dv != "all":
-            filtered = [p for p in filtered if str(p.get("difficulty", "")).lower() == dv]
-    else:
-        filtered = get_all_problems(query=q, difficulty=difficulty)
+    problem_companies: dict[str, list[str]] = {}
+    for cname, pids in c_sets.items():
+        for pid in pids:
+            problem_companies.setdefault(str(pid), []).append(cname)
 
+    qv = (q or "").strip().lower()
+    dv = (difficulty or "All").strip().lower()
     sv = (status or "All").strip().lower()
-    if sv == "solved":
-        filtered = [p for p in filtered if statuses.get(p["id"]) == "solved"]
-    elif sv == "attempted":
-        filtered = [p for p in filtered if statuses.get(p["id"]) == "attempted"]
-    elif sv == "todo":
-        filtered = [p for p in filtered if statuses.get(p["id"]) != "solved"]
+    tv = topic.lower()
+
+    visible_ids: set[str] = set()
+    for p in all_problems:
+        pid = p["id"]
+        if company and company not in problem_companies.get(pid, []):
+            continue
+        if qv and not (
+            qv in p.get("title", "").lower()
+            or qv in p.get("description", "").lower()
+            or any(qv in str(t).lower() for t in p.get("tags", []))
+        ):
+            continue
+        if dv and dv != "all" and str(p.get("difficulty", "")).lower() != dv:
+            continue
+        if tv and not any(tv == str(t).lower() for t in p.get("tags", [])):
+            continue
+        p_st = statuses.get(pid, "")
+        if sv == "solved" and p_st != "solved":
+            continue
+        if sv == "attempted" and p_st != "attempted":
+            continue
+        if sv == "todo" and p_st == "solved":
+            continue
+        visible_ids.add(pid)
 
     return templates.TemplateResponse(
         request=request,
         name="coding_problems.html",
         context={
             "request": request,
-            "problems": filtered,
+            "problems": all_problems,
+            "visible_ids": visible_ids,
+            "visible_count": len(visible_ids),
             "query": q,
             "difficulty": difficulty,
             "company": company,
             "status_filter": status,
-            "company_sets": company_sets(),
+            "topic_filter": topic,
+            "topic_counts": topic_counts,
+            "company_sets": c_sets,
+            "problem_companies": problem_companies,
             "statuses": statuses,
             "progress": progress,
             "pick_random_id": pick_random_id,

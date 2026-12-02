@@ -155,3 +155,10 @@ def test_problem_list_status_badges_and_progress(tmp_path):
     assert resp.status_code == 200
     assert "Progress:" in resp.text
     assert "Pick Random" in resp.text
+    assert "All Topics (" in resp.text
+    assert "% acceptance" in resp.text
+    assert "applyProblemFilters" in resp.text
+
+    topic_resp = client.get("/coding/problems?topic=Math")
+    assert topic_resp.status_code == 200
+    assert "FizzBuzz Stream" in topic_resp.text

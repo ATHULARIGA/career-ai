@@ -152,6 +152,71 @@
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: 0.78rem;
 }
+.cp-topic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-border);
+}
+.theme-dark .cp-topic-bar {
+  border-top-color: #3c3a38;
+}
+.cp-topic-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.cp-topic-pill:hover {
+  border-color: #3b82f6;
+}
+.cp-topic-pill.active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+.theme-dark .cp-topic-pill {
+  background: #252423;
+  color: #d5d3d1;
+  border-color: #615e5b;
+  border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+}
+.theme-dark .cp-topic-pill:hover {
+  border-color: #ff4b4b;
+  color: #ffffff;
+}
+.theme-dark .cp-topic-pill.active {
+  background: #ff4b4b;
+  color: #1a1918;
+  border-color: #ff4b4b;
+  font-weight: 700;
+}
+.cp-problem-chip {
+  cursor: pointer;
+}
+.cp-acceptance-badge {
+  font-size: 0.84rem;
+  color: #475569;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+}
+.theme-dark .cp-acceptance-badge {
+  color: #a8a5a2;
+  background: #1a1918;
+  border: 1px solid #3c3a38;
+  font-size: 0.76rem;
+}
 @media (max-width: 768px) {
   .cp-filter-grid {
     grid-template-columns: 1fr;
@@ -403,18 +468,17 @@
     <div class="rr-form cp-filter-card">
       <div class="cp-filter-top">
         <span class="cp-filter-title">Find Problems Faster</span>
-        {% if query or (difficulty and difficulty != "All") or company or (status_filter and status_filter != "All") %}
-        <a href="/coding/problems" class="cp-filter-clear">Clear filters</a>
-        {% endif %}
+        <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
       </div>
-      <form method="get" action="/coding/problems" class="cp-filter-grid">
+      <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-filter-grid" onsubmit="event.preventDefault(); applyProblemFilters();">
+        <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
         <div class="rr-field cp-filter-field">
           <label for="cp-search" class="visually-hidden">Search problems</label>
-          <input type="text" id="cp-search" name="q" placeholder="Search by title, description, or tags..." aria-label="Search problems" value="{{ query }}">
+          <input type="text" id="cp-search" name="q" placeholder="Search by title, description, or tags..." aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
         </div>
         <div class="rr-field cp-filter-field">
           <label for="cp-diff" class="visually-hidden">Filter by difficulty</label>
-          <select id="cp-diff" name="difficulty" aria-label="Filter by difficulty">
+          <select id="cp-diff" name="difficulty" aria-label="Filter by difficulty" onchange="applyProblemFilters()">
             <option value="All" {% if difficulty == "All" %}selected{% endif %}>All Difficulties</option>
             <option value="Easy" {% if difficulty == "Easy" %}selected{% endif %}>Easy</option>
             <option value="Medium" {% if difficulty == "Medium" %}selected{% endif %}>Medium</option>
@@ -423,7 +487,7 @@
         </div>
         <div class="rr-field cp-filter-field">
           <label for="cp-company" class="visually-hidden">Filter by question set</label>
-          <select id="cp-company" name="company" aria-label="Filter by question set">
+          <select id="cp-company" name="company" aria-label="Filter by question set" onchange="applyProblemFilters()">
             <option value="" {% if not company %}selected{% endif %}>All Sets</option>
             {% for cname, _ids in company_sets.items() %}
             <option value="{{ cname }}" {% if company == cname %}selected{% endif %}>{{ cname }} Set</option>
@@ -432,7 +496,7 @@
         </div>
         <div class="rr-field cp-filter-field">
           <label for="cp-status" class="visually-hidden">Filter by status</label>
-          <select id="cp-status" name="status" aria-label="Filter by status">
+          <select id="cp-status" name="status" aria-label="Filter by status" onchange="applyProblemFilters()">
             <option value="All" {% if not status_filter or status_filter == "All" %}selected{% endif %}>All Status</option>
             <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
             <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
@@ -443,26 +507,50 @@
           <button type="submit" class="rr-submit cp-filter-submit" aria-label="Apply filters">Apply</button>
         </div>
       </form>
+
+      {% if topic_counts %}
+      <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic">
+        <button type="button" class="cp-topic-pill {% if not topic_filter %}active{% endif %}" data-topic="" onclick="selectTopicFilter('')">
+          All Topics ({{ problems|length }})
+        </button>
+        {% for tname, tcount in topic_counts %}
+        <button type="button" class="cp-topic-pill {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter('{{ tname|e }}')">
+          {{ tname }} ({{ tcount }})
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
 
     <!-- Problems List Card -->
     <div class="rr-form cp-problems-card">
       <div class="cp-count-bar">
-        <span class="cp-count-text">
-          {{ problems|length }} problem{{ "" if (problems|length) == 1 else "s" }} available
+        <span class="cp-count-text" id="cpCountText">
+          {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
         </span>
       </div>
 
-      <div class="cp-problems-stack">
+      <div class="cp-problems-stack" id="cpProblemsStack">
         {% for p in problems %}
-        <div class="cp-problem-row">
+        {% set p_status = (statuses or {}).get(p.id, '') %}
+        {% set p_companies = (problem_companies or {}).get(p.id, []) %}
+        {% set is_visible = (visible_ids is not defined) or (p.id in visible_ids) %}
+        <div
+          class="cp-problem-row"
+          data-title="{{ (p.title or '')|lower|e }}"
+          data-desc="{{ (p.description or '')|lower|e }}"
+          data-difficulty="{{ (p.difficulty or '')|lower|e }}"
+          data-tags="{{ (p.tags or [])|join('|')|lower|e }}"
+          data-companies="{{ p_companies|join('|')|lower|e }}"
+          data-status="{{ p_status }}"
+          {% if not is_visible %}hidden style="display:none;"{% endif %}
+        >
           <div class="cp-problem-body">
             <h2 class="cp-problem-name">{{ p.title }}</h2>
             <p class="cp-problem-desc">
               {{ p.description[:170] }}{% if p.description|length > 170 %}...{% endif %}
             </p>
             <div class="cp-tag-group">
-              {% set p_status = (statuses or {}).get(p.id, '') %}
               {% if p_status == 'solved' %}
               <span class="cp-status-solved">&#10003; Solved</span>
               {% elif p_status == 'attempted' %}
@@ -477,8 +565,12 @@
               <span class="cp-badge-hard">Hard</span>
               {% endif %}
 
+              {% if p.acceptance_rate %}
+              <span class="cp-acceptance-badge">{{ "%.1f"|format(p.acceptance_rate) }}% acceptance</span>
+              {% endif %}
+
               {% for t in p.tags %}
-              <span class="cp-problem-chip">{{ t }}</span>
+              <button type="button" class="cp-problem-chip" onclick="selectTopicFilter('{{ t|e }}')">{{ t }}</button>
               {% endfor %}
             </div>
           </div>
@@ -489,10 +581,99 @@
         {% endfor %}
       </div>
 
-      {% if not problems %}
-      <p class="cp-empty-text">No problems found matching your current filters.</p>
-      {% endif %}
+      <p class="cp-empty-text" id="cpEmptyText" {% if visible_count > 0 %}hidden style="display:none;"{% endif %}>No problems found matching your current filters.</p>
     </div>
   </div>
 </section>
+
+<script>
+function selectTopicFilter(topic) {
+  const topicInput = document.getElementById('cp-topic');
+  if (!topicInput) return;
+  const current = (topicInput.value || '').trim();
+  const next = (topic && current.toLowerCase() === topic.toLowerCase()) ? '' : (topic || '');
+  topicInput.value = next;
+
+  document.querySelectorAll('#cpTopicBar .cp-topic-pill').forEach((btn) => {
+    const val = (btn.dataset.topic || '').toLowerCase();
+    btn.classList.toggle('active', val === next.toLowerCase());
+  });
+  applyProblemFilters();
+}
+
+function resetProblemFilters() {
+  const qEl = document.getElementById('cp-search');
+  const diffEl = document.getElementById('cp-diff');
+  const compEl = document.getElementById('cp-company');
+  const statusEl = document.getElementById('cp-status');
+  const topicEl = document.getElementById('cp-topic');
+  if (qEl) qEl.value = '';
+  if (diffEl) diffEl.value = 'All';
+  if (compEl) compEl.value = '';
+  if (statusEl) statusEl.value = 'All';
+  if (topicEl) topicEl.value = '';
+  document.querySelectorAll('#cpTopicBar .cp-topic-pill').forEach((btn) => {
+    btn.classList.toggle('active', (btn.dataset.topic || '') === '');
+  });
+  applyProblemFilters();
+}
+
+function applyProblemFilters() {
+  const q = ((document.getElementById('cp-search') || {}).value || '').trim().toLowerCase();
+  const diff = ((document.getElementById('cp-diff') || {}).value || 'All').trim().toLowerCase();
+  const comp = ((document.getElementById('cp-company') || {}).value || '').trim().toLowerCase();
+  const status = ((document.getElementById('cp-status') || {}).value || 'All').trim().toLowerCase();
+  const topic = ((document.getElementById('cp-topic') || {}).value || '').trim().toLowerCase();
+
+  let visibleCount = 0;
+  document.querySelectorAll('#cpProblemsStack .cp-problem-row').forEach((row) => {
+    const title = row.dataset.title || '';
+    const desc = row.dataset.desc || '';
+    const rDiff = row.dataset.difficulty || '';
+    const tags = (row.dataset.tags || '').split('|').filter(Boolean);
+    const comps = (row.dataset.companies || '').split('|').filter(Boolean);
+    const rStatus = row.dataset.status || '';
+
+    const matchQ = !q || title.includes(q) || desc.includes(q) || tags.some((t) => t.includes(q));
+    const matchDiff = diff === 'all' || rDiff === diff;
+    const matchComp = !comp || comps.includes(comp);
+    const matchTopic = !topic || tags.includes(topic);
+    const matchStatus = (
+      status === 'all' ||
+      (status === 'solved' && rStatus === 'solved') ||
+      (status === 'attempted' && rStatus === 'attempted') ||
+      (status === 'todo' && rStatus !== 'solved')
+    );
+
+    const show = matchQ && matchDiff && matchComp && matchTopic && matchStatus;
+    row.hidden = !show;
+    row.style.display = show ? '' : 'none';
+    if (show) visibleCount += 1;
+  });
+
+  const countEl = document.getElementById('cpCountText');
+  if (countEl) {
+    countEl.textContent = `${visibleCount} problem${visibleCount === 1 ? '' : 's'} available`;
+  }
+  const emptyEl = document.getElementById('cpEmptyText');
+  if (emptyEl) {
+    emptyEl.hidden = visibleCount > 0;
+    emptyEl.style.display = visibleCount > 0 ? 'none' : '';
+  }
+  const clearBtn = document.getElementById('cpClearFiltersBtn');
+  if (clearBtn) {
+    const hasFilters = Boolean(q || diff !== 'all' || comp || status !== 'all' || topic);
+    clearBtn.style.display = hasFilters ? '' : 'none';
+  }
+
+  const params = new URLSearchParams();
+  if (q) params.set('q', (document.getElementById('cp-search') || {}).value.trim());
+  if (diff !== 'all') params.set('difficulty', (document.getElementById('cp-diff') || {}).value);
+  if (comp) params.set('company', (document.getElementById('cp-company') || {}).value);
+  if (status !== 'all') params.set('status', (document.getElementById('cp-status') || {}).value);
+  if (topic) params.set('topic', (document.getElementById('cp-topic') || {}).value);
+  const qs = params.toString();
+  history.replaceState(null, '', qs ? `/coding/problems?${qs}` : '/coding/problems');
+}
+</script>
 {% endblock %}
