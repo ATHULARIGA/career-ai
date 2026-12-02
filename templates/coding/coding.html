@@ -415,6 +415,26 @@
 }
 .lc-dot-ok { background: #10b981; }
 .lc-dot-bad { background: #ef4444; }
+.lc-page .cp-tab-panel { display: none; }
+.lc-page .cp-tab-panel.active { display: block; }
+.lc-err-box {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-bottom: 12px;
+}
+.theme-dark .lc-err-box {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
 </style>
 {% endblock %}
 
@@ -661,14 +681,19 @@
                 <div class="lc-verdict-title {{ 'lc-verdict-ok' if result.status == 'Accepted' or result.status == 'Ran' else 'lc-verdict-bad' }}">
                   {{ result.status }}
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   <span class="lc-kpi-pill">Passed: <strong>{{ result.passed }}/{{ result.total }}</strong></span>
                   <span class="lc-kpi-pill">Runtime: <strong>{{ result.runtime_ms }} ms</strong></span>
                   {% if result.complexity %}
                   <span class="lc-kpi-pill">Est: <strong>{{ result.complexity.estimated }}</strong></span>
                   {% endif %}
+                  <button type="button" class="lc-btn-subtle" onclick="document.querySelector('[data-tab=\'lc-testcase-tab\']').click()">Open Testcase</button>
                 </div>
               </div>
+
+              {% if result.status == 'Runtime Error' and result.cases %}
+              <div class="lc-err-box">{{ result.cases[0].actual }}</div>
+              {% endif %}
 
               {% if result.cases %}
               <div class="lc-case-pills">

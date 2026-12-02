@@ -13,6 +13,11 @@ from core.helpers import (
 
 router = APIRouter()
 
+@router.get("/coding/run", response_class=RedirectResponse)
+def coding_run_get():
+    return RedirectResponse("/coding", status_code=303)
+
+
 @router.post("/coding/run", response_class=HTMLResponse)
 def coding_run(
     request: Request,
