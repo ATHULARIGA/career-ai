@@ -787,11 +787,47 @@
               <span style="font-size:0.8rem; color:var(--ui-text-muted); font-family:monospace;" id="activeFileTabName">main.py</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
-              <select id="lcFontSize" aria-label="Editor Font Size" class="lc-select" style="padding:4px 8px; font-size:0.78rem;">
-                <option value="12.5px">12px</option>
-                <option value="13.5px" selected>14px</option>
-                <option value="15.5px">16px</option>
-              </select>
+              <button type="button" id="lcFormatBtn" class="lc-btn-subtle" onclick="formatEditorCode()" title="Format Code">&#8801; Format</button>
+              <div class="lc-layout-wrap" id="lcSettingsWrap">
+                <button type="button" id="lcSettingsBtn" class="lc-btn-subtle" onclick="toggleSettingsMenu()" title="Editor Settings">&#9881;</button>
+                <div id="lcSettingsMenu" class="lc-layout-menu" style="width:260px;">
+                  <div style="font-size:0.88rem; font-weight:700; margin-bottom:10px;">Editor Settings</div>
+                  <div style="display:flex; flex-direction:column; gap:10px; font-size:0.82rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="lcSetFontSize">Font Size</label>
+                      <select id="lcSetFontSize" class="lc-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateEditorSetting('fontSize', this.value)">
+                        <option value="12px">12px</option>
+                        <option value="13.5px" selected>14px</option>
+                        <option value="16px">16px</option>
+                        <option value="18px">18px</option>
+                      </select>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="lcSetTabSize">Tab Size</label>
+                      <select id="lcSetTabSize" class="lc-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateEditorSetting('tabSize', Number(this.value))">
+                        <option value="2">2 spaces</option>
+                        <option value="4" selected>4 spaces</option>
+                      </select>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="lcSetKeyboard">Keybinding</label>
+                      <select id="lcSetKeyboard" class="lc-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateEditorSetting('keyboard', this.value)">
+                        <option value="default" selected>Standard</option>
+                        <option value="vim">Vim</option>
+                        <option value="emacs">Emacs</option>
+                      </select>
+                    </div>
+                    <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                      <span>Autocomplete</span>
+                      <input type="checkbox" id="lcSetAuto" checked onchange="updateEditorSetting('autocomplete', this.checked)">
+                    </label>
+                    <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                      <span>Word Wrap</span>
+                      <input type="checkbox" id="lcSetWrap" onchange="updateEditorSetting('wrap', this.checked)">
+                    </label>
+                  </div>
+                </div>
+              </div>
               <button type="button" id="resetBtn" class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;">Reset</button>
               <button type="button" class="lc-btn-subtle" onclick="toggleEditorExpand(this)" title="Maximize / Restore Editor">&#x2922;</button>
             </div>
@@ -969,7 +1005,116 @@ function pickRandomProblem() {
 
 function toggleLayoutMenu() {
   const menu = document.getElementById("lcLayoutMenu");
+  const setMenu = document.getElementById("lcSettingsMenu");
+  if (setMenu) setMenu.classList.remove("open");
   if (menu) menu.classList.toggle("open");
+}
+
+function toggleSettingsMenu() {
+  const menu = document.getElementById("lcSettingsMenu");
+  const layMenu = document.getElementById("lcLayoutMenu");
+  if (layMenu) layMenu.classList.remove("open");
+  if (menu) menu.classList.toggle("open");
+}
+
+function getEditorSettings() {
+  const defaults = { fontSize: "13.5px", tabSize: 4, keyboard: "default", autocomplete: true, wrap: false };
+  try {
+    const raw = localStorage.getItem("lc_editor_settings");
+    return raw ? Object.assign({}, defaults, JSON.parse(raw)) : defaults;
+  } catch (e) {
+    return defaults;
+  }
+}
+
+function applyEditorSettings(s) {
+  const editorEl = document.getElementById("editorCode");
+  if (!editorEl || !window.ace) return;
+  const ed = ace.edit(editorEl);
+  ed.setFontSize(s.fontSize || "13.5px");
+  ed.session.setTabSize(Number(s.tabSize || 4));
+  ed.session.setUseSoftTabs(true);
+  ed.session.setUseWrapMode(Boolean(s.wrap));
+  ed.setOptions({
+    enableBasicAutocompletion: Boolean(s.autocomplete),
+    enableLiveAutocompletion: Boolean(s.autocomplete),
+  });
+  if (s.keyboard === "vim") ed.setKeyboardHandler("ace/keyboard/vim");
+  else if (s.keyboard === "emacs") ed.setKeyboardHandler("ace/keyboard/emacs");
+  else ed.setKeyboardHandler("");
+
+  const fEl = document.getElementById("lcSetFontSize");
+  const tEl = document.getElementById("lcSetTabSize");
+  const kEl = document.getElementById("lcSetKeyboard");
+  const aEl = document.getElementById("lcSetAuto");
+  const wEl = document.getElementById("lcSetWrap");
+  if (fEl) fEl.value = s.fontSize;
+  if (tEl) tEl.value = String(s.tabSize);
+  if (kEl) kEl.value = s.keyboard;
+  if (aEl) aEl.checked = Boolean(s.autocomplete);
+  if (wEl) wEl.checked = Boolean(s.wrap);
+}
+
+function updateEditorSetting(key, val) {
+  const s = getEditorSettings();
+  s[key] = val;
+  try { localStorage.setItem("lc_editor_settings", JSON.stringify(s)); } catch (e) {}
+  applyEditorSettings(s);
+}
+
+function formatEditorCode() {
+  const editorEl = document.getElementById("editorCode");
+  const lang = document.getElementById("language")?.value || "python";
+  if (!editorEl || !window.ace) return;
+  const ed = ace.edit(editorEl);
+  const s = getEditorSettings();
+  const indentUnit = " ".repeat(Number(s.tabSize || 4));
+  const rawLines = ed.getValue().replace(/\r\n/g, "\n").split("\n");
+  let formatted = "";
+
+  if (lang === "python") {
+    const out = [];
+    let blanks = 0;
+    for (const line of rawLines) {
+      const cleaned = line.replace(/\t/g, indentUnit).replace(/[ \t]+$/g, "");
+      if (!cleaned.trim()) {
+        blanks += 1;
+        if (blanks <= 2) out.push("");
+      } else {
+        blanks = 0;
+        out.push(cleaned);
+      }
+    }
+    formatted = out.join("\n").trimEnd() + "\n";
+  } else {
+    let depth = 0;
+    const out = [];
+    let blanks = 0;
+    for (const raw of rawLines) {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        blanks += 1;
+        if (blanks <= 1) out.push("");
+        continue;
+      }
+      blanks = 0;
+      if (trimmed.startsWith("}") || trimmed.startsWith("]")) depth = Math.max(0, depth - 1);
+      out.push(indentUnit.repeat(depth) + trimmed);
+      const opens = (trimmed.match(/\{/g) || []).length;
+      const closes = (trimmed.match(/\}/g) || []).length;
+      if (opens > closes) depth += (opens - closes);
+      else if (closes > opens && !trimmed.startsWith("}")) depth = Math.max(0, depth - (closes - opens));
+    }
+    formatted = out.join("\n").trimEnd() + "\n";
+  }
+
+  ed.setValue(formatted, -1);
+  const btn = document.getElementById("lcFormatBtn");
+  if (btn) {
+    const orig = btn.innerHTML;
+    btn.textContent = "Formatted";
+    setTimeout(() => { btn.innerHTML = orig; }, 1100);
+  }
 }
 
 function setWorkspaceLayout(mode) {
@@ -1240,12 +1385,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (saveStatusEl) saveStatusEl.textContent = "Modified";
   });
 
-  const fontSizeSel = document.getElementById("lcFontSize");
-  if (fontSizeSel) {
-    fontSizeSel.addEventListener("change", function () {
-      editor.setFontSize(fontSizeSel.value);
-    });
-  }
+  applyEditorSettings(getEditorSettings());
 
   const resizer = document.getElementById("lcResizer");
   const workspaceEl = document.querySelector(".lc-workspace");
@@ -1355,6 +1495,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const wrap = document.querySelector(".lc-layout-wrap");
     const menu = document.getElementById("lcLayoutMenu");
     if (menu && wrap && !wrap.contains(e.target)) menu.classList.remove("open");
+    const setWrap = document.getElementById("lcSettingsWrap");
+    const setMenu = document.getElementById("lcSettingsMenu");
+    if (setMenu && setWrap && !setWrap.contains(e.target)) setMenu.classList.remove("open");
   });
 });
 </script>
