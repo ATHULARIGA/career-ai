@@ -1489,22 +1489,46 @@ def build_failure_debug(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def estimate_complexity(code: str, language: str, constraints: list[str]) -> dict[str, str]:
+    raw_lines = (code or "").splitlines()
     src = (code or "").lower()
-    loops = src.count("for ") + src.count("while ")
-    nested = src.count("for ") >= 2 or ("for " in src and "while " in src)
-    recursion = ("def " in src and "return" in src and "solve(" in src and "solve(" in src[src.find("solve(") + 1:]) or ("solve(" in src and "solve(" in src[src.find("solve(") + 1:])
-    big_o = "O(n)"
-    if nested or loops >= 2:
+    # Count real loop statements (exclude Python list/generator comprehensions on single lines)
+    loop_indents: list[int] = []
+    has_nested = False
+    for ln in raw_lines:
+        stripped = ln.lstrip()
+        if not stripped or stripped.startswith(("#", "//", "/*", "*")):
+            continue
+        low = stripped.lower()
+        is_loop = low.startswith(("for ", "for(", "while ", "while("))
+        if is_loop:
+            indent = len(ln) - len(stripped)
+            if any(indent > prev for prev in loop_indents):
+                has_nested = True
+            loop_indents = [prev for prev in loop_indents if prev < indent] + [indent]
+
+    recursion = "solve(" in src and src.count("solve(") >= 2
+    has_sort = any(tok in src for tok in (".sort(", "sorted(", "arrays.sort", "std::sort"))
+
+    if has_nested:
         big_o = "O(n^2)"
-    elif recursion:
+    elif recursion and not loop_indents:
         big_o = "O(2^n)"
+    elif loop_indents and has_sort:
+        big_o = "O(n log n)"
+    elif loop_indents:
+        big_o = "O(n)"
+    elif has_sort:
+        big_o = "O(n log n)"
+    else:
+        big_o = "O(1)"
+
     expected = "O(n) or better"
     cons = " ".join(constraints or []).lower()
     if "10^5" in cons or "100000" in cons:
         expected = "O(n log n) or better"
     if "10^3" in cons:
         expected = "O(n^2) is acceptable"
-    verdict = "aligned" if ("n^2" in big_o and "n^2" in expected) or ("n^2" not in big_o and "or better" in expected) else "needs_optimization"
+    verdict = "aligned" if ("n^2" in big_o and "n^2" in expected) or ("n^2" not in big_o and "2^n" not in big_o and "or better" in expected) else "needs_optimization"
     return {"estimated": big_o, "expected": expected, "verdict": verdict}
 
 
@@ -2543,11 +2567,17 @@ def evaluate_submission(
         "language": language,
         "passed": passed,
         "total": len(tests),
-        "status": "Accepted" if passed == len(tests) else ("Partial" if passed > 0 else "Failed"),
+        "status": "Accepted" if passed == len(tests) else "Wrong Answer",
         "runtime_ms": round(total_time, 1),
         "cases": case_results,
     }
-    result["failure_reason"] = classify_failure_reason(result)
+    failure_reason = classify_failure_reason(result)
+    if passed < len(tests):
+        if failure_reason == "timeout":
+            result["status"] = "Time Limit Exceeded"
+        elif failure_reason in ("runtime_error", "syntax_error"):
+            result["status"] = "Runtime Error"
+    result["failure_reason"] = failure_reason
     result["complexity"] = estimate_complexity(code, language, problem.get("constraints", []))
     result["failure_debug"] = build_failure_debug(result)
     return result

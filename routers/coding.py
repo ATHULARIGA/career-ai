@@ -305,6 +305,127 @@ def coding_submit(
     return _coding_result_response(request, selected, language, code, result, explanation, timed_mode, timed_state)
 
 
+@router.post("/coding/api/run", response_class=JSONResponse)
+def coding_api_run(
+    request: Request,
+    problem_id: str = Form(...),
+    code: str = Form(""),
+    language: str = Form("python"),
+    custom_input: str = Form(""),
+    explanation: str = Form(""),
+    timed_mode: str = Form(""),
+):
+    selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    code = (code or "")[:CODING_MAX_CODE_CHARS]
+    custom_input = (custom_input or "")[:CODING_MAX_CUSTOM_INPUT_CHARS]
+    timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
+    request.session[f"lang_{selected['id']}"] = language
+    request.session[f"code_{selected['id']}_{language}"] = code
+    request.session[f"custom_input_{selected['id']}"] = custom_input
+    result = evaluate_submission(selected, code, language=language, mode="run", custom_input=custom_input)
+    save_submission(
+        problem_id=selected["id"],
+        language=language,
+        mode="run",
+        status=result["status"],
+        passed=result["passed"],
+        total=result["total"],
+        runtime_ms=result["runtime_ms"],
+        user_email=request.session.get("user_email", ""),
+        explanation=explanation,
+    )
+    save_attempt_timeline(
+        problem_id=selected["id"],
+        language=language,
+        mode="run",
+        status=result["status"],
+        passed=result["passed"],
+        total=result["total"],
+        runtime_ms=result["runtime_ms"],
+        code=code,
+        user_email=request.session.get("user_email", ""),
+        explanation=explanation,
+        result=result,
+    )
+    return JSONResponse({
+        "ok": True,
+        "result": result,
+        "editorial": editorial_bundle(selected, result, code, language=language),
+        "followups": coding_followup_questions(selected, code, language=language),
+        "timed_state": timed_state,
+    })
+
+
+@router.post("/coding/api/submit", response_class=JSONResponse)
+def coding_api_submit(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    problem_id: str = Form(...),
+    code: str = Form(""),
+    language: str = Form("python"),
+    explanation: str = Form(""),
+    timed_mode: str = Form(""),
+    idem_key: str = Form(""),
+):
+    selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    code = (code or "")[:CODING_MAX_CODE_CHARS]
+    timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
+    if timed_state.get("enabled") and timed_state.get("expired"):
+        return JSONResponse({"ok": False, "error": "Timed interview mode expired. Start a new timed session to submit.", "timed_state": timed_state}, status_code=400)
+    if timed_state.get("enabled") and timed_state.get("submitted"):
+        return JSONResponse({"ok": False, "error": "Timed interview mode allows only one submit attempt.", "timed_state": timed_state}, status_code=400)
+
+    if cached := fetch_idempotent_response(idem_key):
+        return JSONResponse({
+            "ok": True,
+            "result": cached,
+            "editorial": editorial_bundle(selected, cached, code, language=language),
+            "timed_state": timed_state,
+        })
+
+    request.session[f"lang_{selected['id']}"] = language
+    request.session[f"code_{selected['id']}_{language}"] = code
+
+    if CODING_ASYNC_JUDGE:
+        job_id = enqueue_judge_job(
+            user_email=request.session.get("user_email", ""),
+            problem_id=selected["id"],
+            language=language,
+            mode="submit",
+            code_text=code,
+            custom_input="",
+            explanation=explanation,
+            idem_key=idem_key,
+            timed_mode=timed_mode,
+        )
+        background_tasks.add_task(process_judge_job, job_id)
+        if timed_state.get("enabled"):
+            _mark_timed_mode_submitted(request, selected["id"], job_id=job_id)
+            timed_state = _timed_mode_state(request, selected["id"])
+        return JSONResponse({
+            "ok": True,
+            "judge_job": {"job_id": job_id, "status": "queued", "problem_id": selected["id"], "language": language},
+            "timed_state": timed_state,
+        })
+
+    result = evaluate_submission(selected, code, language=language, mode="submit")
+    _record_coding_submission(request, selected, language, code, explanation, idem_key, result)
+    if timed_state.get("enabled"):
+        _mark_timed_mode_submitted(request, selected["id"])
+        timed_state = _timed_mode_state(request, selected["id"])
+    return JSONResponse({
+        "ok": True,
+        "result": result,
+        "editorial": editorial_bundle(selected, result, code, language=language),
+        "followups": coding_followup_questions(selected, code, language=language),
+        "timed_state": timed_state,
+    })
+
+
 @router.get("/coding/judge-status/{job_id}")
 def coding_judge_status(request: Request, job_id: str):
     job = get_judge_job(job_id, request.session.get("user_email", ""))
