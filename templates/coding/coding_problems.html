@@ -57,9 +57,79 @@
 }
 .cp-filter-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
   gap: 12px;
   align-items: center;
+}
+.cp-daily-card {
+  margin-bottom: 16px;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  border: 1.5px solid #3b82f6 !important;
+}
+.theme-dark .cp-daily-card {
+  border: 1px solid rgba(255, 75, 75, 0.55) !important;
+  background: #252423;
+}
+.cp-daily-eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #1d4ed8;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+.theme-dark .cp-daily-eyebrow {
+  color: #ff4b4b;
+}
+.cp-daily-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.theme-dark .cp-daily-title {
+  color: #f5f4f2;
+}
+.cp-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cp-star-btn {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #64748b;
+  transition: all 0.15s ease;
+}
+.cp-star-btn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+}
+.cp-star-btn.starred {
+  color: #f59e0b;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+}
+.theme-dark .cp-star-btn {
+  border-color: #615e5b;
+  color: #93908d;
+  border-radius: 4px;
+}
+.theme-dark .cp-star-btn.starred {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(245, 158, 11, 0.14);
 }
 .cp-progress-card {
   margin-bottom: 18px;
@@ -440,6 +510,37 @@
       </div>
     </div>
 
+    <!-- Daily Challenge Banner -->
+    {% if daily_challenge %}
+    {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
+    <div class="rr-form cp-daily-card">
+      <div>
+        <p class="cp-daily-eyebrow">Daily Challenge &middot; {{ daily_date }}</p>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h2 class="cp-daily-title">{{ daily_challenge.title }}</h2>
+          {% if daily_status == 'solved' %}
+          <span class="cp-status-solved">&#10003; Completed Today</span>
+          {% endif %}
+          {% if (daily_challenge.difficulty or '')|lower == 'easy' %}
+          <span class="cp-badge-easy">Easy</span>
+          {% elif (daily_challenge.difficulty or '')|lower == 'medium' %}
+          <span class="cp-badge-medium">Medium</span>
+          {% else %}
+          <span class="cp-badge-hard">Hard</span>
+          {% endif %}
+          {% if daily_challenge.acceptance_rate %}
+          <span class="cp-acceptance-badge">{{ "%.1f"|format(daily_challenge.acceptance_rate) }}% acceptance</span>
+          {% endif %}
+        </div>
+      </div>
+      <div>
+        <a class="rr-submit cp-header-btn" href="/coding?problem={{ daily_challenge.id }}">
+          {{ "Review Solution →" if daily_status == 'solved' else "Solve Daily Challenge →" }}
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Progress Tracker -->
     {% if progress %}
     <div class="rr-form cp-progress-card">
@@ -501,6 +602,17 @@
             <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
             <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
             <option value="Attempted" {% if status_filter == "Attempted" %}selected{% endif %}>Attempted</option>
+            <option value="Bookmarked">Bookmarked ★</option>
+          </select>
+        </div>
+        <div class="rr-field cp-filter-field">
+          <label for="cp-sort" class="visually-hidden">Sort problems</label>
+          <select id="cp-sort" aria-label="Sort problems" onchange="applyProblemFilters()">
+            <option value="default">Sort: Default</option>
+            <option value="diff_asc">Difficulty: Easy &rarr; Hard</option>
+            <option value="diff_desc">Difficulty: Hard &rarr; Easy</option>
+            <option value="acc_desc">Acceptance: High &rarr; Low</option>
+            <option value="acc_asc">Acceptance: Low &rarr; High</option>
           </select>
         </div>
         <div>
@@ -535,11 +647,17 @@
         {% set p_status = (statuses or {}).get(p.id, '') %}
         {% set p_companies = (problem_companies or {}).get(p.id, []) %}
         {% set is_visible = (visible_ids is not defined) or (p.id in visible_ids) %}
+        {% set diff_l = (p.difficulty or '')|lower %}
+        {% set diff_rank = 1 if diff_l == 'easy' else (2 if diff_l == 'medium' else 3) %}
         <div
           class="cp-problem-row"
+          data-id="{{ p.id }}"
+          data-order="{{ loop.index0 }}"
+          data-diff-rank="{{ diff_rank }}"
+          data-acceptance="{{ p.acceptance_rate or 0 }}"
           data-title="{{ (p.title or '')|lower|e }}"
           data-desc="{{ (p.description or '')|lower|e }}"
-          data-difficulty="{{ (p.difficulty or '')|lower|e }}"
+          data-difficulty="{{ diff_l|e }}"
           data-tags="{{ (p.tags or [])|join('|')|lower|e }}"
           data-companies="{{ p_companies|join('|')|lower|e }}"
           data-status="{{ p_status }}"
@@ -574,7 +692,8 @@
               {% endfor %}
             </div>
           </div>
-          <div>
+          <div class="cp-row-actions">
+            <button type="button" class="cp-star-btn" data-star-id="{{ p.id }}" onclick="toggleBookmark('{{ p.id }}', this)" aria-label="Bookmark {{ p.title }}" title="Bookmark problem">&#9734;</button>
             <a class="rr-submit cp-solve-btn" href="/coding?problem={{ p.id }}" aria-label="Solve {{ p.title }}">Solve &rarr;</a>
           </div>
         </div>
@@ -587,6 +706,50 @@
 </section>
 
 <script>
+const BOOKMARK_STORAGE_KEY = 'resumate_bookmarked_problems';
+
+function getBookmarks() {
+  try {
+    const raw = localStorage.getItem(BOOKMARK_STORAGE_KEY);
+    const arr = JSON.parse(raw || '[]');
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveBookmarks(setObj) {
+  try {
+    localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify([...setObj]));
+  } catch {}
+}
+
+function renderBookmarkButtons() {
+  const bookmarks = getBookmarks();
+  document.querySelectorAll('.cp-star-btn[data-star-id]').forEach((btn) => {
+    const pid = btn.dataset.starId;
+    const isStarred = bookmarks.has(pid);
+    btn.classList.toggle('starred', isStarred);
+    btn.innerHTML = isStarred ? '&#9733;' : '&#9734;';
+    btn.setAttribute('aria-pressed', isStarred ? 'true' : 'false');
+  });
+}
+
+function toggleBookmark(problemId, btn) {
+  const bookmarks = getBookmarks();
+  if (bookmarks.has(problemId)) {
+    bookmarks.delete(problemId);
+  } else {
+    bookmarks.add(problemId);
+  }
+  saveBookmarks(bookmarks);
+  renderBookmarkButtons();
+  const statusEl = document.getElementById('cp-status');
+  if (statusEl && statusEl.value === 'Bookmarked') {
+    applyProblemFilters();
+  }
+}
+
 function selectTopicFilter(topic) {
   const topicInput = document.getElementById('cp-topic');
   if (!topicInput) return;
@@ -606,11 +769,13 @@ function resetProblemFilters() {
   const diffEl = document.getElementById('cp-diff');
   const compEl = document.getElementById('cp-company');
   const statusEl = document.getElementById('cp-status');
+  const sortEl = document.getElementById('cp-sort');
   const topicEl = document.getElementById('cp-topic');
   if (qEl) qEl.value = '';
   if (diffEl) diffEl.value = 'All';
   if (compEl) compEl.value = '';
   if (statusEl) statusEl.value = 'All';
+  if (sortEl) sortEl.value = 'default';
   if (topicEl) topicEl.value = '';
   document.querySelectorAll('#cpTopicBar .cp-topic-pill').forEach((btn) => {
     btn.classList.toggle('active', (btn.dataset.topic || '') === '');
@@ -623,10 +788,26 @@ function applyProblemFilters() {
   const diff = ((document.getElementById('cp-diff') || {}).value || 'All').trim().toLowerCase();
   const comp = ((document.getElementById('cp-company') || {}).value || '').trim().toLowerCase();
   const status = ((document.getElementById('cp-status') || {}).value || 'All').trim().toLowerCase();
+  const sortMode = ((document.getElementById('cp-sort') || {}).value || 'default').trim().toLowerCase();
   const topic = ((document.getElementById('cp-topic') || {}).value || '').trim().toLowerCase();
+  const bookmarks = getBookmarks();
+
+  const stack = document.getElementById('cpProblemsStack');
+  const rows = [...document.querySelectorAll('#cpProblemsStack .cp-problem-row')];
+  rows.sort((a, b) => {
+    if (sortMode === 'diff_asc') return Number(a.dataset.diffRank) - Number(b.dataset.diffRank) || Number(a.dataset.order) - Number(b.dataset.order);
+    if (sortMode === 'diff_desc') return Number(b.dataset.diffRank) - Number(a.dataset.diffRank) || Number(a.dataset.order) - Number(b.dataset.order);
+    if (sortMode === 'acc_desc') return Number(b.dataset.acceptance) - Number(a.dataset.acceptance);
+    if (sortMode === 'acc_asc') return Number(a.dataset.acceptance) - Number(b.dataset.acceptance);
+    return Number(a.dataset.order) - Number(b.dataset.order);
+  });
+  if (stack) {
+    rows.forEach((row) => stack.appendChild(row));
+  }
 
   let visibleCount = 0;
-  document.querySelectorAll('#cpProblemsStack .cp-problem-row').forEach((row) => {
+  rows.forEach((row) => {
+    const pid = row.dataset.id || '';
     const title = row.dataset.title || '';
     const desc = row.dataset.desc || '';
     const rDiff = row.dataset.difficulty || '';
@@ -642,7 +823,8 @@ function applyProblemFilters() {
       status === 'all' ||
       (status === 'solved' && rStatus === 'solved') ||
       (status === 'attempted' && rStatus === 'attempted') ||
-      (status === 'todo' && rStatus !== 'solved')
+      (status === 'todo' && rStatus !== 'solved') ||
+      (status === 'bookmarked' && bookmarks.has(pid))
     );
 
     const show = matchQ && matchDiff && matchComp && matchTopic && matchStatus;
@@ -662,7 +844,7 @@ function applyProblemFilters() {
   }
   const clearBtn = document.getElementById('cpClearFiltersBtn');
   if (clearBtn) {
-    const hasFilters = Boolean(q || diff !== 'all' || comp || status !== 'all' || topic);
+    const hasFilters = Boolean(q || diff !== 'all' || comp || status !== 'all' || topic || sortMode !== 'default');
     clearBtn.style.display = hasFilters ? '' : 'none';
   }
 
@@ -670,10 +852,12 @@ function applyProblemFilters() {
   if (q) params.set('q', (document.getElementById('cp-search') || {}).value.trim());
   if (diff !== 'all') params.set('difficulty', (document.getElementById('cp-diff') || {}).value);
   if (comp) params.set('company', (document.getElementById('cp-company') || {}).value);
-  if (status !== 'all') params.set('status', (document.getElementById('cp-status') || {}).value);
+  if (status !== 'all' && status !== 'bookmarked') params.set('status', (document.getElementById('cp-status') || {}).value);
   if (topic) params.set('topic', (document.getElementById('cp-topic') || {}).value);
   const qs = params.toString();
   history.replaceState(null, '', qs ? `/coding/problems?${qs}` : '/coding/problems');
 }
+
+document.addEventListener('DOMContentLoaded', renderBookmarkButtons);
 </script>
 {% endblock %}

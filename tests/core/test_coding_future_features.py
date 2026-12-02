@@ -158,6 +158,9 @@ def test_problem_list_status_badges_and_progress(tmp_path):
     assert "All Topics (" in resp.text
     assert "% acceptance" in resp.text
     assert "applyProblemFilters" in resp.text
+    assert "Daily Challenge" in resp.text
+    assert "cp-sort" in resp.text
+    assert "toggleBookmark" in resp.text
 
     topic_resp = client.get("/coding/problems?topic=Math")
     assert topic_resp.status_code == 200

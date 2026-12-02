@@ -581,6 +581,7 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
 
 @router.get("/coding/problems", response_class=HTMLResponse)
 def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = ""):
+    import datetime
     import random
     from collections import Counter
     from services.coding.coding_platform import get_user_problem_statuses
@@ -621,6 +622,8 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
         "by_difficulty": by_diff,
     }
     pick_random_id = random.choice(unsolved_ids) if unsolved_ids else (all_problems[0]["id"] if all_problems else "")
+    today_date = datetime.date.today()
+    daily_challenge = all_problems[today_date.toordinal() % len(all_problems)] if all_problems else None
     topic_counts = sorted(tag_counter.items(), key=lambda x: (-x[1], x[0]))
 
     problem_companies: dict[str, list[str]] = {}
@@ -676,6 +679,8 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
             "statuses": statuses,
             "progress": progress,
             "pick_random_id": pick_random_id,
+            "daily_challenge": daily_challenge,
+            "daily_date": today_date.isoformat(),
         },
     )
 
