@@ -431,6 +431,98 @@
 }
 .lc-dot-ok { background: #10b981; }
 .lc-dot-bad { background: #ef4444; }
+/* ── Layouts Popover & Modes ── */
+.lc-layout-wrap { position: relative; display: inline-flex; }
+.lc-layout-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16);
+  z-index: 60;
+}
+.theme-dark .lc-layout-menu {
+  background: #252423;
+  border-color: #3c3a38;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+.lc-layout-menu.open { display: block; }
+.lc-layout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+.lc-layout-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.lc-layout-opt.active { border-color: #2cbe60; }
+.theme-dark .lc-layout-opt { background: #1a1918; border-color: #3c3a38; }
+.theme-dark .lc-layout-opt.active { border-color: #2cbe60; }
+.lc-layout-thumb {
+  width: 100%;
+  height: 44px;
+  display: grid;
+  gap: 3px;
+}
+.lc-thumb-box { background: #cbd5e1; border-radius: 3px; }
+.theme-dark .lc-thumb-box { background: #3c3a38; }
+.lc-focus-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.theme-dark .lc-focus-btn { background: #2f2e2c; border-color: #4a4845; }
+.theme-dark .lc-focus-btn.active { border-color: #2cbe60; color: #2cbe60; }
+
+/* Layout Mode Variants */
+.lc-workspace.layout-leet {
+  grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.15fr) minmax(300px, 0.95fr);
+  gap: 10px;
+}
+.lc-workspace.layout-leet .lc-resizer { display: none; }
+.lc-workspace.layout-leet .lc-right-stack { display: contents; }
+.lc-workspace.layout-leet #lcEditorCard .lc-ace { height: 640px; }
+.lc-workspace.layout-leet #lcConsoleCard { max-height: 780px; overflow-y: auto; }
+@media (max-width: 1120px) {
+  .lc-workspace.layout-leet { grid-template-columns: 1fr; }
+  .lc-workspace.layout-leet .lc-right-stack { display: flex; }
+}
+.lc-workspace.layout-stacked {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.lc-workspace.layout-stacked .lc-resizer { display: none; }
+.lc-workspace.layout-stacked .lc-left-card { max-height: 360px; }
+.lc-workspace.layout-focus {
+  grid-template-columns: 1fr;
+}
+.lc-workspace.layout-focus .lc-left-card,
+.lc-workspace.layout-focus .lc-resizer { display: none; }
+.lc-workspace.layout-focus #lcEditorCard .lc-ace { height: 430px; }
 .lc-page .cp-tab-panel { display: none; }
 .lc-page .cp-tab-panel.active { display: block; }
 .lc-err-box {
@@ -516,6 +608,56 @@
         {% if timed_state.enabled %}
         <button type="submit" formaction="/coding/timed/reset" formmethod="post" class="btn-secondary" style="padding:6px 10px; font-size:0.82rem;">Reset Timer</button>
         {% endif %}
+        <div class="lc-layout-wrap">
+          <button type="button" id="lcLayoutBtn" class="lc-back-link" style="cursor:pointer;" onclick="toggleLayoutMenu()" title="Switch Workspace Layout">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="5" height="5" rx="1"></rect>
+              <rect x="9.5" y="1.5" width="5" height="5" rx="1"></rect>
+              <rect x="1.5" y="9.5" width="5" height="5" rx="1"></rect>
+              <rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect>
+            </svg>
+            Layout
+          </button>
+          <div id="lcLayoutMenu" class="lc-layout-menu">
+            <div style="font-size:0.88rem; font-weight:700;">Layouts</div>
+            <div class="lc-layout-grid">
+              <button type="button" class="lc-layout-opt active" data-layout="default" onclick="setWorkspaceLayout('default')">
+                <div class="lc-layout-thumb" style="grid-template-columns: 1fr 1fr;">
+                  <div class="lc-thumb-box"></div>
+                  <div style="display:grid; grid-template-rows:2fr 1fr; gap:3px;">
+                    <div class="lc-thumb-box"></div><div class="lc-thumb-box"></div>
+                  </div>
+                </div>
+                <span>Default</span>
+              </button>
+              <button type="button" class="lc-layout-opt" data-layout="leet" onclick="setWorkspaceLayout('leet')">
+                <div class="lc-layout-thumb" style="grid-template-columns: 1fr 1fr 1fr;">
+                  <div class="lc-thumb-box"></div><div class="lc-thumb-box"></div><div class="lc-thumb-box"></div>
+                </div>
+                <span>Leet (3-Col)</span>
+              </button>
+              <button type="button" class="lc-layout-opt" data-layout="stacked" onclick="setWorkspaceLayout('stacked')">
+                <div class="lc-layout-thumb" style="grid-template-rows: 1fr 1fr;">
+                  <div class="lc-thumb-box"></div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:3px;">
+                    <div class="lc-thumb-box"></div><div class="lc-thumb-box"></div>
+                  </div>
+                </div>
+                <span>Stacked</span>
+              </button>
+              <button type="button" class="lc-layout-opt" data-layout="note" onclick="setWorkspaceLayout('note')">
+                <div class="lc-layout-thumb" style="grid-template-columns: 1fr 1fr;">
+                  <div class="lc-thumb-box"></div>
+                  <div style="display:grid; grid-template-rows:1fr 1fr; gap:3px;">
+                    <div class="lc-thumb-box"></div><div class="lc-thumb-box"></div>
+                  </div>
+                </div>
+                <span>Notes Split</span>
+              </button>
+            </div>
+            <button type="button" id="lcFocusBtn" class="lc-focus-btn" onclick="setWorkspaceLayout('focus')">Focus Mode</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -823,6 +965,37 @@ function pickRandomProblem() {
   const pool = LC_PROBLEM_IDS.length > 1 ? LC_PROBLEM_IDS.filter((id) => id !== cur) : LC_PROBLEM_IDS;
   const nextId = pool[Math.floor(Math.random() * pool.length)];
   window.location.href = "/coding?problem=" + encodeURIComponent(nextId) + "&language=" + encodeURIComponent(lang);
+}
+
+function toggleLayoutMenu() {
+  const menu = document.getElementById("lcLayoutMenu");
+  if (menu) menu.classList.toggle("open");
+}
+
+function setWorkspaceLayout(mode) {
+  const ws = document.querySelector(".lc-workspace");
+  if (!ws) return;
+  ws.classList.remove("layout-leet", "layout-stacked", "layout-focus");
+  if (mode === "leet") ws.classList.add("layout-leet");
+  else if (mode === "stacked") ws.classList.add("layout-stacked");
+  else if (mode === "focus") ws.classList.add("layout-focus");
+
+  if (mode === "note") {
+    const notesBtn = document.querySelector('[data-tab="lc-notes-tab"]');
+    if (notesBtn) notesBtn.click();
+  }
+
+  document.querySelectorAll(".lc-layout-opt").forEach((b) => {
+    b.classList.toggle("active", b.dataset.layout === mode);
+  });
+  const focusBtn = document.getElementById("lcFocusBtn");
+  if (focusBtn) focusBtn.classList.toggle("active", mode === "focus");
+
+  try { localStorage.setItem("lc_workspace_layout", mode); } catch (e) {}
+  const menu = document.getElementById("lcLayoutMenu");
+  if (menu) menu.classList.remove("open");
+  const editorEl = document.getElementById("editorCode");
+  if (editorEl && window.ace) setTimeout(() => ace.edit(editorEl).resize(), 30);
 }
 
 function showSampleCase(idx, btn) {
@@ -1173,6 +1346,16 @@ document.addEventListener("DOMContentLoaded", function () {
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   window.addEventListener("resize", function () { editor.resize(); });
+
+  try {
+    const savedLayout = localStorage.getItem("lc_workspace_layout");
+    if (savedLayout && savedLayout !== "default") setWorkspaceLayout(savedLayout);
+  } catch (e) {}
+  document.addEventListener("click", function (e) {
+    const wrap = document.querySelector(".lc-layout-wrap");
+    const menu = document.getElementById("lcLayoutMenu");
+    if (menu && wrap && !wrap.contains(e.target)) menu.classList.remove("open");
+  });
 });
 </script>
 {% endblock %}
