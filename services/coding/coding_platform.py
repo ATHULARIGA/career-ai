@@ -1818,9 +1818,10 @@ def ai_code_review(
     try:
         from services.ai.provider import get_ai_providers, invoke_json_llm
 
-        providers = get_ai_providers()
+        providers = get_ai_providers(timeout=7)
         if not providers:
             return fallback_out
+        providers = [(providers[0][0], providers[0][1][:1], providers[0][2])]
 
         prompt = (
             f"You are a senior algorithms interviewer reviewing a candidate's {language} solution.\n"

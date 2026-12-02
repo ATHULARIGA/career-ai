@@ -48,7 +48,7 @@ def test_sandbox_piston_provider(monkeypatch):
     assert out.strip() == "42"
 
 
-def test_sandbox_auto_falls_back_to_piston_when_runtime_missing(monkeypatch):
+def test_sandbox_auto_falls_back_to_wandbox_when_runtime_missing(monkeypatch):
     monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "local")
     monkeypatch.setenv("CODING_SANDBOX_NO_REMOTE", "0")
     monkeypatch.setattr(sandbox.shutil, "which", lambda _: None)
@@ -58,7 +58,7 @@ def test_sandbox_auto_falls_back_to_piston_when_runtime_missing(monkeypatch):
             pass
 
         def json(self):
-            return {"run": {"code": 0, "stdout": "0 1\n", "stderr": ""}}
+            return {"status": "0", "program_output": "0 1\n", "program_error": ""}
 
     monkeypatch.setattr(sandbox.requests, "post", lambda *a, **kw: FakeResp())
     ok, out, err, _ = coding_platform.run_code_once("public class Solution { public static String solve(String x){ return \"0 1\"; } }", "2 7\n9", language="java")
