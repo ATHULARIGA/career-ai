@@ -2392,8 +2392,10 @@ function switchMainTab(tab) {
   const btnCs = document.getElementById('tabBtnCheatsheet');
   const viewSim = document.getElementById('viewSimulator');
   const viewCs = document.getElementById('viewCheatsheet');
+  const pageWrap = document.getElementById('ivPageWrap');
 
   if (tab === 'cheatsheet') {
+    if (pageWrap) pageWrap.classList.remove('chat-session-active');
     btnSim.classList.remove('active');
     btnSim.setAttribute('aria-selected', 'false');
     btnSim.setAttribute('tabindex', '-1');
@@ -2412,6 +2414,9 @@ function switchMainTab(tab) {
       renderCards();
     }
   } else {
+    if (pageWrap && document.getElementById('ivChat-container')) {
+      pageWrap.classList.add('chat-session-active');
+    }
     btnCs.classList.remove('active');
     btnCs.setAttribute('aria-selected', 'false');
     btnCs.setAttribute('tabindex', '-1');
