@@ -141,7 +141,12 @@
 .crt-workspace.layout-focus { grid-template-columns: 1fr; }
 .crt-workspace.layout-focus .crt-left-card, .crt-workspace.layout-focus .crt-resizer { display: none; }
 .crt-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-.crt-table th, .crt-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.25); }
+.crt-table th, .crt-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.25); font-size: 0.9rem; }
+.crt-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+.crt-kpi { padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc; }
+.theme-dark .crt-kpi { background: #1a1918; border-color: #3c3a38; }
+.crt-kpi-label { font-size: 0.74rem; text-transform: uppercase; font-weight: 700; color: var(--ui-text-muted); }
+.crt-kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
 </style>
 {% endblock %}
 
@@ -216,36 +221,83 @@
   </div>
 
   {% elif attempt.status == 'completed' %}
-  <div class="crt-card crt-pad">
-    <p class="rr-eyebrow" style="margin:0 0 4px;">Submission Complete</p>
-    <h2 style="margin:0 0 6px;">Thank you, {{ attempt.candidate_name }}!</h2>
-    <p style="margin:0 0 14px; color:var(--ui-text-muted);">
-      Your test has been submitted{% if round.organizer_email %} and sent to the organizer{% endif %}.
-      Score: <strong>{{ attempt.solved_count }}/{{ attempt.total_problems }}</strong> solved ({{ attempt.score_pct }}%).
-    </p>
-    <table class="crt-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Problem</th>
-          <th>Difficulty</th>
-          <th>Status</th>
-          <th>Tests Passed</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for q in questions %}
-        {% set r = attempt.results.get(q.id, {}) %}
-        <tr>
-          <td>{{ loop.index }}</td>
-          <td>{{ q.title }}</td>
-          <td><span class="crt-diff crt-{{ (q.difficulty or 'medium')|lower }}">{{ q.difficulty }}</span></td>
-          <td><strong>{{ r.get('status', 'Not Submitted') }}</strong></td>
-          <td>{{ r.get('passed', 0) }}/{{ r.get('total', (q.sample_tests|length) + (q.hidden_tests|length)) }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% set elapsed_sec = ((attempt.finished_ts or 0) - (attempt.started_ts or 0)) if attempt.finished_ts and attempt.started_ts else 0 %}
+  {% set elapsed_min = (elapsed_sec // 60) %}
+  {% set elapsed_rem = (elapsed_sec % 60) %}
+  <div style="max-width:960px; margin:16px auto;">
+    <div class="crt-card crt-pad">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <p class="rr-eyebrow" style="margin:0 0 4px;">Submission Complete</p>
+          <h2 style="margin:0 0 6px; font-size:1.5rem;">Thank you, {{ attempt.candidate_name }}!</h2>
+          <p style="margin:0; color:var(--ui-text-muted); font-size:0.94rem;">
+            Your coding round has been recorded{% if round.organizer_email %} and sent to <strong>{{ round.organizer_email }}</strong>{% endif %}.
+          </p>
+        </div>
+        <span class="crt-diff crt-easy" style="font-size:0.84rem; padding:6px 14px;">Submitted</span>
+      </div>
+
+      <div class="crt-kpis">
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Solved</div>
+          <div class="crt-kpi-val">{{ attempt.solved_count }}/{{ attempt.total_problems }}</div>
+        </div>
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Score</div>
+          <div class="crt-kpi-val">{{ attempt.score_pct }}%</div>
+        </div>
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Time Taken</div>
+          <div class="crt-kpi-val">{{ elapsed_min }}m {{ "%02d"|format(elapsed_rem) }}s</div>
+        </div>
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Attempted</div>
+          <div class="crt-kpi-val">{{ attempt.results|length }}/{{ attempt.total_problems }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crt-card crt-pad">
+      <h3 style="margin:0 0 10px; font-size:1.05rem;">Question Breakdown</h3>
+      <div style="overflow-x:auto;">
+        <table class="crt-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Problem</th>
+              <th>Difficulty</th>
+              <th>Status</th>
+              <th>Tests Passed</th>
+              <th>Language</th>
+              <th>Runtime</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in questions %}
+            {% set r = attempt.results.get(q.id, {}) %}
+            {% set st = r.get('status', 'Not Submitted') %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ q.title }}</strong></td>
+              <td><span class="crt-diff crt-{{ (q.difficulty or 'medium')|lower }}">{{ q.difficulty }}</span></td>
+              <td>
+                <span class="crt-diff {{ 'crt-easy' if st == 'Accepted' else ('crt-hard' if st in ('Wrong Answer', 'Runtime Error', 'Time Limit Exceeded') else '') }}">
+                  {{ st }}
+                </span>
+              </td>
+              <td>{{ r.get('passed', 0) }}/{{ r.get('total', (q.sample_tests|length) + (q.hidden_tests|length)) }}</td>
+              <td>{{ (r.get('language') or '—')|capitalize }}</td>
+              <td>{{ (r.get('runtime_ms') ~ ' ms') if r.get('runtime_ms') else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+        <a href="/coding/problems" class="rr-submit" style="padding:9px 16px;">Practice More Problems &rarr;</a>
+        <a href="/coding/rounds/new" class="btn-secondary" style="padding:9px 16px;">Schedule a Round</a>
+      </div>
+    </div>
   </div>
 
   {% elif selected %}

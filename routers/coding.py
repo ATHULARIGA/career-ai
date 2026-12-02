@@ -991,6 +991,11 @@ def coding_round_submit(
     )
 
 
+@router.get("/coding/round/{round_id}/finish", response_class=RedirectResponse)
+def coding_round_finish_get(round_id: str):
+    return RedirectResponse(f"/coding/round/{round_id}", status_code=303)
+
+
 @router.post("/coding/round/{round_id}/finish", response_class=HTMLResponse)
 def coding_round_finish(
     request: Request,
