@@ -761,16 +761,57 @@
 .theme-dark .cp-empty-text {
   color: #93908d;
 }
+.cp-std-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 18px;
+  align-items: start;
+}
+.cp-std-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 76px;
+}
+.cp-side-card {
+  padding: 16px 18px !important;
+  margin-bottom: 0 !important;
+  border-radius: 12px;
+}
+.cp-prog-bar-wrap {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin: 8px 0 10px;
+}
+.theme-dark .cp-prog-bar-wrap {
+  background: #1a1918;
+}
+.cp-prog-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+}
+@media (max-width: 980px) {
+  .cp-std-grid {
+    grid-template-columns: 1fr;
+  }
+  .cp-std-sidebar {
+    position: static;
+  }
+}
 </style>
 {% endblock %}
 {% block content %}
 <section class="rr-page">
-  <div class="rr-container">
-    <div class="rr-header cp-list-header">
+  <div class="rr-container" style="max-width: 1320px;">
+    <div class="rr-header cp-list-header" style="margin-bottom: 14px;">
       <div>
-        <p class="rr-eyebrow">Coding Practice 2.0</p>
+        <p class="rr-eyebrow">Coding Practice</p>
         <h1>Problem List</h1>
-        <p>Pick a problem, choose your language, and start solving with interview-style feedback.</p>
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         <a class="btn-secondary cp-header-btn" href="/coding/rounds/new">Schedule Round &rarr;</a>
@@ -778,187 +819,130 @@
       </div>
     </div>
 
-    <!-- Top Action Row: Daily Challenge + Timed Coding Challenge -->
-    <div class="cp-top-cards">
-      {% if daily_challenge %}
-      {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
-      <div class="rr-form cp-daily-card">
-        <div>
-          <p class="cp-daily-eyebrow">Daily Challenge &middot; {{ daily_date }}</p>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <h2 class="cp-daily-title">{{ daily_challenge.title }}</h2>
-            {% if daily_status == 'solved' %}
-            <span class="cp-status-solved">&#10003; Solved</span>
-            {% endif %}
-            {% if (daily_challenge.difficulty or '')|lower == 'easy' %}
-            <span class="cp-badge-easy">Easy</span>
-            {% elif (daily_challenge.difficulty or '')|lower == 'medium' %}
-            <span class="cp-badge-medium">Medium</span>
-            {% else %}
-            <span class="cp-badge-hard">Hard</span>
-            {% endif %}
-          </div>
-        </div>
-        <div>
-          <a class="rr-submit cp-header-btn" href="/coding?problem={{ daily_challenge.id }}">
-            {{ "Review →" if daily_status == 'solved' else "Solve Daily →" }}
-          </a>
-        </div>
-      </div>
-      {% endif %}
-
-      <div class="rr-form cp-daily-card" style="border-color: #cbd5e1 !important;">
-        <div style="flex:1; min-width:200px;">
-          <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Timed Coding Challenges</p>
-          <p class="cp-progress-meta" style="margin:0;">Solve a timed set &amp; get an end-of-challenge performance report.</p>
-        </div>
-        <form method="post" action="/coding/challenge/start" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
-          <select name="preset" aria-label="Choose timed challenge preset" class="cp-challenge-select">
-            <option value="sprint">Quick Sprint (20m)</option>
-            <option value="interview" selected>Standard Interview (45m)</option>
-            <option value="hardcore">Hardcore Contest (60m)</option>
-          </select>
-          <button type="submit" class="rr-submit cp-header-btn">Start &rarr;</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Filter Card (LeetCode-style compact toolbar) -->
-    <div class="rr-form cp-filter-card">
-      <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" onsubmit="event.preventDefault(); applyProblemFilters();">
-        <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
-        <input type="hidden" id="cp-sort" value="default">
-
-        <div class="cp-search-pill-wrap">
-          <svg class="cp-search-pill-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="cp-search" name="q" class="cp-search-pill" placeholder="Search questions" aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
-        </div>
-
-        <!-- Sort Popover -->
-        <div class="cp-popover-wrap">
-          <button type="button" id="cpSortMenuBtn" class="cp-icon-circle-btn" aria-label="Sort problems" aria-expanded="false" onclick="toggleCpPopover('cpSortPopover', 'cpSortMenuBtn')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 15V4"></path><path d="M3 8l4-4 4 4"></path>
-              <path d="M17 9v11"></path><path d="M13 16l4 4 4-4"></path>
-            </svg>
+    <div class="cp-std-grid">
+      <!-- Left Main Column: Topics + Unified Toolbar & Problem List -->
+      <div>
+        {% if topic_counts %}
+        <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic" style="margin-bottom: 12px;">
+          <button type="button" class="cp-topic-pill {% if not topic_filter %}active{% endif %}" data-topic="" onclick="selectTopicFilter('')">
+            All Topics ({{ problems|length }})
           </button>
-          <div id="cpSortPopover" class="cp-popover-menu" hidden>
-            <button type="button" class="cp-sort-item active" data-sort="default" onclick="setSortMode('default', this)">
-              <span>Custom</span><span class="cp-sort-check">&#10003;</span>
-            </button>
-            <button type="button" class="cp-sort-item" data-sort="freq_desc" onclick="setSortMode('freq_desc', this)">
-              <span>Frequency</span><span class="cp-sort-check"></span>
-            </button>
-            <button type="button" class="cp-sort-item" data-sort="diff_asc" onclick="setSortMode('diff_asc', this)">
-              <span>Difficulty</span><span class="cp-sort-check"></span>
-            </button>
-            <button type="button" class="cp-sort-item" data-sort="acc_desc" onclick="setSortMode('acc_desc', this)">
-              <span>Acceptance</span><span class="cp-sort-check"></span>
-            </button>
-            <button type="button" class="cp-sort-item" data-sort="id_asc" onclick="setSortMode('id_asc', this)">
-              <span>Question ID</span><span class="cp-sort-check"></span>
-            </button>
-            <div class="cp-sort-divider"></div>
-            <button type="button" id="cpToggleTagsBtn" class="cp-sort-item" onclick="toggleRowTags()">
-              <span>Tags</span><span id="cpTagsEyeIcon" aria-hidden="true">&#128065;</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Filter Popover -->
-        <div class="cp-popover-wrap">
-          <button type="button" id="cpFilterMenuBtn" class="cp-icon-circle-btn" aria-label="Filter problems" aria-expanded="false" onclick="toggleCpPopover('cpFilterPopover', 'cpFilterMenuBtn')">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-            </svg>
-            <span id="cpFilterDot" class="cp-filter-dot"></span>
+          {% for tname, tcount in topic_counts %}
+          <button type="button" class="cp-topic-pill {% if loop.index > 8 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter('{{ tname|e }}')">
+            {{ tname }} ({{ tcount }})
           </button>
-          <div id="cpFilterPopover" class="cp-popover-menu cp-filter-popover" hidden>
-            <div>
-              <label for="cp-diff">Difficulty</label>
-              <select id="cp-diff" name="difficulty" aria-label="Filter by difficulty" onchange="applyProblemFilters()">
-                <option value="All" {% if difficulty == "All" %}selected{% endif %}>All Difficulties</option>
-                <option value="Easy" {% if difficulty == "Easy" %}selected{% endif %}>Easy</option>
-                <option value="Medium" {% if difficulty == "Medium" %}selected{% endif %}>Medium</option>
-                <option value="Hard" {% if difficulty == "Hard" %}selected{% endif %}>Hard</option>
-              </select>
-            </div>
-            <div>
-              <label for="cp-company">Question Set</label>
-              <select id="cp-company" name="company" aria-label="Filter by question set" onchange="applyProblemFilters()">
-                <option value="" {% if not company %}selected{% endif %}>All Sets</option>
-                {% for cname, _ids in company_sets.items() %}
-                <option value="{{ cname }}" {% if company == cname %}selected{% endif %}>{{ cname }} Set</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div>
-              <label for="cp-status">Status</label>
-              <select id="cp-status" name="status" aria-label="Filter by status" onchange="applyProblemFilters()">
-                <option value="All" {% if not status_filter or status_filter == "All" %}selected{% endif %}>All Status</option>
-                <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
-                <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
-                <option value="Attempted" {% if status_filter == "Attempted" %}selected{% endif %}>Attempted</option>
-                <option value="Bookmarked">Bookmarked ★</option>
-              </select>
-            </div>
-            <div>
-              <label for="cp-freq">Frequency</label>
-              <select id="cp-freq" name="frequency" aria-label="Filter by frequency" onchange="applyProblemFilters()">
-                <option value="All" {% if not frequency_filter or frequency_filter == "All" %}selected{% endif %}>All Frequency</option>
-                <option value="High" {% if frequency_filter == "High" %}selected{% endif %}>High Frequency</option>
-                <option value="Medium" {% if frequency_filter == "Medium" %}selected{% endif %}>Medium Frequency</option>
-                <option value="Low" {% if frequency_filter == "Low" %}selected{% endif %}>Low Frequency</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; margin-left:auto; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or (frequency_filter and frequency_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
-      </form>
-
-      {% if topic_counts %}
-      <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic">
-        <button type="button" class="cp-topic-pill {% if not topic_filter %}active{% endif %}" data-topic="" onclick="selectTopicFilter('')">
-          All Topics ({{ problems|length }})
-        </button>
-        {% for tname, tcount in topic_counts %}
-        <button type="button" class="cp-topic-pill {% if loop.index > 8 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter('{{ tname|e }}')">
-          {{ tname }} ({{ tcount }})
-        </button>
-        {% endfor %}
-        {% if topic_counts|length > 8 %}
-        <button type="button" id="cpTopicMoreBtn" class="cp-topic-pill" onclick="toggleMoreTopics(this)">More ({{ topic_counts|length - 8 }}) &#9662;</button>
-        {% endif %}
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- Problems List Card -->
-    <div class="rr-form cp-problems-card">
-      <div class="cp-count-bar" style="flex-wrap:wrap; gap:12px;">
-        <div style="display:flex; flex-direction:column; gap:4px;">
-          <span class="cp-count-text" id="cpCountText">
-            {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
-          </span>
-          {% if progress %}
-          <span class="cp-progress-meta">
-            Progress: <strong>{{ progress.solved }}/{{ progress.total }}</strong> ({{ progress.pct }}%)
-            &middot; Easy {{ progress.by_difficulty.Easy[0] }}/{{ progress.by_difficulty.Easy[1] }}
-            &middot; Medium {{ progress.by_difficulty.Medium[0] }}/{{ progress.by_difficulty.Medium[1] }}
-            &middot; Hard {{ progress.by_difficulty.Hard[0] }}/{{ progress.by_difficulty.Hard[1] }}
-          </span>
+          {% endfor %}
+          {% if topic_counts|length > 8 %}
+          <button type="button" id="cpTopicMoreBtn" class="cp-topic-pill" onclick="toggleMoreTopics(this)">More ({{ topic_counts|length - 8 }}) &#9662;</button>
           {% endif %}
         </div>
-        {% if pick_random_id %}
-        <div>
-          <a class="rr-submit cp-header-btn" href="/coding?problem={{ pick_random_id }}">Pick Random &rarr;</a>
-        </div>
         {% endif %}
-      </div>
+
+        <!-- Unified Toolbar + Problems Card -->
+        <div class="rr-form cp-problems-card">
+          <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" style="margin-bottom: 12px;" onsubmit="event.preventDefault(); applyProblemFilters();">
+            <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
+            <input type="hidden" id="cp-sort" value="default">
+
+            <div class="cp-search-pill-wrap">
+              <svg class="cp-search-pill-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="cp-search" name="q" class="cp-search-pill" placeholder="Search questions" aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
+            </div>
+
+            <!-- Sort Popover -->
+            <div class="cp-popover-wrap">
+              <button type="button" id="cpSortMenuBtn" class="cp-icon-circle-btn" aria-label="Sort problems" aria-expanded="false" onclick="toggleCpPopover('cpSortPopover', 'cpSortMenuBtn')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 15V4"></path><path d="M3 8l4-4 4 4"></path>
+                  <path d="M17 9v11"></path><path d="M13 16l4 4 4-4"></path>
+                </svg>
+              </button>
+              <div id="cpSortPopover" class="cp-popover-menu" hidden>
+                <button type="button" class="cp-sort-item active" data-sort="default" onclick="setSortMode('default', this)">
+                  <span>Custom</span><span class="cp-sort-check">&#10003;</span>
+                </button>
+                <button type="button" class="cp-sort-item" data-sort="freq_desc" onclick="setSortMode('freq_desc', this)">
+                  <span>Frequency</span><span class="cp-sort-check"></span>
+                </button>
+                <button type="button" class="cp-sort-item" data-sort="diff_asc" onclick="setSortMode('diff_asc', this)">
+                  <span>Difficulty</span><span class="cp-sort-check"></span>
+                </button>
+                <button type="button" class="cp-sort-item" data-sort="acc_desc" onclick="setSortMode('acc_desc', this)">
+                  <span>Acceptance</span><span class="cp-sort-check"></span>
+                </button>
+                <button type="button" class="cp-sort-item" data-sort="id_asc" onclick="setSortMode('id_asc', this)">
+                  <span>Question ID</span><span class="cp-sort-check"></span>
+                </button>
+                <div class="cp-sort-divider"></div>
+                <button type="button" id="cpToggleTagsBtn" class="cp-sort-item" onclick="toggleRowTags()">
+                  <span>Tags</span><span id="cpTagsEyeIcon" aria-hidden="true">&#128065;</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Popover -->
+            <div class="cp-popover-wrap">
+              <button type="button" id="cpFilterMenuBtn" class="cp-icon-circle-btn" aria-label="Filter problems" aria-expanded="false" onclick="toggleCpPopover('cpFilterPopover', 'cpFilterMenuBtn')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                <span id="cpFilterDot" class="cp-filter-dot"></span>
+              </button>
+              <div id="cpFilterPopover" class="cp-popover-menu cp-filter-popover" hidden>
+                <div>
+                  <label for="cp-diff">Difficulty</label>
+                  <select id="cp-diff" name="difficulty" aria-label="Filter by difficulty" onchange="applyProblemFilters()">
+                    <option value="All" {% if difficulty == "All" %}selected{% endif %}>All Difficulties</option>
+                    <option value="Easy" {% if difficulty == "Easy" %}selected{% endif %}>Easy</option>
+                    <option value="Medium" {% if difficulty == "Medium" %}selected{% endif %}>Medium</option>
+                    <option value="Hard" {% if difficulty == "Hard" %}selected{% endif %}>Hard</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="cp-company">Question Set</label>
+                  <select id="cp-company" name="company" aria-label="Filter by question set" onchange="applyProblemFilters()">
+                    <option value="" {% if not company %}selected{% endif %}>All Sets</option>
+                    {% for cname, _ids in company_sets.items() %}
+                    <option value="{{ cname }}" {% if company == cname %}selected{% endif %}>{{ cname }} Set</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label for="cp-status">Status</label>
+                  <select id="cp-status" name="status" aria-label="Filter by status" onchange="applyProblemFilters()">
+                    <option value="All" {% if not status_filter or status_filter == "All" %}selected{% endif %}>All Status</option>
+                    <option value="Todo" {% if status_filter == "Todo" %}selected{% endif %}>Todo</option>
+                    <option value="Solved" {% if status_filter == "Solved" %}selected{% endif %}>Solved</option>
+                    <option value="Attempted" {% if status_filter == "Attempted" %}selected{% endif %}>Attempted</option>
+                    <option value="Bookmarked">Bookmarked ★</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="cp-freq">Frequency</label>
+                  <select id="cp-freq" name="frequency" aria-label="Filter by frequency" onchange="applyProblemFilters()">
+                    <option value="All" {% if not frequency_filter or frequency_filter == "All" %}selected{% endif %}>All Frequency</option>
+                    <option value="High" {% if frequency_filter == "High" %}selected{% endif %}>High Frequency</option>
+                    <option value="Medium" {% if frequency_filter == "Medium" %}selected{% endif %}>Medium Frequency</option>
+                    <option value="Low" {% if frequency_filter == "Low" %}selected{% endif %}>Low Frequency</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or (frequency_filter and frequency_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
+
+            <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+              <span class="cp-count-text" id="cpCountText" style="font-size:0.84rem;">
+                {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
+              </span>
+              {% if pick_random_id %}
+              <a class="btn-secondary cp-header-btn" style="padding:6px 12px; font-size:0.82rem;" href="/coding?problem={{ pick_random_id }}">Pick Random &rarr;</a>
+              {% endif %}
+            </div>
+          </form>
 
       <div class="cp-problems-stack" id="cpProblemsStack">
         {% for p in problems %}
@@ -1028,6 +1012,72 @@
       </div>
 
       <p class="cp-empty-text" id="cpEmptyText" {% if visible_count > 0 %}hidden style="display:none;"{% endif %}>No problems found matching your current filters.</p>
+    </div>
+      </div>
+
+      <!-- Right Sidebar: Daily Challenge, Progress, Timed Challenges, Coding Rounds -->
+      <aside class="cp-std-sidebar">
+        {% if daily_challenge %}
+        {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
+        <div class="rr-form cp-side-card cp-daily-card" style="display:block;">
+          <p class="cp-daily-eyebrow" style="margin-bottom:6px;">Daily Challenge &middot; {{ daily_date }}</p>
+          <h2 class="cp-daily-title" style="font-size:1.05rem; margin:0 0 8px;">{{ daily_challenge.title }}</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="display:flex; gap:6px; align-items:center;">
+              {% if (daily_challenge.difficulty or '')|lower == 'easy' %}
+              <span class="cp-badge-easy">Easy</span>
+              {% elif (daily_challenge.difficulty or '')|lower == 'medium' %}
+              <span class="cp-badge-medium">Medium</span>
+              {% else %}
+              <span class="cp-badge-hard">Hard</span>
+              {% endif %}
+              {% if daily_status == 'solved' %}
+              <span class="cp-status-solved">&#10003; Solved</span>
+              {% endif %}
+            </div>
+            <a class="rr-submit cp-header-btn" style="padding:7px 14px; font-size:0.84rem;" href="/coding?problem={{ daily_challenge.id }}">
+              {{ "Review →" if daily_status == 'solved' else "Solve →" }}
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if progress %}
+        <div class="rr-form cp-side-card">
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <p class="cp-daily-eyebrow" style="margin:0;">Progress:</p>
+            <strong style="font-size:0.95rem;">{{ progress.solved }}/{{ progress.total }} ({{ progress.pct }}%)</strong>
+          </div>
+          <div class="cp-prog-bar-wrap">
+            <div class="cp-prog-bar-fill" style="width: {{ progress.pct }}%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:var(--ui-text-muted);">
+            <span>Easy <strong style="color:#10b981;">{{ progress.by_difficulty.Easy[0] }}</strong>/{{ progress.by_difficulty.Easy[1] }}</span>
+            <span>Med <strong style="color:#f59e0b;">{{ progress.by_difficulty.Medium[0] }}</strong>/{{ progress.by_difficulty.Medium[1] }}</span>
+            <span>Hard <strong style="color:#ef4444;">{{ progress.by_difficulty.Hard[0] }}</strong>/{{ progress.by_difficulty.Hard[1] }}</span>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="rr-form cp-side-card">
+          <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Timed Coding Challenges</p>
+          <p class="cp-progress-meta" style="margin:0 0 10px;">Solve a timed set &amp; get an end-of-challenge report.</p>
+          <form method="post" action="/coding/challenge/start" style="display:flex; flex-direction:column; gap:8px; margin:0;">
+            <select name="preset" aria-label="Choose timed challenge preset" class="cp-challenge-select" style="width:100%;">
+              <option value="sprint">Quick Sprint (20m)</option>
+              <option value="interview" selected>Standard Interview (45m)</option>
+              <option value="hardcore">Hardcore Contest (60m)</option>
+            </select>
+            <button type="submit" class="rr-submit cp-header-btn" style="width:100%;">Start Timed Set &rarr;</button>
+          </form>
+        </div>
+
+        <div class="rr-form cp-side-card">
+          <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Shareable Coding Rounds</p>
+          <p class="cp-progress-meta" style="margin:0 0 10px;">Schedule a test with custom or bank questions &amp; get emailed results.</p>
+          <a href="/coding/rounds/new" class="btn-secondary cp-header-btn" style="display:block; text-align:center;">Schedule Coding Round &rarr;</a>
+        </div>
+      </aside>
     </div>
   </div>
 </section>
