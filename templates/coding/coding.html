@@ -455,7 +455,6 @@
           &#9729; Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
         </button>
         <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% endif %}>Hint</button>
-        <button id="interviewerBtn" type="button" class="lc-btn-subtle">Interviewer</button>
       </div>
 
       <div class="lc-topbar-right">
@@ -780,15 +779,13 @@ document.addEventListener("DOMContentLoaded", function () {
   const codeField = document.getElementById("codeField");
   const runBtn = document.getElementById("runBtn");
   const hintBtn = document.getElementById("hintBtn");
-  const interviewerBtn = document.getElementById("interviewerBtn");
   const submitBtn = document.getElementById("submitBtn");
   const resetBtn = document.getElementById("resetBtn");
   const idemKeyField = document.getElementById("idemKeyField");
-  const actionButtons = [runBtn, hintBtn, interviewerBtn, submitBtn].filter(Boolean);
+  const actionButtons = [runBtn, hintBtn, submitBtn].filter(Boolean);
   const actionLabels = {
     "/coding/run": "Running...",
     "/coding/hint": "Getting Hint...",
-    "/coding/interviewer": "Preparing...",
     "/coding/submit": "Submitting..."
   };
   const timedLocked = {{ 'true' if (timed_state.enabled and timed_state.submitted) else 'false' }};
@@ -869,7 +866,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
   runBtn.addEventListener("click", function () { submitTo("/coding/run", runBtn); });
   if (hintBtn) hintBtn.addEventListener("click", function () { submitTo("/coding/hint", hintBtn); });
-  if (interviewerBtn) interviewerBtn.addEventListener("click", function () { submitTo("/coding/interviewer", interviewerBtn); });
   submitBtn.addEventListener("click", function () { if (!timedLocked) submitTo("/coding/submit", submitBtn); });
   resetBtn.addEventListener("click", function () {
     editor.setValue(starters[languageSelect.value] || "", -1);
