@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-import httpx
+import requests
 
 CONTEXT_DEV_BASE_URL = "https://api.context.dev/v1"
 DEFAULT_MAX_AGE_MS = 7776000000  # 90 days (matches dashboard cURL config)
@@ -76,7 +76,7 @@ def fetch_styleguide_raw(
     clean_domain = _sanitize_domain(domain)
     api_key = _get_api_key()
     url = f"{CONTEXT_DEV_BASE_URL}/web/styleguide"
-    resp = httpx.get(
+    resp = requests.get(
         url,
         params={"domain": clean_domain, "maxAgeMs": max_age_ms},
         headers={
