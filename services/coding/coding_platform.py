@@ -1489,22 +1489,46 @@ def build_failure_debug(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def estimate_complexity(code: str, language: str, constraints: list[str]) -> dict[str, str]:
+    raw_lines = (code or "").splitlines()
     src = (code or "").lower()
-    loops = src.count("for ") + src.count("while ")
-    nested = src.count("for ") >= 2 or ("for " in src and "while " in src)
-    recursion = ("def " in src and "return" in src and "solve(" in src and "solve(" in src[src.find("solve(") + 1:]) or ("solve(" in src and "solve(" in src[src.find("solve(") + 1:])
-    big_o = "O(n)"
-    if nested or loops >= 2:
+    # Count real loop statements (exclude Python list/generator comprehensions on single lines)
+    loop_indents: list[int] = []
+    has_nested = False
+    for ln in raw_lines:
+        stripped = ln.lstrip()
+        if not stripped or stripped.startswith(("#", "//", "/*", "*")):
+            continue
+        low = stripped.lower()
+        is_loop = low.startswith(("for ", "for(", "while ", "while("))
+        if is_loop:
+            indent = len(ln) - len(stripped)
+            if any(indent > prev for prev in loop_indents):
+                has_nested = True
+            loop_indents = [prev for prev in loop_indents if prev < indent] + [indent]
+
+    recursion = "solve(" in src and src.count("solve(") >= 2
+    has_sort = any(tok in src for tok in (".sort(", "sorted(", "arrays.sort", "std::sort"))
+
+    if has_nested:
         big_o = "O(n^2)"
-    elif recursion:
+    elif recursion and not loop_indents:
         big_o = "O(2^n)"
+    elif loop_indents and has_sort:
+        big_o = "O(n log n)"
+    elif loop_indents:
+        big_o = "O(n)"
+    elif has_sort:
+        big_o = "O(n log n)"
+    else:
+        big_o = "O(1)"
+
     expected = "O(n) or better"
     cons = " ".join(constraints or []).lower()
     if "10^5" in cons or "100000" in cons:
         expected = "O(n log n) or better"
     if "10^3" in cons:
         expected = "O(n^2) is acceptable"
-    verdict = "aligned" if ("n^2" in big_o and "n^2" in expected) or ("n^2" not in big_o and "or better" in expected) else "needs_optimization"
+    verdict = "aligned" if ("n^2" in big_o and "n^2" in expected) or ("n^2" not in big_o and "2^n" not in big_o and "or better" in expected) else "needs_optimization"
     return {"estimated": big_o, "expected": expected, "verdict": verdict}
 
 
@@ -1772,6 +1796,60 @@ def review_code_heuristic(problem: dict[str, Any], code: str, result: dict[str, 
         "notes": notes[:4],
         "complexity": complexity,
     }
+
+
+def ai_code_review(
+    problem: dict[str, Any],
+    code: str,
+    language: str = "python",
+    result: Any = None,
+) -> dict[str, Any]:
+    """AI-powered code review & optimal solution walkthrough with heuristic fallback."""
+    fallback = review_code_heuristic(problem, code, result or {}, language=language)
+    fallback_out = {
+        "source": "heuristic",
+        "summary": fallback.get("summary", "Heuristic code review"),
+        "time_complexity": fallback.get("complexity", {}).get("estimated", "O(n)"),
+        "space_complexity": "O(n)",
+        "bugs_or_edge_cases": fallback.get("notes", []),
+        "optimal_approach": f"Target {fallback.get('complexity', {}).get('expected', 'O(n) or better')} using the core pattern for {problem.get('title', 'this problem')}.",
+        "optimal_code": "",
+    }
+    try:
+        from services.ai.provider import get_ai_providers, invoke_json_llm
+
+        providers = get_ai_providers()
+        if not providers:
+            return fallback_out
+
+        prompt = (
+            f"You are a senior algorithms interviewer reviewing a candidate's {language} solution.\n"
+            f"Problem: {problem.get('title')} ({problem.get('difficulty')})\n"
+            f"Description: {problem.get('description')}\n"
+            f"Candidate Code:\n```{language}\n{(code or '')[:4000]}\n```\n"
+            f"Last Test Status: {(result or {}).get('status', 'Not run')}\n\n"
+            "Return ONLY a JSON object with keys:\n"
+            '- "summary": 1-2 sentence concise review\n'
+            '- "time_complexity": e.g. "O(n)"\n'
+            '- "space_complexity": e.g. "O(n)"\n'
+            '- "bugs_or_edge_cases": list of 2-4 concise strings\n'
+            '- "optimal_approach": 1-2 sentence explanation of the optimal algorithm\n'
+            f'- "optimal_code": clean optimal {language} implementation using def solve(input_data: str) -> str (or equivalent)'
+        )
+        data = invoke_json_llm(providers, prompt, max_tokens=900, temperature=0.2)
+        if isinstance(data, dict) and data.get("summary"):
+            return {
+                "source": "ai",
+                "summary": str(data.get("summary") or ""),
+                "time_complexity": str(data.get("time_complexity") or fallback_out["time_complexity"]),
+                "space_complexity": str(data.get("space_complexity") or "O(n)"),
+                "bugs_or_edge_cases": [str(x) for x in (data.get("bugs_or_edge_cases") or [])][:5],
+                "optimal_approach": str(data.get("optimal_approach") or fallback_out["optimal_approach"]),
+                "optimal_code": str(data.get("optimal_code") or ""),
+            }
+    except Exception:
+        pass
+    return fallback_out
 
 
 def weak_tags_for_user(user_email: str, window_days: int = 30) -> list[dict[str, Any]]:
@@ -2378,94 +2456,31 @@ def run_code_once(
     language: str = "python",
     timeout_sec: float = 2.0,
 ) -> tuple[bool, str, str, float]:
-    language = (language or "python").lower()
-    start = time.time()
-    temp_dir = None
+    from services.coding.sandbox import run_sandboxed
 
-    try:
-        temp_dir = tempfile.mkdtemp(prefix="coding-")
+    lang = (language or "python").lower()
+    if lang == "javascript":
+        wrapped = _runner_script_js(code)
+        java_pair = None
+    elif lang == "java":
+        wrapped = ""
+        java_pair = _runner_script_java(code)
+    elif lang == "cpp":
+        wrapped = _runner_script_cpp(code)
+        java_pair = None
+    else:
+        wrapped = _runner_script_python(code)
+        java_pair = None
 
-        if language == "javascript":
-            if shutil.which("node") is None:
-                return False, "", "Node.js runtime not found on server.", (time.time() - start) * 1000.0
-            script_path = os.path.join(temp_dir, "main.js")
-            with open(script_path, "w", encoding="utf-8") as f:
-                f.write(_runner_script_js(code))
-            cmd = ["node", script_path]
-
-        elif language == "java":
-            if shutil.which("javac") is None or shutil.which("java") is None:
-                return False, "", "Java runtime/compiler not found on server.", (time.time() - start) * 1000.0
-            solution_src, main_src = _runner_script_java(code)
-            solution_path = os.path.join(temp_dir, "Solution.java")
-            main_path = os.path.join(temp_dir, "Main.java")
-            with open(solution_path, "w", encoding="utf-8") as f:
-                f.write(solution_src)
-            with open(main_path, "w", encoding="utf-8") as f:
-                f.write(main_src)
-
-            compile_proc = subprocess.run(
-                ["javac", "Solution.java", "Main.java"],
-                cwd=temp_dir,
-                capture_output=True,
-                text=True,
-                timeout=max(2.5, timeout_sec),
-            )
-            if compile_proc.returncode != 0:
-                elapsed = (time.time() - start) * 1000.0
-                return False, "", normalize_runtime_error(compile_proc.stderr.strip() or "Compilation Error"), elapsed
-            cmd = ["java", "-cp", temp_dir, "Main"]
-
-        elif language == "cpp":
-            if shutil.which("g++") is None:
-                return False, "", "g++ compiler not found on server.", (time.time() - start) * 1000.0
-            source_path = os.path.join(temp_dir, "main.cpp")
-            bin_path = os.path.join(temp_dir, "main.out")
-            with open(source_path, "w", encoding="utf-8") as f:
-                f.write(_runner_script_cpp(code))
-
-            compile_proc = subprocess.run(
-                ["g++", source_path, "-std=c++17", "-O2", "-o", bin_path],
-                cwd=temp_dir,
-                capture_output=True,
-                text=True,
-                timeout=max(3.0, timeout_sec),
-            )
-            if compile_proc.returncode != 0:
-                elapsed = (time.time() - start) * 1000.0
-                return False, "", normalize_runtime_error(compile_proc.stderr.strip() or "Compilation Error"), elapsed
-            cmd = [bin_path]
-
-        else:
-            script_path = os.path.join(temp_dir, "main.py")
-            with open(script_path, "w", encoding="utf-8") as f:
-                f.write(_runner_script_python(code))
-            cmd = [sys.executable, script_path]
-
-        proc = subprocess.run(
-            cmd,
-            input=input_data,
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
-            cwd=temp_dir,
-        )
-        elapsed = (time.time() - start) * 1000.0
-        ok = proc.returncode == 0
-        return ok, proc.stdout, normalize_runtime_error(proc.stderr), elapsed
-
-    except subprocess.TimeoutExpired:
-        elapsed = (time.time() - start) * 1000.0
-        return False, "", normalize_runtime_error("Time Limit Exceeded"), elapsed
-    except Exception as e:
-        elapsed = (time.time() - start) * 1000.0
-        return False, "", normalize_runtime_error(f"Execution Error: {e}"), elapsed
-    finally:
-        if temp_dir and os.path.exists(temp_dir):
-            try:
-                shutil.rmtree(temp_dir, ignore_errors=True)
-            except Exception:
-                pass
+    ok, stdout, stderr, elapsed = run_sandboxed(
+        user_code=code,
+        wrapped_code=wrapped,
+        input_data=input_data,
+        language=lang,
+        timeout_sec=timeout_sec,
+        java_pair=java_pair,
+    )
+    return ok, stdout, normalize_runtime_error(stderr), elapsed
 
 
 def evaluate_submission(
@@ -2543,11 +2558,17 @@ def evaluate_submission(
         "language": language,
         "passed": passed,
         "total": len(tests),
-        "status": "Accepted" if passed == len(tests) else ("Partial" if passed > 0 else "Failed"),
+        "status": "Accepted" if passed == len(tests) else "Wrong Answer",
         "runtime_ms": round(total_time, 1),
         "cases": case_results,
     }
-    result["failure_reason"] = classify_failure_reason(result)
+    failure_reason = classify_failure_reason(result)
+    if passed < len(tests):
+        if failure_reason == "timeout":
+            result["status"] = "Time Limit Exceeded"
+        elif failure_reason in ("runtime_error", "syntax_error"):
+            result["status"] = "Runtime Error"
+    result["failure_reason"] = failure_reason
     result["complexity"] = estimate_complexity(code, language, problem.get("constraints", []))
     result["failure_debug"] = build_failure_debug(result)
     return result

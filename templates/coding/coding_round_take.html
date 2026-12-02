@@ -2,38 +2,151 @@
 {% block title %}{{ round.title }} | Coding Round | ResuMate{% endblock %}
 {% block extra_head %}
 <style>
-.crt-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+.crt-wrap { max-width: 1500px; margin: 0 auto; padding: 12px 14px 40px; }
 .crt-topbar {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-  padding: 16px 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 10px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; margin-bottom: 10px;
 }
-.theme-dark .crt-topbar { background: #252423; border-color: #3c3a38; }
+.theme-dark .crt-topbar { background: #1e1d1c; border-color: #333230; }
 .crt-timer {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 1.2rem; font-weight: 700;
-  padding: 6px 14px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 1.05rem; font-weight: 700;
+  padding: 5px 12px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
 }
 .theme-dark .crt-timer { background: rgba(255, 75, 75, 0.14); color: #ff4b4b; border-color: rgba(255, 75, 75, 0.4); }
-.crt-card { padding: 22px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px; }
+.crt-card { border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; overflow: hidden; margin-bottom: 12px; }
 .theme-dark .crt-card { background: #252423; border-color: #3c3a38; }
-.crt-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
-@media (max-width: 900px) { .crt-grid { grid-template-columns: 1fr; } }
-.crt-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.crt-pad { padding: 20px; }
+.crt-workspace {
+  display: grid; grid-template-columns: minmax(320px, var(--crt-left-w, 46%)) 6px minmax(380px, 1fr);
+  gap: 0; align-items: start;
+}
+.crt-resizer { width: 6px; min-height: 520px; cursor: col-resize; border-radius: 4px; transition: background 0.15s; }
+.crt-resizer:hover, .crt-resizer.dragging { background: rgba(255, 75, 75, 0.45); }
+@media (max-width: 980px) {
+  .crt-workspace { grid-template-columns: 1fr; gap: 10px; }
+  .crt-resizer { display: none; }
+}
+.crt-right-stack { display: flex; flex-direction: column; gap: 10px; }
+.crt-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .crt-tab {
-  padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc;
-  color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+  padding: 6px 12px; border-radius: 7px; border: 1px solid #cbd5e1; background: #f8fafc;
+  color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;
 }
 .crt-tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
-.theme-dark .crt-tab { background: #252423; border-color: #3c3a38; color: #d5d3d1; }
+.theme-dark .crt-tab { background: #1e1d1c; border-color: #3c3a38; color: #d5d3d1; }
 .theme-dark .crt-tab.active { background: #ff4b4b; color: #1a1918; border-color: #ff4b4b; }
-.crt-input {
-  width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
-  background: #f8fafc; color: #0f172a; font-size: 0.95rem; box-sizing: border-box;
+.crt-diff { font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.crt-easy { background: rgba(0, 184, 163, 0.14); color: #00b8a3; }
+.crt-medium { background: rgba(255, 192, 30, 0.14); color: #ffc01e; }
+.crt-hard { background: rgba(255, 55, 95, 0.14); color: #ff375f; }
+.crt-input, .crt-select {
+  padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+  background: #f8fafc; color: #0f172a; font-size: 0.88rem; box-sizing: border-box;
 }
-.theme-dark .crt-input { background: #1a1918; border-color: #4a4845; color: #f5f5f4; }
-.crt-ace { width: 100%; height: 340px; border-radius: 8px; border: 1px solid #cbd5e1; }
-.theme-dark .crt-ace { border-color: #615e5b; }
+.crt-input { width: 100%; }
+.theme-dark .crt-wrap .crt-input,
+.theme-dark .crt-wrap .crt-select {
+  background: #1a1918 !important; border-color: #4a4845 !important; color: #f5f5f4 !important;
+}
+.crt-tabbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 12px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; flex-wrap: wrap;
+}
+.theme-dark .crt-tabbar { background: #1f1e1d; border-bottom-color: #333230; }
+.crt-subbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 12px; border-bottom: 1px solid #e2e8f0; background: #ffffff;
+}
+.theme-dark .crt-subbar { background: #1e1d1c; border-bottom-color: #2e2d2b; }
+.crt-lang-ghost {
+  border: 0 !important; background: transparent !important; color: inherit !important;
+  font-size: 0.84rem; font-weight: 600; padding: 3px 6px; cursor: pointer;
+}
+.crt-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 6px; border: 0; background: transparent; color: #64748b; cursor: pointer; font-size: 0.92rem;
+}
+.crt-icon-btn:hover { background: rgba(148, 163, 184, 0.14); color: #0f172a; }
+.theme-dark .crt-icon-btn { color: #93908d; }
+.theme-dark .crt-icon-btn:hover { background: rgba(255, 255, 255, 0.08); color: #f5f5f4; }
+.crt-ace { width: 100%; height: 370px; }
+.theme-dark .crt-ace .ace_editor,
+.theme-dark .crt-ace .ace_gutter { background-color: #1e1d1c !important; }
+.theme-dark .crt-ace .ace_gutter { color: #6b6865 !important; }
+.crt-editor-status {
+  display: flex; justify-content: space-between; align-items: center; padding: 4px 12px;
+  font-size: 0.76rem; color: var(--ui-text-muted); border-top: 1px solid #e2e8f0; background: #f8fafc;
+}
+.theme-dark .crt-editor-status { background: #1f1e1d; border-top-color: #333230; }
+.crt-ex-block { margin-bottom: 12px; padding: 2px 0 2px 14px; border-left: 2px solid #cbd5e1; }
+.theme-dark .crt-ex-block { border-left-color: #4a4845; }
+.crt-ex-pre {
+  margin: 4px 0 0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.84rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+}
+.crt-constraint-code {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 0.82rem;
+  padding: 2px 6px; border-radius: 4px; background: #f1f5f9; border: 1px solid #e2e8f0;
+}
+.theme-dark .crt-constraint-code { background: #2c2b29; border-color: #3c3a38; color: #e7e5e4; }
+.crt-tab-btn {
+  padding: 5px 11px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+  color: #475569; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+}
+.crt-tab-btn.active { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+.theme-dark .crt-tab-btn { color: #a8a5a2; }
+.theme-dark .crt-tab-btn.active { background: #2f2e2c; color: #f5f5f4; border-color: #4a4845; }
+.crt-tab-panel { display: none; }
+.crt-tab-panel.active { display: block; }
+.crt-case-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.crt-case-pill {
+  padding: 5px 12px; border-radius: 7px; border: 1px solid #cbd5e1; background: #f8fafc;
+  color: #0f172a; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.crt-case-pill.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+.theme-dark .crt-case-pill { background: #1a1918; border-color: #3c3a38; color: #d5d3d1; }
+.theme-dark .crt-case-pill.active { background: #2f2e2c; color: #ffffff; border-color: #ff4b4b; }
+.crt-io-box { padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 8px; }
+.theme-dark .crt-io-box { background: #1a1918; border-color: #3c3a38; }
+.crt-io-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--ui-text-muted); margin-bottom: 3px; }
+.crt-err-box {
+  padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1); color: #dc2626; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.84rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin-bottom: 10px;
+}
+.theme-dark .crt-err-box { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+.crt-btn-run {
+  padding: 6px 14px; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff;
+  color: #0f172a; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+}
+.theme-dark .crt-btn-run { background: #2b2a28; border-color: #3f3e3b; color: #f5f5f4; }
+.crt-btn-submit {
+  padding: 6px 16px; border-radius: 6px; border: 1px solid #16a34a; background: rgba(44, 190, 96, 0.14);
+  color: #15803d; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+}
+.theme-dark .crt-btn-submit { background: rgba(44, 190, 96, 0.18); border-color: rgba(44, 190, 96, 0.45); color: #2cbe60; }
+.crt-layout-wrap { position: relative; display: inline-flex; }
+.crt-layout-menu {
+  display: none; position: absolute; top: calc(100% + 8px); right: 0; width: 260px; padding: 14px;
+  border-radius: 12px; border: 1px solid #cbd5e1; background: #ffffff; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16); z-index: 60;
+}
+.theme-dark .crt-layout-menu { background: #252423; border-color: #3c3a38; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5); }
+.crt-layout-menu.open { display: block; }
+.crt-workspace.layout-leet { grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.15fr) minmax(280px, 0.95fr); gap: 10px; }
+.crt-workspace.layout-leet .crt-resizer { display: none; }
+.crt-workspace.layout-leet .crt-right-stack { display: contents; }
+.crt-workspace.layout-leet .crt-ace { height: 580px; }
+.crt-workspace.layout-stacked { grid-template-columns: 1fr; gap: 12px; }
+.crt-workspace.layout-stacked .crt-resizer { display: none; }
+.crt-workspace.layout-focus { grid-template-columns: 1fr; }
+.crt-workspace.layout-focus .crt-left-card, .crt-workspace.layout-focus .crt-resizer { display: none; }
 .crt-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-.crt-table th, .crt-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.25); }
+.crt-table th, .crt-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.25); font-size: 0.9rem; }
+.crt-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+.crt-kpi { padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc; }
+.theme-dark .crt-kpi { background: #1a1918; border-color: #3c3a38; }
+.crt-kpi-label { font-size: 0.74rem; text-transform: uppercase; font-weight: 700; color: var(--ui-text-muted); }
+.crt-kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
 </style>
 {% endblock %}
 
@@ -41,23 +154,39 @@
 <section class="crt-wrap">
   <div class="crt-topbar">
     <div>
-      <p class="rr-eyebrow" style="margin:0 0 4px;">Coding Round{% if round.organizer_name %} &middot; {{ round.organizer_name }}{% endif %}</p>
-      <h1 style="margin:0; font-size:1.45rem;">{{ round.title }} ({{ round.duration_min }} min)</h1>
+      <p class="rr-eyebrow" style="margin:0 0 2px;">Coding Round{% if round.organizer_name %} &middot; {{ round.organizer_name }}{% endif %}</p>
+      <h1 style="margin:0; font-size:1.25rem;">{{ round.title }} ({{ round.duration_min }} min)</h1>
     </div>
-    {% if attempt and attempt.status != 'completed' %}
-    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span style="font-size:0.88rem; color:var(--ui-text-muted);">{{ attempt.candidate_name }}</span>
+    {% if attempt and attempt.status != 'completed' and selected %}
+    <div style="display:flex; align-items:center; gap:6px; padding:3px; border-radius:8px; border:1px solid rgba(148,163,184,0.25);">
+      <button type="button" class="crt-btn-run" onclick="submitRoundCode('run')">&#9654; Run</button>
+      <button type="button" class="crt-btn-submit" onclick="submitRoundCode('submit')">&#9729; Submit</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span style="font-size:0.84rem; color:var(--ui-text-muted);">{{ attempt.candidate_name }} &middot; {{ attempt.solved_count }}/{{ questions|length }}</span>
       <span id="crtTimer" class="crt-timer" data-remaining="{{ remaining_sec }}">--:--</span>
+      <div class="crt-layout-wrap" id="crtLayoutWrap">
+        <button type="button" class="crt-tab" onclick="toggleCrtLayoutMenu()" title="Switch Layout">Layout</button>
+        <div id="crtLayoutMenu" class="crt-layout-menu">
+          <div style="font-size:0.86rem; font-weight:700; margin-bottom:8px;">Layouts</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="crt-case-pill" onclick="setCrtLayout('default')">Default</button>
+            <button type="button" class="crt-case-pill" onclick="setCrtLayout('leet')">Leet (3-Col)</button>
+            <button type="button" class="crt-case-pill" onclick="setCrtLayout('stacked')">Stacked</button>
+            <button type="button" class="crt-case-pill" onclick="setCrtLayout('focus')">Focus Mode</button>
+          </div>
+        </div>
+      </div>
       <form id="crtFinishForm" method="post" action="/coding/round/{{ round.round_id }}/finish" style="margin:0;">
         <input type="hidden" name="attempt_id" value="{{ attempt.attempt_id }}">
-        <button type="submit" class="rr-submit" style="padding:9px 16px;">Finish &amp; Submit Test</button>
+        <button type="submit" class="rr-submit" style="padding:7px 14px; font-size:0.84rem;">Finish &amp; Submit Test</button>
       </form>
     </div>
     {% endif %}
   </div>
 
   {% if not_started and not attempt %}
-  <div class="crt-card" style="max-width:560px; margin:24px auto;">
+  <div class="crt-card crt-pad" style="max-width:560px; margin:24px auto;">
     <h2 style="margin:0 0 8px;">Round Not Open Yet</h2>
     <p style="margin:0; color:var(--ui-text-muted);">
       This coding round is scheduled to open at <strong>{{ starts_str }}</strong>. Please refresh the page at that time.
@@ -65,7 +194,7 @@
   </div>
 
   {% elif expired and not attempt %}
-  <div class="crt-card" style="max-width:560px; margin:24px auto;">
+  <div class="crt-card crt-pad" style="max-width:560px; margin:24px auto;">
     <h2 style="margin:0 0 8px;">Coding Round Closed</h2>
     <p style="margin:0; color:var(--ui-text-muted);">
       This coding round expired at <strong>{{ expires_str }}</strong> and is no longer accepting new attempts.
@@ -73,7 +202,7 @@
   </div>
 
   {% elif not attempt %}
-  <div class="crt-card" style="max-width:540px; margin:24px auto;">
+  <div class="crt-card crt-pad" style="max-width:540px; margin:24px auto;">
     <h2 style="margin:0 0 6px;">Start Coding Round</h2>
     <p style="margin:0 0 16px; color:var(--ui-text-muted);">
       {{ questions|length }} question(s) &middot; {{ round.duration_min }} minutes. Your timer starts when you click Start Test.
@@ -92,36 +221,83 @@
   </div>
 
   {% elif attempt.status == 'completed' %}
-  <div class="crt-card">
-    <p class="rr-eyebrow" style="margin:0 0 4px;">Submission Complete</p>
-    <h2 style="margin:0 0 6px;">Thank you, {{ attempt.candidate_name }}!</h2>
-    <p style="margin:0 0 14px; color:var(--ui-text-muted);">
-      Your test has been submitted{% if round.organizer_email %} and sent to the organizer{% endif %}.
-      Score: <strong>{{ attempt.solved_count }}/{{ attempt.total_problems }}</strong> solved ({{ attempt.score_pct }}%).
-    </p>
-    <table class="crt-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Problem</th>
-          <th>Difficulty</th>
-          <th>Status</th>
-          <th>Tests Passed</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for q in questions %}
-        {% set r = attempt.results.get(q.id, {}) %}
-        <tr>
-          <td>{{ loop.index }}</td>
-          <td>{{ q.title }}</td>
-          <td>{{ q.difficulty }}</td>
-          <td><strong>{{ r.get('status', 'Not Submitted') }}</strong></td>
-          <td>{{ r.get('passed', 0) }}/{{ r.get('total', (q.sample_tests|length) + (q.hidden_tests|length)) }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% set elapsed_sec = ((attempt.finished_ts or 0) - (attempt.started_ts or 0)) if attempt.finished_ts and attempt.started_ts else 0 %}
+  {% set elapsed_min = (elapsed_sec // 60) %}
+  {% set elapsed_rem = (elapsed_sec % 60) %}
+  <div style="max-width:960px; margin:16px auto;">
+    <div class="crt-card crt-pad">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <p class="rr-eyebrow" style="margin:0 0 4px;">Submission Complete</p>
+          <h2 style="margin:0 0 6px; font-size:1.5rem;">Thank you, {{ attempt.candidate_name }}!</h2>
+          <p style="margin:0; color:var(--ui-text-muted); font-size:0.94rem;">
+            Your coding round has been recorded{% if round.organizer_email %} and sent to <strong>{{ round.organizer_email }}</strong>{% endif %}.
+          </p>
+        </div>
+        <span class="crt-diff crt-easy" style="font-size:0.84rem; padding:6px 14px;">Submitted</span>
+      </div>
+
+      <div class="crt-kpis">
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Solved</div>
+          <div class="crt-kpi-val">{{ attempt.solved_count }}/{{ attempt.total_problems }}</div>
+        </div>
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Score</div>
+          <div class="crt-kpi-val">{{ attempt.score_pct }}%</div>
+        </div>
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Time Taken</div>
+          <div class="crt-kpi-val">{{ elapsed_min }}m {{ "%02d"|format(elapsed_rem) }}s</div>
+        </div>
+        <div class="crt-kpi">
+          <div class="crt-kpi-label">Attempted</div>
+          <div class="crt-kpi-val">{{ attempt.results|length }}/{{ attempt.total_problems }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crt-card crt-pad">
+      <h3 style="margin:0 0 10px; font-size:1.05rem;">Question Breakdown</h3>
+      <div style="overflow-x:auto;">
+        <table class="crt-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Problem</th>
+              <th>Difficulty</th>
+              <th>Status</th>
+              <th>Tests Passed</th>
+              <th>Language</th>
+              <th>Runtime</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for q in questions %}
+            {% set r = attempt.results.get(q.id, {}) %}
+            {% set st = r.get('status', 'Not Submitted') %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ q.title }}</strong></td>
+              <td><span class="crt-diff crt-{{ (q.difficulty or 'medium')|lower }}">{{ q.difficulty }}</span></td>
+              <td>
+                <span class="crt-diff {{ 'crt-easy' if st == 'Accepted' else ('crt-hard' if st in ('Wrong Answer', 'Runtime Error', 'Time Limit Exceeded') else '') }}">
+                  {{ st }}
+                </span>
+              </td>
+              <td>{{ r.get('passed', 0) }}/{{ r.get('total', (q.sample_tests|length) + (q.hidden_tests|length)) }}</td>
+              <td>{{ (r.get('language') or '—')|capitalize }}</td>
+              <td>{{ (r.get('runtime_ms') ~ ' ms') if r.get('runtime_ms') else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
+        <a href="/coding/problems" class="rr-submit" style="padding:9px 16px;">Practice More Problems &rarr;</a>
+        <a href="/coding/rounds/new" class="btn-secondary" style="padding:9px 16px;">Schedule a Round</a>
+      </div>
+    </div>
   </div>
 
   {% elif selected %}
@@ -130,115 +306,334 @@
     {% set q_res = attempt.results.get(q.id) %}
     <a class="crt-tab {% if q.id == selected.id %}active{% endif %}"
        href="/coding/round/{{ round.round_id }}?attempt={{ attempt.attempt_id }}&problem={{ q.id }}&language={{ language }}">
-      {{ loop.index }}. {{ q.title }}
-      {% if q_res and q_res.status == 'Accepted' %} &#10003;{% endif %}
+      <span>{{ loop.index }}. {{ q.title }}</span>
+      {% if q_res and q_res.status == 'Accepted' %}<span>&#10003;</span>{% endif %}
     </a>
     {% endfor %}
   </div>
 
-  <div class="crt-grid">
-    <div class="crt-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-        <h2 style="margin:0; font-size:1.2rem;">{{ selected.title }}</h2>
-        <span class="rr-pill">{{ selected.difficulty }}</span>
+  <div class="crt-workspace" id="crtWorkspace">
+    <!-- Left Description Card -->
+    <div class="crt-card crt-left-card" style="max-height:740px; overflow-y:auto;">
+      <div class="crt-tabbar">
+        <span style="font-size:0.84rem; font-weight:700;">Description</span>
+        <span class="crt-diff crt-{{ (selected.difficulty or 'medium')|lower }}">{{ selected.difficulty }}</span>
       </div>
-      <p style="white-space:pre-line; line-height:1.6;">{{ selected.description }}</p>
-      {% if selected.constraints %}
-      <h3 style="font-size:0.95rem; margin:16px 0 6px;">Constraints</h3>
-      <ul style="margin:0; padding-left:18px; color:var(--ui-text-muted);">
-        {% for c in selected.constraints %}<li>{{ c }}</li>{% endfor %}
-      </ul>
-      {% endif %}
-      {% if selected.examples %}
-      <h3 style="font-size:0.95rem; margin:16px 0 6px;">Examples</h3>
-      {% for ex in selected.examples %}
-      <pre style="background:rgba(148,163,184,0.12); padding:10px; border-radius:8px; overflow-x:auto; font-size:0.86rem;">Input: {{ ex.input }}
-Output: {{ ex.output }}</pre>
-      {% endfor %}
-      {% endif %}
-    </div>
+      <div class="crt-pad">
+        <h2 style="margin:0 0 12px; font-size:1.3rem;">{{ selected.title }}</h2>
+        <p style="white-space:pre-line; line-height:1.65; margin:0 0 18px; font-size:0.94rem;">{{ selected.description }}</p>
 
-    <div class="crt-card">
-      <form id="crtCodeForm" method="post" action="/coding/round/{{ round.round_id }}/submit">
-        <input type="hidden" name="attempt_id" value="{{ attempt.attempt_id }}">
-        <input type="hidden" name="problem_id" value="{{ selected.id }}">
-        <input type="hidden" id="crtMode" name="mode" value="submit">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-          <select id="crtLang" name="language" class="cp-challenge-select"
-                  onchange="window.location='/coding/round/{{ round.round_id }}?attempt={{ attempt.attempt_id }}&problem={{ selected.id }}&language=' + this.value;">
-            {% for lang in supported_languages %}
-            <option value="{{ lang }}" {% if lang == language %}selected{% endif %}>{{ lang|capitalize }}</option>
-            {% endfor %}
-          </select>
-          <div style="display:flex; gap:8px;">
-            <button type="submit" class="btn-secondary" onclick="document.getElementById('crtMode').value='run'">Run Sample Tests</button>
-            <button type="submit" class="rr-submit" onclick="document.getElementById('crtMode').value='submit'">Submit Solution</button>
-          </div>
+        {% if selected.examples %}
+        {% for ex in selected.examples %}
+        <div class="crt-ex-block">
+          <strong style="font-size:0.88rem;">Example {{ loop.index }}:</strong>
+          <pre class="crt-ex-pre"><strong>Input:</strong> {{ (ex.input or '')|replace('\\n', '\n') }}
+<strong>Output:</strong> {{ (ex.output or '')|replace('\\n', '\n') }}</pre>
         </div>
-        <div id="crtAceEditor" class="crt-ace"></div>
-        <textarea id="crtCodeHidden" name="code" style="display:none;">{{ code }}</textarea>
-      </form>
+        {% endfor %}
+        {% endif %}
 
-      {% if result %}
-      <div style="margin-top:14px; padding:12px; border-radius:8px; border:1px solid #cbd5e1; background:rgba(148,163,184,0.08);">
-        <strong>{{ result.status }}</strong> &middot; {{ result.passed }}/{{ result.total }} tests passed &middot; {{ result.runtime_ms }} ms
-        {% if result.cases %}
-        <div style="margin-top:8px; font-size:0.85rem;">
-          {% for c in result.cases[:3] %}
-          <div style="margin-top:4px;">
-            Case {{ c.index }}: <strong>{{ 'Passed' if c.passed else 'Failed' }}</strong>
-            {% if not c.passed and not c.hidden %} (Expected: <code>{{ c.expected }}</code>, Got: <code>{{ c.actual }}</code>){% endif %}
-          </div>
-          {% endfor %}
-        </div>
+        {% if selected.constraints %}
+        <h3 style="font-size:0.9rem; margin:16px 0 6px;">Constraints:</h3>
+        <ul style="margin:0; padding-left:18px; line-height:1.75; font-size:0.9rem;">
+          {% for c in selected.constraints %}<li><code class="crt-constraint-code">{{ c }}</code></li>{% endfor %}
+        </ul>
         {% endif %}
       </div>
-      {% endif %}
+    </div>
+
+    <div id="crtResizer" class="crt-resizer" title="Drag to resize panes"></div>
+
+    <div class="crt-right-stack">
+      <!-- Code Editor Card -->
+      <div class="crt-card">
+        <form id="crtCodeForm" method="post" action="/coding/round/{{ round.round_id }}/submit">
+          <input type="hidden" name="attempt_id" value="{{ attempt.attempt_id }}">
+          <input type="hidden" name="problem_id" value="{{ selected.id }}">
+          <input type="hidden" id="crtMode" name="mode" value="submit">
+          <div class="crt-tabbar">
+            <div style="display:flex; align-items:center; gap:7px;">
+              <span style="font-size:0.84rem; font-weight:700; color:#2cbe60;">&lt;/&gt;</span>
+              <span style="font-size:0.84rem; font-weight:700;">Code</span>
+            </div>
+            <button type="button" class="crt-icon-btn" onclick="toggleCrtExpand()" title="Maximize / Restore Editor">&#x2922;</button>
+          </div>
+          <div class="crt-subbar">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <select id="crtLang" name="language" class="crt-lang-ghost"
+                      onchange="window.location='/coding/round/{{ round.round_id }}?attempt={{ attempt.attempt_id }}&problem={{ selected.id }}&language=' + this.value;">
+                {% for lang in supported_languages %}
+                <option value="{{ lang }}" {% if lang == language %}selected{% endif %}>{{ 'Python3' if lang == 'python' else lang|capitalize }}</option>
+                {% endfor %}
+              </select>
+              <button type="button" id="crtAutoPill" class="crt-icon-btn" style="width:auto; padding:0 8px; font-size:0.78rem;" onclick="updateCrtSetting('autocomplete', !getCrtSettings().autocomplete)">Auto</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:2px;">
+              <button type="button" id="crtFormatBtn" class="crt-icon-btn" onclick="formatCrtCode()" title="Format Code">&#8801;</button>
+              <div class="crt-layout-wrap" id="crtSettingsWrap">
+                <button type="button" class="crt-icon-btn" onclick="toggleCrtSettingsMenu()" title="Editor Settings">&#9881;</button>
+                <div id="crtSettingsMenu" class="crt-layout-menu">
+                  <div style="font-size:0.86rem; font-weight:700; margin-bottom:10px;">Editor Settings</div>
+                  <div style="display:flex; flex-direction:column; gap:10px; font-size:0.82rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="crtSetFont">Font Size</label>
+                      <select id="crtSetFont" class="crt-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateCrtSetting('fontSize', this.value)">
+                        <option value="12px">12px</option>
+                        <option value="13.5px" selected>14px</option>
+                        <option value="16px">16px</option>
+                      </select>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="crtSetTab">Tab Size</label>
+                      <select id="crtSetTab" class="crt-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateCrtSetting('tabSize', Number(this.value))">
+                        <option value="2">2 spaces</option>
+                        <option value="4" selected>4 spaces</option>
+                      </select>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                      <label for="crtSetKb">Keybinding</label>
+                      <select id="crtSetKb" class="crt-select" style="padding:4px 8px; font-size:0.8rem;" onchange="updateCrtSetting('keyboard', this.value)">
+                        <option value="default" selected>Standard</option>
+                        <option value="vim">Vim</option>
+                        <option value="emacs">Emacs</option>
+                      </select>
+                    </div>
+                    <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                      <span>Autocomplete</span>
+                      <input type="checkbox" id="crtSetAuto" checked onchange="updateCrtSetting('autocomplete', this.checked)">
+                    </label>
+                    <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                      <span>Word Wrap</span>
+                      <input type="checkbox" id="crtSetWrap" onchange="updateCrtSetting('wrap', this.checked)">
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="crt-icon-btn" onclick="resetCrtCode()" title="Reset to Default Code">&#8634;</button>
+            </div>
+          </div>
+          <div id="crtAceEditor" class="crt-ace"></div>
+          <textarea id="crtCodeHidden" name="code" style="display:none;">{{ code }}</textarea>
+          <div class="crt-editor-status">
+            <span id="crtSaveStatus">Saved</span>
+            <span id="crtCursorPos">Ln 1, Col 1</span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Bottom Testcase / Test Result Card -->
+      <div class="crt-card" id="crtConsoleCard">
+        <div class="crt-tabbar">
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="crt-tab-btn {% if not result %}active{% endif %}" onclick="switchCrtTab('crt-testcase-tab', this)">Testcase</button>
+            <button type="button" class="crt-tab-btn {% if result %}active{% endif %}" onclick="switchCrtTab('crt-result-tab', this)">Test Result</button>
+          </div>
+          <button type="button" class="crt-icon-btn" onclick="toggleCrtConsole(this)" title="Collapse / Expand">&#8964;</button>
+        </div>
+        <div id="crtConsoleBody" style="padding:14px 16px;">
+          <div id="crt-testcase-tab" class="crt-tab-panel {% if not result %}active{% endif %}">
+            {% if selected.sample_tests %}
+            <div class="crt-case-pills">
+              {% for t in selected.sample_tests %}
+              <button type="button" class="crt-case-pill {% if loop.first %}active{% endif %}" onclick="showCrtSample({{ loop.index0 }}, this)">Case {{ loop.index }}</button>
+              {% endfor %}
+            </div>
+            {% for t in selected.sample_tests %}
+            <div class="crt-sample-pane" data-idx="{{ loop.index0 }}" style="{% if not loop.first %}display:none;{% endif %}">
+              <div class="crt-io-box"><div class="crt-io-label">Input</div><pre class="crt-ex-pre">{{ t.input }}</pre></div>
+              <div class="crt-io-box"><div class="crt-io-label">Expected</div><pre class="crt-ex-pre">{{ t.expected }}</pre></div>
+            </div>
+            {% endfor %}
+            {% endif %}
+          </div>
+          <div id="crt-result-tab" class="crt-tab-panel {% if result %}active{% endif %}">
+            {% if result %}
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong style="font-size:1.1rem; color:{{ '#10b981' if result.status == 'Accepted' or result.status == 'Ran' else '#ef4444' }};">{{ result.status }}</strong>
+              <span style="font-size:0.84rem; color:var(--ui-text-muted);">{{ result.passed }}/{{ result.total }} tests passed &middot; {{ result.runtime_ms }} ms</span>
+            </div>
+            {% if result.status == 'Runtime Error' and result.cases %}
+            <div class="crt-err-box">{{ result.cases[0].actual }}</div>
+            {% endif %}
+            {% if result.cases %}
+            <div class="crt-case-pills">
+              {% for c in result.cases[:4] %}
+              <button type="button" class="crt-case-pill {% if loop.first %}active{% endif %}" onclick="showCrtResult({{ loop.index0 }}, this)">
+                <span style="color:{{ '#10b981' if c.passed else '#ef4444' }};">&#9679;</span> Case {{ c.index }}
+              </button>
+              {% endfor %}
+            </div>
+            {% for c in result.cases[:4] %}
+            <div class="crt-result-pane" data-idx="{{ loop.index0 }}" style="{% if not loop.first %}display:none;{% endif %}">
+              {% if not c.hidden %}
+              <div class="crt-io-box"><div class="crt-io-label">Input</div><pre class="crt-ex-pre">{{ c.input }}</pre></div>
+              <div class="crt-io-box"><div class="crt-io-label">Output</div><pre class="crt-ex-pre">{{ c.actual }}</pre></div>
+              <div class="crt-io-box"><div class="crt-io-label">Expected</div><pre class="crt-ex-pre">{{ c.expected }}</pre></div>
+              {% else %}
+              <div class="crt-io-box"><div class="crt-io-label">Hidden Test Case</div><pre class="crt-ex-pre">{{ 'Passed' if c.passed else 'Failed' }}</pre></div>
+              {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% else %}
+            <p style="margin:0; color:var(--ui-text-muted); font-size:0.9rem;">Click <strong>Run</strong> or <strong>Submit</strong> to see test results.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
   {% endif %}
 </section>
 
 {% if attempt and attempt.status != 'completed' and selected %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.6/ace.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.0/ace.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.0/ext-language_tools.min.js" crossorigin="anonymous"></script>
 <script>
+const CRT_STARTER = {{ (selected.starter_codes or selected.starter_code or {}).get(language, '')|tojson }};
+
+function submitRoundCode(mode) {
+  const form = document.getElementById('crtCodeForm');
+  const hidden = document.getElementById('crtCodeHidden');
+  const editorEl = document.getElementById('crtAceEditor');
+  document.getElementById('crtMode').value = mode;
+  if (window.ace && editorEl && hidden) hidden.value = ace.edit(editorEl).getValue();
+  form.submit();
+}
+function resetCrtCode() {
+  const editorEl = document.getElementById('crtAceEditor');
+  if (window.ace && editorEl) ace.edit(editorEl).setValue(CRT_STARTER || '', -1);
+}
+function switchCrtTab(tabId, btn) {
+  const card = document.getElementById('crtConsoleCard');
+  card.querySelectorAll('.crt-tab-btn').forEach(b => b.classList.remove('active'));
+  card.querySelectorAll('.crt-tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+function showCrtSample(idx, btn) {
+  document.querySelectorAll('.crt-sample-pane').forEach(el => el.style.display = Number(el.dataset.idx) === idx ? 'block' : 'none');
+  btn.parentElement.querySelectorAll('.crt-case-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function showCrtResult(idx, btn) {
+  document.querySelectorAll('.crt-result-pane').forEach(el => el.style.display = Number(el.dataset.idx) === idx ? 'block' : 'none');
+  btn.parentElement.querySelectorAll('.crt-case-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function toggleCrtConsole(btn) {
+  const body = document.getElementById('crtConsoleBody');
+  const edEl = document.getElementById('crtAceEditor');
+  const collapsed = body.style.display === 'none';
+  body.style.display = collapsed ? 'block' : 'none';
+  btn.innerHTML = collapsed ? '&#8964;' : '&#8963;';
+  if (edEl) { edEl.style.height = collapsed ? '370px' : '560px'; if (window.ace) ace.edit(edEl).resize(); }
+}
+function toggleCrtExpand() {
+  const edEl = document.getElementById('crtAceEditor');
+  const card = document.getElementById('crtConsoleCard');
+  const exp = edEl.dataset.expanded === '1';
+  edEl.dataset.expanded = exp ? '0' : '1';
+  edEl.style.height = exp ? '370px' : '580px';
+  if (card) card.style.display = exp ? 'block' : 'none';
+  if (window.ace) ace.edit(edEl).resize();
+}
+function toggleCrtLayoutMenu() {
+  document.getElementById('crtSettingsMenu')?.classList.remove('open');
+  document.getElementById('crtLayoutMenu')?.classList.toggle('open');
+}
+function toggleCrtSettingsMenu() {
+  document.getElementById('crtLayoutMenu')?.classList.remove('open');
+  document.getElementById('crtSettingsMenu')?.classList.toggle('open');
+}
+function setCrtLayout(mode) {
+  const ws = document.getElementById('crtWorkspace');
+  if (!ws) return;
+  ws.classList.remove('layout-leet', 'layout-stacked', 'layout-focus');
+  if (mode !== 'default') ws.classList.add('layout-' + mode);
+  document.getElementById('crtLayoutMenu')?.classList.remove('open');
+  const edEl = document.getElementById('crtAceEditor');
+  if (edEl && window.ace) setTimeout(() => ace.edit(edEl).resize(), 30);
+}
+function getCrtSettings() {
+  const d = { fontSize: '13.5px', tabSize: 4, keyboard: 'default', autocomplete: true, wrap: false };
+  try { const r = localStorage.getItem('lc_editor_settings'); return r ? Object.assign({}, d, JSON.parse(r)) : d; } catch (e) { return d; }
+}
+function applyCrtSettings(s) {
+  const edEl = document.getElementById('crtAceEditor');
+  if (!edEl || !window.ace) return;
+  const ed = ace.edit(edEl);
+  ed.setFontSize(s.fontSize || '13.5px');
+  ed.session.setTabSize(Number(s.tabSize || 4));
+  ed.session.setUseSoftTabs(true);
+  ed.session.setUseWrapMode(Boolean(s.wrap));
+  ed.setOptions({ enableBasicAutocompletion: Boolean(s.autocomplete), enableLiveAutocompletion: Boolean(s.autocomplete) });
+  ed.setKeyboardHandler(s.keyboard === 'vim' ? 'ace/keyboard/vim' : (s.keyboard === 'emacs' ? 'ace/keyboard/emacs' : ''));
+  const pill = document.getElementById('crtAutoPill');
+  if (pill) { pill.style.opacity = s.autocomplete ? '1' : '0.45'; pill.textContent = s.autocomplete ? 'Auto' : 'Auto Off'; }
+}
+function updateCrtSetting(k, v) {
+  const s = getCrtSettings(); s[k] = v;
+  try { localStorage.setItem('lc_editor_settings', JSON.stringify(s)); } catch (e) {}
+  applyCrtSettings(s);
+}
+function formatCrtCode() {
+  const edEl = document.getElementById('crtAceEditor');
+  if (!edEl || !window.ace) return;
+  const ed = ace.edit(edEl);
+  const unit = ' '.repeat(Number(getCrtSettings().tabSize || 4));
+  const out = ed.getValue().replace(/\r\n/g, '\n').split('\n').map(l => l.replace(/\t/g, unit).replace(/[ \t]+$/g, '')).join('\n').trimEnd() + '\n';
+  ed.setValue(out, -1);
+}
+
 (function() {
   const timerEl = document.getElementById('crtTimer');
   const finishForm = document.getElementById('crtFinishForm');
   let rem = parseInt(timerEl?.dataset.remaining || '0', 10);
   function renderTimer() {
-    const m = Math.floor(rem / 60);
-    const s = rem % 60;
-    timerEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    timerEl.textContent = String(Math.floor(rem / 60)).padStart(2, '0') + ':' + String(rem % 60).padStart(2, '0');
   }
   renderTimer();
   const iv = setInterval(() => {
-    if (rem <= 0) {
-      clearInterval(iv);
-      if (finishForm) finishForm.submit();
-      return;
-    }
-    rem -= 1;
-    renderTimer();
+    if (rem <= 0) { clearInterval(iv); if (finishForm) finishForm.submit(); return; }
+    rem -= 1; renderTimer();
   }, 1000);
 
   const hidden = document.getElementById('crtCodeHidden');
   const editorEl = document.getElementById('crtAceEditor');
+  function isDarkTheme() { return document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark'); }
   if (window.ace && editorEl && hidden) {
     const editor = ace.edit(editorEl);
-    const isDark = document.documentElement.classList.contains('theme-dark');
-    editor.setTheme(isDark ? 'ace/theme/tomorrow_night' : 'ace/theme/github');
+    function syncAceTheme() { editor.setTheme(isDarkTheme() ? 'ace/theme/tomorrow_night' : 'ace/theme/github'); }
+    syncAceTheme();
+    const obs = new MutationObserver(syncAceTheme);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     const langMap = { python: 'python', javascript: 'javascript', java: 'java', cpp: 'c_cpp' };
     editor.session.setMode('ace/mode/' + (langMap['{{ language }}'] || 'python'));
+    editor.setOptions({ showPrintMargin: false });
     editor.setValue(hidden.value || '', -1);
-    document.getElementById('crtCodeForm').addEventListener('submit', function() {
-      hidden.value = editor.getValue();
+    applyCrtSettings(getCrtSettings());
+    editor.selection.on('changeCursor', function() {
+      const pos = editor.getCursorPosition();
+      document.getElementById('crtCursorPos').textContent = 'Ln ' + (pos.row + 1) + ', Col ' + (pos.column + 1);
     });
-  } else if (hidden && editorEl) {
-    editorEl.style.display = 'none';
-    hidden.style.display = 'block';
-    hidden.style.width = '100%';
-    hidden.style.height = '320px';
+    editor.session.on('change', function() { document.getElementById('crtSaveStatus').textContent = 'Modified'; });
+    document.getElementById('crtCodeForm').addEventListener('submit', function() { hidden.value = editor.getValue(); });
+
+    const resizer = document.getElementById('crtResizer');
+    const ws = document.getElementById('crtWorkspace');
+    if (resizer && ws) {
+      let drag = false;
+      resizer.addEventListener('mousedown', e => { drag = true; resizer.classList.add('dragging'); e.preventDefault(); });
+      window.addEventListener('mousemove', e => {
+        if (!drag) return;
+        const r = ws.getBoundingClientRect();
+        ws.style.setProperty('--crt-left-w', Math.max(28, Math.min(68, ((e.clientX - r.left) / r.width) * 100)).toFixed(1) + '%');
+        editor.resize();
+      });
+      window.addEventListener('mouseup', () => { if (drag) { drag = false; resizer.classList.remove('dragging'); } });
+    }
   }
 })();
 </script>
