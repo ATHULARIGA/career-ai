@@ -6911,12 +6911,20 @@ textarea:focus {
   background: #172554 !important;
 }
 .rf-btn-overleaf {
-  background: #064e3b !important;
-  color: #ffffff !important;
-  border-color: #064e3b !important;
+  background: var(--ui-surface, #ffffff) !important;
+  color: var(--ui-text, #0f172a) !important;
+  border-color: var(--ui-border, #cbd5e1) !important;
 }
 .rf-btn-overleaf:hover {
-  background: #022c22 !important;
+  background: var(--ui-surface-subtle, #f8fafc) !important;
+}
+.theme-dark .rf-btn-overleaf {
+  background: #252423 !important;
+  color: #f8fafc !important;
+  border-color: #615e5b !important;
+}
+.theme-dark .rf-btn-overleaf:hover {
+  background: #33312f !important;
 }
 .rf-btn-secondary {
   background: var(--ui-surface, #ffffff);
@@ -9973,7 +9981,7 @@ html.theme-dark .theme-toggle {
 }
 .theme-dark .rf-diff-section {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  color: var(--brand-accent, #ff4b4b) !important;
+  color: #cbd5e1 !important;
 }
 .theme-dark .rf-diff-reason-badge {
   background: #1a1918 !important;
