@@ -783,6 +783,25 @@ def score_resume_heuristically(
     }
 
 
+def _retrieve_resume_rag_block(user_email: str, query_text: str, max_chars: int = 1400) -> str:
+    """Retrieves top matching resume chunks for a JD/query, failing gracefully to ''."""
+    if not (user_email or "").strip() or not (query_text or "").strip():
+        return ""
+    try:
+        from services.rag.retriever import format_retrieved_context, retrieve_context
+
+        hits = retrieve_context(
+            query=query_text[:1500],
+            user_email=user_email,
+            source_type="resume",
+            top_k=4,
+            include_global=False,
+        )
+        return format_retrieved_context(hits, max_chars=max_chars)
+    except Exception:
+        return ""
+
+
 def score_resume(
     text: str,
     job_description: str = "",
@@ -795,21 +814,7 @@ def score_resume(
     links = extract_links_from_text(text)
     local_link_checks = validate_links(links)
 
-    rag_matches = ""
-    if user_email and job_description.strip():
-        try:
-            from services.rag.retriever import format_retrieved_context, retrieve_context
-
-            hits = retrieve_context(
-                query=job_description[:1500],
-                user_email=user_email,
-                source_type="resume",
-                top_k=4,
-                include_global=False,
-            )
-            rag_matches = format_retrieved_context(hits, max_chars=1400)
-        except Exception:
-            rag_matches = ""
+    rag_matches = _retrieve_resume_rag_block(user_email, job_description)
 
     user_prompt = build_evaluation_prompt(
         text,
@@ -849,7 +854,14 @@ def score_resume(
         keyword_coverage = max(0, min(100, 100 - (critical_count * 12) - (useful_count * 6)))
 
         ai_links = parsed.get("resume_links", [])
-        merged_links = (ai_links[:3] + local_link_checks) if isinstance(ai_links, list) and ai_links else local_link_checks
+        if isinstance(ai_links, list) and ai_links:
+            non_empty_local = [
+                lc for lc in local_link_checks
+                if (lc.get("url") or "").strip().lower() != "no links found"
+            ]
+            merged_links = ai_links[:3] + non_empty_local
+        else:
+            merged_links = local_link_checks
 
         benchmark = parsed.get("benchmarking", {}) or {}
 
@@ -930,7 +942,7 @@ def clean_scraped_jd(scraped_text: str) -> str:
 
     return scraped_text # Fallback to original text if AI fails
 
-def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
+def generate_cover_letter(resume_text: str, jd_text: str, report: dict, user_email: str = "") -> str:
     """Writes a tailored cover letter using EXACTLY the skills and facts in the candidate's Resume."""
     providers = get_ai_providers()
     system = """You are a professional hiring manager. Write a tailored, 3-4 paragraph cover letter utilizing EXACTLY the skills and facts in the candidate's Resume. 
@@ -940,13 +952,15 @@ def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
 
     verified_skills = extract_resume_skills(resume_text)
     keyword_gaps = report.get("keyword_gaps", [])
+    rag_matches = _retrieve_resume_rag_block(user_email, jd_text)
+    rag_section = f"\n    Top Semantically Matched Resume Highlights:\n    {rag_matches}\n" if rag_matches else ""
 
     user_prompt = f"""
     Write a cover letter based on the following:
     
     Candidate's Verified Skills: {verified_skills}
     Keyword Gaps to address: {keyword_gaps}
-    
+    {rag_section}
     Resume Context:
     {resume_text[:4000]}
     
@@ -1183,7 +1197,7 @@ def build_fallback_modern_latex(resume_text: str, target_role: str = "") -> str:
 """
 
 
-def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str = "") -> dict:
+def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str = "", user_email: str = "") -> dict:
     """
     Tailors the candidate's authentic resume into ATS LaTeX format with SURGICALLY MINIMAL,
     NECESSARY changes aligned to the target job description.
@@ -1308,6 +1322,8 @@ Concise 1-2 sentence statement.
 \\end{document}
 ---LATEX_END---
 """
+        rag_matches = _retrieve_resume_rag_block(user_email, final_jd)
+        rag_section = f"\nTop Semantically Matched Resume Highlights:\n{rag_matches}\n" if rag_matches else ""
         user_prompt = f"""
 Candidate Target Role: {target_role}
 Company Tier: {company_tier}
@@ -1316,7 +1332,7 @@ Target Job Description Context:
 
 Identified Missing Keyword Gaps: {keyword_gaps[:8]}
 Reference Improvement Suggestions: {suggested_rewrites[:4]}
-
+{rag_section}
 Candidate's Original Resume Text:
 {resume_text[:4500]}
 """

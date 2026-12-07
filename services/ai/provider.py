@@ -201,8 +201,10 @@ def get_embeddings(
             if target_dim and target_dim > 0:
                 kwargs["dimensions"] = target_dim
             resp = client.embeddings.create(**kwargs)
-            ordered = sorted(resp.data, key=lambda d: d.index)
-            return [list(item.embedding) for item in ordered]
+            items = list(resp.data)
+            if all(getattr(d, "index", None) is not None for d in items):
+                items.sort(key=lambda d: d.index)
+            return [list(item.embedding) for item in items]
         except Exception as exc:
             last_exc = exc
             _log.warning("Embedding failed on %s (%s): %s", provider_name, embed_model, exc)

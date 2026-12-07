@@ -155,3 +155,52 @@ def test_score_resume_injects_semantic_rag_matches(monkeypatch):
     assert "<semantic_rag_matches>" in captured["prompt"]
     assert "PostgreSQL connection pooling" in captured["prompt"]
 
+
+def test_grader_uses_embeddings_and_falls_back_to_tfidf(monkeypatch):
+    from services.coding.grader import grade_answer
+
+    monkeypatch.setattr(
+        "services.coding.grader._embedding_similarity",
+        lambda *_args: 0.85,
+    )
+    res_emb = grade_answer("paraphrased correct answer", "ideal answer")
+    assert res_emb["method"] == "embedding"
+    assert res_emb["correctness"] > 7.0
+
+    monkeypatch.setattr(
+        "services.coding.grader._embedding_similarity",
+        lambda *_args: None,
+    )
+    res_tfidf = grade_answer("ideal answer words", "ideal answer")
+    assert res_tfidf["method"] == "tfidf"
+
+
+def test_merged_links_dedupes_no_links_found_when_ai_links_present(monkeypatch):
+    from services.resume.scoring import score_resume
+
+    monkeypatch.setattr(
+        "services.resume.scoring.call_ai_with_fallback",
+        lambda *_args, **_kwargs: {
+            "score": {k: 7.0 for k in [
+                "Impact", "Skills", "Projects", "ATS", "ActionVerbs",
+                "Alignment", "Quantification", "Clarity", "Formatting", "Keywords",
+            ]},
+            "keyword_gaps": [],
+            "critical_changes_required": ["A", "B", "C"],
+            "evidence": [],
+            "targeted_rewrites": [],
+            "quantification_suggestions": [],
+            "recruiter_simulation": {"first_impression": "Ok", "strengths": [], "risks": [], "likely_outcome": "Hold for later review"},
+            "benchmarking": {"matched_requirements": 1, "total_requirements": 2, "missing_critical": [], "summary": "Ok"},
+            "interview_questions": [],
+            "region_advice": [],
+            "resume_links": [{"url": "LinkedIn", "status": "needs_fix", "note": "Missing URL"}],
+            "job_match_percent": 50,
+        },
+    )
+    report = score_resume(text="Software engineer resume without raw urls", target_role="Backend")
+    urls = [item.get("url") for item in report["link_validation"]]
+    assert "LinkedIn" in urls
+    assert "No links found" not in urls
+
+
