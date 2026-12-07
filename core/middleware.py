@@ -6,6 +6,7 @@ from collections import defaultdict, deque
 from fastapi import Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.routing import Match
 
@@ -115,7 +116,7 @@ _CSP_COMMON_TAIL = (
     "form-action 'self' https://www.overleaf.com;"
 )
 _PRIVATE_ROBOTS_PATHS = {"/login", "/signup", "/admin-login", "/forgot-password", "/reset-password", "/account"}
-_TRAFFIC_SKIP_PATHS = {"/favicon.ico", "/robots.txt", "/sitemap.xml"}
+_TRAFFIC_SKIP_PATHS = {"/favicon.ico", "/robots.txt", "/sitemap.xml", "/theme-tokens.css"}
 
 
 def _is_rate_limited_ip(ip: str, now: float) -> bool:
@@ -177,6 +178,19 @@ def _record_traffic_safely(request: Request, ip: str, path: str, status_code: in
         pass
 
 
+def _attach_traffic_background(response, request: Request, ip: str, path: str, status_code: int) -> None:
+    if path.startswith(("/healthz", "/readyz")) or path in _TRAFFIC_SKIP_PATHS:
+        return
+    existing = getattr(response, "background", None)
+    if existing is None:
+        response.background = BackgroundTask(_record_traffic_safely, request, ip, path, status_code)
+    else:
+        async def _chained():
+            await existing()
+            _record_traffic_safely(request, ip, path, status_code)
+        response.background = BackgroundTask(_chained)
+
+
 class RequestGuardMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         path = request.url.path or "/"
@@ -202,7 +216,7 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
         latency_ms = round((time.time() - started) * 1000.0, 1)
 
         _apply_security_headers(request, response, req_id, path)
-        _record_traffic_safely(request, ip, path, response.status_code)
+        _attach_traffic_background(response, request, ip, path, response.status_code)
         logger.info("request_id=%s method=%s path=%s status=%s latency_ms=%s", req_id, request.method, path, response.status_code, latency_ms)
         return response
 

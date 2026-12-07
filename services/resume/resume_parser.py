@@ -1,12 +1,12 @@
 import io
 
-import pypdf
-
 
 def extract_text(filename, content):
     filename = (filename or "").lower()
 
     if filename.endswith(".pdf"):
+        import pypdf
+
         pdf_file = io.BytesIO(content)
         reader = pypdf.PdfReader(pdf_file)
         text = ""

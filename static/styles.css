@@ -9924,3 +9924,26 @@ html.theme-dark .theme-toggle {
   background: #252423 !important;
   color: #f8fafc !important;
 }
+.theme-dark .rd-role-calibrated {
+  color: #cbd5e1 !important;
+}
+.theme-dark .rd-role-calibrated strong {
+  color: #f8fafc !important;
+}
+.theme-dark .rd-req-count {
+  color: #f8fafc !important;
+}
+.theme-dark .rd-bench-summary {
+  color: #d5d3d1 !important;
+}
+.theme-dark .rd-critical-desc,
+.theme-dark .rd-critical-list,
+.theme-dark .rd-critical-item {
+  color: #fecaca !important;
+}
+.theme-dark .rd-missing-critical-title {
+  color: #fca5a5 !important;
+}
+.theme-dark .rd-missing-critical-list {
+  color: #fecaca !important;
+}
