@@ -422,7 +422,7 @@ suggestions.{% endblock %}
                     <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
                         <button type="button" class="btn-primary" style="font-size: 0.88rem; padding: 8px 16px;"
                             onclick="loadSampleResumeTemplate()">
-                            Load Athul's Sample Resume
+                            Load Sample Resume
                         </button>
                         <button type="button" class="btn-secondary" style="font-size: 0.88rem; padding: 8px 16px;"
                             onclick="switchResumeSource('latex')">
@@ -458,17 +458,17 @@ suggestions.{% endblock %}
                                 <line x1="16" y1="17" x2="8" y2="17"></line>
                                 <polyline points="10 9 9 9 8 9"></polyline>
                             </svg>
-                            Load Athul's Template
+                            Load Sample Template
                         </button>
                     </div>
                     <textarea id="latexCode" name="latex_code" class="rr-latex-textarea"
-                        placeholder="\documentclass[a4paper,9.5pt]{article}&#10;\begin{document}&#10;\textbf{ATHUL ARIGA}...&#10;\end{document}"></textarea>
+                        placeholder="\documentclass[a4paper,9.5pt]{article}&#10;\begin{document}&#10;\textbf{JORDAN TAYLOR}...&#10;\end{document}"></textarea>
                 </div>
                 <div class="rr-grid-2" style="margin-top: 10px;">
                     <div class="rr-field">
                         <label for="resumeTitleLatex">Resume Title (Optional)</label>
                         <input id="resumeTitleLatex" type="text" name="resume_title_latex"
-                            placeholder="e.g. Athul - Python Developer (LaTeX)">
+                            placeholder="e.g. Jordan Taylor - Python Developer (LaTeX)">
                     </div>
                     <div class="rr-field" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
                         <label class="rr-save-check">
@@ -641,7 +641,7 @@ suggestions.{% endblock %}
 
     // Sample authentic LaTeX resume template
     {% raw %}
-    const ATHUL_SAMPLE_LATEX = `\documentclass[a4paper,9.5pt]{article}
+    const SAMPLE_LATEX_TEMPLATE = `\documentclass[a4paper,9.5pt]{article}
 
 % -------------------------
 % Layout
@@ -684,15 +684,15 @@ suggestions.{% endblock %}
 % Header
 % -------------------------
 \\begin{center}
-    {\\LARGE \\textbf{ATHUL ANANTH ARIGA}}\\\\[3pt]
+    {\\LARGE \\textbf{JORDAN TAYLOR}}\\\\[3pt]
     \\small
-    \\href{mailto:athulariga12@gmail.com}{athulariga12@gmail.com}
+    \\href{mailto:sample@resumate.io}{sample@resumate.io}
     \\hspace{4pt}\\textbullet\\hspace{4pt}
-    8310438364
+    555-0148
     \\hspace{4pt}\\textbullet\\hspace{4pt}
-    \\href{https://www.linkedin.com/in/athul-ariga-b4277a191}{LinkedIn}
+    \\href{https://www.linkedin.com/in/jordantaylor-dev}{LinkedIn}
     \\hspace{4pt}\\textbullet\\hspace{4pt}
-    \\href{https://github.com/ATHULARIGA}{GitHub}
+    \\href{https://github.com/jordantaylor-dev}{GitHub}
 \\end{center}
 
 \\vspace{-4pt}
@@ -726,7 +726,7 @@ suggestions.{% endblock %}
 % -------------------------
 \\section*{Work Experience}
 \\vspace{1 pt}
-\\noindent\\textbf{Software Developer} \\textemdash{} Illumifin India \\hfill \\textbf{Jan 2024 – Present}
+\\noindent\\textbf{Software Developer} \\textemdash{} Northstar Analytics \\hfill \\textbf{Jan 2024 – Present}
 
 \\vspace{2pt}
 \\noindent\\textit{Configuration-Driven Python Reporting Engine}
@@ -760,7 +760,7 @@ suggestions.{% endblock %}
 % -------------------------
 \\section*{Projects}
 \\vspace{1pt}
-\\noindent\\textbf{ResuMate – AI-Powered Career Platform} \\hfill \\href{https://career-ai-psi-dun.vercel.app/}{Live} \\textbullet{} \\href{https://github.com/ATHULARIGA/career-ai}{GitHub}
+\\noindent\\textbf{ResuMate – AI-Powered Career Platform} \\hfill \\href{https://example.com/resumate}{Live} \\textbullet{} \\href{https://github.com/jordantaylor-dev/career-ai}{GitHub}
 \\resumeSubListStart
     \\item Built and deployed a full-stack AI-powered career platform enabling resume analysis, interview evaluation, and job preparation workflows.
     \\item Engineered an automated response evaluation system using \\textbf{TF-IDF} and cosine similarity (scikit-learn), achieving sub-second grading latency.
@@ -771,11 +771,11 @@ suggestions.{% endblock %}
 
 \\vspace{1.5pt}
 
-\\noindent\\textbf{Elavo – Sewage Overflow Detection System} \\hfill \\textit{Pitched at MSME Karnataka Pitch Fest}
+\\noindent\\textbf{Smart Telemetry – Alerting \\& Anomaly Pipeline} \\hfill \\textit{Engineering Showcase Finalist}
 \\resumeSubListStart
-    \\item Designed and built an \\textbf{IoT-based} real-time sewage overflow detection system using \\textbf{Python}, \\textbf{FastAPI}, and sensor integration.
-    \\item Reduced incident response time by \\textbf{30\\%} through automated threshold-based alerting and a live monitoring dashboard.
-    \\item Piloted across campus infrastructure; selected and pitched at \\textbf{MSME Karnataka Government Pitch Fest} among state-level startups.
+    \\item Designed and built an \\textbf{IoT-based} real-time telemetry monitoring service using \\textbf{Python}, \\textbf{FastAPI}, and streaming sensor ingestion.
+    \\item Reduced incident response time by \\textbf{30\\%} through automated threshold-based alerting and a live operations dashboard.
+    \\item Piloted across internal test environments and selected for the regional engineering showcase.
 \\resumeSubListEnd
 
 \\vspace{1pt}
@@ -785,7 +785,7 @@ suggestions.{% endblock %}
 % -------------------------
 \\section*{Education}
 \\vspace{1pt}
-\\noindent\\textbf{B.E. in Computer Science \\& Engineering} – Sahyadri College of Engineering and Management, VTU \\hfill \\textbf{2019 – 2023}
+\\noindent\\textbf{B.S. in Computer Science \\& Engineering} – State University \\hfill \\textbf{2019 – 2023}
 
 \\vspace{0.5pt}
 
@@ -795,8 +795,8 @@ suggestions.{% endblock %}
 \\section*{Certifications \\& Achievements}
 \\vspace{1pt}
 \\resumeSubListStart
-    \\item Pitched \\textbf{Elavo} at MSME Karnataka Government Pitch Fest — selected among state-level startups
-    \\item \\textbf{2nd place} – Bot Race competition, Sahyadri College Tech Fest
+    \\item Finalist at Regional Engineering Showcase for real-time telemetry alerting system
+    \\item \\textbf{2nd place} – Annual Robotics \\& Automation Competition
     
 \\resumeSubListEnd
 
@@ -807,11 +807,11 @@ suggestions.{% endblock %}
         switchResumeSource('latex');
         const codeArea = document.getElementById('latexCode');
         if (codeArea) {
-            codeArea.value = ATHUL_SAMPLE_LATEX;
+            codeArea.value = SAMPLE_LATEX_TEMPLATE;
         }
         const titleInput = document.getElementById('resumeTitleLatex');
         if (titleInput && !titleInput.value.trim()) {
-            titleInput.value = 'Athul Ariga - Data Engineer & Python Developer (LaTeX)';
+            titleInput.value = 'Sample Candidate - Data Engineer & Python Developer (LaTeX)';
         }
         const roleInput = document.getElementById('target_role');
         if (roleInput && !roleInput.value.trim()) {

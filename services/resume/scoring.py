@@ -1156,7 +1156,7 @@ CRITICAL RULES FOR FORMAT PRESERVATION & JD ALIGNMENT:
    - Adjust \\section*{Professional Summary} so it directly positions the candidate for the target role with relevant technical depth.
    - Surgically enhance 2 to 4 project and employment bullet points by infusing target technologies and applying Google's X-Y-Z formula: Accomplished [X] as measured by [Y] by doing [Z].
 3. STRICT AUTHENTICITY & ZERO PLACEHOLDERS:
-   - Keep candidate's authentic employers (e.g. Illumifin India), roles, dates, degrees, and projects 100% intact. Never invent fake companies.
+   - Keep candidate's authentic employers (e.g. Acme Corp), roles, dates, degrees, and projects 100% intact. Never invent fake companies.
    - NEVER EVER output "[X%]", "X%", "[Metric]", "X hours", or "by X%". If a metric was not in the original text, write strong, active professional impact phrasing instead of placeholders.
 4. VALID COMPILABLE LATEX:
    - Ensure all special characters are properly escaped (& -> \\&, % -> \\%, $ -> \\$, _ -> \\_, # -> \\#).

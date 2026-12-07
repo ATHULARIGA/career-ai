@@ -966,6 +966,11 @@ def cancel_booking_route(request: Request, booking_id: int):
     return RedirectResponse("/book-call", status_code=303)
 
 
+@router.get("/mindmap")
+def mindmap_get_redirect():
+    return RedirectResponse("/career-map", status_code=303)
+
+
 @router.post("/mindmap")
 def create_mindmap(request: Request, role: str = Form(...)):
     start = time.time()
