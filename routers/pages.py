@@ -125,7 +125,7 @@ def html_sitemap(request: Request):
     return templates.TemplateResponse(request=request, name="sitemap.html", context={"request": request})
 
 
-@router.get("/roadmap", response_class=HTMLResponse)
+@router.api_route("/roadmap", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def roadmap_index(request: Request):
     from services.roadmap.roadmap_tracks import get_all_tracks
     tracks = get_all_tracks()
@@ -456,7 +456,7 @@ def reset_password_page(request: Request, token: str = ""):
     return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "token": token})
 
 
-@router.get("/resume", response_class=HTMLResponse)
+@router.api_route("/resume", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def resume(request: Request):
     log_event("page_view", "resume_page", metadata={"path": "/resume"})
     user_email = (request.session.get("user_email") or "").strip().lower()
