@@ -498,18 +498,34 @@ _HEURISTIC_TECH_SKILLS = [
 ]
 
 
+def _is_contact_header_line(line: str) -> bool:
+    low = (line or "").lower()
+    if "@" in low:
+        return True
+    if re.search(r"\+?\d[\d\s\-()]{7,}\d", low):
+        return True
+    if ("linkedin" in low or "github" in low) and ("•" in line or "|" in line):
+        return True
+    return False
+
+
 def _extract_resume_bullets(text: str) -> list[str]:
     bullets: list[str] = []
     for m in re.findall(r'\\(?:resumeItem|item)\s*(?:\{([^{}]+)\}|([^\n]+))', text):
         b = (m[0] or m[1] or '').strip('{} \t')
-        if len(b) > 20 and not b.startswith('\\'):
+        if len(b) > 20 and not b.startswith('\\') and not _is_contact_header_line(b):
             bullets.append(b)
     if bullets:
         return bullets
 
     for line in (l.strip() for l in text.splitlines() if l.strip()):
         cleaned = re.sub(r'^[-*•\d\.\)\s]+', '', line).strip()
-        if len(cleaned) > 25 and not cleaned.endswith(':') and not cleaned.startswith('\\'):
+        if (
+            len(cleaned) > 25
+            and not cleaned.endswith(':')
+            and not cleaned.startswith('\\')
+            and not _is_contact_header_line(cleaned)
+        ):
             bullets.append(cleaned)
     return bullets
 
@@ -628,6 +644,7 @@ _SKILL_DISPLAY_MAP: dict[str, str] = {
     "pytorch": "PyTorch",
     "pyspark": "PySpark",
     "rest": "REST",
+    "rest api": "REST API",
     "api": "API",
     "apis": "APIs",
     "etl": "ETL",
