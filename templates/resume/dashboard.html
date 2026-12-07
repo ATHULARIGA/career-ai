@@ -323,7 +323,7 @@
                             {% endif %}
                         </div>
                         <p class="rd-link-status">Overall {{ v.overall }} &middot; ATS {{ v.ats }} &middot; Coverage {{ v.keyword_coverage }}%</p>
-                        <p class="rd-muted">{{ v.status or "Reviewed" }} &middot; {{ v.timestamp }}</p>
+                        <p class="rd-muted">{{ v.status or "Reviewed" }} &middot; {{ v.timestamp | format_ts }}</p>
                         <div class="rd-run-footer">
                             <a href="/resume/{{ v.id }}/cover_letter" class="rd-run-chip-cover">Generate Cover Letter</a>
                         </div>
