@@ -1819,12 +1819,12 @@ html.theme-dark body,
 .theme-dark .rd-item,
 .theme-dark .rd-gap,
 .theme-dark .rd-link {
-  background: #141d2e !important;
-  border-color: #1e293b !important;
+  background: #252423 !important;
+  border-color: #454340 !important;
   color: #f8fafc !important;
 }
 .theme-dark .rd-item:hover, .theme-dark .rd-gap:hover, .theme-dark .rd-link:hover { 
-  border-color: #334155 !important; 
+  border-color: #615e5b !important; 
 }
 
 .rd-tag {
@@ -4051,7 +4051,7 @@ canvas {
     background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; 
 }
 .theme-dark .link-card { 
-    background: #1e293b; border-color: #334155; 
+    background: #252423; border-color: #454340; 
 }
 
 /* Resume Fix & Cover Letter */
