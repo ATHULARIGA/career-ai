@@ -35,7 +35,7 @@ def get_ai_providers(timeout: float = 20.0) -> list[tuple[OpenAI, list[str]]]:
     if gemini_key.lower() not in _MOCK_KEYS:
         providers.append((
             OpenAI(base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=gemini_key, timeout=timeout, max_retries=0),
-            ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.7-flash"]
+            ["gemini-3-flash-preview", "gemini-3.1-flash-lite"]
         ))
 
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
@@ -336,7 +336,7 @@ def call_ai_with_fallback(system: str, user: str, budget_sec: float = 35.0) -> d
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
                     ],
-                    max_tokens=1800,
+                    max_tokens=3600,
                 )
                 msg = response.choices[0].message
                 raw = msg.content or getattr(msg, "reasoning", "") or ""
@@ -615,6 +615,42 @@ def _build_heuristic_evidence(bullets: list[str], quantified_bullets: list[str],
     return evidence
 
 
+_SKILL_DISPLAY_MAP: dict[str, str] = {
+    "sql": "SQL",
+    "mysql": "MySQL",
+    "postgresql": "PostgreSQL",
+    "nosql": "NoSQL",
+    "gcp": "GCP",
+    "aws": "AWS",
+    "ci/cd": "CI/CD",
+    "fastapi": "FastAPI",
+    "graphql": "GraphQL",
+    "pytorch": "PyTorch",
+    "pyspark": "PySpark",
+    "rest": "REST",
+    "api": "API",
+    "apis": "APIs",
+    "etl": "ETL",
+    "dbt": "dbt",
+    "llm": "LLM",
+    "rag": "RAG",
+    "html": "HTML",
+    "css": "CSS",
+    "js": "JS",
+    "ts": "TS",
+}
+
+
+def _format_skill_label(skill: str) -> str:
+    raw = (skill or "").strip()
+    if not raw:
+        return ""
+    lower = raw.lower()
+    if lower in _SKILL_DISPLAY_MAP:
+        return _SKILL_DISPLAY_MAP[lower]
+    return raw.title()
+
+
 def score_resume_heuristically(
     text: str,
     job_description: str = "",
@@ -652,9 +688,9 @@ def score_resume_heuristically(
 
     keyword_gaps = [
         {
-            "keyword": kw.upper() if len(kw) <= 4 else kw.title(),
+            "keyword": _format_skill_label(kw),
             "priority": "Critical" if idx < 3 else "Useful",
-            "reason": f"Highlight hands-on project experience or production utilization of {kw} to increase ATS parsing match.",
+            "reason": f"Highlight hands-on project experience or production utilization of {_format_skill_label(kw)} to increase ATS parsing match.",
             "estimated_score_gain": 6 if idx < 3 else 3,
         }
         for idx, kw in enumerate(missing_expected[:6])
@@ -679,7 +715,8 @@ def score_resume_heuristically(
         for b in unquantified_bullets[:3]
     ]
 
-    top_matched = ", ".join(s.title() for s in matched_skills[:4]) or "core technical competencies"
+    top_matched = ", ".join(_format_skill_label(s) for s in matched_skills[:4]) or "core technical competencies"
+    missing_labels = [_format_skill_label(kw) for kw in missing_expected[:3]]
     recruiter_sim = {
         "first_impression": f"Strong foundational alignment for {role_norm}. Detected active ownership in {top_matched}. Resume passes 6-second scan; impact can be elevated by quantifying remaining bullet points.",
         "strengths": [
@@ -689,7 +726,7 @@ def score_resume_heuristically(
         ],
         "risks": [
             f"{len(unquantified_bullets)} bullet point(s) describe duties rather than measurable business outcomes.",
-            f"Missing explicit coverage for {', '.join(missing_expected[:3]) if missing_expected else 'certain advanced cloud tools'}.",
+            f"Missing explicit coverage for {', '.join(missing_labels) if missing_labels else 'certain advanced cloud tools'}.",
         ],
         "likely_outcome": "Competitive for recruiter phone screen and technical screening. Elevating bullet metrics ensures top-bracket interview shortlisting.",
     }
@@ -697,20 +734,20 @@ def score_resume_heuristically(
     benchmarking = {
         "matched_requirements": len(matched_expected),
         "total_requirements": max(len(expected_skills), 1),
-        "missing_critical": [kw.title() for kw in missing_expected[:3]],
+        "missing_critical": missing_labels,
         "summary": f"Matched {len(matched_expected)} of {len(expected_skills)} core technical requirements for {role_norm}.",
     }
 
     interview_qs = [
-        f"Can you walk us through the system architecture where you applied {matched_skills[0].title() if matched_skills else 'Python'} in production?",
+        f"Can you walk us through the system architecture where you applied {_format_skill_label(matched_skills[0]) if matched_skills else 'Python'} in production?",
         "How did you handle error recovery, idempotency, and monitoring across your pipelines?",
         f"In your target role of {role_norm}, how do you evaluate technical trade-offs between delivery speed and system maintainability?",
-        f"Describe a challenging production bottleneck you diagnosed and resolved using {matched_skills[1].title() if len(matched_skills) > 1 else 'SQL'}.",
+        f"Describe a challenging production bottleneck you diagnosed and resolved using {_format_skill_label(matched_skills[1]) if len(matched_skills) > 1 else 'SQL'}.",
     ]
 
     critical_changes = [
         "Quantify unmeasured bullet points using the Google X-Y-Z formula (Accomplished [X], measured by [Y], by doing [Z]).",
-        f"Incorporate target technical keywords ({', '.join(missing_expected[:3]) if missing_expected else 'cloud orchestration tools'}) into project bullets.",
+        f"Incorporate target technical keywords ({', '.join(missing_labels) if missing_labels else 'cloud orchestration tools'}) into project bullets.",
         f"Ensure executive summary immediately establishes years of production experience in {role_norm}.",
     ]
 
