@@ -1,5 +1,7 @@
 """Repository for user interview cheat sheet persistence and revision tracking."""
 
+from __future__ import annotations
+
 import json
 import logging
 import time
@@ -9,16 +11,20 @@ import db.backend as db
 
 logger = logging.getLogger(__name__)
 
-_cheatsheet_table_initialized = False
-_global_decks_table_initialized = False
-_card_states_table_initialized = False
-_feedback_table_initialized = False
+_cheatsheet_table_initialized: set[str] = set()
+_global_decks_table_initialized: set[str] = set()
+_card_states_table_initialized: set[str] = set()
+_feedback_table_initialized: set[str] = set()
+
+
+def _db_cache_key() -> str:
+    return "pg" if db.is_postgres() else db.get_sqlite_path()
 
 
 def ensure_global_cheatsheet_decks_table() -> None:
     """Initializes the global_cheatsheet_decks shared cache table idempotently."""
-    global _global_decks_table_initialized
-    if _global_decks_table_initialized:
+    key = _db_cache_key()
+    if key in _global_decks_table_initialized:
         return
     conn = db.get_conn()
     cur = conn.cursor()
@@ -37,7 +43,7 @@ def ensure_global_cheatsheet_decks_table() -> None:
             """,
         )
         conn.commit()
-        _global_decks_table_initialized = True
+        _global_decks_table_initialized.add(key)
     except Exception as exc:
         conn.rollback()
         logger.warning("ensure_global_cheatsheet_decks_table deferred: %s", exc)
@@ -122,8 +128,8 @@ def save_global_cheatsheet_deck(
 
 def ensure_user_card_states_table() -> None:
     """Initializes the user_card_states table for spaced repetition / study ratings."""
-    global _card_states_table_initialized
-    if _card_states_table_initialized:
+    key = _db_cache_key()
+    if key in _card_states_table_initialized:
         return
     conn = db.get_conn()
     cur = conn.cursor()
@@ -147,7 +153,7 @@ def ensure_user_card_states_table() -> None:
             conn.commit()
         except Exception:
             conn.rollback()
-        _card_states_table_initialized = True
+        _card_states_table_initialized.add(key)
     except Exception as exc:
         conn.rollback()
         logger.warning("ensure_user_card_states_table deferred: %s", exc)
@@ -218,8 +224,8 @@ def save_user_card_states(user_email: str, tech_name: str, states: dict[str, str
 
 def ensure_user_cheatsheets_table() -> None:
     """Initializes the user_cheatsheets table and index idempotently."""
-    global _cheatsheet_table_initialized
-    if _cheatsheet_table_initialized:
+    key = _db_cache_key()
+    if key in _cheatsheet_table_initialized:
         return
     conn = db.get_conn()
     cur = conn.cursor()
@@ -246,7 +252,7 @@ def ensure_user_cheatsheets_table() -> None:
             conn.commit()
         except Exception:
             conn.rollback()
-        _cheatsheet_table_initialized = True
+        _cheatsheet_table_initialized.add(key)
     except Exception as exc:
         conn.rollback()
         logger.warning("ensure_user_cheatsheets_table deferred: %s", exc)
@@ -399,8 +405,8 @@ def delete_user_cheatsheet(user_email: str, tech_name: str) -> None:
 
 def ensure_cheatsheet_feedback_table() -> None:
     """Initializes the cheatsheet_feedback table for issue reports and 'this was asked' signals."""
-    global _feedback_table_initialized
-    if _feedback_table_initialized:
+    key = _db_cache_key()
+    if key in _feedback_table_initialized:
         return
     conn = db.get_conn()
     cur = conn.cursor()
@@ -421,7 +427,7 @@ def ensure_cheatsheet_feedback_table() -> None:
             """,
         )
         conn.commit()
-        _feedback_table_initialized = True
+        _feedback_table_initialized.add(key)
     except Exception as exc:
         conn.rollback()
         logger.warning("ensure_cheatsheet_feedback_table deferred: %s", exc)

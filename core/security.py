@@ -207,9 +207,34 @@ def _same_origin(request: Request) -> bool:
 
 
 def is_admin_session(request: Request) -> bool:
-    if request.session.get("admin") is True:
+    admin_flag = request.session.get("admin") is True
+    admin_source = (request.session.get("admin_source") or "").strip().lower()
+    if admin_flag and admin_source == "env":
         return True
-    return request.session.get("user_role") == "admin"
+    email = (request.session.get("user_email") or request.session.get("admin_user") or "").strip().lower()
+    if admin_flag and not admin_source and not email:
+        return True
+    if not admin_flag and request.session.get("user_role") != "admin":
+        return False
+    if not email:
+        return False
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT role FROM users WHERE LOWER(email)=?", (email,))
+        row = cur.fetchone()
+    except Exception:
+        return False
+    finally:
+        conn.close()
+    current_role = str((row[0] if row else "") or "").strip().lower()
+    if current_role != "admin":
+        request.session.pop("admin", None)
+        request.session.pop("admin_source", None)
+        request.session.pop("admin_user", None)
+        request.session.pop("user_role", None)
+        return False
+    return True
 
 
 def user_plan_for_email(user_email: str) -> str:

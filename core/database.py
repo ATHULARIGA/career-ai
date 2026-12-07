@@ -368,10 +368,10 @@ from db.repositories.cheatsheets import (
 )
 
 
-def save_resume_report_for_user(user_email: str, report: dict, target_role: str = "") -> None:
+def save_resume_report_for_user(user_email: str, report: dict, target_role: str = "") -> int:
     email = (user_email or "").strip().lower()
     if not email:
-        return
+        return 0
     scores = report.get("scores", {}) if isinstance(report, dict) else {}
     conn = db.get_conn()
     cur = conn.cursor()
@@ -390,8 +390,16 @@ def save_resume_report_for_user(user_email: str, report: dict, target_role: str 
             user_email,target_role,overall,ats,keyword_coverage,status,report_json,created_ts
         ) VALUES(?,?,?,?,?,?,?,?)
     """
+    if db.is_postgres():
+        query += " RETURNING id"
+    new_id = 0
     try:
         db.execute(cur, query, params)
+        if db.is_postgres():
+            row = cur.fetchone()
+            new_id = int(row[0] or 0) if row else 0
+        else:
+            new_id = int(getattr(cur, "lastrowid", 0) or 0)
         conn.commit()
     except Exception:
         conn.rollback()
@@ -405,6 +413,8 @@ def save_resume_report_for_user(user_email: str, report: dict, target_role: str 
                     next_id = int(cur.fetchone()[0])
                     cur.execute("SELECT setval(%s, %s, false)", (seq_name, next_id))
                 db.execute(cur, query, params)
+                row = cur.fetchone()
+                new_id = int(row[0] or 0) if row else 0
                 conn.commit()
             except Exception:
                 conn.rollback()
@@ -413,6 +423,7 @@ def save_resume_report_for_user(user_email: str, report: dict, target_role: str 
             raise
     finally:
         conn.close()
+    return new_id
 
 
 def get_latest_resume_report_for_user(user_email: str):
@@ -446,12 +457,12 @@ def get_recent_resume_runs_for_user(user_email: str, limit: int = 10):
         SELECT id, created_ts, overall, ats, keyword_coverage, status, target_role
         FROM resume_reports
         WHERE user_email=?
-        ORDER BY created_ts ASC, id ASC
+        ORDER BY created_ts DESC, id DESC
         LIMIT ?
         """,
         (email, max(1, int(limit))),
     )
-    rows = cur.fetchall()
+    rows = list(reversed(cur.fetchall()))
     conn.close()
     return [
         {
@@ -514,9 +525,6 @@ _cached_sample_resume_id = None
 
 
 def seed_default_sample_resume() -> int:
-    global _cached_sample_resume_id
-    if _cached_sample_resume_id:
-        return _cached_sample_resume_id
     conn = None
     try:
         conn = db.get_conn()
@@ -525,12 +533,15 @@ def seed_default_sample_resume() -> int:
         row = cur.fetchone()
         if not row:
             now = int(time.time())
-            db.execute(
-                cur,
-                """
+            query = """
                 INSERT INTO saved_resumes (user_email, title, resume_type, raw_content, target_role, created_ts, updated_ts)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
+            """
+            if db.is_postgres():
+                query += " RETURNING id"
+            db.execute(
+                cur,
+                query,
                 (
                     "sample@resumate.io",
                     "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
@@ -539,17 +550,19 @@ def seed_default_sample_resume() -> int:
                     "Data Engineer & Python Developer",
                     now,
                     now,
-                )
+                ),
             )
-            sample_id = getattr(cur, "lastrowid", 1)
+            if db.is_postgres():
+                inserted = cur.fetchone()
+                sample_id = int(inserted[0] or 0) if inserted else 0
+            else:
+                sample_id = int(getattr(cur, "lastrowid", 0) or 0)
             conn.commit()
-            _cached_sample_resume_id = sample_id
             return sample_id
-        _cached_sample_resume_id = row[0]
-        return row[0]
+        return int(row[0] or 0)
     except Exception as e:
         logger.warning("seed_default_sample_resume_failed err=%s", str(e))
-        return 1
+        return 0
     finally:
         if conn is not None:
             conn.close()
@@ -562,18 +575,27 @@ def save_user_resume(user_email: str, title: str, resume_type: str, raw_content:
     t = (title or target_role or "My Resume").strip()[:80]
     now = int(time.time())
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
+    try:
+        cur = conn.cursor()
+        query = """
+            INSERT INTO saved_resumes (user_email, title, resume_type, raw_content, target_role, created_ts, updated_ts)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """
-        INSERT INTO saved_resumes (user_email, title, resume_type, raw_content, target_role, created_ts, updated_ts)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        """,
-        (email, t, resume_type, raw_content, target_role.strip(), now, now)
-    )
-    last_id = getattr(cur, "lastrowid", 0)
-    conn.commit()
-    conn.close()
+        if db.is_postgres():
+            query += " RETURNING id"
+        db.execute(
+            cur,
+            query,
+            (email, t, resume_type, raw_content, target_role.strip(), now, now),
+        )
+        if db.is_postgres():
+            row = cur.fetchone()
+            last_id = int(row[0] or 0) if row else 0
+        else:
+            last_id = int(getattr(cur, "lastrowid", 0) or 0)
+        conn.commit()
+    finally:
+        conn.close()
     return last_id
 
 
@@ -634,13 +656,17 @@ def get_saved_resume_by_id(resume_id: int, user_email: str) -> Optional[dict[str
                 (int(resume_id),)
             )
         r = cur.fetchone()
+        if not r:
+            db.execute(cur, "SELECT 1 FROM saved_resumes WHERE id = ? LIMIT 1", (int(resume_id),))
+            row_exists = cur.fetchone() is not None
+        else:
+            row_exists = True
     finally:
         conn.close()
     if not r:
-        sample_id = _cached_sample_resume_id or 1
-        if int(resume_id) == int(sample_id):
+        if not row_exists and int(resume_id) == 1:
             return {
-                "id": int(sample_id),
+                "id": 1,
                 "title": "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
                 "resume_type": "latex",
                 "raw_content": DEFAULT_SAMPLE_RESUME,

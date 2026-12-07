@@ -1920,47 +1920,127 @@ function initVoice() {
 }
 
 // ── Conversation start ─────────────────────────────────────────
+let transcriptLoaded = false;
+
+function setComposerEnabled(enabled) {
+  const input = document.getElementById('ivInput');
+  const sendBtn = document.getElementById('ivSendBtn');
+  if (input) input.disabled = !enabled;
+  if (sendBtn) sendBtn.disabled = !enabled;
+}
+
+function showTranscriptRetryBanner(msg) {
+  const chatEl = document.getElementById('ivChat') || document.querySelector('.iv-messages');
+  if (!chatEl) return;
+  let banner = document.getElementById('ivRetryBanner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'ivRetryBanner';
+    banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'margin:12px 0;padding:12px 14px;border-radius:8px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    const txt = document.createElement('span');
+    txt.textContent = msg || 'Unable to load interview transcript. Please retry.';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Retry';
+    btn.style.cssText = 'padding:6px 12px;border-radius:6px;border:1px solid #ef4444;background:#ef4444;color:#fff;cursor:pointer;font-weight:600;';
+    btn.onclick = function() { startConversation(); };
+    banner.appendChild(txt);
+    banner.appendChild(btn);
+    chatEl.appendChild(banner);
+  }
+}
+
+function clearTranscriptRetryBanner() {
+  const banner = document.getElementById('ivRetryBanner');
+  if (banner) banner.remove();
+}
+
 async function startConversation() {
+  transcriptLoaded = false;
+  setComposerEnabled(false);
+  clearTranscriptRetryBanner();
   showLoader('Your interview is starting…');
   try {
     const res = await fetch('/interview/start', { method: 'POST' });
     const data = await res.json();
     hideLoader();
-    if (data.reply) {
+    if (!res.ok || (data && data.error)) {
+      showTranscriptRetryBanner((data && data.error) || 'Unable to load interview transcript. Please retry.');
+      return;
+    }
+    if (data.resumed && Array.isArray(data.history) && data.history.length > 0) {
+      currentPhase = data.phase || 'warmup';
+      data.history.forEach(function(turn) {
+        if (turn && turn.text) {
+          addMessage(turn.speaker === 'candidate' ? 'candidate' : 'interviewer', turn.text);
+        }
+      });
+      conversationHistory = data.history.slice();
+      if (data.reply) interviewerSpeaks(data.reply);
+      transcriptLoaded = true;
+      setComposerEnabled(true);
+      updatePhaseLabel();
+      startSilenceTimer();
+    } else if (data.reply) {
       currentPhase = data.phase || 'warmup';
       addMessage('interviewer', data.reply);
       interviewerSpeaks(data.reply);
       conversationHistory = [{ speaker: 'interviewer', text: data.reply }];
+      transcriptLoaded = true;
+      setComposerEnabled(true);
       updatePhaseLabel();
       startSilenceTimer();
+    } else {
+      showTranscriptRetryBanner('Unable to load interview transcript. Please retry.');
     }
   } catch(e) {
     hideLoader();
-    addMessage('interviewer', 'Hi — let\'s get started. Tell me about your background and what you\'re currently working on.');
-    conversationHistory = [{ speaker: 'interviewer', text: 'Tell me about your background.' }];
-    currentPhase = 'warmup';
-    updatePhaseLabel();
+    showTranscriptRetryBanner('Network error while loading interview transcript. Please retry.');
   }
 }
 
 // ── Send message ───────────────────────────────────────────────
+function showSendError(msg) {
+  let errEl = document.getElementById('ivSendError');
+  if (!errEl) {
+    const input = document.getElementById('ivInput');
+    const host = input && input.parentElement ? input.parentElement.parentElement : null;
+    if (!host) return;
+    errEl = document.createElement('div');
+    errEl.id = 'ivSendError';
+    errEl.setAttribute('role', 'alert');
+    errEl.style.cssText = 'margin:6px 0;padding:8px 12px;border-radius:6px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;font-size:0.88rem;';
+    host.insertBefore(errEl, host.firstChild);
+  }
+  errEl.textContent = msg;
+}
+
+function clearSendError() {
+  const errEl = document.getElementById('ivSendError');
+  if (errEl) errEl.remove();
+}
+
+let pendingTurnId = null;
+let pendingTurnText = '';
+
 async function sendMessage() {
+  if (!transcriptLoaded) return;
   const input = document.getElementById('ivInput');
   const text = (input.value || '').trim();
   if (!text) return;
 
-  clearSilenceTimer();
-  input.value = '';
-  autoGrow(input);
-  addMessage('candidate', text);
-  conversationHistory.push({ speaker: 'candidate', text });
-
-  // Track questions-for-me text
-  if (currentPhase === 'closing' || currentPhase === 'questions_for_me') {
-    candidateQuestionsText += ' ' + text;
+  if (!pendingTurnId || pendingTurnText !== text) {
+    pendingTurnId = (window.crypto && typeof window.crypto.randomUUID === 'function')
+      ? window.crypto.randomUUID()
+      : ('turn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
+    pendingTurnText = text;
   }
 
-  // Disable input while waiting
+  clearSilenceTimer();
+  clearSendError();
+
+  // Disable input while waiting, preserving draft in input.value until persisted
   setInputEnabled(false);
   addTypingIndicator();
 
@@ -1970,7 +2050,8 @@ async function sendMessage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message: text,
-        conversation_history: conversationHistory.slice(0, -1), // backend appends internally
+        client_turn_id: pendingTurnId,
+        conversation_history: conversationHistory.slice(),
         phase: currentPhase,
       }),
     });
@@ -1978,23 +2059,36 @@ async function sendMessage() {
     removeTypingIndicator();
     setInputEnabled(true);
 
-    if (data.reply) {
-      conversationHistory.push({ speaker: 'interviewer', text: data.reply });
-      currentPhase = data.phase || currentPhase;
-      updatePhaseLabel();
-      addMessage('interviewer', data.reply);
-      interviewerSpeaks(data.reply);
+    if (!res.ok || (data && data.error) || !data || !data.reply) {
+      showSendError((data && data.error) || 'Failed to save your reply. Your draft is preserved — please try again.');
+      return;
+    }
 
-      if (data.phase === 'done') {
-        setTimeout(triggerFinish, 2000);
-      } else {
-        startSilenceTimer();
-      }
+    pendingTurnId = null;
+    pendingTurnText = '';
+    input.value = '';
+    autoGrow(input);
+    addMessage('candidate', text);
+    conversationHistory.push({ speaker: 'candidate', text });
+    if (currentPhase === 'closing' || currentPhase === 'questions_for_me') {
+      candidateQuestionsText += ' ' + text;
+    }
+
+    conversationHistory.push({ speaker: 'interviewer', text: data.reply });
+    currentPhase = data.phase || currentPhase;
+    updatePhaseLabel();
+    addMessage('interviewer', data.reply);
+    interviewerSpeaks(data.reply);
+
+    if (data.phase === 'done') {
+      setTimeout(triggerFinish, 2000);
+    } else {
+      startSilenceTimer();
     }
   } catch(e) {
     removeTypingIndicator();
     setInputEnabled(true);
-    addMessage('interviewer', 'Sorry, something went wrong. Please try again.');
+    showSendError('Network error while saving your reply. Your draft is preserved — please try again.');
   }
 }
 
@@ -2013,10 +2107,37 @@ async function endInterview() {
   triggerFinish();
 }
 
+function showFinishRetryBanner(msg) {
+  const chatEl = document.getElementById('ivChat') || document.querySelector('.iv-messages');
+  if (!chatEl) return;
+  let banner = document.getElementById('ivFinishRetryBanner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'ivFinishRetryBanner';
+    banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'margin:12px 0;padding:12px 14px;border-radius:8px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    const txt = document.createElement('span');
+    txt.id = 'ivFinishRetryText';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Retry Scoring';
+    btn.style.cssText = 'padding:6px 12px;border-radius:6px;border:1px solid #ef4444;background:#ef4444;color:#fff;cursor:pointer;font-weight:600;';
+    btn.onclick = function() { triggerFinish(); };
+    banner.appendChild(txt);
+    banner.appendChild(btn);
+    chatEl.appendChild(banner);
+  }
+  const txtEl = document.getElementById('ivFinishRetryText');
+  if (txtEl) txtEl.textContent = msg || 'Temporary error scoring your session. Please retry.';
+}
+
 async function triggerFinish() {
   clearSilenceTimer();
+  const prevBanner = document.getElementById('ivFinishRetryBanner');
+  if (prevBanner) prevBanner.remove();
   setInputEnabled(false);
-  document.getElementById('ivEndBtn').style.display = 'none';
+  const endBtn = document.getElementById('ivEndBtn');
+  if (endBtn) endBtn.style.display = 'none';
   showLoader('Scoring your session… this takes about 30 seconds.');
 
   try {
@@ -2030,11 +2151,16 @@ async function triggerFinish() {
     });
     const data = await res.json();
     hideLoader();
+    if (!res.ok || (data && data.error)) {
+      if (endBtn) endBtn.style.display = '';
+      showFinishRetryBanner((data && data.error) || 'Temporary error scoring your session. Please retry.');
+      return;
+    }
     showVerdict(data);
   } catch(e) {
     hideLoader();
-    addMessage('interviewer', 'There was a problem scoring your session. Please refresh and try again.');
-    setInputEnabled(true);
+    if (endBtn) endBtn.style.display = '';
+    showFinishRetryBanner('Network error while scoring your session. Please retry.');
   }
 }
 

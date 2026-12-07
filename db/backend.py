@@ -65,6 +65,10 @@ def get_sqlite_path() -> str:
     custom_path = (os.getenv("SQLITE_PATH") or "").strip()
     if custom_path:
         return custom_path
+    if is_testing():
+        import tempfile
+
+        return os.path.join(tempfile.gettempdir(), f"resumate_test_{os.getpid()}.db")
     base_db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bookings.db")
     if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
         tmp_path = "/tmp/bookings.db"

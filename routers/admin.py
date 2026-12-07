@@ -356,6 +356,7 @@ def admin_login(
     ):
         request.session.clear()
         request.session["admin"] = True
+        request.session["admin_source"] = "env"
         request.session["admin_user"] = admin_username
         request.session["user_role"] = "admin"
         request.session["user_plan"] = "premium"
@@ -380,6 +381,7 @@ def admin_login(
     if admin_user and verify_password(admin_user[3], password):
         request.session.clear()
         request.session["admin"] = True
+        request.session["admin_source"] = "db"
         request.session["admin_user"] = admin_user[2]
         request.session["user_id"] = int(admin_user[0])
         request.session["user_name"] = admin_user[1]

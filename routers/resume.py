@@ -157,9 +157,11 @@ def _record_resume_run_history(request: Request, user_email: str, report: dict, 
     }
     if user_email:
         try:
-            save_resume_report_for_user(user_email, report, target_role=target_role or "")
+            new_report_id = save_resume_report_for_user(user_email, report, target_role=target_role or "")
             version_history = get_recent_resume_runs_for_user(user_email, limit=10)
-            if version_history:
+            if new_report_id:
+                report["id"] = new_report_id
+            elif version_history:
                 report["id"] = max(v["id"] for v in version_history)
             request.session["resume_versions"] = version_history
             return version_history

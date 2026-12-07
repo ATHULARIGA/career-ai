@@ -67,6 +67,7 @@ def test_book_call_flow_calendar_reschedule_and_cancel(tmp_path, monkeypatch):
             "topic": "Python Developer",
             "datetime": future,
             "outcome": "Practice",
+            "timezone": "Asia/Kolkata",
         },
     )
     assert dup_resp.status_code == 409
@@ -81,6 +82,7 @@ def test_book_call_flow_calendar_reschedule_and_cancel(tmp_path, monkeypatch):
             "topic": "Python Developer",
             "datetime": overlap_dt,
             "outcome": "Practice",
+            "timezone": "Asia/Kolkata",
         },
     )
     assert overlap_resp.status_code == 409

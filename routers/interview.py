@@ -61,14 +61,35 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
     request.session["questions"] = questions
     request.session["ideal"] = []
     request.session["current"] = 0
+    request.session["answers"] = []
+    request.session["scores"] = []
     request.session["timeline"] = []
     request.session["finished"] = False
     request.session["final_score"] = None
     request.session["hiring_result"] = None
     request.session["last_feedback"] = None
     request.session["next_followup"] = None
-    
+    request.session["chat_phase"] = "warmup"
+    request.session["chat_topics_covered"] = 0
+
+    import uuid as _uuid
+
     user_email = (request.session.get("user_email") or "").strip().lower()
+    new_session_id = str(_uuid.uuid4())
+    request.session["interview_id"] = new_session_id
+    if user_email:
+        db_conn = db.get_conn()
+        try:
+            cur = db_conn.cursor()
+            db.execute(
+                cur,
+                "INSERT INTO interview_sessions (session_id, user_email, topic, difficulty, overall_score, qa_history_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (new_session_id, user_email, "Resume Focus", "intermediate", 0.0, "[]", int(time.time())),
+            )
+            db_conn.commit()
+        finally:
+            db_conn.close()
+
     resume_report = get_latest_resume_report_for_user(user_email) or request.session.get("last_resume_report", {})
     request.session["resume_context"] = (resume_report.get("fixed_resume_md", "") or resume_report.get("resume_text", ""))[:2000]
     request.session["interview_config"] = {
@@ -89,9 +110,10 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
 @router.get("/interview/new")
 def new_interview(request: Request):
     keys_to_clear = [
-        "questions", "ideal", "current", "answers", "scores", 
-        "timeline", "finished", "final_score", "hiring_result", 
-        "last_feedback", "next_followup", "interview_config"
+        "questions", "ideal", "current", "answers", "scores",
+        "timeline", "finished", "final_score", "hiring_result",
+        "last_feedback", "next_followup", "interview_config",
+        "interview_id", "chat_phase", "chat_topics_covered",
     ]
     for key in keys_to_clear:
         request.session.pop(key, None)
@@ -110,9 +132,43 @@ def interview_start(request: Request):
 
     config = request.session.get("interview_config", {})
     persona = str(config.get("persona", "Neutral"))
+    session_id_val = request.session.get("interview_id")
+
+    if session_id_val:
+        db_conn = db.get_conn()
+        try:
+            cur = db_conn.cursor()
+            db.execute(
+                cur,
+                "SELECT chat_history_json FROM interview_sessions WHERE session_id=? AND user_email=?",
+                (session_id_val, session_email),
+            )
+            row = cur.fetchone()
+            if row and row[0]:
+                try:
+                    existing_history = json.loads(row[0])
+                except Exception:
+                    existing_history = []
+                if isinstance(existing_history, list) and len(existing_history) > 0:
+                    last_interviewer = next(
+                        (
+                            str(turn.get("text") or "")
+                            for turn in reversed(existing_history)
+                            if isinstance(turn, dict) and turn.get("speaker") == "interviewer" and turn.get("text")
+                        ),
+                        "",
+                    )
+                    reply = last_interviewer or str(existing_history[0].get("text") or "")
+                    phase = str(request.session.get("chat_phase") or "warmup")
+                    return JSONResponse({"reply": reply, "phase": phase, "resumed": True, "history": existing_history})
+        except Exception as exc:
+            logger.warning("interview_start DB read failed: %s", exc)
+            return JSONResponse({"error": "Failed to load interview session. Please retry."}, status_code=503)
+        finally:
+            db_conn.close()
+
     opener = generate_opener(config, persona)
 
-    session_id_val = request.session.get("interview_id")
     if session_id_val:
         db_conn = db.get_conn()
         try:
@@ -120,7 +176,7 @@ def interview_start(request: Request):
             history = [{"speaker": "interviewer", "text": opener}]
             db.execute(
                 cur,
-                "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
+                "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=? AND (chat_history_json IS NULL OR chat_history_json = '' OR chat_history_json = '[]')",
                 (json.dumps(history), session_id_val, session_email),
             )
             db_conn.commit()
@@ -202,15 +258,77 @@ async def interview_chat_json(request: Request):
     # Gap 6: empty message → 400
     if not candidate_message:
         return JSONResponse({"error": "empty message"}, status_code=400)
+    client_turn_id = str(body.get("client_turn_id") or "").strip()[:80]
 
     conversation_history = body.get("conversation_history", [])
     # Validate types to prevent injection of bad history shapes
     if not isinstance(conversation_history, list):
         conversation_history = []
-
-    # Append candidate message to full history (keep only valid dict turns)
     conversation_history = [t for t in conversation_history if isinstance(t, dict)]
-    conversation_history.append({"speaker": "candidate", "text": candidate_message})
+
+    # Authoritative server-side transcript load: never let a stale/empty client array erase stored turns
+    session_id_val = request.session.get("interview_id")
+    expected_raw = None
+    has_session_row = False
+    if session_id_val:
+        db_conn = db.get_conn()
+        try:
+            cur = db_conn.cursor()
+            db.execute(cur, "SELECT user_email, chat_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
+            owner_row = cur.fetchone()
+            if owner_row and owner_row[0] and owner_row[0].strip().lower() != session_email:
+                return JSONResponse({"error": "forbidden"}, status_code=403)
+            if owner_row:
+                has_session_row = True
+                expected_raw = owner_row[1] if len(owner_row) > 1 else None
+            if expected_raw:
+                try:
+                    stored_history = json.loads(expected_raw)
+                except Exception:
+                    stored_history = []
+                if isinstance(stored_history, list) and len(stored_history) > 0:
+                    conversation_history = [t for t in stored_history if isinstance(t, dict)]
+                    if client_turn_id:
+                        for idx, turn in enumerate(conversation_history):
+                            if turn.get("speaker") == "candidate" and turn.get("client_turn_id") == client_turn_id:
+                                reply_turn = (
+                                    conversation_history[idx + 1]
+                                    if idx + 1 < len(conversation_history)
+                                    and conversation_history[idx + 1].get("speaker") == "interviewer"
+                                    else None
+                                )
+                                if reply_turn is not None:
+                                    dedup_topics = max(
+                                        0,
+                                        sum(1 for t in conversation_history[: idx + 2] if t.get("speaker") == "interviewer") - 1,
+                                    )
+                                    dedup_phase = str(request.session.get("chat_phase") or current_phase)
+                                    reply_txt = str(reply_turn.get("text") or "")
+                                    if dedup_phase != "done" and (
+                                        _next_phase(current_phase, dedup_topics, max_rounds) == "done"
+                                        or "you’ll hear back from us within a few days" in reply_txt.lower()
+                                        or "you'll hear back from us within a few days" in reply_txt.lower()
+                                    ):
+                                        dedup_phase = "done"
+                                    request.session["chat_phase"] = dedup_phase
+                                    request.session["chat_topics_covered"] = dedup_topics
+                                    return JSONResponse({
+                                        "reply": reply_txt,
+                                        "phase": dedup_phase,
+                                        "topics_covered": dedup_topics,
+                                        "deduplicated": True,
+                                    })
+        except Exception as exc:
+            logger.warning("interview_chat_json DB read failed: %s", exc)
+            return JSONResponse({"error": "Failed to load interview session. Please retry."}, status_code=503)
+        finally:
+            db_conn.close()
+
+    # Append candidate message to full history
+    cand_turn = {"speaker": "candidate", "text": candidate_message}
+    if client_turn_id:
+        cand_turn["client_turn_id"] = client_turn_id
+    conversation_history.append(cand_turn)
 
     # Count interviewer turns to determine topics covered
     # Opener = 1st interviewer turn; each subsequent interviewer turn = 1 topic question
@@ -237,30 +355,43 @@ async def interview_chat_json(request: Request):
         )
 
     conversation_history.append({"speaker": "interviewer", "text": reply})
-    request.session["chat_phase"] = next_phase
-    request.session["chat_topics_covered"] = topics_covered
 
-    # Persist full (un-trimmed) conversation to DB, verifying session ownership
-    session_id_val = request.session.get("interview_id")
-    if session_id_val:
+    # Persist full (un-trimmed) conversation to DB atomically with optimistic concurrency check
+    if session_id_val and has_session_row:
         db_conn = db.get_conn()
         try:
             cur = db_conn.cursor()
-            db.execute(cur, "SELECT user_email FROM interview_sessions WHERE session_id=?", (session_id_val,))
-            owner_row = cur.fetchone()
-            if owner_row and owner_row[0] and owner_row[0].strip().lower() != session_email:
-                return JSONResponse({"error": "forbidden"}, status_code=403)
-            db.execute(
-                cur,
-                "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
-                (json.dumps(conversation_history), session_id_val, session_email),
-            )
+            if expected_raw is None:
+                db.execute(
+                    cur,
+                    "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=? AND chat_history_json IS NULL",
+                    (json.dumps(conversation_history), session_id_val, session_email),
+                )
+            else:
+                db.execute(
+                    cur,
+                    "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=? AND chat_history_json=?",
+                    (json.dumps(conversation_history), session_id_val, session_email, expected_raw),
+                )
+            if cur.rowcount == 0:
+                db_conn.rollback()
+                return JSONResponse(
+                    {"error": "Another reply was saved concurrently. Please refresh and retry."},
+                    status_code=409,
+                )
             db_conn.commit()
         except Exception as exc:
-            db_conn.rollback()
+            try:
+                db_conn.rollback()
+            except Exception:
+                pass
             logger.warning("interview_chat_json DB save failed: %s", exc)
+            return JSONResponse({"error": "Failed to save your reply. Please retry."}, status_code=503)
         finally:
             db_conn.close()
+
+    request.session["chat_phase"] = next_phase
+    request.session["chat_topics_covered"] = topics_covered
 
     return JSONResponse({"reply": reply, "phase": next_phase, "topics_covered": topics_covered})
 
@@ -290,6 +421,25 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
 
     candidate_questions_text = str(body.get("candidate_questions", "")).strip()
 
+    # Authoritative transcript load & ownership check against DB before scoring
+    if session_id_val:
+        try:
+            cur = db_conn.cursor()
+            db.execute(cur, "SELECT user_email, chat_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
+            row = cur.fetchone()
+            if row and row[0] and row[0].strip().lower() != session_email:
+                return JSONResponse({"error": "forbidden"}, status_code=403)
+            if row and len(row) > 1 and row[1]:
+                try:
+                    stored_history = json.loads(row[1])
+                except Exception:
+                    stored_history = []
+                if isinstance(stored_history, list) and len(stored_history) > 0:
+                    conversation_history = stored_history
+        except Exception as exc:
+            logger.warning("interview_finish DB read failed: %s", exc)
+            return JSONResponse({"error": "Failed to load interview transcript for scoring. Please retry."}, status_code=503)
+
     # Gap 6: graceful error on empty conversation
     if not conversation_history:
         return JSONResponse({
@@ -299,17 +449,6 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
             "qa_history": [],
             "questions_score": {"score": 0, "notes": "No conversation provided."},
         }, status_code=200)
-
-    # Gap 1: verify ownership against DB
-    if session_id_val:
-        try:
-            cur = db_conn.cursor()
-            db.execute(cur, "SELECT user_email FROM interview_sessions WHERE session_id=?", (session_id_val,))
-            row = cur.fetchone()
-            if row and row[0] and row[0].strip().lower() != session_email:
-                return JSONResponse({"error": "forbidden"}, status_code=403)
-        except Exception:
-            pass  # Proceed if DB check fails (new sessions)
 
     # Extract candidate turns (ignore non-dict items)
     conversation_history = [t for t in conversation_history if isinstance(t, dict)]
@@ -715,12 +854,14 @@ def evaluate(
     ))
     
 # BOOK CALL
-def _build_gcal_url(topic: str, dt_str: str, link: str, brief: str) -> str:
+def _build_gcal_url(topic: str, dt_str: str, link: str, brief: str, timezone_name: str = "") -> str:
     from urllib.parse import quote
     try:
-        dt = datetime.datetime.fromisoformat(dt_str.strip())
-        dt_end = dt + datetime.timedelta(minutes=45)
-        dates = f"{dt.strftime('%Y%m%dT%H%M%S')}/{dt_end.strftime('%Y%m%dT%H%M%S')}"
+        from services.booking.booking_db import to_utc_datetime
+
+        dt_utc = to_utc_datetime(dt_str.strip(), timezone_name)
+        dt_end_utc = dt_utc + datetime.timedelta(minutes=45)
+        dates = f"{dt_utc.strftime('%Y%m%dT%H%M%SZ')}/{dt_end_utc.strftime('%Y%m%dT%H%M%SZ')}"
     except Exception:
         dates = ""
     details = f"Join Meeting: {link}\n\n{brief}"
@@ -745,7 +886,7 @@ def schedule(request: Request,
              website: str = Form("")):
     from urllib.parse import quote
     import datetime as dt_mod
-    from services.booking.booking_db import get_bookings_for_user, is_slot_booked
+    from services.booking.booking_db import get_bookings_for_user, is_slot_booked, to_utc_datetime
 
     user_email = (request.session.get("user_email") or "").strip().lower()
     prefill = {"name": name, "email": email, "topic": topic, "outcome": outcome}
@@ -765,10 +906,10 @@ def schedule(request: Request,
         log_event("honeypot_triggered", "mentorship", metadata={"ip": getattr(request.client, "host", "unknown")})
         return templates.TemplateResponse(request=request, name="book_call.html", context={"request": request, "error": "Request blocked.", "prefill": {}, "my_bookings": my_bookings})
 
-    # Validate future time (with 5-min grace) and prevent double-booking
+    # Validate future time in booking timezone (with 5-min grace) and prevent double-booking
     try:
-        parsed_dt = dt_mod.datetime.fromisoformat((datetime or "").strip())
-        if parsed_dt < (dt_mod.datetime.now() - dt_mod.timedelta(minutes=5)):
+        parsed_utc = to_utc_datetime((datetime or "").strip(), timezone)
+        if parsed_utc < (dt_mod.datetime.now(dt_mod.timezone.utc) - dt_mod.timedelta(minutes=5)):
             return templates.TemplateResponse(
                 request=request,
                 name="book_call.html",
@@ -783,7 +924,7 @@ def schedule(request: Request,
             context={"request": request, "error": "Invalid date/time format.", "prefill": prefill, "my_bookings": my_bookings},
         )
 
-    if is_slot_booked(datetime):
+    if is_slot_booked(datetime, timezone_name=timezone):
         return templates.TemplateResponse(
             request=request,
             name="book_call.html",
@@ -858,7 +999,7 @@ Prep Checklist:
 
     my_bookings = get_bookings_for_user(email=user_email, booking_ids=request.session.get("my_booking_ids", []))
     rebook_url = f"/book-call?name={quote(name)}&email={quote(email)}&topic={quote(topic)}&outcome={quote(outcome)}"
-    google_cal_url = _build_gcal_url(topic, datetime, link, brief)
+    google_cal_url = _build_gcal_url(topic, datetime, link, brief, timezone_name=timezone)
     ics_url = f"/book-call/{booking_id}/ics" if booking_id else ""
 
     return templates.TemplateResponse(
@@ -895,7 +1036,7 @@ def _owns_booking(request: Request, booking: Any) -> bool:
 @router.get("/book-call/{booking_id}/ics")
 def download_booking_ics(request: Request, booking_id: int):
     import re
-    from services.booking.booking_db import get_booking
+    from services.booking.booking_db import get_booking, get_booking_timezone
 
     b = get_booking(booking_id)
     if not b:
@@ -905,15 +1046,18 @@ def download_booking_ics(request: Request, booking_id: int):
     raw_topic = b.get("topic") if isinstance(b, dict) else b[3]
     dt_raw = b.get("datetime") if isinstance(b, dict) else b[4]
     raw_link = b.get("link") if isinstance(b, dict) else b[5]
+    raw_tz = (b.get("timezone") if isinstance(b, dict) else get_booking_timezone(booking_id)) or ""
     topic = re.sub(r"[\r\n]+", " ", str(raw_topic or "")).strip()
     link = re.sub(r"[\r\n]+", "", str(raw_link or "")).strip()
     try:
-        dt = datetime.datetime.fromisoformat(str(dt_raw).strip())
-        dt_end = dt + datetime.timedelta(minutes=45)
-        dt_start_ics = dt.strftime("%Y%m%dT%H%M%S")
-        dt_end_ics = dt_end.strftime("%Y%m%dT%H%M%S")
+        from services.booking.booking_db import to_utc_datetime
+
+        dt_utc = to_utc_datetime(str(dt_raw).strip(), str(raw_tz).strip())
+        dt_end_utc = dt_utc + datetime.timedelta(minutes=45)
+        dt_start_ics = dt_utc.strftime("%Y%m%dT%H%M%SZ")
+        dt_end_ics = dt_end_utc.strftime("%Y%m%dT%H%M%SZ")
     except Exception:
-        dt_start_ics = dt_end_ics = datetime.datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+        dt_start_ics = dt_end_ics = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     ics = "\r\n".join([
         "BEGIN:VCALENDAR",
@@ -940,18 +1084,28 @@ def download_booking_ics(request: Request, booking_id: int):
 
 @router.post("/book-call/{booking_id}/reschedule", response_class=RedirectResponse)
 def reschedule_booking_route(request: Request, booking_id: int, new_datetime: str = Form(...)):
-    from services.booking.booking_db import get_booking, is_slot_booked, reschedule_booking
+    from services.booking.booking_db import (
+        get_booking,
+        get_booking_timezone,
+        is_slot_booked,
+        reschedule_booking,
+        to_utc_datetime,
+    )
 
+    b = get_booking(booking_id)
+    if not b or not _owns_booking(request, b):
+        return RedirectResponse("/book-call", status_code=303)
+
+    tz_name = (b.get("timezone") if isinstance(b, dict) else get_booking_timezone(booking_id)) or ""
     clean_dt = (new_datetime or "").strip()
     try:
-        parsed_dt = datetime.datetime.fromisoformat(clean_dt)
-        if parsed_dt < (datetime.datetime.now() - datetime.timedelta(minutes=5)):
+        parsed_utc = to_utc_datetime(clean_dt, tz_name)
+        if parsed_utc < (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=5)):
             return RedirectResponse("/book-call", status_code=303)
     except ValueError:
         return RedirectResponse("/book-call", status_code=303)
 
-    b = get_booking(booking_id)
-    if _owns_booking(request, b) and not is_slot_booked(clean_dt, exclude_booking_id=booking_id):
+    if not is_slot_booked(clean_dt, exclude_booking_id=booking_id, timezone_name=tz_name):
         reschedule_booking(booking_id, clean_dt)
     return RedirectResponse("/book-call", status_code=303)
 

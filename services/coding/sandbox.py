@@ -299,7 +299,15 @@ def run_sandboxed(
         if violation:
             return False, "", violation, 0.0
 
-    provider = (os.getenv("CODING_SANDBOX_PROVIDER") or "local").strip().lower()
+    isolated_providers = {"piston", "judge0", "wandbox"}
+    provider = (os.getenv("CODING_SANDBOX_PROVIDER") or "").strip().lower()
+    if not provider:
+        if os.getenv("CODING_JUDGE0_URL"):
+            provider = "judge0"
+        elif os.getenv("CODING_PISTON_URL"):
+            provider = "piston"
+        else:
+            provider = "local"
     default_no_remote = "1" if os.getenv("VERCEL") else "0"
     no_remote = (os.getenv("CODING_SANDBOX_NO_REMOTE") or default_no_remote) == "1"
     if provider == "local" and not no_remote:
@@ -310,6 +318,16 @@ def run_sandboxed(
         )
         if missing_local:
             provider = "wandbox"
+    is_public_prod = bool(os.getenv("VERCEL")) or (os.getenv("APP_ENV") or "").strip().lower() == "production"
+    require_isolated = (
+        os.getenv("CODING_REQUIRE_ISOLATED_SANDBOX", "1" if is_public_prod else "0") == "1"
+        and os.getenv("CODING_ALLOW_LOCAL_SANDBOX") != "1"
+        and not os.getenv("PYTEST_CURRENT_TEST")
+    )
+    if provider not in (isolated_providers | {"local"}):
+        return False, "", f"Sandbox Error: Unsupported sandbox provider '{provider}'.", 0.0
+    if require_isolated and provider not in isolated_providers:
+        return False, "", "Sandbox Error: Isolated execution provider (Judge0/Piston/Wandbox) is required.", 0.0
 
     if provider == "wandbox":
         remote_code = wrapped_code
