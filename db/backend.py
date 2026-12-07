@@ -129,6 +129,12 @@ def get_conn():
         prepare_threshold=None,
         connect_timeout=max(2, connect_timeout),
     )
+    try:
+        from pgvector.psycopg import register_vector  # type: ignore
+
+        register_vector(raw)
+    except Exception:
+        pass
     return PooledPostgresConnection(raw)
 
 

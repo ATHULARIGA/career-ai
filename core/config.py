@@ -43,6 +43,8 @@ class Settings:
     gemini_api_key: str
     openai_api_key: str
     groq_api_key: str
+    embedding_model: str
+    embedding_dim: int
     google_client_id: str
     google_client_secret: str
     google_site_verification: str
@@ -100,6 +102,8 @@ class Settings:
             gemini_api_key=(os.getenv("GEMINI_API_KEY") or "").strip(),
             openai_api_key=(os.getenv("OPENAI_API_KEY") or "").strip(),
             groq_api_key=(os.getenv("GROQ_API_KEY") or "").strip(),
+            embedding_model=(os.getenv("EMBEDDING_MODEL") or "gemini-embedding-001").strip(),
+            embedding_dim=max(64, int(os.getenv("EMBEDDING_DIM") or 768)),
             google_client_id=(os.getenv("GOOGLE_CLIENT_ID") or os.getenv("google_client_id") or "").strip().strip("'\""),
             google_client_secret=(os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("google_client_secret") or "").strip().strip("'\""),
             google_site_verification=os.getenv("GOOGLE_SITE_VERIFICATION", ""),

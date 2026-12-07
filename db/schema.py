@@ -62,6 +62,7 @@ def init_all_schemas(run_seed: bool = True) -> None:
         from services.booking.booking_db import init_booking_tables
         from services.coding.coding_platform import init_coding_tables
         from services.coding.coding_rounds import ensure_coding_rounds_tables
+        from db.repositories.vectors import ensure_vector_tables
 
         init_admin_tables()
         init_coding_tables()
@@ -71,6 +72,7 @@ def init_all_schemas(run_seed: bool = True) -> None:
         init_resume_tables()
         _ensure_interview_tables()
         init_booking_tables()
+        ensure_vector_tables()
 
         if run_seed:
             seed_default_sample_resume()

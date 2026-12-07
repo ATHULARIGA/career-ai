@@ -157,3 +157,51 @@ def invoke_json_llm(
                     )
                 continue
     return None
+
+
+DEFAULT_EMBEDDING_MODELS: dict[str, str] = {
+    "Gemini": "gemini-embedding-001",
+    "OpenRouter": "openai/text-embedding-3-small",
+}
+
+
+def get_embeddings(
+    texts: list[str],
+    model: Optional[str] = None,
+    dimensions: Optional[int] = None,
+    timeout: int = 20,
+) -> list[list[float]]:
+    """Generate dense vector embeddings for a list of texts with provider failover.
+
+    Uses Gemini first, then OpenRouter. Returns one float vector per input text.
+    """
+    if not texts:
+        return []
+
+    from core.config import settings
+
+    target_dim = dimensions if dimensions is not None else settings.embedding_dim
+    providers = get_ai_providers(timeout=timeout)
+    last_exc: Optional[Exception] = None
+
+    for client, _models, provider_name in providers:
+        if provider_name not in DEFAULT_EMBEDDING_MODELS:
+            continue
+        embed_model = (
+            model
+            if (model and provider_name == "Gemini")
+            else (settings.embedding_model if provider_name == "Gemini" else DEFAULT_EMBEDDING_MODELS[provider_name])
+        )
+        try:
+            kwargs: dict[str, Any] = {"model": embed_model, "input": texts}
+            if target_dim and target_dim > 0:
+                kwargs["dimensions"] = target_dim
+            resp = client.embeddings.create(**kwargs)
+            ordered = sorted(resp.data, key=lambda d: d.index)
+            return [list(item.embedding) for item in ordered]
+        except Exception as exc:
+            last_exc = exc
+            _log.warning("Embedding failed on %s (%s): %s", provider_name, embed_model, exc)
+            continue
+
+    raise RuntimeError(f"All embedding providers failed: {last_exc}")
