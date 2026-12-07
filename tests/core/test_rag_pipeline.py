@@ -204,3 +204,19 @@ def test_merged_links_dedupes_no_links_found_when_ai_links_present(monkeypatch):
     assert "No links found" not in urls
 
 
+def test_extract_resume_bullets_skips_contact_header_and_formats_rest_api():
+    from services.resume.scoring import _extract_resume_bullets, _format_skill_label
+
+    sample = (
+        "Athul Ariga\n"
+        "athulariga12@gmail.com • +918310438364 • LinkedIn • GitHub\n"
+        "Built scalable REST APIs using FastAPI and PostgreSQL reducing latency by 40%.\n"
+    )
+    bullets = _extract_resume_bullets(sample)
+    assert len(bullets) == 1
+    assert "athulariga12@gmail.com" not in bullets[0]
+    assert "FastAPI" in bullets[0]
+    assert _format_skill_label("rest api") == "REST API"
+
+
+
