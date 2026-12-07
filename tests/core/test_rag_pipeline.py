@@ -106,3 +106,52 @@ def test_interview_engine_injects_rag_context(monkeypatch):
     system_msg = captured_messages[0]["content"]
     assert "Grounded reference context" in system_msg
     assert "Connection Pooling" in system_msg
+
+
+def test_score_resume_injects_semantic_rag_matches(monkeypatch):
+    from services.resume.scoring import score_resume
+
+    captured = {}
+
+    def fake_ai(system, user_prompt, **_kwargs):
+        captured["prompt"] = user_prompt
+        return {
+            "score": {k: 7.5 for k in [
+                "Impact", "Skills", "Projects", "ATS", "ActionVerbs",
+                "Alignment", "Quantification", "Clarity", "Formatting", "Keywords",
+            ]},
+            "keyword_gaps": [],
+            "critical_changes_required": ["Add latency metrics", "Clarify scope", "Quantify scale"],
+            "evidence": [],
+            "targeted_rewrites": [],
+            "quantification_suggestions": [],
+            "recruiter_simulation": {"first_impression": "Good", "strengths": [], "risks": [], "likely_outcome": "Advance to phone screen"},
+            "benchmarking": {"matched_requirements": 3, "total_requirements": 4, "missing_critical": [], "summary": "Solid"},
+            "interview_questions": [],
+            "region_advice": [],
+            "resume_links": [],
+            "job_match_percent": 82,
+        }
+
+    monkeypatch.setattr("services.resume.scoring.call_ai_with_fallback", fake_ai)
+    monkeypatch.setattr(
+        "services.rag.retriever.retrieve_context",
+        lambda **_kwargs: [
+            {
+                "source_type": "resume",
+                "similarity": 0.89,
+                "content": "Built FastAPI services with PostgreSQL connection pooling.",
+            }
+        ],
+    )
+
+    report = score_resume(
+        text="Built FastAPI services with PostgreSQL connection pooling.",
+        job_description="Looking for backend engineer experienced in Python APIs and SQL.",
+        target_role="Backend Engineer",
+        user_email="dev@example.com",
+    )
+    assert report["job_match_percent"] == 82
+    assert "<semantic_rag_matches>" in captured["prompt"]
+    assert "PostgreSQL connection pooling" in captured["prompt"]
+

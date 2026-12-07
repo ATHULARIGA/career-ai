@@ -202,6 +202,23 @@ async def upload(
             raise ValueError("Could not extract readable text from your resume. Please check the content.")
 
         final_jd = await asyncio.to_thread(_resolve_job_description, request, job_description, job_link)
+        if user_email:
+            def _index_resume_safe():
+                try:
+                    from services.rag.ingest import index_user_document
+
+                    index_user_document(
+                        user_email=user_email,
+                        source_type="resume",
+                        source_id=f"resume:{saved_resume_id or 'latest'}",
+                        text=text,
+                        metadata={"target_role": target_role or ""},
+                    )
+                except Exception:
+                    pass
+
+            await asyncio.to_thread(_index_resume_safe)
+
         consume_resume_quota(request)
         report = await asyncio.to_thread(
             score_resume,
@@ -211,6 +228,7 @@ async def upload(
             seniority=seniority,
             region=region,
             company_tier=company_tier,
+            user_email=user_email,
         )
         report["resume_text"] = text
         if raw_latex:
@@ -1074,6 +1092,12 @@ def delete_saved_resume_endpoint(request: Request, resume_id: int):
     if not user_email:
         return RedirectResponse("/login")
     delete_user_saved_resume(resume_id, user_email)
+    try:
+        from db.repositories.vectors import delete_document_chunks
+
+        delete_document_chunks("resume", f"resume:{resume_id}", user_email=user_email)
+    except Exception:
+        pass
     accept = request.headers.get("accept", "")
     if "application/json" in accept:
         return JSONResponse({"status": "success", "message": "Saved resume deleted successfully."})

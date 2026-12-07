@@ -113,6 +113,7 @@ def build_evaluation_prompt(
     seniority: str,
     region: str,
     company_tier: str = "General",
+    rag_matches: str = "",
 ) -> str:
     # Dynamic rubric anchors for Impact based on company_tier
     impact_rubric = """Impact (business/technical outcomes):
@@ -140,6 +141,12 @@ def build_evaluation_prompt(
   6-8  = Project delivered on time with stakeholder sign-off
   3-5  = Simple maintenance without optimization or process ownership
   0-2  = No demonstrable system responsibility"""
+
+    rag_section = (
+        f"<semantic_rag_matches>\n{rag_matches}\n</semantic_rag_matches>\n\n"
+        if rag_matches
+        else ""
+    )
 
     return f"""<evaluation_context>
 Target role: {target_role or "Not specified"}
@@ -292,7 +299,7 @@ Return exactly this JSON structure:
   Do NOT give generic formatting advice here — that belongs in critical_changes_required.
 </constraints>
 
-<job_description>
+{rag_section}<job_description>
 {job_description or "Not provided"}
 </job_description>
 
@@ -749,11 +756,36 @@ def score_resume(
     seniority: str = "",
     region: str = "US",
     company_tier: str = "General",
+    user_email: str = "",
 ) -> dict[str, Any]:
     links = extract_links_from_text(text)
     local_link_checks = validate_links(links)
 
-    user_prompt = build_evaluation_prompt(text, job_description, target_role, seniority, region, company_tier)
+    rag_matches = ""
+    if user_email and job_description.strip():
+        try:
+            from services.rag.retriever import format_retrieved_context, retrieve_context
+
+            hits = retrieve_context(
+                query=job_description[:1500],
+                user_email=user_email,
+                source_type="resume",
+                top_k=4,
+                include_global=False,
+            )
+            rag_matches = format_retrieved_context(hits, max_chars=1400)
+        except Exception:
+            rag_matches = ""
+
+    user_prompt = build_evaluation_prompt(
+        text,
+        job_description,
+        target_role,
+        seniority,
+        region,
+        company_tier,
+        rag_matches=rag_matches,
+    )
 
     try:
         parsed = call_ai_with_fallback(SYSTEM_PROMPT, user_prompt)
