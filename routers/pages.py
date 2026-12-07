@@ -125,7 +125,7 @@ def html_sitemap(request: Request):
     return templates.TemplateResponse(request=request, name="sitemap.html", context={"request": request})
 
 
-@router.get("/roadmap", response_class=HTMLResponse)
+@router.api_route("/roadmap", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def roadmap_index(request: Request):
     from services.roadmap.roadmap_tracks import get_all_tracks
     tracks = get_all_tracks()
@@ -156,7 +156,7 @@ def google_file_verification():
 
 @router.api_route("/llms.txt", methods=["GET", "HEAD"], response_class=PlainTextResponse)
 def llms_txt():
-    content = """# ResuMate
+    content = f"""# ResuMate
 
 > AI-powered career platform providing ATS resume audits, realistic mock interviews, personalized career roadmaps, and coding practice.
 
@@ -191,15 +191,17 @@ def favicon_ico():
 
 
 @router.api_route("/theme-tokens.css", methods=["GET", "HEAD"])
-def theme_tokens_css(domain: str = "animejs.com", refresh: bool = False):
+def theme_tokens_css(request: Request, domain: str = "animejs.com", refresh: bool = False):
     """Serves CSS custom properties extracted via Context.dev Styleguide API (cached locally)."""
     try:
         from services.design.context_dev import extract_design_tokens
 
-        payload = extract_design_tokens(domain, force_refresh=refresh)
+        allow_refresh = bool(refresh) and is_admin_session(request)
+        payload = extract_design_tokens(domain, force_refresh=allow_refresh)
         return Response(content=payload["css_variables"], media_type="text/css; charset=utf-8")
     except ValueError as exc:
-        return Response(content=f"/* {exc} */\n:root {{}}\n", media_type="text/css; charset=utf-8")
+        safe_msg = str(exc).replace("*/", "* /").replace("\r", " ").replace("\n", " ")[:120]
+        return Response(content=f"/* {safe_msg} */\n:root {{}}\n", media_type="text/css; charset=utf-8")
     except Exception as exc:
         logger.warning("theme_tokens_css fallback for %s: %s", domain, exc)
         return Response(content=":root {}\n", media_type="text/css; charset=utf-8")
@@ -416,20 +418,22 @@ def pricing_page(request: Request):
         return RedirectResponse("/admin", status_code=303)
     user_email = (request.session.get("user_email") or "").strip().lower()
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        SELECT id, upi_txn_ref, amount, screenshot_url, notes, status, rejection_reason, created_ts
-        FROM premium_requests
-        WHERE user_email=?
-        ORDER BY created_ts DESC
-        LIMIT 1
-        """,
-        (user_email,),
-    )
-    latest_request = cur.fetchone()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT id, upi_txn_ref, amount, screenshot_url, notes, status, rejection_reason, created_ts
+            FROM premium_requests
+            WHERE user_email=?
+            ORDER BY created_ts DESC
+            LIMIT 1
+            """,
+            (user_email,),
+        )
+        latest_request = cur.fetchone()
+    finally:
+        conn.close()
     return templates.TemplateResponse(
         request=request,
         name="pricing.html",
@@ -452,22 +456,22 @@ def reset_password_page(request: Request, token: str = ""):
     return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "token": token})
 
 
-@router.get("/resume", response_class=HTMLResponse)
+@router.api_route("/resume", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def resume(request: Request):
     log_event("page_view", "resume_page", metadata={"path": "/resume"})
     user_email = (request.session.get("user_email") or "").strip().lower()
     memory = get_user_memory(user_email)
     saved_resumes = get_user_saved_resumes(user_email) if user_email else []
 
-    # If user doesn't have custom saved resumes yet, provide Athul's authentic sample LaTeX resume
+    # If user doesn't have custom saved resumes yet, provide the sample LaTeX resume
     # so the resume selection tab is populated and immediately usable
     if not saved_resumes:
         sample_id = seed_default_sample_resume()
         saved_resumes = [{
             "id": sample_id or 1,
-            "title": "Athul Ariga - Data Engineer & Python Developer (LaTeX)",
+            "title": "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
             "resume_type": "latex",
-            "raw_content": DEFAULT_ATHUL_RESUME,
+            "raw_content": DEFAULT_SAMPLE_RESUME,
             "target_role": "Data Engineer & Python Developer",
             "created_ts": int(time.time()),
             "is_sample": True
@@ -490,7 +494,7 @@ def resume(request: Request):
 
 # UPLOAD ROUTE
 @router.get("/interview", response_class=HTMLResponse)
-def interview(request: Request, db_conn = Depends(db.get_conn)):
+def interview(request: Request, db_conn = Depends(db.get_db_dep)):
     log_event("page_view", "interview_page", metadata={"path": "/interview"})
     payload = interview_context_payload(request)
     session_id_val = request.session.get("interview_id")
@@ -508,7 +512,7 @@ def interview(request: Request, db_conn = Depends(db.get_conn)):
 
 
 @router.get("/api/interview-progress", response_class=JSONResponse)
-def api_interview_progress(request: Request, db_conn = Depends(db.get_conn)):
+def api_interview_progress(request: Request, db_conn = Depends(db.get_db_dep)):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return JSONResponse([])
@@ -520,11 +524,14 @@ def api_interview_progress(request: Request, db_conn = Depends(db.get_conn)):
     history = []
     for row in rows:
         ts = row[1]
-        if ts > 9999999999:
-            ts = ts / 1000.0
+        if ts is None:
+            continue
+        ts_val = float(ts)
+        if ts_val > 9999999999:
+            ts_val = ts_val / 1000.0
         history.append({
             "score": row[0],
-            "date": time.strftime('%b %d', time.localtime(ts))
+            "date": time.strftime('%b %d', time.localtime(ts_val))
         })
     return JSONResponse(history)
 
@@ -539,7 +546,8 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
     user_email = request.session.get("user_email", "")
     job = {}
     if job_id:
-        job = get_judge_job(job_id, user_email)
+        allowed_jobs = list(request.session.get("my_judge_jobs") or []) if not user_email else None
+        job = get_judge_job(job_id, user_email, allowed_job_ids=allowed_jobs)
         if job:
             job_problem_id = str(job.get("problem_id") or "")
             if job_problem_id:
@@ -866,20 +874,22 @@ def admin_premium_page(request: Request):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login", status_code=303)
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        SELECT id,user_email,upi_txn_ref,amount,screenshot_url,notes,status,rejection_reason,created_ts,reviewed_ts,reviewed_by
-        FROM premium_requests
-        ORDER BY
-            CASE WHEN status='pending' THEN 0 ELSE 1 END,
-            created_ts DESC
-        LIMIT 250
-        """,
-    )
-    premium_requests = cur.fetchall()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT id,user_email,upi_txn_ref,amount,screenshot_url,notes,status,rejection_reason,created_ts,reviewed_ts,reviewed_by
+            FROM premium_requests
+            ORDER BY
+                CASE WHEN status='pending' THEN 0 ELSE 1 END,
+                created_ts DESC
+            LIMIT 250
+            """,
+        )
+        premium_requests = cur.fetchall()
+    finally:
+        conn.close()
     log_audit("admin", "admin_premium_view", "Viewed premium approvals page")
     return templates.TemplateResponse(
         request=request,
@@ -901,37 +911,38 @@ def admin_approve_premium(premium_request_id: int, request: Request):
     reviewer = (request.session.get("admin_user") or "admin").strip()
     now_ts = int(time.time())
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        "SELECT user_email,status FROM premium_requests WHERE id=?",
-        (premium_request_id,),
-    )
-    row = cur.fetchone()
-    if not row:
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT user_email,status FROM premium_requests WHERE id=?",
+            (premium_request_id,),
+        )
+        row = cur.fetchone()
+        if not row:
+            return RedirectResponse("/admin/premium?status=not-found", status_code=303)
+        user_email = (row[0] or "").strip().lower()
+        db.execute(
+            cur,
+            """
+            UPDATE premium_requests
+            SET status='approved', rejection_reason='', reviewed_ts=?, reviewed_by=?
+            WHERE id=?
+            """,
+            (now_ts, reviewer, premium_request_id),
+        )
+        db.execute(
+            cur,
+            """
+            UPDATE users
+            SET plan='premium', premium_since=?, premium_expires_ts=0
+            WHERE email=?
+            """,
+            (now_ts, user_email),
+        )
+        conn.commit()
+    finally:
         conn.close()
-        return RedirectResponse("/admin/premium?status=not-found", status_code=303)
-    user_email = (row[0] or "").strip().lower()
-    db.execute(
-        cur,
-        """
-        UPDATE premium_requests
-        SET status='approved', rejection_reason='', reviewed_ts=?, reviewed_by=?
-        WHERE id=?
-        """,
-        (now_ts, reviewer, premium_request_id),
-    )
-    db.execute(
-        cur,
-        """
-        UPDATE users
-        SET plan='premium', premium_since=?, premium_expires_ts=0
-        WHERE email=?
-        """,
-        (now_ts, user_email),
-    )
-    conn.commit()
-    conn.close()
     log_audit("admin", "premium_request_approved", f"id={premium_request_id},user={user_email}")
     return RedirectResponse("/admin/premium?status=approved", status_code=303)
 
@@ -948,18 +959,20 @@ def admin_reject_premium(
     now_ts = int(time.time())
     reason = (rejection_reason or "").strip()[:400] or "Verification failed"
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        UPDATE premium_requests
-        SET status='rejected', rejection_reason=?, reviewed_ts=?, reviewed_by=?
-        WHERE id=?
-        """,
-        (reason, now_ts, reviewer, premium_request_id),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            UPDATE premium_requests
+            SET status='rejected', rejection_reason=?, reviewed_ts=?, reviewed_by=?
+            WHERE id=?
+            """,
+            (reason, now_ts, reviewer, premium_request_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
     log_audit("admin", "premium_request_rejected", f"id={premium_request_id},reason={reason[:80]}")
     return RedirectResponse("/admin/premium?status=rejected", status_code=303)
 
@@ -1111,18 +1124,19 @@ def admin_export(request: Request, format: str = "json"):
         headers={"Content-Disposition": "attachment; filename=admin_export.json"},
     )
 
-@router.get("/admin-delete/{booking_id}")
+@router.post("/admin-delete/{booking_id}")
 def delete_booking(booking_id: int, request: Request):
 
     if not is_admin_session(request):
-        return RedirectResponse("/admin-login")
+        return RedirectResponse("/admin-login", status_code=303)
 
     conn = db.get_conn()
-    cur = conn.cursor()
-
-    db.execute(cur, "DELETE FROM bookings WHERE id=?", (booking_id,))
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM bookings WHERE id=?", (booking_id,))
+        conn.commit()
+    finally:
+        conn.close()
     log_audit("admin", "booking_deleted", f"id={booking_id}")
 
     return RedirectResponse("/admin/bookings", status_code=303)

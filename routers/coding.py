@@ -14,6 +14,29 @@ from core.helpers import (
 
 router = APIRouter()
 
+
+def _store_session_coding_draft(
+    request: Request,
+    problem_id: str,
+    language: str,
+    code: str,
+    custom_input: str = "",
+    prefix: str = "code",
+) -> None:
+    """Persist short drafts in session without exceeding 4KB browser cookie limits."""
+    code_key = f"{prefix}_{problem_id}_{language}"
+    if len(code or "") <= 1200:
+        request.session[code_key] = code or ""
+    else:
+        request.session.pop(code_key, None)
+    if prefix == "code":
+        input_key = f"custom_input_{problem_id}"
+        if len(custom_input or "") <= 300:
+            request.session[input_key] = custom_input or ""
+        else:
+            request.session.pop(input_key, None)
+
+
 @router.get("/coding/run", response_class=RedirectResponse)
 def coding_run_get():
     return RedirectResponse("/coding", status_code=303)
@@ -50,8 +73,7 @@ def coding_run(
         custom_input = custom_input[:CODING_MAX_CUSTOM_INPUT_CHARS]
     timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
     request.session[f"lang_{selected['id']}"] = language
-    request.session[f"code_{selected['id']}_{language}"] = code
-    request.session[f"custom_input_{selected['id']}"] = custom_input
+    _store_session_coding_draft(request, selected["id"], language, code, custom_input=custom_input)
     result = evaluate_submission(selected, code, language=language, mode="run", custom_input=custom_input)
     attempts = request.session.get("coding_attempts", [])
     attempts.insert(
@@ -67,7 +89,7 @@ def coding_run(
             "timestamp": int(time.time()),
         },
     )
-    request.session["coding_attempts"] = attempts[:30]
+    request.session["coding_attempts"] = attempts[:15]
     save_submission(
         problem_id=selected["id"],
         language=language,
@@ -174,7 +196,7 @@ def _record_coding_submission(
             "timestamp": int(time.time()),
         },
     )
-    request.session["coding_attempts"] = attempts[:30]
+    request.session["coding_attempts"] = attempts[:15]
     save_submission(
         problem_id=selected["id"],
         language=language,
@@ -262,7 +284,7 @@ def coding_submit(
         return _coding_result_response(request, selected, language, code, cached, explanation, timed_mode, timed_state)
 
     request.session[f"lang_{selected['id']}"] = language
-    request.session[f"code_{selected['id']}_{language}"] = code
+    _store_session_coding_draft(request, selected["id"], language, code)
 
     if CODING_ASYNC_JUDGE:
         job_id = enqueue_judge_job(
@@ -276,6 +298,8 @@ def coding_submit(
             idem_key=idem_key,
             timed_mode=timed_mode,
         )
+        my_jobs = [j for j in list(request.session.get("my_judge_jobs") or []) if j != job_id]
+        request.session["my_judge_jobs"] = ([job_id] + my_jobs)[:20]
         background_tasks.add_task(process_judge_job, job_id)
         if timed_state.get("enabled"):
             _mark_timed_mode_submitted(request, selected["id"], job_id=job_id)
@@ -323,8 +347,7 @@ def coding_api_run(
     custom_input = (custom_input or "")[:CODING_MAX_CUSTOM_INPUT_CHARS]
     timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
     request.session[f"lang_{selected['id']}"] = language
-    request.session[f"code_{selected['id']}_{language}"] = code
-    request.session[f"custom_input_{selected['id']}"] = custom_input
+    _store_session_coding_draft(request, selected["id"], language, code, custom_input=custom_input)
     result = evaluate_submission(selected, code, language=language, mode="run", custom_input=custom_input)
     save_submission(
         problem_id=selected["id"],
@@ -394,7 +417,7 @@ def coding_api_submit(
         })
 
     request.session[f"lang_{selected['id']}"] = language
-    request.session[f"code_{selected['id']}_{language}"] = code
+    _store_session_coding_draft(request, selected["id"], language, code)
 
     if CODING_ASYNC_JUDGE:
         job_id = enqueue_judge_job(
@@ -408,6 +431,8 @@ def coding_api_submit(
             idem_key=idem_key,
             timed_mode=timed_mode,
         )
+        my_jobs = [j for j in list(request.session.get("my_judge_jobs") or []) if j != job_id]
+        request.session["my_judge_jobs"] = ([job_id] + my_jobs)[:20]
         background_tasks.add_task(process_judge_job, job_id)
         if timed_state.get("enabled"):
             _mark_timed_mode_submitted(request, selected["id"], job_id=job_id)
@@ -446,6 +471,11 @@ def coding_api_ai_review(
 ):
     from services.coding.coding_platform import ai_code_review
 
+    blocked, retry = is_rate_limited(request, "coding_ai_review", identity=(request.session.get("user_email") or "anon"), max_attempts=30, window_sec=60, block_sec=180)
+    if blocked:
+        return JSONResponse({"ok": False, "error": f"Rate limit exceeded. Try again in {retry}s."}, status_code=429)
+    record_auth_failure(request, "coding_ai_review", identity=(request.session.get("user_email") or "anon"), window_sec=60)
+
     selected = get_problem(problem_id)
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
@@ -455,7 +485,9 @@ def coding_api_ai_review(
 
 @router.get("/coding/judge-status/{job_id}")
 def coding_judge_status(request: Request, job_id: str):
-    job = get_judge_job(job_id, request.session.get("user_email", ""))
+    user_email = request.session.get("user_email", "")
+    allowed_jobs = list(request.session.get("my_judge_jobs") or []) if not user_email else None
+    job = get_judge_job(job_id, user_email, allowed_job_ids=allowed_jobs)
     if not job:
         return JSONResponse({"ok": False, "status": "not_found"}, status_code=404)
     status = str(job.get("status") or "queued")
@@ -490,6 +522,9 @@ def coding_hint(
     level: int = Form(1),
 ):
     selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    code = (code or "")[:CODING_MAX_CODE_CHARS]
     timed_state = _timed_mode_state(request, selected["id"])
     if timed_state.get("enabled") and not timed_state.get("expired"):
         return templates.TemplateResponse(
@@ -544,6 +579,9 @@ def coding_interviewer(
     language: str = Form("python"),
 ):
     selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    code = (code or "")[:CODING_MAX_CODE_CHARS]
     timed_state = _timed_mode_state(request, selected["id"])
     followups = coding_followup_questions(selected, code, language=language)
     save_attempt_timeline(
@@ -655,7 +693,7 @@ def coding_challenge_submit(
         language = "python"
     selected = get_problem(problem_id)
     code = (code or "")[:CODING_MAX_CODE_CHARS]
-    request.session[f"ch_code_{selected['id']}_{language}"] = code
+    _store_session_coding_draft(request, selected["id"], language, code, prefix="ch_code")
 
     eval_mode = "run" if mode == "run" else "submit"
     result = evaluate_submission(selected, code, language=language, mode=eval_mode)
@@ -929,6 +967,19 @@ def coding_round_results_page(request: Request, round_id: str, token: str = "", 
     )
 
 
+def _owns_round_attempt(request: Request, round_id: str, attempt_obj: Optional[dict]) -> bool:
+    if not attempt_obj or attempt_obj.get("round_id") != round_id:
+        return False
+    sess_aid = str(request.session.get(f"round_attempt_{round_id}") or "")
+    if sess_aid and attempt_obj.get("attempt_id") == sess_aid:
+        return True
+    user_email = str(request.session.get("user_email") or "").strip().lower()
+    cand_email = str(attempt_obj.get("candidate_email") or "").strip().lower()
+    if user_email and cand_email and user_email == cand_email:
+        return True
+    return False
+
+
 @router.get("/coding/round/{round_id}", response_class=HTMLResponse)
 def coding_round_take_page(request: Request, round_id: str, attempt: str = "", problem: str = "", language: str = "python"):
     from services.coding.coding_rounds import get_coding_round, get_round_attempt
@@ -939,7 +990,7 @@ def coding_round_take_page(request: Request, round_id: str, attempt: str = "", p
 
     attempt_id = (attempt or "").strip() or str(request.session.get(f"round_attempt_{round_id}") or "")
     attempt_obj = get_round_attempt(attempt_id) if attempt_id else None
-    if attempt_obj and attempt_obj.get("round_id") != round_id:
+    if not _owns_round_attempt(request, round_id, attempt_obj):
         attempt_obj = None
 
     return templates.TemplateResponse(
@@ -995,7 +1046,7 @@ def coding_round_submit(
 
     resolved_aid = (attempt_id or "").strip() or str(request.session.get(f"round_attempt_{round_id}") or "")
     attempt_obj = get_round_attempt(resolved_aid) if resolved_aid else None
-    if not attempt_obj or attempt_obj.get("round_id") != round_id:
+    if not _owns_round_attempt(request, round_id, attempt_obj):
         return RedirectResponse(f"/coding/round/{round_id}", status_code=303)
 
     questions = round_obj.get("questions") or []
@@ -1006,6 +1057,33 @@ def coding_round_submit(
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     safe_code = (code or "")[:CODING_MAX_CODE_CHARS]
+
+    now_ts = int(time.time())
+    starts_ts = int(round_obj.get("starts_ts") or 0)
+    expires_ts = int(round_obj.get("expires_ts") or 0)
+    started_ts = int(attempt_obj.get("started_ts") or 0)
+    duration_sec = int(round_obj.get("duration_min") or 45) * 60
+    if starts_ts and now_ts < starts_ts:
+        return templates.TemplateResponse(
+            request=request,
+            name="coding_round_take.html",
+            status_code=403,
+            context=_round_take_context(
+                request, round_obj, attempt=attempt_obj, problem_id=selected["id"], language=language, code=safe_code,
+                error_msg="This coding round has not started yet.",
+            ),
+        )
+    if (expires_ts and now_ts > expires_ts) or (started_ts and (now_ts - started_ts) > duration_sec) or attempt_obj.get("status") == "finished":
+        return templates.TemplateResponse(
+            request=request,
+            name="coding_round_take.html",
+            status_code=403,
+            context=_round_take_context(
+                request, round_obj, attempt=attempt_obj, problem_id=selected["id"], language=language, code=safe_code,
+                error_msg="Coding round time window has expired or attempt is already submitted.",
+            ),
+        )
+
     updated_attempt, result = record_round_problem_submission(round_obj, attempt_obj, selected, safe_code, language, mode)
 
     return templates.TemplateResponse(
@@ -1048,7 +1126,7 @@ def coding_round_finish(
 
     resolved_aid = (attempt_id or "").strip() or str(request.session.get(f"round_attempt_{round_id}") or "")
     attempt_obj = get_round_attempt(resolved_aid) if resolved_aid else None
-    if not attempt_obj or attempt_obj.get("round_id") != round_id:
+    if not _owns_round_attempt(request, round_id, attempt_obj):
         return RedirectResponse(f"/coding/round/{round_id}", status_code=303)
 
     finished_attempt = finish_round_attempt(round_obj, attempt_obj)

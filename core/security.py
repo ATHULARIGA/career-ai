@@ -9,12 +9,10 @@ from dotenv import load_dotenv
 from fastapi import Request
 
 import db.backend as db
-from core.config import APP_ENV, CSRF_STRICT
+from core.config import APP_ENV, CSRF_STRICT, IS_PRODUCTION
 
 
 def get_admin_settings() -> tuple[str, str, str]:
-    # Reload .env so credential changes apply without requiring a server restart.
-    load_dotenv(override=True)
     admin_username = (os.getenv("ADMIN_USERNAME") or "").strip()
     admin_password = os.getenv("ADMIN_PASSWORD") or ""
     admin_email = (os.getenv("ADMIN_EMAIL") or "").strip().lower()
@@ -74,14 +72,15 @@ def get_client_ip(request: Request) -> str:
         parts = [p.strip() for p in vercel_ip.split(",") if p.strip()]
         if parts:
             return parts[0]
-    forwarded = headers.get("x-forwarded-for")
-    if forwarded:
-        parts = [p.strip() for p in forwarded.split(",") if p.strip()]
-        if parts:
-            return parts[0]
-    real_ip = headers.get("x-real-ip")
-    if real_ip and real_ip.strip():
-        return real_ip.strip()
+    if not os.getenv("VERCEL"):
+        forwarded = headers.get("x-forwarded-for")
+        if forwarded:
+            parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+            if parts:
+                return parts[0]
+        real_ip = headers.get("x-real-ip")
+        if real_ip and real_ip.strip():
+            return real_ip.strip()
     try:
         client = getattr(request, "client", None)
         if client and getattr(client, "host", None):
@@ -120,68 +119,74 @@ def is_rate_limited(request: Request, action: str, identity: str = "", max_attem
     now = int(time.time())
     key = _auth_key(request, action, identity)
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT window_start, attempts, blocked_until FROM auth_rate_limits WHERE rate_key=?", (key,))
-    row = cur.fetchone()
-    if not row:
-        conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT window_start, attempts, blocked_until FROM auth_rate_limits WHERE rate_key=?", (key,))
+        row = cur.fetchone()
+        if not row:
+            return False, 0
+        window_start, attempts, blocked_until = int(row[0]), int(row[1]), int(row[2])
+        if blocked_until > now:
+            return True, blocked_until - now
+        if now - window_start > window_sec:
+            db.execute(cur, "DELETE FROM auth_rate_limits WHERE rate_key=?", (key,))
+            conn.commit()
+            return False, 0
+        if attempts >= max_attempts:
+            db.execute(
+                cur,
+                "UPDATE auth_rate_limits SET blocked_until=? WHERE rate_key=?",
+                (now + block_sec, key),
+            )
+            conn.commit()
+            return True, block_sec
         return False, 0
-    window_start, attempts, blocked_until = int(row[0]), int(row[1]), int(row[2])
-    if blocked_until > now:
+    finally:
         conn.close()
-        return True, blocked_until - now
-    if now - window_start > window_sec:
-        db.execute(cur, "DELETE FROM auth_rate_limits WHERE rate_key=?", (key,))
-        conn.commit()
-        conn.close()
-        return False, 0
-    if attempts >= max_attempts:
-        db.execute(cur, 
-            "UPDATE auth_rate_limits SET blocked_until=? WHERE rate_key=?",
-            (now + block_sec, key),
-        )
-        conn.commit()
-        conn.close()
-        return True, block_sec
-    conn.close()
-    return False, 0
 
 
 def record_auth_failure(request: Request, action: str, identity: str = "", window_sec: int = 300):
     now = int(time.time())
     key = _auth_key(request, action, identity)
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT window_start, attempts FROM auth_rate_limits WHERE rate_key=?", (key,))
-    row = cur.fetchone()
-    if not row:
-        db.execute(cur, 
-            "INSERT INTO auth_rate_limits(rate_key, window_start, attempts, blocked_until) VALUES(?,?,?,?)",
-            (key, now, 1, 0),
-        )
-    else:
-        window_start, attempts = int(row[0]), int(row[1])
-        if now - window_start > window_sec:
-            db.execute(cur, 
-                "UPDATE auth_rate_limits SET window_start=?, attempts=?, blocked_until=0 WHERE rate_key=?",
-                (now, 1, key),
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT window_start, attempts FROM auth_rate_limits WHERE rate_key=?", (key,))
+        row = cur.fetchone()
+        if not row:
+            db.execute(
+                cur,
+                "INSERT INTO auth_rate_limits(rate_key, window_start, attempts, blocked_until) VALUES(?,?,?,?)",
+                (key, now, 1, 0),
             )
         else:
-            db.execute(cur, 
-                "UPDATE auth_rate_limits SET attempts=?, blocked_until=blocked_until WHERE rate_key=?",
-                (attempts + 1, key),
-            )
-    conn.commit()
-    conn.close()
+            window_start, attempts = int(row[0]), int(row[1])
+            if now - window_start > window_sec:
+                db.execute(
+                    cur,
+                    "UPDATE auth_rate_limits SET window_start=?, attempts=?, blocked_until=0 WHERE rate_key=?",
+                    (now, 1, key),
+                )
+            else:
+                db.execute(
+                    cur,
+                    "UPDATE auth_rate_limits SET attempts=?, blocked_until=blocked_until WHERE rate_key=?",
+                    (attempts + 1, key),
+                )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def record_auth_success(request: Request, action: str, identity: str = ""):
     key = _auth_key(request, action, identity)
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "DELETE FROM auth_rate_limits WHERE rate_key=?", (key,))
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM auth_rate_limits WHERE rate_key=?", (key,))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def _same_origin(request: Request) -> bool:
@@ -192,7 +197,7 @@ def _same_origin(request: Request) -> bool:
     referer = (request.headers.get("referer") or "").strip()
     source = origin or referer
     if not source:
-        return APP_ENV != "production" or not CSRF_STRICT
+        return (not IS_PRODUCTION) or (not CSRF_STRICT)
     try:
         parsed = urlparse(source)
         src_host = (parsed.netloc or "").lower()
@@ -212,10 +217,12 @@ def user_plan_for_email(user_email: str) -> str:
     if not email:
         return "free"
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT plan FROM users WHERE email=?", (email,))
-    row = cur.fetchone()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT plan FROM users WHERE email=?", (email,))
+        row = cur.fetchone()
+    finally:
+        conn.close()
     if not row:
         return "free"
     plan = str(row[0] or "free").strip().lower()

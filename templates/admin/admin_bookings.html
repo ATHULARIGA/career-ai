@@ -65,7 +65,7 @@
                 Join Call
                 <span class="sr-only"> (opens in a new window)</span>
               </a>
-              <button onclick="copyLink('{{ (d[5] or '').replace(' ', '-') }}')" class="adm-btn adm-btn-prep">
+              <button type="button" data-link="{{ (d[5] or '').replace(' ', '-') }}" onclick="copyLink(this.dataset.link || '')" class="adm-btn adm-btn-prep">
                 Copy
               </button>
             </div>
@@ -88,13 +88,16 @@
           </td>
 
           <td>
-            <a
-              href="/admin-delete/{{ d[0] }}"
-              onclick="return confirm('Delete this booking for {{ d[1] }}?')"
-              class="adm-link-cancel"
-            >
-              Delete
-            </a>
+            <form method="post" action="/admin-delete/{{ d[0] }}" data-name="{{ d[1] }}" style="display:inline;">
+              <button
+                type="submit"
+                onclick="return confirm('Delete this booking for ' + (this.closest('form').dataset.name || 'this user') + '?')"
+                class="adm-link-cancel"
+                style="background:none;border:0;padding:0;cursor:pointer;"
+              >
+                Delete
+              </button>
+            </form>
           </td>
         </tr>
         {% else %}

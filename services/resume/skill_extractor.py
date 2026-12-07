@@ -1,17 +1,23 @@
+from __future__ import annotations
+
 import json
 import os
+import re
 
-from openai import OpenAI
+_MOCK_KEYS = {"", "dummy", "ci-mock-key", "test", "none", "null"}
 
-client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.getenv("OPENAI_API_KEY") or "dummy",
-)
+
+def _clean_key(val: str | None) -> str:
+    v = (val or "").strip()
+    return "" if v.lower() in _MOCK_KEYS else v
+
 
 def extract_skills(text):
+    raw_text = str(text or "")
+    if not raw_text.strip():
+        return []
 
-    prompt = f"""
-Extract technical skills from this resume.
+    prompt = f"""Extract technical skills from this resume.
 
 Return ONLY valid JSON in this format:
 
@@ -20,26 +26,36 @@ Return ONLY valid JSON in this format:
 }}
 
 Resume:
-{text}
+{raw_text[:6000]}
 """
 
-    response = client.chat.completions.create(
-        model="openai/gpt-4o-mini",
-        temperature=0,
-        messages=[
-            {"role": "user", "content": prompt}
-        ]
-    )
+    api_key = _clean_key(os.getenv("OPENAI_API_KEY"))
+    if api_key:
+        try:
+            from openai import OpenAI
 
-    raw = response.choices[0].message.content or ""
-    cleaned = raw.replace("```json", "").replace("```", "").strip()
+            client = OpenAI(
+                base_url="https://openrouter.ai/api/v1",
+                api_key=api_key,
+                timeout=15.0,
+            )
+            response = client.chat.completions.create(
+                model="openai/gpt-4o-mini",
+                temperature=0,
+                timeout=15.0,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            raw = (response.choices[0].message.content or "") if response.choices else ""
+            cleaned = re.sub(r"```(?:json)?|```", "", raw).strip()
+            if "{" in cleaned and "}" in cleaned:
+                cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}") + 1]
+            data = json.loads(cleaned)
+            skills = data.get("skills", [])
+            if isinstance(skills, list) and skills:
+                return [str(s).strip() for s in skills if str(s).strip()]
+        except Exception:
+            pass
 
-    # ensure JSON only
-    if "{" in cleaned and "}" in cleaned:
-        cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}")+1]
+    from services.resume.scoring import extract_resume_skills
 
-    try:
-        data = json.loads(cleaned)
-        return data.get("skills", [])
-    except Exception:
-        return []
+    return extract_resume_skills(raw_text)

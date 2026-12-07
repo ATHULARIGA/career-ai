@@ -403,7 +403,9 @@
                                 <td class="rd-td-match">{{ f.match or 0 }}%</td>
                                 <td class="rd-td">{{ f.summary or "N/A" }}</td>
                                 <td class="rd-td">
-                                    <a href="/resume/{{ report.id or 0 }}/test_fit/remove/{{ loop.index0 }}" class="rd-remove-link" aria-label="Remove {{ f.role }}">Remove</a>
+                                    <form method="post" action="/resume/{{ report.id or 0 }}/test_fit/remove/{{ loop.index0 }}" style="display:inline;">
+                                        <button type="submit" class="rd-remove-link" style="background:none;border:0;padding:0;cursor:pointer;" aria-label="Remove {{ f.role }}">Remove</button>
+                                    </form>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -468,6 +470,11 @@
             }
             var ctx = document.getElementById('interviewProgressChart');
             if (!ctx) return;
+            var isDark = document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
+            var lineColor = isDark ? '#60a5fa' : '#1e40af';
+            var fillColor = isDark ? 'rgba(96, 165, 250, 0.14)' : 'rgba(30, 64, 175, 0.1)';
+            var tickColor = isDark ? '#cbd5e1' : '#475569';
+            var gridColor = isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(15, 23, 42, 0.08)';
             new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -475,8 +482,8 @@
                     datasets: [{
                         label: 'Overall Score (out of 10)',
                         data: data.map(function(d) { return d.score; }),
-                        borderColor: '#1e40af',
-                        backgroundColor: 'rgba(30, 64, 175, 0.1)',
+                        borderColor: lineColor,
+                        backgroundColor: fillColor,
                         tension: 0.3,
                         fill: true
                     }]
@@ -484,8 +491,12 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: tickColor } }
+                    },
                     scales: {
-                        y: { min: 0, max: 10 }
+                        x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+                        y: { min: 0, max: 10, ticks: { color: tickColor }, grid: { color: gridColor } }
                     }
                 }
             });

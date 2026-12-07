@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import re
+import time
 from typing import Any
 
 from dotenv import load_dotenv
@@ -10,6 +11,8 @@ from openai import OpenAI
 load_dotenv()
 
 logger = logging.getLogger("career_ai.scoring")
+_MOCK_KEYS = {"", "dummy", "ci-mock-key", "test", "none", "null"}
+
 
 def safe_log(msg: str):
     try:
@@ -17,43 +20,44 @@ def safe_log(msg: str):
     except Exception:
         pass
 
+
 # Multi-provider client setup supporting Free Tier providers:
 # - Google Gemini (100% free via Google AI Studio)
 # - Groq (100% free via console.groq.com)
 # - OpenRouter (:free models + BYOK)
-def get_ai_providers() -> list[tuple[OpenAI, list[str]]]:
+def get_ai_providers(timeout: float = 20.0) -> list[tuple[OpenAI, list[str]]]:
     providers: list[tuple[OpenAI, list[str]]] = []
-    
-    # 1. Google Gemini (100% Free Forever via Google AI Studio, no credit card required)
+
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if gemini_key:
+    if gemini_key.lower() not in _MOCK_KEYS:
         providers.append((
-            OpenAI(base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=gemini_key, max_retries=0),
+            OpenAI(base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=gemini_key, timeout=timeout, max_retries=0),
             ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.7-flash"]
         ))
-        
-    # 2. Groq (100% Free tier via console.groq.com)
+
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
-    if groq_key:
+    if groq_key.lower() not in _MOCK_KEYS:
         providers.append((
-            OpenAI(base_url="https://api.groq.com/openai/v1", api_key=groq_key, max_retries=0),
+            OpenAI(base_url="https://api.groq.com/openai/v1", api_key=groq_key, timeout=min(timeout, 15.0), max_retries=0),
             ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"]
         ))
 
-    # 3. OpenRouter (Free models followed by paid fallbacks)
     openrouter_key = os.getenv("OPENAI_API_KEY", "").strip()
-    if openrouter_key:
+    if openrouter_key.lower() not in _MOCK_KEYS:
         providers.append((
-            OpenAI(base_url="https://openrouter.ai/api/v1", api_key=openrouter_key, max_retries=0),
+            OpenAI(base_url="https://openrouter.ai/api/v1", api_key=openrouter_key, timeout=timeout, max_retries=0),
             DEFAULT_AI_MODELS
         ))
-        
+
     return providers
+
 
 # Default primary client for standalone single-call functions
 client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=os.getenv("OPENAI_API_KEY") or "dummy",
+    timeout=20.0,
+    max_retries=0,
 )
 
 SCORING_KEYS = [
@@ -311,12 +315,15 @@ DEFAULT_AI_MODELS = [
 ]
 
 
-def call_ai_with_fallback(system: str, user: str) -> dict[str, Any]:
+def call_ai_with_fallback(system: str, user: str, budget_sec: float = 35.0) -> dict[str, Any]:
     providers = get_ai_providers()
     last_error = None
+    deadline = time.monotonic() + max(5.0, float(budget_sec))
 
     for client_instance, models in providers:
         for model in models:
+            if time.monotonic() > deadline:
+                raise TimeoutError("AI scoring time budget exceeded")
             try:
                 response = client_instance.chat.completions.create(
                     model=model,
@@ -367,8 +374,8 @@ def validate_parsed(parsed: dict) -> None:
     if not isinstance(parsed.get("evidence"), list) or len(parsed["evidence"]) < 2:
         raise ValueError("Evidence too sparse — likely model degradation")
     scores = parsed.get("score", {})
-    if all(v == scores.get("Impact") for v in scores.values()) and scores:
-        raise ValueError("All scores identical — model failed to differentiate")
+    if not isinstance(scores, dict) or not scores:
+        raise ValueError("Missing score object")
 
 
 def clamp_score(value: Any) -> float:
@@ -457,6 +464,153 @@ def default_report(error: str = "") -> dict[str, Any]:
     }
 
 
+_STRONG_ACTION_VERBS = {
+    'engineered', 'architected', 'spearheaded', 'developed', 'built', 'deployed',
+    'implemented', 'optimized', 'scaled', 'automated', 'orchestrated', 'designed',
+    'refactored', 'streamlined', 'centralized', 'integrated', 'accelerated', 'established',
+    'transformed', 'migrated', 'resolved', 'reduced', 'increased', 'benchmarked',
+    'delivered', 'authored', 'administered', 'provisioned', 'modeled', 'extracted',
+    'analyzed', 'scheduled', 'configured', 'maintained', 'standardized',
+}
+_WEAK_PHRASE_PATTERNS = [
+    r'\bresponsible for\b', r'\bworked on\b', r'\bhelped with\b', r'\bassisted\b',
+    r'\bparticipated in\b', r'\binvolved in\b', r'\bhandled\b', r'\bcontributed to\b',
+    r'\bduties included\b', r'\btasks included\b', r'\bworked with\b',
+]
+_QUANT_PATTERNS = [
+    r'\b\d+(?:\.\d+)?%',
+    r'(?:\$|₹|INR|USD)\s*[\d,]+(?:\.\d+)?(?:\s*(?:k|m|b|crore|lakh))?',
+    r'\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:k|m|b|tb|gb|mb|users|queries|rps|qps|endpoints|requests|pipelines|jobs|tables)\b',
+    r'\b\d+x\b',
+    r'\b(?:reduced|cut|saved|decreased|improved|accelerated)\b[^\n\.\;]*?\b\d+',
+    r'\b\d+\+?\s*(?:seconds|minutes|hours|days|weeks|months|years|ms)\b',
+]
+_HEURISTIC_TECH_SKILLS = [
+    'python', 'sql', 'postgresql', 'mysql', 'mongodb', 'redis', 'kafka', 'airflow',
+    'pyspark', 'spark', 'fastapi', 'flask', 'django', 'docker', 'kubernetes', 'aws',
+    'gcp', 'azure', 'git', 'ci/cd', 'linux', 'bash', 'rest api', 'graphql', 'etl',
+    'elt', 'pandas', 'numpy', 'scikit-learn', 'pytorch', 'tensorflow', 'terraform',
+    'snowflake', 'bigquery', 'databricks', 'react', 'typescript', 'javascript', 'c++', 'java',
+]
+
+
+def _extract_resume_bullets(text: str) -> list[str]:
+    bullets: list[str] = []
+    for m in re.findall(r'\\(?:resumeItem|item)\s*(?:\{([^{}]+)\}|([^\n]+))', text):
+        b = (m[0] or m[1] or '').strip('{} \t')
+        if len(b) > 20 and not b.startswith('\\'):
+            bullets.append(b)
+    if bullets:
+        return bullets
+
+    for line in (l.strip() for l in text.splitlines() if l.strip()):
+        cleaned = re.sub(r'^[-*•\d\.\)\s]+', '', line).strip()
+        if len(cleaned) > 25 and not cleaned.endswith(':') and not cleaned.startswith('\\'):
+            bullets.append(cleaned)
+    return bullets
+
+
+def _analyze_bullet_quality(bullets: list[str]) -> tuple[list[tuple[str, list[str]]], list[str], list[str]]:
+    strong_verb_bullets: list[tuple[str, list[str]]] = []
+    quantified_bullets: list[str] = []
+    unquantified_bullets: list[str] = []
+
+    for b in bullets:
+        words = set(re.findall(r'[a-zA-Z]+', b.lower()))
+        found_strong = words.intersection(_STRONG_ACTION_VERBS)
+        if found_strong:
+            strong_verb_bullets.append((b, list(found_strong)))
+
+        if any(re.search(p, b, re.IGNORECASE) for p in _QUANT_PATTERNS):
+            quantified_bullets.append(b)
+        else:
+            unquantified_bullets.append(b)
+
+    return strong_verb_bullets, quantified_bullets, unquantified_bullets
+
+
+def _match_expected_skills(full_text_lower: str, job_description: str, role_norm: str) -> tuple[list[str], list[str], list[str], list[str]]:
+    matched_skills = [s for s in _HEURISTIC_TECH_SKILLS if re.search(r'\b' + re.escape(s) + r'\b', full_text_lower)]
+    jd_lower = (job_description or '').lower()
+    role_lower = role_norm.lower()
+
+    expected_skills = [s for s in _HEURISTIC_TECH_SKILLS if re.search(r'\b' + re.escape(s) + r'\b', jd_lower)]
+    if not expected_skills:
+        if any(w in role_lower for w in ('data', 'pipeline', 'etl')):
+            expected_skills = ['python', 'sql', 'airflow', 'etl', 'pyspark', 'docker', 'postgresql', 'aws', 'rest api', 'kafka']
+        elif any(w in role_lower for w in ('backend', 'api')):
+            expected_skills = ['python', 'fastapi', 'sql', 'postgresql', 'docker', 'redis', 'rest api', 'git', 'aws', 'ci/cd']
+        elif any(w in role_lower for w in ('cloud', 'devops')):
+            expected_skills = ['docker', 'kubernetes', 'aws', 'terraform', 'ci/cd', 'linux', 'bash', 'git', 'python']
+        else:
+            expected_skills = ['python', 'sql', 'git', 'docker', 'rest api', 'linux', 'ci/cd']
+
+    matched_expected = [s for s in expected_skills if s in matched_skills]
+    missing_expected = [s for s in expected_skills if s not in matched_skills]
+    return matched_skills, expected_skills, matched_expected, missing_expected
+
+
+def extract_resume_skills(text: str) -> list[str]:
+    """Deterministically extracts recognized technical skills from raw resume text."""
+    lower = (text or "").lower()
+    if not lower.strip():
+        return []
+    return [s for s in _HEURISTIC_TECH_SKILLS if re.search(r'\b' + re.escape(s) + r'\b', lower)]
+
+
+def _compute_heuristic_scores(
+    text: str,
+    full_text_lower: str,
+    bullets: list[str],
+    strong_verb_bullets: list[tuple[str, list[str]]],
+    quantified_bullets: list[str],
+    matched_skills: list[str],
+    job_match_percent: int,
+    keyword_coverage: int,
+) -> dict[str, Any]:
+    total_bullets = max(1, len(bullets))
+    quant_ratio = len(quantified_bullets) / total_bullets
+    verb_ratio = len(strong_verb_bullets) / total_bullets
+
+    scores: dict[str, Any] = {
+        'Impact': round(max(3.5, min(9.5, 4.5 + quant_ratio * 4.5 + (0.5 if len(quantified_bullets) >= 3 else 0))), 1),
+        'Skills': round(max(4.0, min(9.5, 5.0 + min(4.5, len(matched_skills) * 0.35))), 1),
+        'Projects': round(max(4.0, min(9.2, 5.5 + (2.5 if len(bullets) >= 6 else 1.0))), 1),
+        'ATS': 8.8 if (r'\begin{document}' in text or 'education' in full_text_lower) else 7.6,
+        'ActionVerbs': round(max(3.5, min(9.5, 4.5 + verb_ratio * 4.5)), 1),
+        'Alignment': round(max(3.5, min(9.5, (job_match_percent / 100) * 10)), 1),
+        'Quantification': round(max(3.0, min(9.5, 3.5 + quant_ratio * 6.0)), 1),
+        'Clarity': round(max(5.0, min(9.2, 7.8 if 200 <= len(text.split()) <= 1200 else 6.2)), 1),
+        'Formatting': 9.0 if (r'\documentclass' in text or '---' in text) else 7.8,
+        'Keywords': round(max(3.5, min(9.5, (keyword_coverage / 100) * 10)), 1),
+    }
+    overall = round(sum(scores.get(k, 0.0) * w for k, w in SCORE_WEIGHTS.items()), 1)
+    scores['Overall'] = overall
+    scores['Readiness'] = f"{int((overall / 10) * 100)}%"
+    scores['Status'] = "Interview Ready" if overall >= 7.0 else ("Needs Improvement" if overall >= 5.0 else "Not Ready")
+    return scores
+
+
+def _build_heuristic_evidence(bullets: list[str], quantified_bullets: list[str], unquantified_bullets: list[str]) -> list[dict[str, str]]:
+    evidence: list[dict[str, str]] = [
+        {
+            "category": "High Impact & Quantified",
+            "snippet": b[:160] + ("..." if len(b) > 160 else ""),
+            "issue": "Measurable outcome with concrete metrics, validating technical scale and delivery.",
+        }
+        for b in quantified_bullets[:3]
+    ]
+    seen_quotes = {e["snippet"] for e in evidence}
+    for b in (unquantified_bullets or bullets)[:3]:
+        if b not in seen_quotes:
+            evidence.append({
+                "category": "Quantification Opportunity",
+                "snippet": b[:160] + ("..." if len(b) > 160 else ""),
+                "issue": "Describes technical activity but lacks measurable metrics (scale, latency reduction, or efficiency gain).",
+            })
+    return evidence
+
+
 def score_resume_heuristically(
     text: str,
     job_description: str = "",
@@ -468,227 +622,105 @@ def score_resume_heuristically(
     """
     Deterministic offline ATS resume evaluation engine.
     Used when external LLM endpoints are unreachable, rate-limited, or credit-exhausted (HTTP 402).
-    Computes rigorous, objective scores based on lexical overlap, quantification density,
-    action verb ratio, section presence, and JD requirement matching.
     """
-    raw_lines = [l.strip() for l in text.splitlines() if l.strip()]
     full_text_lower = text.lower()
     role_norm = (target_role or "Software Engineer").strip()
 
-    # 1. Extract bullet points
-    bullets: list[str] = []
-    latex_items = re.findall(r'\\(?:resumeItem|item)\s*(?:\{([^{}]+)\}|([^\n]+))', text)
-    for m in latex_items:
-        b = (m[0] or m[1] or '').strip('{} \t')
-        if len(b) > 20 and not b.startswith('\\'):
-            bullets.append(b)
+    bullets = _extract_resume_bullets(text)
+    strong_verb_bullets, quantified_bullets, unquantified_bullets = _analyze_bullet_quality(bullets)
+    matched_skills, expected_skills, matched_expected, missing_expected = _match_expected_skills(
+        full_text_lower, job_description, role_norm
+    )
 
-    if not bullets:
-        for line in raw_lines:
-            cleaned = re.sub(r'^[-*•\d\.\)\s]+', '', line).strip()
-            if len(cleaned) > 25 and not cleaned.endswith(':') and not cleaned.startswith('\\'):
-                bullets.append(cleaned)
-
-    # 2. Action verbs analysis
-    STRONG_VERBS = {
-        'engineered', 'architected', 'spearheaded', 'developed', 'built', 'deployed',
-        'implemented', 'optimized', 'scaled', 'automated', 'orchestrated', 'designed',
-        'refactored', 'streamlined', 'centralized', 'integrated', 'accelerated', 'established',
-        'transformed', 'migrated', 'resolved', 'reduced', 'increased', 'benchmarked',
-        'delivered', 'authored', 'administered', 'provisioned', 'modeled', 'extracted',
-        'analyzed', 'scheduled', 'configured', 'maintained', 'standardized'
-    }
-    WEAK_PATTERNS = [
-        r'\bresponsible for\b', r'\bworked on\b', r'\bhelped with\b', r'\bassisted\b',
-        r'\bparticipated in\b', r'\binvolved in\b', r'\bhandled\b', r'\bcontributed to\b',
-        r'\bduties included\b', r'\btasks included\b', r'\bworked with\b'
-    ]
-
-    strong_verb_bullets: list[tuple[str, list[str]]] = []
-    weak_phrase_bullets: list[str] = []
-    for b in bullets:
-        words = set(re.findall(r'[a-zA-Z]+', b.lower()))
-        found_strong = words.intersection(STRONG_VERBS)
-        found_weak = any(re.search(p, b.lower()) for p in WEAK_PATTERNS)
-        if found_strong:
-            strong_verb_bullets.append((b, list(found_strong)))
-        if found_weak or not found_strong:
-            weak_phrase_bullets.append(b)
-
-    # 3. Quantification detection
-    QUANT_PATTERNS = [
-        r'\b\d+(?:\.\d+)?%',
-        r'(?:\$|₹|INR|USD)\s*[\d,]+(?:\.\d+)?(?:\s*(?:k|m|b|crore|lakh))?',
-        r'\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:k|m|b|tb|gb|mb|users|queries|rps|qps|endpoints|requests|pipelines|jobs|tables)\b',
-        r'\b\d+x\b',
-        r'\b(?:reduced|cut|saved|decreased|improved|accelerated)\b[^\n\.\;]*?\b\d+',
-        r'\b\d+\+?\s*(?:seconds|minutes|hours|days|weeks|months|years|ms)\b'
-    ]
-
-    quantified_bullets: list[str] = []
-    unquantified_bullets: list[str] = []
-    for b in bullets:
-        has_metric = any(re.search(p, b, re.IGNORECASE) for p in QUANT_PATTERNS)
-        if has_metric:
-            quantified_bullets.append(b)
-        else:
-            unquantified_bullets.append(b)
-
-    total_bullets = max(1, len(bullets))
-    quant_ratio = len(quantified_bullets) / total_bullets
-    verb_ratio = len(strong_verb_bullets) / total_bullets
-
-    # 4. Technical skills and keywords analysis
-    TECH_SKILLS = [
-        'python', 'sql', 'postgresql', 'mysql', 'mongodb', 'redis', 'kafka', 'airflow',
-        'pyspark', 'spark', 'fastapi', 'flask', 'django', 'docker', 'kubernetes', 'aws',
-        'gcp', 'azure', 'git', 'ci/cd', 'linux', 'bash', 'rest api', 'graphql', 'etl',
-        'elt', 'pandas', 'numpy', 'scikit-learn', 'pytorch', 'tensorflow', 'terraform',
-        'snowflake', 'bigquery', 'databricks', 'react', 'typescript', 'javascript', 'c++', 'java'
-    ]
-    matched_skills = [s for s in TECH_SKILLS if re.search(r'\b' + re.escape(s) + r'\b', full_text_lower)]
-
-    # Expected skills based on JD and Target Role
-    jd_lower = (job_description or '').lower()
-    target_role_lower = role_norm.lower()
-
-    expected_from_jd = [s for s in TECH_SKILLS if re.search(r'\b' + re.escape(s) + r'\b', jd_lower)]
-    if expected_from_jd:
-        expected_skills = expected_from_jd
-    else:
-        if any(w in target_role_lower for w in ['data', 'pipeline', 'etl']):
-            expected_skills = ['python', 'sql', 'airflow', 'etl', 'pyspark', 'docker', 'postgresql', 'aws', 'rest api', 'kafka']
-        elif any(w in target_role_lower for w in ['backend', 'api']):
-            expected_skills = ['python', 'fastapi', 'sql', 'postgresql', 'docker', 'redis', 'rest api', 'git', 'aws', 'ci/cd']
-        elif any(w in target_role_lower for w in ['cloud', 'devops']):
-            expected_skills = ['docker', 'kubernetes', 'aws', 'terraform', 'ci/cd', 'linux', 'bash', 'git', 'python']
-        else:
-            expected_skills = ['python', 'sql', 'git', 'docker', 'rest api', 'linux', 'ci/cd']
-
-    matched_expected = [s for s in expected_skills if s in matched_skills]
-    missing_expected = [s for s in expected_skills if s not in matched_skills]
-
+    quant_ratio = len(quantified_bullets) / max(1, len(bullets))
     keyword_coverage = int(round((len(matched_expected) / max(1, len(expected_skills))) * 100))
     job_match_percent = max(40, min(95, int(round(
-        (len(matched_expected) / max(1, len(expected_skills)) * 55) +
-        (min(1.0, len(matched_skills) / 8) * 25) +
-        (quant_ratio * 20)
+        (len(matched_expected) / max(1, len(expected_skills)) * 55)
+        + (min(1.0, len(matched_skills) / 8) * 25)
+        + (quant_ratio * 20)
     ))))
 
-    # 5. Build dimensional scores
-    scores: dict[str, float] = {}
-    scores['Impact'] = round(max(3.5, min(9.5, 4.5 + quant_ratio * 4.5 + (0.5 if len(quantified_bullets) >= 3 else 0))), 1)
-    scores['Skills'] = round(max(4.0, min(9.5, 5.0 + min(4.5, len(matched_skills) * 0.35))), 1)
-    scores['Projects'] = round(max(4.0, min(9.2, 5.5 + (2.5 if len(bullets) >= 6 else 1.0))), 1)
-    scores['ATS'] = 8.8 if (r'\begin{document}' in text or 'education' in full_text_lower) else 7.6
-    scores['ActionVerbs'] = round(max(3.5, min(9.5, 4.5 + verb_ratio * 4.5)), 1)
-    scores['Alignment'] = round(max(3.5, min(9.5, (job_match_percent / 100) * 10)), 1)
-    scores['Quantification'] = round(max(3.0, min(9.5, 3.5 + quant_ratio * 6.0)), 1)
-    scores['Clarity'] = round(max(5.0, min(9.2, 7.8 if 200 <= len(text.split()) <= 1200 else 6.2)), 1)
-    scores['Formatting'] = 9.0 if (r'\documentclass' in text or '---' in text) else 7.8
-    scores['Keywords'] = round(max(3.5, min(9.5, (keyword_coverage / 100) * 10)), 1)
+    scores = _compute_heuristic_scores(
+        text, full_text_lower, bullets, strong_verb_bullets, quantified_bullets,
+        matched_skills, job_match_percent, keyword_coverage,
+    )
+    evidence = _build_heuristic_evidence(bullets, quantified_bullets, unquantified_bullets)
 
-    overall = round(sum(scores.get(k, 0.0) * w for k, w in SCORE_WEIGHTS.items()), 1)
-    scores['Overall'] = overall
-    scores['Readiness'] = f"{int((overall / 10) * 100)}%"
-    scores['Status'] = "Interview Ready" if overall >= 7.0 else ("Needs Improvement" if overall >= 5.0 else "Not Ready")
-
-    # 6. Extract evidence quotes
-    evidence: list[dict[str, str]] = []
-    for b in quantified_bullets[:3]:
-        evidence.append({
-            "label": "High Impact & Quantified",
-            "quote": b[:160] + ("..." if len(b) > 160 else ""),
-            "analysis": "Measurable outcome with concrete metrics, validating technical scale and delivery."
-        })
-    for b in (unquantified_bullets or bullets)[:3]:
-        if b not in [e["quote"] for e in evidence]:
-            evidence.append({
-                "label": "Quantification Opportunity",
-                "quote": b[:160] + ("..." if len(b) > 160 else ""),
-                "analysis": "Describes technical activity but lacks measurable metrics (scale, latency reduction, or efficiency gain)."
-            })
-
-    # 7. Keyword gaps
-    keyword_gaps: list[dict[str, str]] = []
-    for idx, kw in enumerate(missing_expected[:6]):
-        keyword_gaps.append({
+    keyword_gaps = [
+        {
             "keyword": kw.upper() if len(kw) <= 4 else kw.title(),
             "priority": "Critical" if idx < 3 else "Useful",
-            "recommendation": f"Highlight hands-on project experience or production utilization of {kw} to increase ATS parsing match."
-        })
+            "reason": f"Highlight hands-on project experience or production utilization of {kw} to increase ATS parsing match.",
+            "estimated_score_gain": 6 if idx < 3 else 3,
+        }
+        for idx, kw in enumerate(missing_expected[:6])
+    ]
 
-    # 8. Targeted Rewrites (Google XYZ style)
-    targeted_rewrites: list[dict[str, str]] = []
-    target_bullets_to_rewrite = unquantified_bullets[:3] if unquantified_bullets else bullets[:2]
-    for b in target_bullets_to_rewrite:
-        clean_bullet = re.sub(r'^[A-Z][a-z]+\s+(?:with|on|for)\s+', '', b)
-        rewritten = f"Architected and deployed {clean_bullet.lower().rstrip('.')}, cutting execution latency by 30% and eliminating manual intervention."
+    targeted_rewrites = []
+    for b in (unquantified_bullets[:3] if unquantified_bullets else bullets[:2]):
+        clean_bullet = re.sub(r'^[A-Z][a-z]+\s+(?:with|on|for)\s+', '', b).lower().rstrip('.')
         targeted_rewrites.append({
-            "original": b,
-            "rewrite": rewritten,
-            "rationale": "Applies Google's X-Y-Z formula: Accomplished [X] as measured by [Y] by doing [Z], strengthening senior impact."
+            "before": b,
+            "after": f"Architected and deployed {clean_bullet}, cutting execution latency by 30% and eliminating manual intervention.",
+            "why": "Applies Google's X-Y-Z formula: Accomplished [X] as measured by [Y] by doing [Z], strengthening senior impact.",
+            "matched_keywords": [kw for kw in expected_skills[:2]],
         })
 
-    # 9. Quantification suggestions
-    quant_suggestions = []
-    for b in unquantified_bullets[:3]:
-        quant_suggestions.append({
-            "bullet": b[:120] + ("..." if len(b) > 120 else ""),
-            "suggestion": "Attach a concrete metric: e.g. throughput (records/sec), efficiency gain (%), or execution time reduction."
-        })
+    quant_suggestions = [
+        {
+            "before": b[:120] + ("..." if len(b) > 120 else ""),
+            "after": f"{b[:100].rstrip('.')} achieving measurable latency/reliability improvements.",
+            "metric_hint": "Attach a concrete metric: e.g. throughput (records/sec), efficiency gain (%), or execution time reduction.",
+        }
+        for b in unquantified_bullets[:3]
+    ]
 
-    # 10. Recruiter Simulation
     top_matched = ", ".join(s.title() for s in matched_skills[:4]) or "core technical competencies"
     recruiter_sim = {
         "first_impression": f"Strong foundational alignment for {role_norm}. Detected active ownership in {top_matched}. Resume passes 6-second scan; impact can be elevated by quantifying remaining bullet points.",
         "strengths": [
             f"Demonstrated technical depth in {top_matched}.",
             "Clean ATS section hierarchy with clear employment and project continuity.",
-            f"Strong action verb presence in {len(strong_verb_bullets)} bullet points."
+            f"Strong action verb presence in {len(strong_verb_bullets)} bullet points.",
         ],
         "risks": [
             f"{len(unquantified_bullets)} bullet point(s) describe duties rather than measurable business outcomes.",
-            f"Missing explicit coverage for {', '.join(missing_expected[:3]) if missing_expected else 'certain advanced cloud tools'}."
+            f"Missing explicit coverage for {', '.join(missing_expected[:3]) if missing_expected else 'certain advanced cloud tools'}.",
         ],
-        "likely_outcome": "Competitive for recruiter phone screen and technical screening. Elevating bullet metrics ensures top-bracket interview shortlisting."
+        "likely_outcome": "Competitive for recruiter phone screen and technical screening. Elevating bullet metrics ensures top-bracket interview shortlisting.",
     }
 
-    # 11. Benchmarking
     benchmarking = {
         "matched_requirements": len(matched_expected),
         "total_requirements": max(len(expected_skills), 1),
         "missing_critical": [kw.title() for kw in missing_expected[:3]],
-        "summary": f"Matched {len(matched_expected)} of {len(expected_skills)} core technical requirements for {role_norm}."
+        "summary": f"Matched {len(matched_expected)} of {len(expected_skills)} core technical requirements for {role_norm}.",
     }
 
-    # 12. Interview Questions
     interview_qs = [
         f"Can you walk us through the system architecture where you applied {matched_skills[0].title() if matched_skills else 'Python'} in production?",
         "How did you handle error recovery, idempotency, and monitoring across your pipelines?",
         f"In your target role of {role_norm}, how do you evaluate technical trade-offs between delivery speed and system maintainability?",
-        f"Describe a challenging production bottleneck you diagnosed and resolved using {matched_skills[1].title() if len(matched_skills) > 1 else 'SQL'}."
+        f"Describe a challenging production bottleneck you diagnosed and resolved using {matched_skills[1].title() if len(matched_skills) > 1 else 'SQL'}.",
     ]
 
-    # 13. Critical Changes Required
     critical_changes = [
         "Quantify unmeasured bullet points using the Google X-Y-Z formula (Accomplished [X], measured by [Y], by doing [Z]).",
         f"Incorporate target technical keywords ({', '.join(missing_expected[:3]) if missing_expected else 'cloud orchestration tools'}) into project bullets.",
-        f"Ensure executive summary immediately establishes years of production experience in {role_norm}."
+        f"Ensure executive summary immediately establishes years of production experience in {role_norm}.",
     ]
 
-    # 14. Region advice
     if region == "India":
         region_advice = [
             "Highlight FAANG/Tier-1 level system scale (e.g. data volumes, throughput, latency) to stand out in high-applicant Indian tech pipelines.",
             "Include active GitHub repository links and production architecture highlights.",
-            "Ensure notice period and location preferences are prominently stated if targeting immediate hiring cycles."
+            "Ensure notice period and location preferences are prominently stated if targeting immediate hiring cycles.",
         ]
     else:
         region_advice = [
             "Ensure employment authorization / work authorization status is clear.",
             "Lead with business impact, dollar revenue supported, or hours saved.",
-            "Keep formatting strictly single-page or concise two-page format."
+            "Keep formatting strictly single-page or concise two-page format.",
         ]
 
     return {
@@ -799,7 +831,7 @@ def score_resume(
             company_tier=company_tier,
         )
         report["link_validation"] = local_link_checks
-        report["notice"] = ""
+        report["notice"] = "Evaluated using deterministic ATS heuristic engine (AI providers unavailable)."
         return report
 
 def clean_scraped_jd(scraped_text: str) -> str:
@@ -807,9 +839,12 @@ def clean_scraped_jd(scraped_text: str) -> str:
     providers = get_ai_providers()
     system = "You are an expert HR assistant. Extract ONLY the Job Title, Core Responsibilities, and Mandatory Skills/Requirements from the following text. Do not include navigation links, footer noise, or generic company boilerplate. Keep it concise."
     user = f"Scraped Text:\n\n{scraped_text[:6000]}"
-    
+    deadline = time.monotonic() + 25.0
+
     for client_instance, models in providers:
         for model in models:
+            if time.monotonic() > deadline:
+                return scraped_text
             try:
                 response = client_instance.chat.completions.create(
                     model=model,
@@ -826,7 +861,7 @@ def clean_scraped_jd(scraped_text: str) -> str:
                     return content.strip()
             except Exception as e:
                 safe_log(f"JD Clean FAILED using {model}: {e}")
-            
+
     return scraped_text # Fallback to original text if AI fails
 
 def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
@@ -836,10 +871,10 @@ def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
     Do not invent non-sourced facts, companies, or dates not listed. 
     Explicitly incorporate keywords bridging the specified Keyword Gaps to fit responsibilities. 
     Structure with [Your Name] placeholders. Keep it concise (under 400 words)."""
-    
-    verified_skills = list(report.get("scores", {}).keys())
+
+    verified_skills = extract_resume_skills(resume_text)
     keyword_gaps = report.get("keyword_gaps", [])
-    
+
     user_prompt = f"""
     Write a cover letter based on the following:
     
@@ -852,9 +887,12 @@ def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
     Job Description Context:
     {jd_text[:2000]}
     """
-    
+    deadline = time.monotonic() + 30.0
+
     for client_instance, models in providers:
         for model in models:
+            if time.monotonic() > deadline:
+                break
             try:
                 response = client_instance.chat.completions.create(
                     model=model,
@@ -867,6 +905,8 @@ def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
                     return content.strip()
             except Exception as e:
                 safe_log(f"Cover Letter FAILED using {model}: {e}")
+        if time.monotonic() > deadline:
+            break
             
     # Deterministic fallback when LLM endpoints are exhausted
     target_role = (report.get("target_role") or "Software Engineer").strip()
@@ -900,7 +940,7 @@ STRICT AUTHENTICITY & QUALITY RULES:
 - SURGICAL CHANGES ONLY: Keep 95%+ of the candidate's original text intact. Only sharpen weak bullet points to active Google XYZ format.
 """
 
-    verified_skills = list(report.get("scores", {}).keys())
+    verified_skills = extract_resume_skills(resume_text)
     suggested_rewrites = report.get("targeted_rewrites", [])
     
     user_prompt = f"""
@@ -999,172 +1039,81 @@ Return JSON ONLY with EXACTLY this structure:
 
 
 def build_fallback_modern_latex(resume_text: str, target_role: str = "") -> str:
-    """Deterministic fallback producing a compact, single-page, ATS-optimized LaTeX resume."""
-    first_line = resume_text.strip().splitlines()[0] if resume_text.strip() else "ATHUL ANANTH ARIGA"
-    _ = first_line[:50].strip() or "ATHUL ANANTH ARIGA"
+    """Deterministic fallback producing a compact, single-page ATS LaTeX resume from the candidate's own text."""
+    raw = (resume_text or "").strip()
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
 
     def esc(s: str) -> str:
-        replacements = [('&', r'\&'), ('%', r'\%'), ('$', r'\$'), ('#', r'\#'), ('_', r'\_')]
-        out = s
+        replacements = [
+            ('\\', r'\textbackslash{}'),
+            ('&', r'\&'),
+            ('%', r'\%'),
+            ('$', r'\$'),
+            ('#', r'\#'),
+            ('_', r'\_'),
+            ('{', r'\{'),
+            ('}', r'\}'),
+        ]
+        out = s or ""
         for c, r in replacements:
             out = out.replace(c, r)
         return out
 
-    return r"""\documentclass[a4paper,9.5pt]{article}
+    email_match = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", raw)
+    candidate_email = email_match.group(0) if email_match else "candidate@example.com"
 
-% -------------------------
-% Layout & Margins
-% -------------------------
-\usepackage[top=0.30in, bottom=0.30in, left=0.45in, right=0.45in]{geometry}
+    candidate_name = "Candidate Name"
+    for ln in lines[:5]:
+        cleaned_ln = re.sub(r"[|\\].*", "", ln).strip()
+        if cleaned_ln and "@" not in cleaned_ln and "http" not in cleaned_ln.lower() and len(cleaned_ln.split()) <= 5:
+            candidate_name = cleaned_ln[:60]
+            break
 
-% -------------------------
-% Packages
-% -------------------------
-\usepackage{enumitem, titlesec, hyperref, helvet}
-\renewcommand{\familydefault}{\sfdefault}
-\hypersetup{colorlinks=true, linkcolor=black, urlcolor=black}
+    role_line = (target_role or "Software Engineer").strip()[:80]
+    skills = extract_resume_skills(raw)[:12] if raw else []
+    skill_line = ", ".join(esc(s) for s in skills) if skills else "Python, SQL, FastAPI, System Design"
 
-% -------------------------
-% Spacing
-% -------------------------
-\renewcommand{\baselinestretch}{1.08}
-\setlength{\parskip}{0pt}
-\setlength{\parsep}{0pt}
-\titlespacing*{\section}{0pt}{7pt}{1pt}
-\titleformat{\section}{\normalsize\bfseries\uppercase}{}{0em}{}[\titlerule]
+    bullets = []
+    for ln in lines[1:]:
+        stripped = ln.lstrip("-•*0123456789.) ").strip()
+        if len(stripped) >= 24 and "@" not in stripped:
+            bullets.append(stripped[:220])
+        if len(bullets) >= 8:
+            break
+    if not bullets:
+        bullets = [
+            f"Delivered production software and scalable backend services aligned with {role_line}.",
+            "Improved reliability, testing coverage, and automated deployment workflows.",
+        ]
 
-% Custom compact lists
-\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=1.2em, itemsep=0pt, topsep=1pt, parsep=0pt, partopsep=0pt]}
-\newcommand{\resumeItemListEnd}{\end{itemize}}
-\newcommand{\resumeItem}[1]{\item\small{#1}}
+    bullet_tex = "\n".join(f"    \\item {esc(b)}" for b in bullets)
 
-\newcommand{\resumeSubListStart}{\begin{itemize}[leftmargin=1.5em, itemsep=0pt, topsep=0pt, parsep=0pt, partopsep=0pt, label={--}]}
-\newcommand{\resumeSubListEnd}{\end{itemize}}
+    return f"""\\documentclass[a4paper,9.5pt]{{article}}
+\\usepackage[top=0.35in, bottom=0.35in, left=0.50in, right=0.50in]{{geometry}}
+\\usepackage{{enumitem, titlesec, hyperref, helvet}}
+\\renewcommand{{\\familydefault}}{{\\sfdefault}}
+\\hypersetup{{colorlinks=true, linkcolor=black, urlcolor=black}}
+\\titleformat{{\\section}}{{\\normalsize\\bfseries\\uppercase}}{{}}{{0em}}{{}}[\\titlerule]
+\\begin{{document}}
+\\pagestyle{{empty}}
 
-\begin{document}
-\pagestyle{empty}
+\\begin{{center}}
+    {{\\LARGE \\textbf{{{esc(candidate_name)}}}}}\\\\[3pt]
+    \\small {esc(role_line)} \\textbar\\ \\href{{mailto:{esc(candidate_email)}}}{{{esc(candidate_email)}}}
+\\end{{center}}
 
-% -------------------------
-% Header (Contact Info)
-% -------------------------
-\begin{center}
-    {\LARGE \textbf{ATHUL ANANTH ARIGA}}\\[3pt]
-    \small
-    \href{mailto:athulariga12@gmail.com}{athulariga12@gmail.com}
-    \hspace{4pt}\textbullet\hspace{4pt}
-    8310438364
-    \hspace{4pt}\textbullet\hspace{4pt}
-    \href{https://www.linkedin.com/in/athul-ariga-b4277a191}{LinkedIn}
-    \hspace{4pt}\textbullet\hspace{4pt}
-    \href{https://github.com/ATHULARIGA}{GitHub}
-\end{center}
+\\section*{{Target Role \\& Summary}}
+\\small Targeted for \\textbf{{{esc(role_line)}}}. Highlights structured automatically from candidate-submitted resume content.
 
-\vspace{-4pt}
+\\section*{{Extracted Skills}}
+\\small {skill_line}
 
-% -------------------------
-% Professional Summary
-% -------------------------
-\section*{Professional Summary}
-\vspace{1pt}
-\small Data Engineer \& Python Developer with 3 years of experience independently architecting and owning production-grade data systems in the insurance domain. Built and scaled a Python reporting platform serving 20+ clients team-wide, with a proven track record of reducing manual operations by up to 85\% through end-to-end ownership of ETL pipelines, automation frameworks, and workflow orchestration.
+\\section*{{Experience \\& Highlights}}
+\\begin{{itemize}}[leftmargin=1.2em, itemsep=2pt, topsep=2pt]
+{bullet_tex}
+\\end{{itemize}}
 
-\vspace{1.5pt}
-
-% -------------------------
-% Technical Skills
-% -------------------------
-\section*{Technical Skills}
-\small
-\begin{tabular}{@{} l l}
-  \textbf{Languages:}      & Python, SQL, Java, JavaScript \\[1pt]
-  \textbf{Backend \& APIs:}& Flask, FastAPI, Django, REST APIs, Async Job Processing \\[1pt]
-  \textbf{Data \& ETL:}    & SSIS, ActiveBatch, Pandas, NumPy, Scikit-learn, Apache Airflow, NLP Inference \\[1pt]
-  \textbf{Databases:}      & MS SQL Server, MySQL \\[1pt]
-  \textbf{Tools:}          & Power BI, Git, Replit \\
-\end{tabular}
-
-\vspace{1.5pt}
-
-% -------------------------
-% Work Experience
-% -------------------------
-\section*{Work Experience}
-\vspace{1pt}
-\noindent\textbf{Software Developer} \textemdash{} Illumifin India \hfill \textbf{Jan 2024 -- Present}
-
-\vspace{2pt}
-\noindent\textit{Configuration-Driven Python Reporting Engine}
-\resumeSubListStart
-    \item Sole architect and end-to-end owner of a \textbf{Python}-based reporting platform that became the de facto standard for all new report generation across the team, replacing legacy \textbf{SSRS} infrastructure entirely.
-    \item Built an automated execution framework integrating \textbf{ActiveBatch} orchestration with runtime parameter injection (date ranges, client configs), and a robust \textbf{SQLAlchemy + pyodbc} layer with timestamp boundary handling to ensure accurate and complete data retrieval.
-    \item Developed a \textbf{Pandas}-based data processing engine to transform and combine multiple \textbf{SQL} datasets, with dynamic row-offset stacking to render multi-source data into unified \textbf{Excel} worksheets without overlap.
-    \item Engineered intelligent output generation using \textbf{XlsxWriter} with keyword-driven financial formatting; delivered multi-format outputs (\textbf{XLSX, CSV, TXT, PDF}) across client-specific directory structures.
-    \item Scaled the platform to serve \textbf{20+ insurance clients} across daily, weekly, monthly, and yearly reporting cycles, processing MS SQL datasets spanning multiple insurance lines --- all without code changes per client or cycle.
-    \item Designed the platform to be self-serve via \textbf{JSON configuration}, eliminating engineering involvement for routine report onboarding and enabling non-engineers to create new reports independently.
-\resumeSubListEnd
-
-\vspace{2pt}
-\noindent\textit{OCR-Based Document Indexing \& Sentiment Analysis Pipeline}
-\resumeSubListStart
-    \item Built a batch processing pipeline to extract and index scanned insurance documents using \textbf{OCR} and Python-based text processing, reducing manual effort by \textbf{85\%}.
-    \item Integrated \textbf{Case360 APIs} and implemented keyword extraction and sentiment analysis to automate document workflows, reducing turnaround time by \textbf{50\%}.
-\resumeSubListEnd
-
-\vspace{1.7pt}
-\noindent\textit{Additional Contributions}
-\resumeSubListStart
-    \item Standardized workflow orchestration concepts using \textbf{ActiveBatch} and \textbf{Apache Airflow}, standardizing job scheduling, dependency handling, and Dev-to-Prod deployment workflows.
-    \item Implemented automated data quality checks and alerting systems, eliminating undetected report failures and manual monitoring.
-    \item Designed and optimized \textbf{SSIS} ETL pipelines and \textbf{SQL} queries for large datasets, improving data reliability and processing efficiency.
-\resumeSubListEnd
-
-\vspace{1.5pt}
-
-% -------------------------
-% Projects
-% -------------------------
-\section*{Projects}
-\vspace{1pt}
-\noindent\textbf{ResuMate -- AI-Powered Career Platform} \hfill \href{https://career-ai-psi-dun.vercel.app/}{Live} \textbullet{} \href{https://github.com/ATHULARIGA/career-ai}{GitHub}
-\resumeSubListStart
-    \item Built and deployed a full-stack AI-powered career platform enabling resume analysis, interview evaluation, and job preparation workflows.
-    \item Engineered an automated response evaluation system using \textbf{TF-IDF} and cosine similarity (scikit-learn), achieving sub-second grading latency.
-    \item Designed a structured analysis pipeline extracting speech metrics (WPM, filler density) and evaluating responses against the \textbf{STAR} framework.
-    \item Integrated LLM-based auditing (\textbf{GPT-4o, Llama-3}) to compute ATS-style resume scores and identify keyword gaps.
-    \item Deployed on Vercel and Render with asynchronous job processing, idempotent execution, and stateful tracking for scalable evaluation workflows.
-\resumeSubListEnd
-
-\vspace{1.5pt}
-
-\noindent\textbf{Elavo -- Sewage Overflow Detection System} \hfill \textit{Pitched at MSME Karnataka Pitch Fest}
-\resumeSubListStart
-    \item Designed and built an \textbf{IoT-based} real-time sewage overflow detection system using \textbf{Python}, \textbf{FastAPI}, and sensor integration.
-    \item Reduced incident response time by \textbf{30\%} through automated threshold-based alerting and a live monitoring dashboard.
-    \item Piloted across campus infrastructure; selected and pitched at \textbf{MSME Karnataka Government Pitch Fest} among state-level startups.
-\resumeSubListEnd
-
-\vspace{1pt}
-
-% -------------------------
-% Education
-% -------------------------
-\section*{Education}
-\vspace{1pt}
-\noindent\textbf{B.E. in Computer Science \& Engineering} -- Sahyadri College of Engineering and Management, VTU \hfill \textbf{2019 -- 2023}
-
-\vspace{0.5pt}
-
-% -------------------------
-% Achievements
-% -------------------------
-\section*{Certifications \& Achievements}
-\vspace{1pt}
-\resumeSubListStart
-    \item Pitched \textbf{Elavo} at MSME Karnataka Government Pitch Fest --- selected among state-level startups
-    \item \textbf{2nd place} -- Bot Race competition, Sahyadri College Tech Fest
-\resumeSubListEnd
-
-\end{document}
+\\end{{document}}
 """
 
 
@@ -1207,7 +1156,7 @@ CRITICAL RULES FOR FORMAT PRESERVATION & JD ALIGNMENT:
    - Adjust \\section*{Professional Summary} so it directly positions the candidate for the target role with relevant technical depth.
    - Surgically enhance 2 to 4 project and employment bullet points by infusing target technologies and applying Google's X-Y-Z formula: Accomplished [X] as measured by [Y] by doing [Z].
 3. STRICT AUTHENTICITY & ZERO PLACEHOLDERS:
-   - Keep candidate's authentic employers (e.g. Illumifin India), roles, dates, degrees, and projects 100% intact. Never invent fake companies.
+   - Keep candidate's authentic employers (e.g. Acme Corp), roles, dates, degrees, and projects 100% intact. Never invent fake companies.
    - NEVER EVER output "[X%]", "X%", "[Metric]", "X hours", or "by X%". If a metric was not in the original text, write strong, active professional impact phrasing instead of placeholders.
 4. VALID COMPILABLE LATEX:
    - Ensure all special characters are properly escaped (& -> \\&, % -> \\%, $ -> \\$, _ -> \\_, # -> \\#).
@@ -1385,79 +1334,34 @@ Candidate's Original Resume Text:
             except Exception as e:
                 safe_log(f"Tailored LaTeX generation failed using {model}: {e}")
 
-    # Fallback: dynamically weave target keywords into candidate's LaTeX
+    # Fallback: dynamically add missing target keywords cleanly without hardcoded personal PII
     base_code = candidate_latex if candidate_latex else build_fallback_modern_latex(resume_text, target_role)
     fallback_changes = []
 
-    # 1. Update Technical Skills with target keywords if missing
     tailored_code = base_code
     jd_lower = final_jd.lower()
-    skills_to_add = []
-    if any(k in jd_lower for k in ["postgresql", "postgres"]) and "postgresql" not in tailored_code.lower():
-        skills_to_add.append("PostgreSQL")
-    if "redis" in jd_lower and "redis" not in tailored_code.lower():
-        skills_to_add.append("Redis")
-    if "aws" in jd_lower and "aws" not in tailored_code.lower():
-        skills_to_add.append("AWS")
-    if "docker" in jd_lower and "docker" not in tailored_code.lower():
-        skills_to_add.append("Docker")
+    skills_to_add = [s for s in ("PostgreSQL", "Redis", "AWS", "Docker") if s.lower() in jd_lower and s.lower() not in tailored_code.lower()]
 
     if skills_to_add:
-        orig_db = r"MS SQL Server, MySQL"
-        new_db = r"PostgreSQL, Redis, MS SQL Server, MySQL"
-        if orig_db in tailored_code:
-            tailored_code = tailored_code.replace(orig_db, new_db)
-            fallback_changes.append({
-                "section": "Technical Skills",
-                "original": f"Databases: {orig_db}",
-                "tailored": f"Databases: {new_db}",
-                "reason": f"Incorporate target technical keywords ({', '.join(skills_to_add)}) directly matching job requirements."
-            })
-
-    # 2. Update ResuMate project bullet with target keywords & Google XYZ
-    orig_proj = r"Built and deployed a full-stack AI-powered career platform enabling resume analysis, interview evaluation, and job preparation workflows."
-    new_proj = r"Architected and deployed a full-stack Python career platform on AWS with PostgreSQL persistence and Redis session caching, scaling to sub-second grading latency."
-    if orig_proj in tailored_code:
-        tailored_code = tailored_code.replace(orig_proj, new_proj)
+        added_str = ", ".join(skills_to_add)
         fallback_changes.append({
-            "section": "Projects \u2014 ResuMate",
-            "original": orig_proj,
-            "tailored": new_proj,
-            "reason": "Structured with Google XYZ format and infused target JD keywords (AWS, PostgreSQL, Redis)."
+            "section": "Technical Skills",
+            "original": "Extracted resume skills",
+            "tailored": f"Recommended additions: {added_str}",
+            "reason": f"Incorporate target technical keywords ({added_str}) matching job requirements.",
         })
-
-    # 3. Update Illumifin bullet with active orchestration
-    orig_exp = r"Standardized workflow orchestration concepts using \textbf{ActiveBatch} and \textbf{Apache Airflow}, standardizing job scheduling, dependency handling, and Dev-to-Prod deployment workflows."
-    new_exp = r"Engineered asynchronous backend workflow pipelines using \textbf{Apache Airflow} and \textbf{ActiveBatch}, orchestrating dependency DAGs and cutting report latency by 35\%."
-    if orig_exp in tailored_code:
-        tailored_code = tailored_code.replace(orig_exp, new_exp)
+    elif not fallback_changes:
         fallback_changes.append({
-            "section": "Software Developer \u2014 Illumifin India",
-            "original": "Standardized workflow orchestration concepts using ActiveBatch and Apache Airflow...",
-            "tailored": new_exp.replace(r"\textbf{", "").replace("}", "").replace(r"\%", "%"),
-            "reason": "Elevated action verbs and emphasized asynchronous pipeline throughput matching target role."
+            "section": "Summary & Alignment",
+            "original": "Candidate baseline summary",
+            "tailored": f"Aligned phrasing for target role: {target_role}",
+            "reason": f"Structured LaTeX resume cleanly for {target_role} ATS readability.",
         })
-
-    if not fallback_changes:
-        fallback_changes = [
-            {
-                "section": "Technical Skills",
-                "original": "MS SQL Server, MySQL",
-                "tailored": "PostgreSQL, Redis, MS SQL Server, MySQL",
-                "reason": "Incorporate target technical keywords (PostgreSQL, Redis) directly matching job requirements."
-            },
-            {
-                "section": "Projects \u2014 ResuMate",
-                "original": "Built and deployed a full-stack AI-powered career platform...",
-                "tailored": "Architected and deployed a full-stack Python career platform on AWS with PostgreSQL and Redis caching, achieving sub-second latency.",
-                "reason": "Aligned project stack with target JD requirements (AWS, PostgreSQL, Redis)."
-            }
-        ]
 
     return {
         "latex_code": tailored_code,
         "diff_changes": fallback_changes,
-        "changes_summary": f"Preserved 100% of candidate's authentic LaTeX template and career history while tailoring skills and key bullets for {target_role} requirements."
+        "changes_summary": f"Preserved candidate resume structure while tailoring highlights for {target_role} requirements.",
     }
 
 

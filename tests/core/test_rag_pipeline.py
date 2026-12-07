@@ -1,0 +1,108 @@
+from db.repositories.vectors import reset_vector_table_cache
+from services.interview.interview_engine import generate_interviewer_response
+from services.rag.chunker import chunk_text, format_deck_card_chunk
+from services.rag.ingest import index_user_document
+from services.rag.retriever import format_retrieved_context, retrieve_context
+
+
+def _fake_embeddings(texts: list[str], **_kwargs) -> list[list[float]]:
+    vecs: list[list[float]] = []
+    for t in texts:
+        low = t.lower()
+        if "fastapi" in low or "postgres" in low or "api" in low:
+            vecs.append([0.95, 0.05, 0.0])
+        elif "react" in low or "frontend" in low:
+            vecs.append([0.05, 0.95, 0.0])
+        else:
+            vecs.append([0.0, 0.0, 1.0])
+    return vecs
+
+
+def test_chunk_text_respects_size_and_overlap():
+    assert chunk_text("") == []
+    short = "Short resume bullet."
+    assert chunk_text(short, max_chars=200) == [short]
+
+    long_text = "\n".join(f"Line {i}: Built scalable Python backend services." for i in range(25))
+    chunks = chunk_text(long_text, max_chars=220, overlap_chars=40)
+    assert len(chunks) > 2
+    assert all(len(c) <= 220 for c in chunks)
+
+
+def test_format_deck_card_chunk():
+    card = {
+        "title": "Connection Pooling",
+        "category": "Performance",
+        "answer_30s": "Reuses open DB connections to avoid TCP/TLS handshake overhead.",
+        "typical_use": "High-concurrency FastAPI services.",
+        "pitfalls": ["Exhausting max_connections under serverless spikes."],
+    }
+    formatted = format_deck_card_chunk("postgresql", card)
+    assert "[postgresql] Connection Pooling (Performance)" in formatted
+    assert "Reuses open DB connections" in formatted
+    assert "Exhausting max_connections" in formatted
+
+
+def test_index_and_retrieve_end_to_end(monkeypatch, tmp_path):
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "rag_test.db"))
+    reset_vector_table_cache()
+
+    monkeypatch.setattr("services.rag.ingest.get_embeddings", _fake_embeddings)
+    monkeypatch.setattr("services.rag.retriever.get_embeddings", _fake_embeddings)
+
+    resume_text = (
+        "Built high-throughput FastAPI microservices backed by PostgreSQL connection pooling and async workers.\n\n"
+        "Created interactive React and D3.js dashboards for internal product analytics."
+    )
+    count = index_user_document(
+        user_email="dev@example.com",
+        source_type="resume",
+        source_id="cv-1",
+        text=resume_text,
+        max_chars=110,
+        overlap_chars=0,
+    )
+    assert count >= 2
+
+    hits = retrieve_context(
+        query="How did you scale your API and Postgres layer?",
+        user_email="dev@example.com",
+        source_type="resume",
+        top_k=2,
+    )
+    assert hits
+    assert "FastAPI" in hits[0]["content"]
+
+    formatted = format_retrieved_context(hits)
+    assert "(resume, sim=" in formatted
+
+
+def test_interview_engine_injects_rag_context(monkeypatch):
+    captured_messages = []
+
+    def fake_chat(messages, **_kwargs):
+        captured_messages.extend(messages)
+        return "How did you handle connection limits in FastAPI?"
+
+    monkeypatch.setattr("services.interview.interview_engine._chat_completion", fake_chat)
+    monkeypatch.setattr(
+        "services.rag.retriever.retrieve_context",
+        lambda **_kwargs: [
+            {
+                "source_type": "deck_card",
+                "similarity": 0.91,
+                "content": "[postgresql] Connection Pooling: Reuse DB connections.",
+            }
+        ],
+    )
+
+    reply = generate_interviewer_response(
+        conversation_history=[{"speaker": "candidate", "text": "I used FastAPI with Postgres."}],
+        config={"role": "Backend Engineer", "topic": "PostgreSQL", "user_email": "dev@example.com"},
+        persona="Neutral",
+        phase="interview",
+    )
+    assert "connection limits" in reply
+    system_msg = captured_messages[0]["content"]
+    assert "Grounded reference context" in system_msg
+    assert "Connection Pooling" in system_msg

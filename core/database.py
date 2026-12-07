@@ -9,7 +9,7 @@ from core.config import FREE_RESUME_DAILY_LIMIT, logger
 from core.security import current_user_plan
 from services.coding.coding_platform import submission_ts_column
 
-DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
+DEFAULT_SAMPLE_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 
 % -------------------------
 % Layout
@@ -52,13 +52,13 @@ DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 % Header
 % -------------------------
 \begin{center}
-    {\huge \textbf{ATHUL ARIGA}} \\[2pt]
+    {\huge \textbf{JORDAN TAYLOR}} \\[2pt]
     \small
-    \href{mailto:athulariga12@gmail.com}{\faEnvelope\ athulariga12@gmail.com} \ $|$ \
-    \href{https://linkedin.com/in/athul-ariga}{\faLinkedin\ in/athul-ariga} \ $|$ \
-    \href{https://github.com/ATHULARIGA}{\faGithub\ github.com/ATHULARIGA} \ $|$ \
-    \faPhone\ +91 9481977128 \ $|$ \
-    \faMapMarker*\ Bengaluru, India
+    \href{mailto:sample@resumate.io}{\faEnvelope\ sample@resumate.io} \ $|$ \
+    \href{https://linkedin.com/in/jordan-taylor-sample}{\faLinkedin\ in/jordan-taylor} \ $|$ \
+    \href{https://github.com/example-dev}{\faGithub\ github.com/example-dev} \ $|$ \
+    \faPhone\ +1 (555) 010-2048 \ $|$ \
+    \faMapMarker*\ Austin, TX
 \end{center}
 
 \vspace{-4pt}
@@ -85,8 +85,8 @@ DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 \section*{Professional Experience}
 \vspace{1pt}
 
-\noindent\textbf{Associate Consultant – Data Engineer} \hfill \textbf{Oct 2023 – Present} \\
-\textit{Capgemini Technology Services} \hfill \textit{Bengaluru, India}
+\noindent\textbf{Data Engineer} \hfill \textbf{Oct 2023 -- Present} \\
+\textit{Northstar Data Systems} \hfill \textit{Austin, TX}
 \resumeItemListStart
     \resumeItem{Designed, deployed, and maintained \textbf{20+ production-grade ETL/ELT data pipelines} on Microsoft Fabric and Azure Synapse, processing \textbf{1.5TB+ daily enterprise data} with 99.8\% job success rate and SLA compliance.}
     \resumeItem{Engineered PySpark and Delta Lake data transformation workflows across Bronze, Silver, and Gold lakehouse architectures, cutting pipeline execution runtimes by \textbf{38\%} through optimal partition and caching strategies.}
@@ -113,7 +113,7 @@ DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 \section*{Key Projects}
 \vspace{1pt}
 
-\noindent\textbf{AI-Powered Career Intelligence Platform (CareerAI)} \hfill \href{https://github.com/ATHULARIGA}{\small\faExternalLink*\ Project Link} \\
+\noindent\textbf{AI-Powered Career Intelligence Platform} \hfill \href{https://example.com/career-platform}{\small\faExternalLink*\ Project Link} \\
 \textit{Python, FastAPI, OpenAI API, PostgreSQL, SQLite, Docker, Jinja2}
 \resumeItemListStart
     \resumeItem{Architected and shipped an end-to-end full-stack SaaS platform providing instant ATS resume scoring, dimensional skill gap analysis, interactive coding sandboxes, and AI-driven mock interview simulations.}
@@ -123,7 +123,7 @@ DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 
 \vspace{2pt}
 
-\noindent\textbf{Enterprise Lakehouse Real-time Streaming Pipeline} \hfill \href{https://github.com/ATHULARIGA}{\small\faExternalLink*\ Project Link} \\
+\noindent\textbf{Enterprise Lakehouse Real-time Streaming Pipeline} \hfill \href{https://example.com/streaming-pipeline}{\small\faExternalLink*\ Project Link} \\
 \textit{Apache Kafka, PySpark Structured Streaming, Delta Lake, Docker, MinIO}
 \resumeItemListStart
     \resumeItem{Implemented real-time data streaming pipeline ingesting clickstream and IoT telemetry event streams from Apache Kafka topics into Delta Lake ACID storage tables at 10,000+ events/sec.}
@@ -138,7 +138,7 @@ DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 \section*{Education}
 \vspace{1pt}
 
-\noindent\textbf{B.E. in Computer Science \& Engineering} – Sahyadri College of Engineering and Management, VTU \hfill \textbf{2019 – 2023}
+\noindent\textbf{B.S. in Computer Science \& Engineering} -- State University \hfill \textbf{2019 -- 2023}
 
 \vspace{0.5pt}
 
@@ -148,14 +148,13 @@ DEFAULT_ATHUL_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 \section*{Certifications \& Achievements}
 \vspace{1pt}
 \resumeSubListStart
-    \resumeItem{Pitched \textbf{Elavo} at MSME Karnataka Government Pitch Fest — selected among state-level startups}
-    \resumeItem{\textbf{2nd place} – Bot Race competition, Sahyadri College Tech Fest}
-    
+    \resumeItem{Sample open-source hackathon finalist project -- scalable telemetry service}
 \resumeSubListEnd
-
 
 \end{document}
 """
+
+DEFAULT_ATHUL_RESUME = DEFAULT_SAMPLE_RESUME
 
 
 def _ensure_auth_tables() -> None:
@@ -229,23 +228,20 @@ def init_user_tables() -> None:
         )
         """
     )
+    _USER_EXTRA_COLUMNS = (
+        ("role", "TEXT NOT NULL DEFAULT 'user'"),
+        ("reset_token", "TEXT"),
+        ("reset_token_expiry", "INTEGER NOT NULL DEFAULT 0"),
+        ("password_updated_ts", "INTEGER NOT NULL DEFAULT 0"),
+        ("plan", "TEXT NOT NULL DEFAULT 'free'"),
+        ("premium_since", "INTEGER NOT NULL DEFAULT 0"),
+        ("premium_expires_ts", "INTEGER NOT NULL DEFAULT 0"),
+        ("auth_provider", "TEXT NOT NULL DEFAULT 'local'"),
+    )
     cols = db.list_columns(conn, "users")
-    if "role" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
-    if "reset_token" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN reset_token TEXT")
-    if "reset_token_expiry" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN reset_token_expiry INTEGER NOT NULL DEFAULT 0")
-    if "password_updated_ts" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN password_updated_ts INTEGER NOT NULL DEFAULT 0")
-    if "plan" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'free'")
-    if "premium_since" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN premium_since INTEGER NOT NULL DEFAULT 0")
-    if "premium_expires_ts" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN premium_expires_ts INTEGER NOT NULL DEFAULT 0")
-    if "auth_provider" not in cols:
-        db.execute(cur, "ALTER TABLE users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local'")
+    for col_name, col_def in _USER_EXTRA_COLUMNS:
+        if col_name not in cols:
+            db.execute(cur, f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
     db.execute(cur, "UPDATE users SET plan='free' WHERE plan IS NULL OR TRIM(plan)=''")
     db.execute(cur, "UPDATE users SET premium_since=0 WHERE premium_since IS NULL")
     db.execute(cur, "UPDATE users SET premium_expires_ts=0 WHERE premium_expires_ts IS NULL")
@@ -332,6 +328,32 @@ def _ensure_interview_tables():
 
     conn.close()
     ensure_user_cheatsheets_table()
+    _enable_postgres_rls()
+
+
+def _enable_postgres_rls() -> None:
+    """Enable Row-Level Security on all public tables in Postgres."""
+    if not db.is_postgres():
+        return
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            DO $$
+            DECLARE r RECORD;
+            BEGIN
+              FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity LOOP
+                EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', r.tablename);
+              END LOOP;
+            END $$;
+        """)
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        logger.warning("Skipped Postgres RLS check: %s", exc)
+    finally:
+        conn.close()
 
 
 from db.repositories.cheatsheets import (
@@ -495,10 +517,11 @@ def seed_default_sample_resume() -> int:
     global _cached_sample_resume_id
     if _cached_sample_resume_id:
         return _cached_sample_resume_id
+    conn = None
     try:
         conn = db.get_conn()
         cur = conn.cursor()
-        db.execute(cur, "SELECT id FROM saved_resumes WHERE user_email = 'athulariga12@gmail.com' LIMIT 1")
+        db.execute(cur, "SELECT id FROM saved_resumes WHERE user_email = 'sample@resumate.io' LIMIT 1")
         row = cur.fetchone()
         if not row:
             now = int(time.time())
@@ -509,10 +532,10 @@ def seed_default_sample_resume() -> int:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    "athulariga12@gmail.com",
-                    "Athul Ariga - Data Engineer & Python Developer (LaTeX)",
+                    "sample@resumate.io",
+                    "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
                     "latex",
-                    DEFAULT_ATHUL_RESUME,
+                    DEFAULT_SAMPLE_RESUME,
                     "Data Engineer & Python Developer",
                     now,
                     now,
@@ -520,15 +543,16 @@ def seed_default_sample_resume() -> int:
             )
             sample_id = getattr(cur, "lastrowid", 1)
             conn.commit()
-            conn.close()
             _cached_sample_resume_id = sample_id
             return sample_id
-        conn.close()
         _cached_sample_resume_id = row[0]
         return row[0]
     except Exception as e:
         logger.warning("seed_default_sample_resume_failed err=%s", str(e))
         return 1
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 def save_user_resume(user_email: str, title: str, resume_type: str, raw_content: str, target_role: str = "") -> int:
@@ -587,36 +611,39 @@ def get_user_saved_resumes(user_email: str) -> list:
 def get_saved_resume_by_id(resume_id: int, user_email: str) -> Optional[dict[str, Any]]:
     email = (user_email or "").strip().lower()
     conn = db.get_conn()
-    cur = conn.cursor()
-    if email:
-        db.execute(
-            cur,
-            """
-            SELECT id, title, resume_type, raw_content, target_role, created_ts
-            FROM saved_resumes
-            WHERE id = ? AND (user_email = ? OR user_email = 'athulariga12@gmail.com')
-            """,
-            (int(resume_id), email)
-        )
-    else:
-        db.execute(
-            cur,
-            """
-            SELECT id, title, resume_type, raw_content, target_role, created_ts
-            FROM saved_resumes
-            WHERE id = ?
-            """,
-            (int(resume_id),)
-        )
-    r = cur.fetchone()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        if email:
+            db.execute(
+                cur,
+                """
+                SELECT id, title, resume_type, raw_content, target_role, created_ts
+                FROM saved_resumes
+                WHERE id = ? AND (user_email = ? OR user_email = 'sample@resumate.io')
+                """,
+                (int(resume_id), email)
+            )
+        else:
+            db.execute(
+                cur,
+                """
+                SELECT id, title, resume_type, raw_content, target_role, created_ts
+                FROM saved_resumes
+                WHERE id = ? AND user_email = 'sample@resumate.io'
+                """,
+                (int(resume_id),)
+            )
+        r = cur.fetchone()
+    finally:
+        conn.close()
     if not r:
-        if resume_id == 1 or not email:
+        sample_id = _cached_sample_resume_id or 1
+        if int(resume_id) == int(sample_id):
             return {
-                "id": 1,
-                "title": "Athul Ariga - Data Engineer & Python Developer (LaTeX)",
+                "id": int(sample_id),
+                "title": "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
                 "resume_type": "latex",
-                "raw_content": DEFAULT_ATHUL_RESUME,
+                "raw_content": DEFAULT_SAMPLE_RESUME,
                 "target_role": "Data Engineer & Python Developer",
                 "created_ts": int(time.time()),
             }
@@ -724,6 +751,45 @@ def save_user_memory(user_email: str, target_role: str, target_company: str, foc
     conn.close()
 
 
+def _collect_active_days(*row_groups) -> set[str]:
+    active_days: set[str] = set()
+    for rows in row_groups:
+        for row in rows:
+            try:
+                ts = int(row[0] or 0)
+            except (TypeError, ValueError, IndexError):
+                continue
+            if ts > 0:
+                active_days.add(time.strftime("%Y-%m-%d", time.localtime(ts)))
+    return active_days
+
+
+def _compute_activity_streak(active_days: set[str], now_ts: int) -> tuple[int, int]:
+    day_seconds = 24 * 60 * 60
+    active_days_7d = sum(
+        1
+        for offset in range(7)
+        if time.strftime("%Y-%m-%d", time.localtime(now_ts - offset * day_seconds)) in active_days
+    )
+    streak = 0
+    for offset in range(31):
+        day_key = time.strftime("%Y-%m-%d", time.localtime(now_ts - offset * day_seconds))
+        if day_key not in active_days:
+            break
+        streak += 1
+    return active_days_7d, streak
+
+
+def _choose_next_action(resume_runs: int, coding_subs: int, coding_accept: float) -> str:
+    if resume_runs == 0:
+        return "Run one resume review for your target role (8 min)."
+    if coding_subs < 3:
+        return "Submit one coding problem to improve interview readiness (12 min)."
+    if coding_accept < 60:
+        return "Practice one Easy coding problem and focus on edge cases (12 min)."
+    return "Run a 3-round mock interview and apply one improvement point (10 min)."
+
+
 def user_progress_summary(user_email: str, conn=None) -> dict:
     empty_progress = {
         "resume_runs_7d": 0,
@@ -737,13 +803,14 @@ def user_progress_summary(user_email: str, conn=None) -> dict:
     email = (user_email or "").strip().lower()
     if not email:
         return dict(empty_progress)
+
     now_ts = int(time.time())
     seven_days_ago = now_ts - (7 * 24 * 60 * 60)
     thirty_days_ago = now_ts - (30 * 24 * 60 * 60)
-    close_after = False
+    close_after = conn is None
     if conn is None:
         conn = db.get_conn()
-        close_after = True
+
     try:
         cur = conn.cursor()
         db.execute(
@@ -752,45 +819,31 @@ def user_progress_summary(user_email: str, conn=None) -> dict:
             (email, seven_days_ago),
         )
         resume_row = cur.fetchone() or (0, 0)
+
         coding_ts_col = submission_ts_column(conn)
-        if coding_ts_col == "created_ts":
+        if coding_ts_col in ("created_ts", "ts"):
             db.execute(
                 cur,
-                "SELECT COUNT(*), COALESCE(AVG(CASE WHEN status='Accepted' THEN 100.0 ELSE 0 END),0) FROM coding_submissions WHERE user_email=? AND created_ts>=?",
+                f"SELECT COUNT(*), COALESCE(AVG(CASE WHEN status='Accepted' THEN 100.0 ELSE 0 END),0) FROM coding_submissions WHERE user_email=? AND {coding_ts_col}>=?",
                 (email, seven_days_ago),
             )
             coding_row = cur.fetchone() or (0, 0)
-        elif coding_ts_col == "ts":
             db.execute(
                 cur,
-                "SELECT COUNT(*), COALESCE(AVG(CASE WHEN status='Accepted' THEN 100.0 ELSE 0 END),0) FROM coding_submissions WHERE user_email=? AND ts>=?",
-                (email, seven_days_ago),
+                f"SELECT {coding_ts_col} FROM coding_submissions WHERE user_email=? AND {coding_ts_col}>=?",
+                (email, thirty_days_ago),
             )
-            coding_row = cur.fetchone() or (0, 0)
+            coding_days_rows = cur.fetchall() or []
         else:
             coding_row = (0, 0)
+            coding_days_rows = []
+
         db.execute(
             cur,
             "SELECT created_ts FROM resume_reports WHERE user_email=? AND created_ts>=?",
             (email, thirty_days_ago),
         )
         resume_days_rows = cur.fetchall() or []
-        if coding_ts_col == "created_ts":
-            db.execute(
-                cur,
-                "SELECT created_ts FROM coding_submissions WHERE user_email=? AND created_ts>=?",
-                (email, thirty_days_ago),
-            )
-            coding_days_rows = cur.fetchall() or []
-        elif coding_ts_col == "ts":
-            db.execute(
-                cur,
-                "SELECT ts FROM coding_submissions WHERE user_email=? AND ts>=?",
-                (email, thirty_days_ago),
-            )
-            coding_days_rows = cur.fetchall() or []
-        else:
-            coding_days_rows = []
         db.execute(
             cur,
             "SELECT ts FROM user_events WHERE user_id=? AND ts>=?",
@@ -808,55 +861,8 @@ def user_progress_summary(user_email: str, conn=None) -> dict:
     resume_avg = round(float(resume_row[1] or 0), 1)
     coding_subs = int(coding_row[0] or 0)
     coding_accept = round(float(coding_row[1] or 0), 1)
-    active_days = set()
-    for row in resume_days_rows:
-        try:
-            ts = int(row[0] or 0)
-            if ts > 0:
-                active_days.add(time.strftime("%Y-%m-%d", time.localtime(ts)))
-        except Exception:
-            continue
-    for row in coding_days_rows:
-        try:
-            ts = int(row[0] or 0)
-            if ts > 0:
-                active_days.add(time.strftime("%Y-%m-%d", time.localtime(ts)))
-        except Exception:
-            continue
-    for row in events_days_rows:
-        try:
-            ts = int(row[0] or 0)
-            if ts > 0:
-                active_days.add(time.strftime("%Y-%m-%d", time.localtime(ts)))
-        except Exception:
-            continue
-
-    active_days_7d = 0
-    current_streak_days = 0
-    day_cursor = now_ts
-    for _ in range(7):
-        day_key = time.strftime("%Y-%m-%d", time.localtime(day_cursor))
-        if day_key in active_days:
-            active_days_7d += 1
-        day_cursor -= 24 * 60 * 60
-
-    day_cursor = now_ts
-    for _ in range(31):
-        day_key = time.strftime("%Y-%m-%d", time.localtime(day_cursor))
-        if day_key in active_days:
-            current_streak_days += 1
-            day_cursor -= 24 * 60 * 60
-            continue
-        break
-
-    if resume_runs == 0:
-        next_action = "Run one resume review for your target role (8 min)."
-    elif coding_subs < 3:
-        next_action = "Submit one coding problem to improve interview readiness (12 min)."
-    elif coding_accept < 60:
-        next_action = "Practice one Easy coding problem and focus on edge cases (12 min)."
-    else:
-        next_action = "Run a 3-round mock interview and apply one improvement point (10 min)."
+    active_days = _collect_active_days(resume_days_rows, coding_days_rows, events_days_rows)
+    active_days_7d, current_streak_days = _compute_activity_streak(active_days, now_ts)
 
     return {
         "resume_runs_7d": resume_runs,
@@ -865,7 +871,7 @@ def user_progress_summary(user_email: str, conn=None) -> dict:
         "coding_accept_rate_7d": coding_accept,
         "active_days_7d": active_days_7d,
         "current_streak_days": current_streak_days,
-        "next_action": next_action,
+        "next_action": _choose_next_action(resume_runs, coding_subs, coding_accept),
     }
 
 

@@ -97,6 +97,31 @@ def generate_interviewer_response(
     resume_context = config.get("resume_context", "")
     max_rounds = int(config.get("max_rounds", 5))
 
+    rag_block = ""
+    if phase == "interview":
+        last_candidate = next(
+            (t.get("text", "") for t in reversed(conversation_history) if t.get("speaker") == "candidate"),
+            "",
+        )
+        rag_query = f"{role} {topic} {last_candidate[:400]}".strip()
+        try:
+            from services.rag.retriever import format_retrieved_context, retrieve_context
+
+            hits = retrieve_context(
+                query=rag_query,
+                user_email=config.get("user_email"),
+                top_k=3,
+                include_global=True,
+            )
+            formatted = format_retrieved_context(hits, max_chars=1400)
+            if formatted:
+                rag_block = (
+                    "\n- Grounded reference context (use to ask sharper follow-ups, do not quote verbatim):\n"
+                    f"{formatted}"
+                )
+        except Exception:
+            rag_block = ""
+
     system_content = f"""{persona_prompt}
 
 Context for this session:
@@ -105,7 +130,7 @@ Context for this session:
 - Round type: {round_type}
 - Number of topics to cover: {max_rounds}
 - Skill gaps to probe (from resume analysis): {", ".join(skill_gaps) if skill_gaps else "general depth"}
-- Resume highlights: {resume_context[:1000] if resume_context else "not provided"}
+- Resume highlights: {resume_context[:1000] if resume_context else "not provided"}{rag_block}
 
 Current phase: {phase}
 {"If phase is 'closing', wrap up with: 'That's all the questions I have. Before we finish — do you have any questions for me about the role or the team?'" if phase == "closing" else ""}

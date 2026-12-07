@@ -347,10 +347,10 @@
   color: #ef4444;
 }
 
-/* Prevent browser autofill white background */
-input:-webkit-autofill,
-input:-webkit-autofill:hover, 
-input:-webkit-autofill:focus {
+/* Prevent browser autofill white background in dark theme */
+.theme-dark input:-webkit-autofill,
+.theme-dark input:-webkit-autofill:hover,
+.theme-dark input:-webkit-autofill:focus {
   -webkit-text-fill-color: #d5d3d1 !important;
   -webkit-box-shadow: 0 0 0px 1000px #252423 inset !important;
   transition: background-color 5000s ease-in-out 0s;
@@ -693,11 +693,25 @@ input:-webkit-autofill:focus {
       document.getElementById('panel-desc').textContent = data.description || "Core foundational skill area.";
       (data.resources || []).forEach(r => {
         const a = document.createElement('a');
-        a.href = r.url;
+        let safeUrl = '#';
+        try {
+          const parsed = new URL(String(r.url || ''), window.location.origin);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            safeUrl = parsed.href;
+          }
+        } catch {}
+        if (safeUrl === '#') return;
+        a.href = safeUrl;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.className = "resource-link";
-        a.innerHTML = `<span>→</span> <span>${r.label}</span>`;
+        const arrowSpan = document.createElement('span');
+        arrowSpan.textContent = '→';
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = r.label || safeUrl;
+        a.appendChild(arrowSpan);
+        a.appendChild(document.createTextNode(' '));
+        a.appendChild(labelSpan);
         document.getElementById('panel-resources').appendChild(a);
       });
     } catch {
@@ -705,8 +719,15 @@ input:-webkit-autofill:focus {
       const a = document.createElement('a');
       a.href = `https://www.google.com/search?q=${encodeURIComponent(node.name + " documentation")}`;
       a.target = "_blank";
+      a.rel = "noopener noreferrer";
       a.className = "resource-link";
-      a.innerHTML = `<span>→</span> <span>Search ${node.name} Docs</span>`;
+      const arrowSpan = document.createElement('span');
+      arrowSpan.textContent = '→';
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = `Search ${node.name} Docs`;
+      a.appendChild(arrowSpan);
+      a.appendChild(document.createTextNode(' '));
+      a.appendChild(labelSpan);
       document.getElementById('panel-resources').appendChild(a);
     }
   }

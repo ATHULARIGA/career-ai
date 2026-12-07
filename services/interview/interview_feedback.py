@@ -59,7 +59,7 @@ def analyze_answer(
     filler_hits = 0
     lower = answer.lower()
     for f in FILLERS:
-        filler_hits += lower.count(f)
+        filler_hits += len(re.findall(rf"\b{re.escape(f)}\b", lower))
     filler_density = (filler_hits / max(1, word_count)) * 100
 
     wpm = 0.0

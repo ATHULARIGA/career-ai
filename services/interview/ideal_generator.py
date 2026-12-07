@@ -1,15 +1,6 @@
 import json
 
-from services.ai.provider import get_openrouter_client
-
-client = get_openrouter_client()
-
-
-def _parse_json(raw: str) -> dict:
-    cleaned = (raw or "").replace("```json", "").replace("```", "").strip()
-    if "{" in cleaned and "}" in cleaned:
-        cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}") + 1]
-    return json.loads(cleaned)
+from services.ai.provider import get_ai_providers, invoke_json_llm
 
 
 def generate_ideal_answer(question: str) -> str:
@@ -22,31 +13,19 @@ Return JSON only:
 Question:
 {question}
 """
-    models = [
-        "meta-llama/llama-3.1-8b-instruct",
-        "meta-llama/llama-3.3-70b-instruct",
-        "meta-llama/llama-3.2-3b-instruct",
-        "deepseek/deepseek-chat",
-        "openai/gpt-4o-mini",
-    ]
-
-    last_error = None
-    for model in models:
-        try:
-            response = client.chat.completions.create(
-                model=model,
-                temperature=0,
-                messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"},
-                max_tokens=600,
-            )
-            parsed = _parse_json(response.choices[0].message.content)
+    providers = get_ai_providers(
+        timeout=12,
+        openrouter_models=[
+            "meta-llama/llama-3.1-8b-instruct",
+            "meta-llama/llama-3.3-70b-instruct",
+            "openai/gpt-4o-mini",
+        ],
+    )
+    if providers:
+        parsed = invoke_json_llm(providers, prompt, max_tokens=600, temperature=0.0, budget_sec=20.0)
+        if isinstance(parsed, dict):
             answer = str(parsed.get("answer", "")).strip()
             if answer:
                 return answer
-        except Exception as e:
-            print(f"IDEAL ANSWER FAILED using {model}: {e}")
-            last_error = e
 
-    print(f"IDEAL ANSWER FALLBACK TRIGGERED: {last_error}")
     return "Ideal answer unavailable. Focus on clear structure, core concept, tradeoffs, and measurable impact."

@@ -23,10 +23,22 @@ import requests
 
 _BLOCKED_PY_MODULES = {
     "os",
+    "posix",
+    "nt",
     "subprocess",
     "socket",
     "shutil",
     "pathlib",
+    "io",
+    "codecs",
+    "sys",
+    "builtins",
+    "gc",
+    "inspect",
+    "traceback",
+    "types",
+    "code",
+    "codeop",
     "urllib",
     "requests",
     "http",
@@ -35,8 +47,20 @@ _BLOCKED_PY_MODULES = {
     "ctypes",
     "importlib",
     "pty",
+    "tty",
+    "termios",
     "fcntl",
     "signal",
+    "resource",
+    "mmap",
+    "tempfile",
+    "glob",
+    "linecache",
+    "tokenize",
+    "runpy",
+    "zipimport",
+    "pkgutil",
+    "weakref",
     "multiprocessing",
     "threading",
     "webbrowser",
@@ -47,7 +71,35 @@ _BLOCKED_PY_MODULES = {
     "marshal",
 }
 
-_BLOCKED_PY_CALLS = {"__import__", "eval", "exec", "compile", "open", "breakpoint"}
+_BLOCKED_PY_CALLS = {
+    "__import__",
+    "eval",
+    "exec",
+    "compile",
+    "open",
+    "breakpoint",
+    "getattr",
+    "setattr",
+    "delattr",
+    "vars",
+    "globals",
+    "locals",
+    "input",
+}
+
+_BLOCKED_PY_DUNDERS = {
+    "__subclasses__",
+    "__bases__",
+    "__base__",
+    "__mro__",
+    "__globals__",
+    "__builtins__",
+    "__import__",
+    "__loader__",
+    "__spec__",
+    "__code__",
+    "__closure__",
+}
 
 
 def validate_python_sandbox(code: str) -> str | None:
@@ -68,9 +120,33 @@ def validate_python_sandbox(code: str) -> str | None:
             root = (node.module or "").split(".")[0]
             if root in _BLOCKED_PY_MODULES:
                 return f"Sandbox Policy: module '{root}' is not allowed."
+        elif isinstance(node, ast.Attribute):
+            if node.attr in _BLOCKED_PY_DUNDERS:
+                return f"Sandbox Policy: attribute '{node.attr}' is not allowed."
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id in _BLOCKED_PY_CALLS:
                 return f"Sandbox Policy: builtin '{node.func.id}()' is not allowed."
+    return None
+
+
+def validate_language_sandbox(language: str, code: str) -> str | None:
+    """Static guardrails for supported languages to block process/file/network APIs."""
+    lang = (language or "python").lower()
+    if lang == "python":
+        return validate_python_sandbox(code)
+    src = code or ""
+    if lang == "javascript":
+        for pat in ("child_process", "require(\"fs\"", "require('fs'", "require(\"net\"", "require('net'", "require(\"http", "require('http", "process.env", "process.exit", "Deno.", "Bun."):
+            if pat in src:
+                return f"Sandbox Policy: '{pat}' is not allowed in JavaScript."
+    elif lang == "java":
+        for pat in ("Runtime.getRuntime", "ProcessBuilder", "java.io.File", "java.nio.file", "java.net.", "System.getenv", "System.exit"):
+            if pat in src:
+                return f"Sandbox Policy: '{pat}' is not allowed in Java."
+    elif lang == "cpp":
+        for pat in ("<cstdlib>", "stdlib.h", "system(", "popen(", "execv", "execl", "fork(", "getenv("):
+            if pat in src:
+                return f"Sandbox Policy: '{pat}' is not allowed in C++."
     return None
 
 
@@ -218,13 +294,14 @@ def run_sandboxed(
 ) -> tuple[bool, str, str, float]:
     """Executes user code in the configured sandbox (piston, judge0, or hardened local)."""
     lang = (language or "python").lower()
-    if lang == "python" and (os.getenv("CODING_SANDBOX_STRICT", "1") != "0"):
-        violation = validate_python_sandbox(user_code)
+    if os.getenv("CODING_SANDBOX_STRICT", "1") != "0":
+        violation = validate_language_sandbox(lang, user_code)
         if violation:
             return False, "", violation, 0.0
 
     provider = (os.getenv("CODING_SANDBOX_PROVIDER") or "local").strip().lower()
-    no_remote = os.getenv("CODING_SANDBOX_NO_REMOTE", "0") == "1"
+    default_no_remote = "1" if os.getenv("VERCEL") else "0"
+    no_remote = (os.getenv("CODING_SANDBOX_NO_REMOTE") or default_no_remote) == "1"
     if provider == "local" and not no_remote:
         missing_local = (
             (lang == "javascript" and shutil.which("node") is None)
@@ -254,7 +331,8 @@ def run_sandboxed(
     start = time.time()
     temp_dir = None
     env = _minimal_env()
-    preexec = (lambda: _apply_posix_limits(timeout_sec)) if os.name == "posix" else None
+    preexec = (lambda: _apply_posix_limits(timeout_sec, max_mem_mb=1024 if lang == "java" else 256)) if os.name == "posix" else None
+    compile_preexec = (lambda: _apply_posix_limits(max(3.0, timeout_sec), max_mem_mb=1024)) if os.name == "posix" else None
 
     try:
         temp_dir = tempfile.mkdtemp(prefix="coding-sbx-")
@@ -282,6 +360,7 @@ def run_sandboxed(
                 capture_output=True,
                 text=True,
                 timeout=max(2.5, timeout_sec),
+                preexec_fn=compile_preexec,
             )
             if comp.returncode != 0:
                 return False, "", comp.stderr.strip() or "Compilation Error", (time.time() - start) * 1000.0
@@ -301,6 +380,7 @@ def run_sandboxed(
                 capture_output=True,
                 text=True,
                 timeout=max(3.0, timeout_sec),
+                preexec_fn=compile_preexec,
             )
             if comp.returncode != 0:
                 return False, "", comp.stderr.strip() or "Compilation Error", (time.time() - start) * 1000.0

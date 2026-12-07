@@ -305,7 +305,7 @@ function downloadTexFile() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = "{{ (target_role or 'resume').lower().replace(' ', '_') }}_tailored.tex";
+  a.download = {{ ((target_role or 'resume').lower().replace(' ', '_') ~ '_tailored.tex') | tojson }};
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -382,10 +382,14 @@ function showToast(msg) {
   }, 3000);
 }
 
-// Helper to strip LaTeX markup and preserve bold/italic/links
+function escHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+// Helper to strip LaTeX markup and safely format bold/italic/links
 function cleanLatexText(str) {
   if (!str) return '';
-  return str
+  return escHtml(str)
     .replace(/%.*$/gm, '')
     .replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>')
     .replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>')
@@ -393,7 +397,8 @@ function cleanLatexText(str) {
     .replace(/\\textbullet/g, ' • ')
     .replace(/\\textemdash\{\}/g, ' — ')
     .replace(/\\textemdash/g, ' — ')
-    .replace(/\\&/g, '&')
+    .replace(/\\&amp;/g, '&amp;')
+    .replace(/\\&/g, '&amp;')
     .replace(/\\%/g, '%')
     .replace(/\\small/g, '')
     .replace(/\\\\\[[^\]]*\]/g, '')
@@ -486,17 +491,18 @@ function updatePaperPreviewFromLatex() {
   // 4. Skills
   const skillsMatch = cleanCode.match(/\\section\*?\{Technical Skills\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   if (skillsMatch) {
-    let sk = skillsMatch[1];
+    let sk = escHtml(skillsMatch[1]);
     sk = sk.replace(/\\begin\{tabular\}[^\n]*/g, '');
     sk = sk.replace(/\\end\{tabular\}/g, '');
     sk = sk.replace(/\\vspace\{[^}]*\}/g, '');
     sk = sk.replace(/\\small/g, '');
-    sk = sk.replace(/\\&/g, '&');
+    sk = sk.replace(/\\&amp;/g, '&amp;');
+    sk = sk.replace(/\\&/g, '&amp;');
     sk = sk.replace(/\\%/g, '%');
     sk = sk.replace(/@\s*l\s*l/g, '');
     sk = sk.replace(/\\textbf\{([^}]+)\}:?/g, '<strong class="rf-paper-bold-inline">$1:</strong>');
     sk = sk.replace(/\\\\(\[[^\]]*\])?/g, '<br>');
-    sk = sk.replace(/&/g, ' ');
+    sk = sk.replace(/&amp;/g, ' ');
     sk = sk.replace(/\\[a-zA-Z]+/g, ' ');
     sk = sk.replace(/[{}\\]/g, ' ');
     sk = sk.trim();

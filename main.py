@@ -11,14 +11,37 @@ app.include_router(admin.router)
 app.include_router(pages.router)
 
 for _route in app.routes:
-    if hasattr(_route, "methods") and _route.methods and "GET" in _route.methods and "HEAD" not in _route.methods:
-        _route.methods.add("HEAD")
+    _methods = getattr(_route, "methods", None)
+    if isinstance(_methods, set) and "GET" in _methods and "HEAD" not in _methods:
+        _methods.add("HEAD")
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core import APP_ENV, logger, templates
 from core.exceptions import AppError
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    req_id = getattr(request.state, "request_id", "n/a")
+    accept_header = request.headers.get("accept", "")
+    if request.url.path.startswith("/api/") or "application/json" in accept_header:
+        return JSONResponse(
+            {"error": str(exc.detail or "Error"), "code": f"http_{exc.status_code}", "request_id": req_id},
+            status_code=exc.status_code,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="error.html",
+        context={
+            "request": request,
+            "request_id": req_id,
+            "message": str(exc.detail or ("Page not found." if exc.status_code == 404 else "Request error.")),
+        },
+        status_code=exc.status_code,
+    )
 
 
 @app.exception_handler(AppError)

@@ -767,146 +767,85 @@ def tailor_cheatsheet_for_resume(
 # ---------------------------------------------------------------------------
 # Main API: Get or Generate Cheatsheet
 # ---------------------------------------------------------------------------
-def get_cheatsheet_for_technology(
-    tech_name: str,
-    resume_text: str = "",
-    target_role: str = "",
-    force_ai: bool = False,
-) -> dict[str, Any]:
-    """
-    Returns full cheat sheet payload for a technology.
-    Dynamically generates via AI for any technology when AI providers are available.
-    Falls back gracefully to curated decks or domain-aware deterministic cards
-    when running offline or in test environments.
-    """
+def _resolve_canonical_tech(tech_name: str) -> tuple[str, str]:
     from services.interview.tech_keys import resolve_tech_key
 
     norm_key = resolve_tech_key(tech_name)
     canonical_name = tech_name.strip()
-
-    # Check canonical registry for display name
     for k, meta in TECH_REGISTRY.items():
         if norm_key == resolve_tech_key(k) or norm_key in [resolve_tech_key(a) for a in meta.get("aliases", [])]:
-            canonical_name = meta["canonical"]
-            break
+            return norm_key, meta["canonical"]
+    return norm_key, canonical_name
 
-    raw_cards: list[list[str]] = []
-    source: str = "template"
 
-    # Check if AI provider is present
-    providers = get_ai_providers()
-    blueprint = load_blueprint(norm_key)
-    deck = load_deck(norm_key)
-    is_curated = bool(deck and deck.get("cards")) or (norm_key in CURATED_DECKS)
-    if is_curated:
-        source = "curated"
+def _load_global_ai_cache(norm_key: str) -> tuple[Any, Any, str]:
+    try:
+        from db.repositories.cheatsheets import get_global_cheatsheet_deck
 
-    # Check global shared cache for non-curated technologies
-    if not is_curated and not force_ai:
-        try:
-            from db.repositories.cheatsheets import get_global_cheatsheet_deck
-            cached_global = get_global_cheatsheet_deck(norm_key)
-            if cached_global and cached_global.get("deck", {}).get("cards"):
-                blueprint = cached_global.get("blueprint")
-                deck = cached_global.get("deck")
-                source = "ai_generated"
-        except Exception as exc:
-            _log.warning("Global cheatsheet cache read skipped for %s: %s", norm_key, exc)
+        cached = get_global_cheatsheet_deck(norm_key)
+        if cached and cached.get("deck", {}).get("cards"):
+            return cached.get("blueprint"), cached.get("deck"), "ai_generated"
+    except Exception as exc:
+        _log.warning("Global cheatsheet cache read skipped for %s: %s", norm_key, exc)
+    return None, None, "template"
 
-    # Check whether the user actually used this technology in their resume
-    usage_info = check_tech_used_in_resume(resume_text, canonical_name) if resume_text else {
-        "used_in_resume": False,
-        "in_experience": False,
-        "in_skills_only": False,
-        "project_points": [],
-        "resume_match_status": "not_found",
-    }
 
-    # If AI is active and requested or uncached custom technology:
-    if providers and (force_ai or (not is_curated and not (deck and deck.get("cards")))):
-        try:
-            raw_cards = _generate_custom_cards_via_ai(canonical_name, target_role, resume_text, usage_info=usage_info)
-        except Exception:
-            _log.warning("AI cheatsheet generation failed for %s; falling back", canonical_name, exc_info=True)
-            raw_cards = []
-        if raw_cards and len(raw_cards) >= 4 and not is_curated:
-            areas_map: dict[str, Any] = {}
-            deck_cards: list[dict[str, Any]] = []
-            for idx, row in enumerate(raw_cards):
-                c_cat, c_title, c_def, c_code, c_work, c_tip = (list(row) + [""] * 6)[:6]
-                tid = compute_topic_id(norm_key, c_cat, c_title)
-                tier, level, weight = infer_tier_level_weight(c_cat, c_title, idx)
-                area_id = re.sub(r"[^a-z0-9]+", "-", c_cat.lower()).strip("-") or "core"
-                if area_id not in areas_map:
-                    areas_map[area_id] = {"id": area_id, "name": c_cat, "topics": []}
-                areas_map[area_id]["topics"].append({
-                    "id": tid,
-                    "title": c_title,
-                    "tier": tier,
-                    "level": level,
-                    "weight": weight,
-                    "follow_ups": [],
-                })
-                deck_cards.append({
-                    "id": tid,
-                    "topic_id": tid,
-                    "category": c_cat,
-                    "title": c_title,
-                    "question": c_title if c_title.startswith("Q:") else f"Explain {c_title}",
-                    "answer_30s": c_def,
-                    "deep_dive": "",
-                    "code": {"lang": "text", "body": c_code},
-                    "typical_use": c_work,
-                    "pitfalls": [c_tip] if c_tip else [],
-                    "follow_ups": [],
-                    "tier": tier,
-                    "level": level,
-                    "weight": weight,
-                    "reviewed_on": "",
-                    "status": "ai_unreviewed",
-                })
-            gen_bp = {"tech": norm_key, "version": "ai-v1", "areas": list(areas_map.values())}
-            gen_dk = {"tech": norm_key, "version": "ai-v1", "cards": deck_cards}
-            if not validate_blueprint_and_deck(gen_bp, gen_dk):
-                blueprint = gen_bp
-                deck = gen_dk
-                source = "ai_generated"
-                try:
-                    from db.repositories.cheatsheets import save_global_cheatsheet_deck
-                    save_global_cheatsheet_deck(norm_key, canonical_name, gen_bp, gen_dk, status="ai_unreviewed")
-                except Exception as exc:
-                    _log.warning("Global cheatsheet cache write skipped for %s: %s", norm_key, exc)
+def _build_ai_blueprint_and_deck(norm_key: str, canonical_name: str, raw_cards: list[list[str]]) -> tuple[Any, Any]:
+    areas_map: dict[str, Any] = {}
+    deck_cards: list[dict[str, Any]] = []
+    for idx, row in enumerate(raw_cards):
+        c_cat, c_title, c_def, c_code, c_work, c_tip = (list(row) + [""] * 6)[:6]
+        tid = compute_topic_id(norm_key, c_cat, c_title)
+        tier, level, weight = infer_tier_level_weight(c_cat, c_title, idx)
+        area_id = re.sub(r"[^a-z0-9]+", "-", c_cat.lower()).strip("-") or "core"
+        if area_id not in areas_map:
+            areas_map[area_id] = {"id": area_id, "name": c_cat, "topics": []}
+        areas_map[area_id]["topics"].append({
+            "id": tid,
+            "title": c_title,
+            "tier": tier,
+            "level": level,
+            "weight": weight,
+            "follow_ups": [],
+        })
+        deck_cards.append({
+            "id": tid,
+            "topic_id": tid,
+            "category": c_cat,
+            "title": c_title,
+            "question": c_title if c_title.startswith("Q:") else f"Explain {c_title}",
+            "answer_30s": c_def,
+            "deep_dive": "",
+            "code": {"lang": "text", "body": c_code},
+            "typical_use": c_work,
+            "pitfalls": [c_tip] if c_tip else [],
+            "follow_ups": [],
+            "tier": tier,
+            "level": level,
+            "weight": weight,
+            "reviewed_on": "",
+            "status": "ai_unreviewed",
+        })
+    gen_bp = {"tech": norm_key, "version": "ai-v1", "areas": list(areas_map.values())}
+    gen_dk = {"tech": norm_key, "version": "ai-v1", "cards": deck_cards}
+    if validate_blueprint_and_deck(gen_bp, gen_dk):
+        return None, None
+    try:
+        from db.repositories.cheatsheets import save_global_cheatsheet_deck
 
-    base_structured: list[dict[str, Any]] = []
-    if deck and deck.get("cards"):
-        base_structured = [dict(c) for c in deck["cards"]]
+        save_global_cheatsheet_deck(norm_key, canonical_name, gen_bp, gen_dk, status="ai_unreviewed")
+    except Exception as exc:
+        _log.warning("Global cheatsheet cache write skipped for %s: %s", norm_key, exc)
+    return gen_bp, gen_dk
 
-    # Fallback to blueprint JSON deck, curated deck, or domain-aware deterministic
-    if not raw_cards or len(raw_cards) < 4:
-        if base_structured:
-            raw_cards = [card_to_legacy_row(c) for c in base_structured]
-        elif norm_key in CURATED_DECKS:
-            source = "curated"
-            raw_cards = [list(c) for c in CURATED_DECKS[norm_key]]
-        else:
-            source = "template"
-            raw_cards = _generate_deterministic_cards(canonical_name, target_role)
 
-    # Apply tailoring
-    tailored_cards = tailor_cheatsheet_for_resume(
-        raw_cards,
-        resume_text,
-        target_role,
-        canonical_name,
-        usage_info=usage_info,
-    )
-
-    categories = ["All"] + list(dict.fromkeys(c[0] for c in tailored_cards if c[0]))
-    card_ids = [
-        base_structured[i]["id"] if i < len(base_structured) else compute_card_id(c[0], c[1])
-        for i, c in enumerate(tailored_cards)
-    ]
-
+def _build_structured_cards(
+    tailored_cards: list[list[str]],
+    base_structured: list[dict[str, Any]],
+    card_ids: list[str],
+    blueprint: Any,
+    source: str,
+) -> list[dict[str, Any]]:
     topic_meta_by_id: dict[str, dict[str, Any]] = {}
     if blueprint:
         for area in blueprint.get("areas") or []:
@@ -944,6 +883,7 @@ def get_cheatsheet_for_technology(
                     base_c["level"] = t_meta.get("level") or inferred_level
                 if base_c.get("weight") is None:
                     base_c["weight"] = t_meta.get("weight") if t_meta.get("weight") is not None else inferred_weight
+
         base_c.setdefault("partially_covers", [])
         use_val = c[4]
         if str(use_val).startswith(("In ", "Listed in", "Not listed")):
@@ -953,6 +893,78 @@ def get_cheatsheet_for_technology(
         if c[5]:
             base_c["pitfalls"] = [c[5]]
         structured_cards.append(base_c)
+    return structured_cards
+
+
+def get_cheatsheet_for_technology(
+    tech_name: str,
+    resume_text: str = "",
+    target_role: str = "",
+    force_ai: bool = False,
+) -> dict[str, Any]:
+    """
+    Returns full cheat sheet payload for a technology.
+    Dynamically generates via AI for any technology when AI providers are available.
+    Falls back gracefully to curated decks or domain-aware deterministic cards
+    when running offline or in test environments.
+    """
+    norm_key, canonical_name = _resolve_canonical_tech(tech_name)
+    raw_cards: list[list[str]] = []
+    providers = get_ai_providers()
+    blueprint = load_blueprint(norm_key)
+    deck = load_deck(norm_key)
+    is_curated = bool(deck and deck.get("cards")) or (norm_key in CURATED_DECKS)
+    source = "curated" if is_curated else "template"
+
+    if not is_curated and not force_ai:
+        cached_bp, cached_dk, cached_src = _load_global_ai_cache(norm_key)
+        if cached_dk:
+            blueprint, deck, source = cached_bp, cached_dk, cached_src
+
+    usage_info = check_tech_used_in_resume(resume_text, canonical_name) if resume_text else {
+        "used_in_resume": False,
+        "in_experience": False,
+        "in_skills_only": False,
+        "project_points": [],
+        "resume_match_status": "not_found",
+    }
+
+    if providers and (force_ai or (not is_curated and not (deck and deck.get("cards")))):
+        try:
+            raw_cards = _generate_custom_cards_via_ai(canonical_name, target_role, resume_text, usage_info=usage_info)
+        except Exception:
+            _log.warning("AI cheatsheet generation failed for %s; falling back", canonical_name, exc_info=True)
+            raw_cards = []
+        if raw_cards and len(raw_cards) >= 4 and not is_curated:
+            gen_bp, gen_dk = _build_ai_blueprint_and_deck(norm_key, canonical_name, raw_cards)
+            if gen_dk:
+                blueprint, deck, source = gen_bp, gen_dk, "ai_generated"
+
+    base_structured = [dict(c) for c in deck["cards"]] if deck and deck.get("cards") else []
+
+    if not raw_cards or len(raw_cards) < 4:
+        if base_structured:
+            raw_cards = [card_to_legacy_row(c) for c in base_structured]
+        elif norm_key in CURATED_DECKS:
+            source = "curated"
+            raw_cards = [list(c) for c in CURATED_DECKS[norm_key]]
+        else:
+            source = "template"
+            raw_cards = _generate_deterministic_cards(canonical_name, target_role)
+
+    tailored_cards = tailor_cheatsheet_for_resume(
+        raw_cards,
+        resume_text,
+        target_role,
+        canonical_name,
+        usage_info=usage_info,
+    )
+    categories = ["All"] + list(dict.fromkeys(c[0] for c in tailored_cards if c[0]))
+    card_ids = [
+        base_structured[i]["id"] if i < len(base_structured) else compute_card_id(c[0], c[1])
+        for i, c in enumerate(tailored_cards)
+    ]
+    structured_cards = _build_structured_cards(tailored_cards, base_structured, card_ids, blueprint, source)
 
     blueprint_summary = (
         summarize_blueprint(blueprint, deck)

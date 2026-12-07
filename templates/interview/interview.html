@@ -2059,7 +2059,7 @@ function showVerdict(data) {
     'Strong Hire': '#16a34a', 'Lean Hire': '#2563eb',
     'Borderline': '#d97706', 'No Hire': '#dc2626'
   };
-  const color = decisionColors[decision] || '#111827';
+  const color = decisionColors[decision] || 'var(--text, #111827)';
 
   // Gap 5: show partial result notice if scoring was cut short
   const partialNotice = data.partial
@@ -2067,41 +2067,49 @@ function showVerdict(data) {
         Scoring timed out. Some rounds show a default baseline score — the full session transcript is preserved.
        </div>` : '';
 
+  const safeDecision = escapeHtml(decision);
+  const safeConfidence = escapeHtml(confidence);
+  const safeSummary = escapeHtml(summary);
+  const safeScore = escapeHtml(score);
+  const safeCuriosityNotes = escapeHtml(curiosity.notes || '');
+
   document.getElementById('ivVerdictCard').innerHTML = `
     <div class="iv-verdict-title">Hiring Decision Simulator</div>
-    <div class="iv-verdict-decision" style="color:${color}">${decision}</div>
-    <div class="iv-verdict-score">Session Score: <strong>${score}/10</strong> &middot; Confidence: ${confidence}</div>
-    <p style="color:#1e293b; font-size:1.0rem; margin:10px 0 0">${summary}</p>
-    ${panelNotes.length ? `<ul class="iv-panel-notes">${panelNotes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
-    ${curiosity.notes ? `<div class="iv-curiosity">Candidate inquiry evaluation: <strong>${curiosity.score}/10</strong> — ${curiosity.notes}</div>` : ''}
+    <div class="iv-verdict-decision" style="color:${color}">${safeDecision}</div>
+    <div class="iv-verdict-score">Session Score: <strong>${safeScore}/10</strong> &middot; Confidence: ${safeConfidence}</div>
+    <p style="color:var(--ui-text, #1e293b); font-size:1.0rem; margin:10px 0 0">${safeSummary}</p>
+    ${panelNotes.length ? `<ul class="iv-panel-notes">${panelNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
+    ${curiosity.notes ? `<div class="iv-curiosity">Candidate inquiry evaluation: <strong>${escapeHtml(curiosity.score || 0)}/10</strong> — ${safeCuriosityNotes}</div>` : ''}
     <div class="iv-verdict-meta">
-      <span class="iv-verdict-badge">Score: ${score}/10</span>
-      <span class="iv-verdict-badge">${decision}</span>
-      <span class="iv-verdict-badge">${confidence} confidence</span>
+      <span class="iv-verdict-badge">Score: ${safeScore}/10</span>
+      <span class="iv-verdict-badge">${safeDecision}</span>
+      <span class="iv-verdict-badge">${safeConfidence} confidence</span>
     </div>
     ${partialNotice}
   `;
 
   const qaList = document.getElementById('ivQaList');
+  qaList.innerHTML = '';
   (data.qa_history || []).forEach((item, i) => {
     const rubric = item.rubric || {};
     const rubricHtml = Object.keys(rubric).length
       ? `<div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">${Object.entries(rubric).map(([k, v]) =>
-          `<span style="background:var(--ui-bg); border-radius:12px; padding:4px 12px; font-size:1.0rem; color:var(--ui-text);"><strong>${k.replace(/_/g,' ')}</strong> ${v}</span>`
+          `<span style="background:var(--ui-bg); border-radius:12px; padding:4px 12px; font-size:1.0rem; color:var(--ui-text);"><strong>${escapeHtml(k.replace(/_/g,' '))}</strong> ${escapeHtml(v)}</span>`
         ).join('')}</div>` : '';
 
-    const strengths = (item.strengths || []).map(s => `<li style="color:#065f46; font-size:1.0rem;">${s}</li>`).join('');
-    const improvements = (item.improvements || []).map(s => `<li style="color:#78350f; font-size:1.0rem;">&rarr; ${s}</li>`).join('');
+    const strengths = (item.strengths || []).map(s => `<li style="color:#10b981; font-size:1.0rem;">${escapeHtml(s)}</li>`).join('');
+    const improvements = (item.improvements || []).map(s => `<li style="color:#f59e0b; font-size:1.0rem;">&rarr; ${escapeHtml(s)}</li>`).join('');
+    const qTitle = item.question ? (item.question.substring(0, 70) + (item.question.length > 70 ? '…' : '')) : 'Opening';
 
     qaList.innerHTML += `
       <div class="iv-qa-item">
         <div class="iv-qa-header">
-          <span>Round ${i+1}: ${item.question ? item.question.substring(0, 70) + (item.question.length > 70 ? '…' : '') : 'Opening'}</span>
-          <span class="iv-qa-score">${(item.score||0).toFixed(1)}/10</span>
+          <span>Round ${i+1}: ${escapeHtml(qTitle)}</span>
+          <span class="iv-qa-score">${escapeHtml((Number(item.score)||0).toFixed(1))}/10</span>
         </div>
         <div class="iv-qa-body">
-          <div class="iv-qa-col col-you"><h4>Your Answer</h4><p>${item.user_answer || ''}</p>${rubricHtml}</div>
-          <div class="iv-qa-col col-ideal"><h4>Ideal Answer</h4><p>${item.ideal_answer || 'N/A'}</p></div>
+          <div class="iv-qa-col col-you"><h4>Your Answer</h4><p>${escapeHtml(item.user_answer || '')}</p>${rubricHtml}</div>
+          <div class="iv-qa-col col-ideal"><h4>Ideal Answer</h4><p>${escapeHtml(item.ideal_answer || 'N/A')}</p></div>
           <div class="iv-qa-col col-feedback"><h4>Feedback</h4>
             ${strengths ? `<ul style="margin:0 0 8px; padding-left:16px; font-size:1.0rem;">${strengths}</ul>` : ''}
             ${improvements ? `<ul style="margin:0; padding-left:16px; font-size:1.0rem;">${improvements}</ul>` : ''}
@@ -2903,11 +2911,11 @@ function renderCards() {
 function renderChips() {
   const chipsEl = document.getElementById('csChips');
   if (!chipsEl) return;
-  const esc = s => (s || '').replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+  const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const categories = ['All', ...new Set(cheatsheetCards.map(r => r[0]))];
 
   chipsEl.innerHTML = categories.map(c => `
-    <button type="button" class="cs-ch ${c === activeCategory ? 'on' : ''}" onclick="filterCategory('${esc(c)}', this)">
+    <button type="button" class="cs-ch ${c === activeCategory ? 'on' : ''}" data-category="${esc(c)}" onclick="filterCategory(this.dataset.category || '', this)">
       ${esc(c)}
     </button>
   `).join('');

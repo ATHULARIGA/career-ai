@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any
+from typing import Any, Optional
 
 import db.backend as db
 
@@ -413,7 +413,17 @@ from services.coding.problem_bank_extra import EXTRA_PROBLEMS
 DEFAULT_PROBLEMS.extend(EXTRA_PROBLEMS)
 
 
+_CODING_SCHEMA_KEYS: set[str] = set()
+
+
 def _conn():
+    key = db.get_database_url() or db.get_sqlite_path()
+    if key not in _CODING_SCHEMA_KEYS:
+        _CODING_SCHEMA_KEYS.add(key)
+        try:
+            init_coding_tables()
+        except Exception:
+            _CODING_SCHEMA_KEYS.discard(key)
     return db.get_conn()
 
 
@@ -466,7 +476,15 @@ def _ensure_column(conn, table: str, col: str, ddl: str) -> None:
 
 def init_coding_tables() -> None:
     reset_submission_ts_cache()
-    conn = _conn()
+    conn = db.get_conn()
+    try:
+        _init_coding_tables_with_conn(conn)
+    finally:
+        conn.close()
+    reset_submission_ts_cache()
+
+
+def _init_coding_tables_with_conn(conn) -> None:
     cur = conn.cursor()
     id_col = db.id_pk_col()
     db.execute(cur,
@@ -616,8 +634,6 @@ def init_coding_tables() -> None:
     db.execute(cur, "CREATE INDEX IF NOT EXISTS idx_judge_jobs_user_status_ts ON coding_judge_jobs(user_email, status, created_ts)")
 
     conn.commit()
-    conn.close()
-    reset_submission_ts_cache()
 
 
 def get_all_problems(query: str = "", difficulty: str = "") -> list[dict[str, Any]]:
@@ -1027,73 +1043,123 @@ def enqueue_judge_job(
     timed_mode: str = "",
 ) -> str:
     now = int(time.time())
-    seed = f"{now}:{problem_id}:{language}:{len(code_text or '')}:{os.urandom(6).hex()}"
+    clean_email = (user_email or "").strip().lower()
+    clean_pid = (problem_id or "").strip()
+    clean_lang = (language or "python").strip().lower()
+    clean_idem = (idem_key or "").strip()[:120]
+    seed = f"{now}:{clean_pid}:{clean_lang}:{len(code_text or '')}:{os.urandom(6).hex()}"
     job_id = f"job-{hashlib.sha256(seed.encode('utf-8')).hexdigest()[:16]}"
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        INSERT INTO coding_judge_jobs(
-            job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
-            status,result_json,error_text,created_ts,updated_ts
+    try:
+        cur = conn.cursor()
+        if clean_idem:
+            db.execute(
+                cur,
+                """
+                SELECT job_id FROM coding_judge_jobs
+                WHERE idem_key=? AND user_email=? AND problem_id=? AND language=? AND status IN ('queued', 'running')
+                ORDER BY created_ts DESC LIMIT 1
+                """,
+                (clean_idem, clean_email, clean_pid, clean_lang),
+            )
+            existing = cur.fetchone()
+            if existing and existing[0]:
+                return str(existing[0])
+
+        # Periodically prune stale records older than 7 days to keep tables bounded.
+        if now % 20 == 0:
+            cutoff = now - (7 * 86400)
+            for tbl in ("coding_idempotency", "coding_judge_jobs"):
+                try:
+                    db.execute(cur, f"DELETE FROM {tbl} WHERE created_ts < ?", (cutoff,))
+                except Exception:
+                    if db.is_postgres():
+                        conn.rollback()
+
+        db.execute(
+            cur,
+            """
+            INSERT INTO coding_judge_jobs(
+                job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
+                status,result_json,error_text,created_ts,updated_ts
+            )
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                job_id,
+                clean_email,
+                clean_pid,
+                clean_lang,
+                (mode or "submit").strip().lower(),
+                str(code_text or ""),
+                str(custom_input or ""),
+                (explanation or "").strip()[:2000],
+                clean_idem,
+                (timed_mode or "").strip()[:20],
+                "queued",
+                "{}",
+                "",
+                now,
+                now,
+            ),
         )
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        """,
-        (
-            job_id,
-            (user_email or "").strip().lower(),
-            (problem_id or "").strip(),
-            (language or "python").strip().lower(),
-            (mode or "submit").strip().lower(),
-            str(code_text or ""),
-            str(custom_input or ""),
-            (explanation or "").strip()[:2000],
-            (idem_key or "").strip()[:120],
-            (timed_mode or "").strip()[:20],
-            "queued",
-            "{}",
-            "",
-            now,
-            now,
-        ),
-    )
-    conn.commit()
-    conn.close()
-    return job_id
+        conn.commit()
+        return job_id
+    finally:
+        conn.close()
 
 
-def get_judge_job(job_id: str, user_email: str = "") -> dict[str, Any]:
+def get_judge_job(
+    job_id: str,
+    user_email: str = "",
+    allowed_job_ids: Optional[list[str]] = None,
+    internal: bool = False,
+) -> dict[str, Any]:
     job = (job_id or "").strip()
     if not job:
         return {}
-    conn = _conn()
-    cur = conn.cursor()
     email = (user_email or "").strip().lower()
-    if email:
-        db.execute(
-            cur,
-            """
-            SELECT job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
-                   status,result_json,error_text,created_ts,updated_ts
-            FROM coding_judge_jobs
-            WHERE job_id=? AND user_email=?
-            """,
-            (job, email),
-        )
-    else:
-        db.execute(
-            cur,
-            """
-            SELECT job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
-                   status,result_json,error_text,created_ts,updated_ts
-            FROM coding_judge_jobs
-            WHERE job_id=?
-            """,
-            (job,),
-        )
-    row = cur.fetchone()
-    conn.close()
+    if not internal and not email and allowed_job_ids is not None and job not in allowed_job_ids:
+        return {}
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        if internal:
+            db.execute(
+                cur,
+                """
+                SELECT job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
+                       status,result_json,error_text,created_ts,updated_ts
+                FROM coding_judge_jobs
+                WHERE job_id=?
+                """,
+                (job,),
+            )
+        elif email:
+            db.execute(
+                cur,
+                """
+                SELECT job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
+                       status,result_json,error_text,created_ts,updated_ts
+                FROM coding_judge_jobs
+                WHERE job_id=? AND user_email=?
+                """,
+                (job, email),
+            )
+        else:
+            db.execute(
+                cur,
+                """
+                SELECT job_id,user_email,problem_id,language,mode,code_text,custom_input,explanation,idem_key,timed_mode,
+                       status,result_json,error_text,created_ts,updated_ts
+                FROM coding_judge_jobs
+                WHERE job_id=? AND (user_email='' OR user_email IS NULL)
+                """,
+                (job,),
+            )
+        row = cur.fetchone()
+    finally:
+        conn.close()
     if not row:
         return {}
     parsed = _json_load(row[11], {})
@@ -1139,22 +1205,27 @@ def _set_judge_job_state(job_id: str, status: str, result: dict[str, Any] = None
 
 
 def process_judge_job(job_id: str) -> dict[str, Any]:
-    job = get_judge_job(job_id)
+    job = get_judge_job(job_id, internal=True)
     if not job:
         return {"ok": False, "error": "job_not_found"}
     if job.get("status") in ("completed", "failed"):
         return {"ok": True, "status": job.get("status")}
 
-    # Claim queued jobs. If already running, continue best-effort.
+    # Atomically claim queued job so concurrent workers cannot double-evaluate.
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        "UPDATE coding_judge_jobs SET status='running', updated_ts=? WHERE job_id=? AND status='queued'",
-        (int(time.time()), job["job_id"]),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "UPDATE coding_judge_jobs SET status='running', updated_ts=? WHERE job_id=? AND status='queued'",
+            (int(time.time()), job["job_id"]),
+        )
+        claimed = cur.rowcount or 0
+        conn.commit()
+    finally:
+        conn.close()
+    if claimed == 0:
+        return {"ok": True, "status": job.get("status") or "running"}
     try:
         problem = get_problem(str(job.get("problem_id") or ""))
         result = evaluate_submission(
@@ -2331,35 +2402,53 @@ def contest_snapshot(user_email: str = "", limit: int = 10) -> dict[str, Any]:
 
 def plagiarism_alerts(limit: int = 20) -> list[dict[str, Any]]:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        SELECT problem_id, code_hash, COUNT(*) AS total_rows, COUNT(DISTINCT user_email) AS user_count, MAX(created_ts) AS last_ts
-        FROM coding_attempt_timeline
-        WHERE mode='submit' AND code_hash IS NOT NULL AND code_hash<>''
-        GROUP BY problem_id, code_hash
-        HAVING COUNT(*) >= 2
-        ORDER BY user_count DESC, total_rows DESC, last_ts DESC
-        LIMIT ?
-        """,
-        (max(1, int(limit)),),
-    )
-    groups = cur.fetchall()
-    alerts = []
-    for problem_id, code_hash, total_rows, user_count, last_ts in groups:
+    try:
+        cur = conn.cursor()
         db.execute(
             cur,
             """
-            SELECT user_email, code_preview, created_ts
+            SELECT problem_id, code_hash, COUNT(*) AS total_rows, COUNT(DISTINCT user_email) AS user_count, MAX(created_ts) AS last_ts
             FROM coding_attempt_timeline
-            WHERE problem_id=? AND code_hash=? AND mode='submit'
-            ORDER BY created_ts DESC
-            LIMIT 4
+            WHERE mode='submit' AND code_hash IS NOT NULL AND code_hash<>''
+            GROUP BY problem_id, code_hash
+            HAVING COUNT(*) >= 2
+            ORDER BY user_count DESC, total_rows DESC, last_ts DESC
+            LIMIT ?
             """,
-            (problem_id, code_hash),
+            (max(1, int(limit)),),
         )
-        samples = cur.fetchall()
+        groups = cur.fetchall()
+        if not groups:
+            return []
+        hashes = list({str(g[1]) for g in groups if g[1]})
+        placeholders = ",".join("?" for _ in hashes)
+        db.execute(
+            cur,
+            f"""
+            SELECT problem_id, code_hash, user_email, code_preview, created_ts
+            FROM coding_attempt_timeline
+            WHERE mode='submit' AND code_hash IN ({placeholders})
+            ORDER BY created_ts DESC
+            """,
+            tuple(hashes),
+        )
+        sample_rows = cur.fetchall()
+    finally:
+        conn.close()
+
+    by_key: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for p_id, c_hash, u_email, preview, ts_val in sample_rows:
+        key = (str(p_id or ""), str(c_hash or ""))
+        bucket = by_key.setdefault(key, [])
+        if len(bucket) < 4:
+            bucket.append({
+                "user_email": str(u_email or ""),
+                "code_preview": str(preview or ""),
+                "ts": int(ts_val or 0),
+            })
+
+    alerts = []
+    for problem_id, code_hash, total_rows, user_count, last_ts in groups:
         alerts.append(
             {
                 "problem_id": str(problem_id or ""),
@@ -2367,17 +2456,9 @@ def plagiarism_alerts(limit: int = 20) -> list[dict[str, Any]]:
                 "total_rows": int(total_rows or 0),
                 "user_count": int(user_count or 0),
                 "last_ts": int(last_ts or 0),
-                "samples": [
-                    {
-                        "user_email": str(s[0] or ""),
-                        "code_preview": str(s[1] or ""),
-                        "ts": int(s[2] or 0),
-                    }
-                    for s in samples
-                ],
+                "samples": by_key.get((str(problem_id or ""), str(code_hash or "")), []),
             }
         )
-    conn.close()
     return alerts
 
 
@@ -2565,7 +2646,7 @@ def evaluate_submission(
     }
     failure_reason = classify_failure_reason(result)
     if passed < len(tests):
-        if failure_reason == "timeout":
+        if failure_reason in ("timeout", "time_limit"):
             result["status"] = "Time Limit Exceeded"
         elif failure_reason in ("runtime_error", "syntax_error"):
             result["status"] = "Runtime Error"
@@ -2592,12 +2673,12 @@ COMPANY_SETS = {
     "Google": [
         "longest-substring-no-repeat", "group-anagrams", "kth-largest-element", "max-subarray-sum",
         "median-two-sorted-arrays", "word-search-grid", "network-delay-time", "longest-increasing-subsequence",
-        "binary-tree-max-path-sum", "evaluate-reverse-polish-notation", "eval-reverse-polish-notation",
+        "binary-tree-max-path-sum", "eval-reverse-polish-notation",
         "pacific-atlantic-water-flow", "n-queens-count", "edit-distance",
     ],
     "Meta": [
         "valid-parentheses", "anagram-check", "first-unique-char", "climbing-stairs",
-        "three-sum", "subarray-sum-equals-k", "binary-tree-right-side-view", "lowest-common-ancestor",
+        "three-sum", "subarray-sum-equals-k", "binary-tree-right-side-view",
         "lca-of-bst", "minimum-window-substring", "basic-calculator-ii", "merge-k-sorted-lists",
         "valid-sudoku-rows", "diameter-binary-tree",
     ],

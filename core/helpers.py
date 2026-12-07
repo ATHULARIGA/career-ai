@@ -280,7 +280,7 @@ def get_selectable_resumes_for_user(user_email: str, request: Request = None) ->
         if sample_resume:
             items.append({
                 "id": f"saved_{sample_id}",
-                "title": f"{sample_resume.get('title') or 'Athul Ariga - Data Engineer & Python Developer (LaTeX)'} ({sample_resume.get('target_role') or 'Data Engineer'})",
+                "title": f"{sample_resume.get('title') or 'Sample Candidate - Data Engineer & Python Developer (LaTeX)'} ({sample_resume.get('target_role') or 'Data Engineer'})",
                 "target_role": sample_resume.get("target_role") or "Data Engineer & Python Developer",
                 "source": "saved",
                 "raw_id": sample_id,
@@ -288,7 +288,7 @@ def get_selectable_resumes_for_user(user_email: str, request: Request = None) ->
         else:
             items.append({
                 "id": "saved_1",
-                "title": "Athul Ariga - Data Engineer & Python Developer (LaTeX)",
+                "title": "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
                 "target_role": "Data Engineer & Python Developer",
                 "source": "saved",
                 "raw_id": 1,
@@ -328,11 +328,14 @@ def resolve_resume_context(selected_id: str, user_email: str, request: Request =
                 resume_text = saved.get("raw_content", "")
                 target_role = saved.get("target_role", "")
                 report = {"resume_text": resume_text, "target_role": target_role}
+            else:
+                # Never silently serve sample content for an unauthorized saved_ ID.
+                return {}, "", "Software Engineer"
         except Exception:
-            pass
+            return {}, "", "Software Engineer"
 
-    if not resume_text:
-        from core.database import DEFAULT_ATHUL_RESUME, seed_default_sample_resume
+    if not resume_text and not sel.startswith("saved_"):
+        from core.database import DEFAULT_SAMPLE_RESUME, seed_default_sample_resume
         try:
             sample_id = seed_default_sample_resume()
             saved = get_saved_resume_by_id(sample_id, email)
@@ -341,7 +344,7 @@ def resolve_resume_context(selected_id: str, user_email: str, request: Request =
                 target_role = saved.get("target_role", "")
                 report = {"resume_text": resume_text, "target_role": target_role}
         except Exception:
-            resume_text = DEFAULT_ATHUL_RESUME
+            resume_text = DEFAULT_SAMPLE_RESUME
             target_role = "Data Engineer & Python Developer"
             report = {"resume_text": resume_text, "target_role": target_role}
 
@@ -447,7 +450,7 @@ def _apply_timed_mode_selection(request: Request, problem_id: str, timed_mode: s
                 "job_id": "",
             }
             request.session[key] = state
-    elif mode == "":
+    elif mode in ("off", "none", "reset"):
         _clear_timed_mode(request, problem_id)
     return _timed_mode_state(request, problem_id)
 
@@ -781,14 +784,34 @@ def admin_context_payload(request: Request, minimal: bool = False, include_codin
     is_demo = False
 
     if minimal:
+        user_stats = {"total": 0, "admins": 0, "mentors": 0, "premium": 0}
+        try:
+            import db.backend as _db_mod
+            conn = _db_mod.get_conn()
+            try:
+                cur = conn.cursor()
+                _db_mod.execute(cur, "SELECT role, plan, COUNT(*) FROM users GROUP BY role, plan")
+                for role_val, plan_val, cnt in cur.fetchall():
+                    c = int(cnt or 0)
+                    user_stats["total"] += c
+                    if role_val == "admin":
+                        user_stats["admins"] += c
+                    elif role_val == "mentor":
+                        user_stats["mentors"] += c
+                    if plan_val in ("pro", "premium", "enterprise"):
+                        user_stats["premium"] += c
+            finally:
+                conn.close()
+        except Exception:
+            pass
         payload = {
             "kpis": {"total_bookings": len(data)},
-            "user_stats": {"total": 3, "admins": 1, "mentors": 1, "premium": 1},
+            "user_stats": user_stats,
         }
     else:
         payload = dashboard_payload(data)
         if not payload.get("user_stats"):
-            payload["user_stats"] = {"total": 3, "admins": 1, "mentors": 1, "premium": 1}
+            payload["user_stats"] = {"total": 0, "admins": 0, "mentors": 0, "premium": 0}
 
     coding_stats = {
         "total_submissions": 0,
@@ -903,3 +926,19 @@ def extract_text_from_latex(code: str) -> str:
     text = re.sub(r'[ \t]+', ' ', text)
     text = re.sub(r'\n\s*\n', '\n\n', text)
     return text.strip()
+
+
+async def read_upload_bounded(file: Any, max_bytes: int) -> bytes:
+    """Reads an UploadFile in chunks, rejecting payloads larger than max_bytes before exhausting RAM."""
+    limit = max(1, int(max_bytes))
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(65536)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            raise ValueError(f"File too large. Max allowed size is {max(1, limit // 1_000_000)}MB.")
+        chunks.append(chunk)
+    return b"".join(chunks)
