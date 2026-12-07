@@ -653,7 +653,7 @@
       <div class="lc-topbar-right">
         <span class="lc-kpi-pill">Streak: <strong>{{ daily_goal.streak_days if daily_goal else 0 }}d</strong></span>
         <select id="timed_mode" name="timed_mode" aria-label="Timed Mode" class="lc-select">
-          <option value="" {% if not timed_mode %}selected{% endif %}>Timer: Off</option>
+          <option value="off" {% if not timed_mode %}selected{% endif %}>Timer: Off</option>
           <option value="35" {% if timed_mode == "35" %}selected{% endif %}>35m Interview</option>
           <option value="45" {% if timed_mode == "45" %}selected{% endif %}>45m Round</option>
         </select>

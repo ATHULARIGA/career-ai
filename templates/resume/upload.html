@@ -353,7 +353,8 @@ suggestions.{% endblock %}
                         <label class="rr-saved-info" for="savedRadio{{ r.id }}" style="cursor: pointer; margin: 0; width: 100%;">
                             <input type="radio" name="savedRadio" id="savedRadio{{ r.id }}" value="{{ r.id }}"
                                 class="rr-saved-radio" {% if loop.first %}checked{% endif %}
-                                onchange="selectSavedResume({{ r.id }}, '{{ r.target_role or '' }}')">
+                                data-role="{{ r.target_role or '' }}"
+                                onchange="selectSavedResume({{ r.id|int }}, this.dataset.role || '')">
                             <span style="display: block; flex: 1;">
                                 <strong class="rr-saved-title">{{ r.title }}</strong>
                                 <span class="rr-saved-meta">
@@ -372,7 +373,8 @@ suggestions.{% endblock %}
                         </label>
                         {% if not r.is_sample %}
                         <button type="button" class="rr-del-btn"
-                            onclick="deleteSavedResume(event, {{ r.id }}, '{{ r.title }}')"
+                            data-title="{{ r.title }}"
+                            onclick="deleteSavedResume(event, {{ r.id|int }}, this.dataset.title || '')"
                             title="Delete this saved resume" aria-label="Delete saved resume {{ r.title }}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2">

@@ -77,6 +77,10 @@ def v1_interview_technologies(request: Request, resume_id: str = "") -> JSONResp
     """Returns detected resume technologies, custom technologies, and revision progress."""
     user_email = (request.session.get("user_email") or "").strip().lower()
     selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
+    if resume_id.strip():
+        selectable_ids = [r["id"] for r in get_selectable_resumes_for_user(user_email, request)]
+        if selected_id not in selectable_ids:
+            raise NotFoundError("Selected resume not found")
     resume_report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
 
     resume_techs = extract_technologies_from_resume(resume_text, resume_report)
@@ -113,6 +117,10 @@ def v1_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = "
 
     user_email = (request.session.get("user_email") or "").strip().lower()
     selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
+    if resume_id.strip():
+        selectable_ids = [r["id"] for r in get_selectable_resumes_for_user(user_email, request)]
+        if selected_id not in selectable_ids:
+            raise NotFoundError("Selected resume not found")
     _report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
 
     saved_records = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
@@ -164,6 +172,10 @@ def v1_interview_cheatsheet_add(request: Request, body: CheatsheetAddRequest) ->
         raise ValidationError("Invalid technology name")
 
     selected_id = body.resume_id.strip() or request.session.get("selected_resume_id", "")
+    if body.resume_id.strip():
+        selectable_ids = [r["id"] for r in get_selectable_resumes_for_user(user_email, request)]
+        if selected_id not in selectable_ids:
+            raise NotFoundError("Selected resume not found")
     _report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
     result = get_cheatsheet_for_technology(clean_tech, resume_text=resume_text, target_role=target_role)
     result["revised_indices"] = []

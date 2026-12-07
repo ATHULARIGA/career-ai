@@ -913,7 +913,7 @@
             All Topics ({{ problems|length }})
           </button>
           {% for tname, tcount in topic_counts %}
-          <button type="button" class="cp-topic-pill {% if loop.index > 8 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter('{{ tname|e }}')">
+          <button type="button" class="cp-topic-pill {% if loop.index > 8 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter(this.dataset.topic || '')">
             {{ tname }} ({{ tcount }})
           </button>
           {% endfor %}
@@ -1086,7 +1086,7 @@
               {% endif %}
 
               {% for t in p.tags %}
-              <button type="button" class="cp-problem-chip" onclick="selectTopicFilter('{{ t|e }}')">{{ t }}</button>
+              <button type="button" class="cp-problem-chip" data-topic="{{ t }}" onclick="selectTopicFilter(this.dataset.topic || '')">{{ t }}</button>
               {% endfor %}
             </div>
           </div>

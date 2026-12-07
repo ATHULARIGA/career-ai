@@ -6,6 +6,7 @@ Eliminates duplicate OpenAI/Gemini/OpenRouter/Groq client setup across services.
 import json
 import logging
 import os
+import time
 from typing import Any, Optional
 
 from openai import OpenAI
@@ -95,10 +96,15 @@ def invoke_json_llm(
     prompt: str,
     max_tokens: int = 4000,
     temperature: float = 0.2,
+    budget_sec: float = 35.0,
 ) -> Optional[dict[str, Any]]:
-    """Calls configured AI providers in order and parses a JSON object response."""
+    """Calls configured AI providers in order and parses a JSON object response within budget_sec."""
+    deadline = time.monotonic() + max(5.0, float(budget_sec))
     for client, models, _provider_name in providers:
         for model in models:
+            if time.monotonic() > deadline:
+                _log.warning("AI fallback time budget (%.1fs) exhausted", budget_sec)
+                return None
             try:
                 response = client.chat.completions.create(
                     model=model,

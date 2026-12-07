@@ -235,11 +235,15 @@ function removeCustomQuestion(idx) {
   renderCustomQuestions();
 }
 
+function _escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
 function renderCustomQuestions() {
   const box = document.getElementById('crCustomList');
   box.innerHTML = customQuestions.map((q, i) => `
     <div class="cr-custom-chip">
-      <span><strong>${q.title}</strong> (${q.difficulty})</span>
+      <span><strong>${_escHtml(q.title)}</strong> (${_escHtml(q.difficulty)})</span>
       <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.78rem;" onclick="removeCustomQuestion(${i})">Remove</button>
     </div>
   `).join('');

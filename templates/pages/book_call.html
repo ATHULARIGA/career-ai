@@ -141,9 +141,9 @@
             Your meeting room and calendar invite are ready.
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-            <a href="{{ link }}" target="_blank" class="rr-submit" style="text-decoration:none; padding:9px 16px;">Join Meeting &rarr;</a>
+            <a href="{{ link }}" target="_blank" rel="noopener noreferrer" class="rr-submit" style="text-decoration:none; padding:9px 16px;">Join Meeting &rarr;</a>
             {% if google_cal_url %}
-            <a href="{{ google_cal_url }}" target="_blank" class="btn-secondary" style="text-decoration:none; padding:9px 14px;">+ Google Calendar</a>
+            <a href="{{ google_cal_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="text-decoration:none; padding:9px 14px;">+ Google Calendar</a>
             {% endif %}
             {% if ics_url %}
             <a href="{{ ics_url }}" class="btn-secondary" style="text-decoration:none; padding:9px 14px;">Download .ics</a>
@@ -198,7 +198,7 @@
             </div>
             {% if st != 'cancelled' %}
             <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-              <a href="{{ b.link }}" target="_blank" class="btn-secondary bc-action-btn">Join</a>
+              <a href="{{ b.link }}" target="_blank" rel="noopener noreferrer" class="btn-secondary bc-action-btn">Join</a>
               <a href="/book-call/{{ b.id }}/ics" class="btn-secondary bc-action-btn">.ics</a>
               <button type="button" class="btn-secondary bc-action-btn" onclick="toggleReschedule({{ b.id }})">Reschedule</button>
               <form method="post" action="/book-call/{{ b.id }}/cancel" style="margin:0;">

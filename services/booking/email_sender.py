@@ -1,16 +1,20 @@
 import json
 import os
+import re
 import smtplib
 import urllib.error
 import urllib.request
 from email.mime.text import MIMEText
 
-from dotenv import load_dotenv
+
+def _strip_header_crlf(val: str) -> str:
+    return re.sub(r"[\r\n]+", " ", str(val or "")).strip()
 
 
 def send_mail(to, link=None, subject=None, body=None):
-    load_dotenv(override=True)
+    clean_to = _strip_header_crlf(to)
     default_subject = "Mock Interview Booking"
+    clean_subject = _strip_header_crlf(subject or default_subject)
     default_body = f"""
 Your Mock Interview is Scheduled!
 
@@ -19,20 +23,20 @@ Join Here:
 """
 
     msg = MIMEText(body or default_body)
-    msg['Subject'] = subject or default_subject
-    smtp_user = (os.getenv("SMTP_USER") or "").strip()
+    msg['Subject'] = clean_subject
+    smtp_user = _strip_header_crlf(os.getenv("SMTP_USER") or "")
     smtp_pass = os.getenv("SMTP_PASS") or ""
-    smtp_host = (os.getenv("SMTP_HOST") or "smtp-relay.brevo.com").strip()
+    smtp_host = _strip_header_crlf(os.getenv("SMTP_HOST") or "smtp-relay.brevo.com")
     smtp_port = int(os.getenv("SMTP_PORT") or 587)
     brevo_api_key = (os.getenv("BREVO_API_KEY") or "").strip()
-    sender_email = (os.getenv("SENDER_EMAIL") or smtp_user).strip()
-    sender_name = (os.getenv("SENDER_NAME") or "ResuMate").strip()
+    sender_email = _strip_header_crlf(os.getenv("SENDER_EMAIL") or smtp_user)
+    sender_name = _strip_header_crlf(os.getenv("SENDER_NAME") or "ResuMate")
 
     if brevo_api_key and sender_email:
         payload = {
             "sender": {"name": sender_name, "email": sender_email},
-            "to": [{"email": to}],
-            "subject": subject or default_subject,
+            "to": [{"email": clean_to}],
+            "subject": clean_subject,
             "textContent": body or default_body,
         }
         req = urllib.request.Request(
@@ -65,8 +69,8 @@ Join Here:
         print("MAIL ERROR: Missing SMTP credentials and Brevo API send failed/unavailable.")
         return False
 
-    msg['From'] = smtp_user
-    msg['To'] = to
+    msg['From'] = f"{sender_name} <{sender_email}>" if sender_email else smtp_user
+    msg['To'] = clean_to
 
     try:
         server = smtplib.SMTP(smtp_host, smtp_port, timeout=20)

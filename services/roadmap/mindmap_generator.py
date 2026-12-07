@@ -1,6 +1,5 @@
 import json
 import os
-import re
 
 from dotenv import load_dotenv
 
@@ -333,11 +332,9 @@ def get_curated_fallback(role_clean: str) -> dict:
 
 def generate_mindmap(role: str) -> dict:
     from core.helpers import normalize_role_title
-    clean_role = normalize_role_title(role or "Software Engineer") or "Software Engineer"
+    from services.ai.provider import get_ai_providers, invoke_json_llm
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        return get_curated_fallback(clean_role)
+    clean_role = normalize_role_title(role or "Software Engineer") or "Software Engineer"
 
     prompt = f"""
     You are an expert career advisor and industry hiring manager.
@@ -360,74 +357,43 @@ def generate_mindmap(role: str) -> dict:
     }}
     """
 
-    models_to_try = ["openai/gpt-4o-mini", "meta-llama/llama-3.1-8b-instruct"]
-    
-    try:
-        from openai import OpenAI
-        client = OpenAI(
-            base_url="https://openrouter.ai/api/v1",
-            api_key=api_key,
-            timeout=8.0,
-            max_retries=1,
-        )
-
-        for model in models_to_try:
-            try:
-                response = client.chat.completions.create(
-                    model=model,
-                    temperature=0.2,
-                    messages=[{"role": "user", "content": prompt}],
-                    max_tokens=1200,
-                )
-                raw = (response.choices[0].message.content or "").strip()
-                cleaned = raw.replace("```json", "").replace("```", "").strip()
-                if "{" in cleaned and "}" in cleaned:
-                    cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}")+1]
-                data = json.loads(cleaned)
-                if isinstance(data, dict) and "children" in data and len(data["children"]) >= 3:
-                    if "name" not in data or not data["name"]:
-                        data["name"] = clean_role
-                    return data
-            except Exception as model_err:
-                print(f"[mindmap] Model {model} attempt failed: {model_err}")
-                continue
-    except Exception as e:
-        print(f"[mindmap] Client initialization or request failed: {e}")
+    providers = get_ai_providers(
+        timeout=8,
+        openrouter_models=["openai/gpt-4o-mini", "meta-llama/llama-3.1-8b-instruct"],
+    )
+    if providers:
+        data = invoke_json_llm(providers, prompt, max_tokens=1200, temperature=0.2, budget_sec=18.0)
+        if isinstance(data, dict) and isinstance(data.get("children"), list) and len(data["children"]) >= 3:
+            if not data.get("name"):
+                data["name"] = clean_role
+            return data
 
     # Seamless fallback to curated high-quality roadmap
     return get_curated_fallback(clean_role)
 
 
 def get_skill_info(skill: str) -> dict:
+    from services.ai.provider import get_ai_providers, invoke_json_llm
+
     clean_skill = (skill or "Software Engineering").strip()
-    
-    # Check if we can query LLM with timeout
-    api_key = os.getenv("OPENAI_API_KEY")
-    if api_key:
-        try:
-            from openai import OpenAI
-            client = OpenAI(
-                base_url="https://openrouter.ai/api/v1",
-                api_key=api_key,
-                timeout=6.0,
-                max_retries=1,
-            )
-            prompt = f"Provide a brief 2-sentence description of the skill '{clean_skill}' and 3 learning resource links (Label and URL) in JSON format: {{\"description\": \"...\", \"resources\": [{{\"label\": \"...\", \"url\": \"https://...\"}}]}}"
-            response = client.chat.completions.create(
-                model="openai/gpt-4o-mini",
-                messages=[{"role": "user", "content": prompt}],
-                max_tokens=400,
-                temperature=0.2,
-            )
-            raw = (response.choices[0].message.content or "").strip()
-            cleaned = raw.replace("```json", "").replace("```", "").strip()
-            if "{" in cleaned and "}" in cleaned:
-                cleaned = cleaned[cleaned.find("{"):cleaned.rfind("}")+1]
-            parsed = json.loads(cleaned)
-            if isinstance(parsed, dict) and "description" in parsed:
-                return parsed
-        except Exception as e:
-            print(f"[skill-info] LLM fetch failed for {clean_skill}: {e}")
+
+    providers = get_ai_providers(timeout=6, openrouter_models=["openai/gpt-4o-mini"])
+    if providers:
+        prompt = (
+            f"Provide a brief 2-sentence description of the skill '{clean_skill}' and 3 learning resource links "
+            f"(Label and URL) in JSON format: "
+            '{"description": "...", "resources": [{"label": "...", "url": "https://..."}]}'
+        )
+        parsed = invoke_json_llm(providers, prompt, max_tokens=400, temperature=0.2, budget_sec=12.0)
+        if isinstance(parsed, dict) and "description" in parsed:
+            safe_resources = []
+            for r in (parsed.get("resources") or []):
+                if isinstance(r, dict):
+                    url = str(r.get("url") or "").strip()
+                    if url.startswith(("http://", "https://")):
+                        safe_resources.append({"label": str(r.get("label") or url)[:120], "url": url[:400]})
+            parsed["resources"] = safe_resources
+            return parsed
 
     # Fallback default knowledge & resources
     encoded = clean_skill.replace(" ", "+")

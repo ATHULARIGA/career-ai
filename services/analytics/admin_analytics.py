@@ -1,18 +1,34 @@
 import csv
 import io
 import json
+import os
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import db.backend as db
 
 DB_PATH = "bookings.db"
 _last_dashboard_cache: dict[str, Any] = {"ts": 0, "payload": None}
+_ADMIN_SCHEMA_KEYS: set[str] = set()
+_ADMIN_SCHEMA_LOCK = threading.Lock()
+
+
+def _is_serverless() -> bool:
+    return bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
 
 
 def _conn():
+    key = db.get_database_url() or db.get_sqlite_path()
+    if key not in _ADMIN_SCHEMA_KEYS:
+        with _ADMIN_SCHEMA_LOCK:
+            if key not in _ADMIN_SCHEMA_KEYS:
+                _ADMIN_SCHEMA_KEYS.add(key)
+                try:
+                    init_admin_tables()
+                except Exception:
+                    _ADMIN_SCHEMA_KEYS.discard(key)
     return db.get_conn()
 
 
@@ -44,7 +60,14 @@ def _repair_identity_sequence(conn, table: str) -> None:
 
 
 def init_admin_tables() -> None:
-    conn = _conn()
+    conn = db.get_conn()
+    try:
+        _init_admin_tables_with_conn(conn)
+    finally:
+        conn.close()
+
+
+def _init_admin_tables_with_conn(conn) -> None:
     cur = conn.cursor()
     id_col = db.id_pk_col()
 
@@ -199,7 +222,6 @@ def init_admin_tables() -> None:
     ):
         _repair_identity_sequence(conn, t)
     conn.commit()
-    conn.close()
 
 
 def _now() -> int:
@@ -253,8 +275,8 @@ def log_event(
     metadata: dict[str, Any] = None,
 ) -> None:
     meta_str = json.dumps(metadata or {})
-    # In pytest/test runs, execute synchronously so test assertions work deterministically
-    if db.is_testing():
+    # Execute synchronously in tests or serverless environments where daemon threads may be frozen.
+    if db.is_testing() or _is_serverless():
         _async_log_event(event_type, feature, user_id, cohort, region, role, meta_str)
         return
 
@@ -275,135 +297,159 @@ def log_model_health(
     error_message: str = "",
 ) -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO model_health(ts,feature,model_name,success,latency_ms,fallback_used,error_message)
-        VALUES (?,?,?,?,?,?,?)
-        """,
-        (
-            _now(),
-            feature,
-            model_name,
-            1 if success else 0,
-            float(latency_ms),
-            1 if fallback_used else 0,
-            error_message[:300],
-        ),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO model_health(ts,feature,model_name,success,latency_ms,fallback_used,error_message)
+            VALUES (?,?,?,?,?,?,?)
+            """,
+            (
+                _now(),
+                feature,
+                model_name,
+                1 if success else 0,
+                float(latency_ms),
+                1 if fallback_used else 0,
+                error_message[:300],
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def add_feedback(source: str, severity: str, message: str, status: str = "open") -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO feedback_queue(ts,source,severity,message,status)
-        VALUES (?,?,?,?,?)
-        """,
-        (_now(), source, severity, message[:1000], status),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO feedback_queue(ts,source,severity,message,status)
+            VALUES (?,?,?,?,?)
+            """,
+            (_now(), source, severity, message[:1000], status),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def update_feedback_status(feedback_id: int, status: str) -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, "UPDATE feedback_queue SET status=? WHERE id=?", (status, feedback_id))
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "UPDATE feedback_queue SET status=? WHERE id=?", (status, feedback_id))
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def log_audit(actor: str, action: str, details: str = "") -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO audit_logs(ts,actor,action,details)
-        VALUES (?,?,?,?)
-        """,
-        (_now(), actor, action, details[:1000]),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO audit_logs(ts,actor,action,details)
+            VALUES (?,?,?,?)
+            """,
+            (_now(), actor, action, details[:1000]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def upsert_experiment(feature: str, prompt_version: str, model_name: str, enabled: bool) -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO experiments(feature,prompt_version,model_name,enabled,updated_ts)
-        VALUES (?,?,?,?,?)
-        ON CONFLICT(feature) DO UPDATE SET
-            prompt_version=excluded.prompt_version,
-            model_name=excluded.model_name,
-            enabled=excluded.enabled,
-            updated_ts=excluded.updated_ts
-        """,
-        (feature, prompt_version, model_name, 1 if enabled else 0, _now()),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO experiments(feature,prompt_version,model_name,enabled,updated_ts)
+            VALUES (?,?,?,?,?)
+            ON CONFLICT(feature) DO UPDATE SET
+                prompt_version=excluded.prompt_version,
+                model_name=excluded.model_name,
+                enabled=excluded.enabled,
+                updated_ts=excluded.updated_ts
+            """,
+            (feature, prompt_version, model_name, 1 if enabled else 0, _now()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def upsert_ab_test(experiment_name: str, variant_a: str, variant_b: str, winner: str) -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO ab_tests(experiment_name,variant_a,variant_b,winner,updated_ts)
-        VALUES (?,?,?,?,?)
-        ON CONFLICT(experiment_name) DO UPDATE SET
-            variant_a=excluded.variant_a,
-            variant_b=excluded.variant_b,
-            winner=excluded.winner,
-            updated_ts=excluded.updated_ts
-        """,
-        (experiment_name, variant_a, variant_b, winner, _now()),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO ab_tests(experiment_name,variant_a,variant_b,winner,updated_ts)
+            VALUES (?,?,?,?,?)
+            ON CONFLICT(experiment_name) DO UPDATE SET
+                variant_a=excluded.variant_a,
+                variant_b=excluded.variant_b,
+                winner=excluded.winner,
+                updated_ts=excluded.updated_ts
+            """,
+            (experiment_name, variant_a, variant_b, winner, _now()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def add_safety_event(level: str, event_type: str, payload: str = "") -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO safety_events(ts,level,event_type,payload)
-        VALUES (?,?,?,?)
-        """,
-        (_now(), level, event_type, payload[:1000]),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO safety_events(ts,level,event_type,payload)
+            VALUES (?,?,?,?)
+            """,
+            (_now(), level, event_type, payload[:1000]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def log_mentor_metric(metric_name: str, metric_value: float, note: str = "") -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO mentor_ops(ts,metric_name,metric_value,note)
-        VALUES (?,?,?,?)
-        """,
-        (_now(), metric_name, float(metric_value), note[:300]),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO mentor_ops(ts,metric_name,metric_value,note)
+            VALUES (?,?,?,?)
+            """,
+            (_now(), metric_name, float(metric_value), note[:300]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def _fetchall(query: str, params: tuple = ()) -> list[tuple]:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, query, params)
-    rows = cur.fetchall()
-    conn.close()
-    return rows
+    try:
+        cur = conn.cursor()
+        db.execute(cur, query, params)
+        return cur.fetchall()
+    finally:
+        conn.close()
 
 
 def _scalar(query: str, params: tuple = ()) -> int:
@@ -414,24 +460,78 @@ def _scalar(query: str, params: tuple = ()) -> int:
     return int(val or 0)
 
 
+def _pct_width_classes(shares: dict[str, float]) -> dict[str, str]:
+    return {k: f"w-pct-{min(100, max(0, round(v / 5) * 5))}" for k, v in shares.items()}
+
+
+def _build_7d_activity_trend(cur, seven_days_ago: int) -> list[dict[str, Any]]:
+    day_series: list[str] = []
+    day_map: dict[str, dict[str, Any]] = {}
+    now_utc = datetime.now(timezone.utc)
+    for i in range(6, -1, -1):
+        dt = now_utc - timedelta(days=i)
+        d_str = dt.strftime("%Y-%m-%d")
+        day_series.append(d_str)
+        day_map[d_str] = {
+            "date": d_str,
+            "label": dt.strftime("%b %d"),
+            "events": 0,
+            "resumes": 0,
+            "interviews": 0,
+            "signups": 0,
+            "bar_pct": 8,
+            "bar_class": "h-pct-10",
+        }
+
+    try:
+        db.execute(cur, "SELECT ts, event_type FROM user_events WHERE ts >= ?", (seven_days_ago,))
+        for ev_ts, ev_type in cur.fetchall():
+            d_key = datetime.fromtimestamp(int(ev_ts or 0), tz=timezone.utc).strftime("%Y-%m-%d")
+            if d_key not in day_map:
+                continue
+            day_map[d_key]["events"] += 1
+            if ev_type == "resume_review_completed":
+                day_map[d_key]["resumes"] += 1
+            elif ev_type in ("interview_started", "interview_completed"):
+                day_map[d_key]["interviews"] += 1
+
+        db.execute(cur, "SELECT created_ts FROM users WHERE created_ts >= ?", (seven_days_ago,))
+        for (u_ts,) in cur.fetchall():
+            d_key = datetime.fromtimestamp(int(u_ts or 0), tz=timezone.utc).strftime("%Y-%m-%d")
+            if d_key in day_map:
+                day_map[d_key]["signups"] += 1
+
+        trend = [day_map[d] for d in day_series]
+        max_events = max(1, max(d["events"] for d in trend))
+        for d in trend:
+            pct = min(100, max(8, int((d["events"] / max_events) * 100)))
+            d["bar_pct"] = pct
+            d["bar_class"] = f"h-pct-{min(100, max(10, round(pct / 5) * 5))}"
+        return trend
+    except Exception:
+        if db.is_postgres():
+            try:
+                cur.connection.rollback()
+            except Exception:
+                pass
+        return [day_map[d] for d in day_series]
+
+
 def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
     now = time.time()
-    # In production, cache the analytics payload for 15 seconds to make sub-navigation instantaneous
     if not db.is_testing() and _last_dashboard_cache["payload"] and (now - _last_dashboard_cache["ts"]) < 15:
         cached = dict(_last_dashboard_cache["payload"])
         cached["bookings"] = bookings
         return cached
 
-    today_key = datetime.utcnow().strftime("%Y-%m-%d")
-
+    today_key = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     total_bookings = len(bookings)
-    unique_users = len(set([(b[2] or "").lower() for b in bookings]))
-    today_bookings = len([b for b in bookings if today_key in str(b[4])])
+    unique_users = len({(b[2] or "").lower() for b in bookings})
+    today_bookings = sum(1 for b in bookings if today_key in str(b[4]))
 
     conn = _conn()
     cur = conn.cursor()
     try:
-        # 1. Consolidated user_events metrics
         db.execute(cur, "SELECT event_type, COUNT(*) FROM user_events GROUP BY event_type")
         ev_counts = dict(cur.fetchall())
         resume_reviews = ev_counts.get("resume_review_completed", 0)
@@ -440,7 +540,6 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         roadmap_generated = ev_counts.get("roadmap_generated", 0)
         mentor_bookings = ev_counts.get("mentor_booking_created", 0)
 
-        # 2. Consolidated user roles and plans
         db.execute(cur, "SELECT role, plan, COUNT(*) FROM users GROUP BY role, plan")
         user_rows = cur.fetchall()
         total_registered_users = sum(r[2] for r in user_rows)
@@ -448,8 +547,8 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         mentor_users_count = sum(r[2] for r in user_rows if r[0] == "mentor")
         regular_users_count = sum(r[2] for r in user_rows if r[0] in ("user", None, ""))
         premium_users_count = sum(r[2] for r in user_rows if r[1] in ("pro", "premium", "enterprise"))
+        free_users_count = max(0, total_registered_users - premium_users_count)
 
-        # 3. Coding submissions
         db.execute(cur, "SELECT COUNT(*) FROM coding_submissions")
         c_row = cur.fetchone()
         coding_submissions_count = int(c_row[0] or 0) if c_row else 0
@@ -460,20 +559,13 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "interview_completed": interview_completed,
             "mentor_bookings": mentor_bookings,
         }
-
-        # Conversion ratios
         conv_rates = {
             "resume_to_interview": round((interview_started / max(1, resume_reviews)) * 100, 1),
             "interview_complete_rate": round((interview_completed / max(1, interview_started)) * 100, 1),
             "interview_to_mentor": round((mentor_bookings / max(1, interview_completed)) * 100, 1),
             "user_to_mentor": round((total_bookings / max(1, total_registered_users)) * 100, 1),
         }
-        conv_classes = {
-            k: f"w-pct-{min(100, max(0, round(v / 5) * 5))}"
-            for k, v in conv_rates.items()
-        }
 
-        # Tool engagement distribution
         total_actions = max(1, resume_reviews + interview_completed + roadmap_generated + coding_submissions_count + total_bookings)
         tool_share = {
             "resume": round((resume_reviews / total_actions) * 100, 1),
@@ -482,84 +574,24 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "coding": round((coding_submissions_count / total_actions) * 100, 1),
             "mentorship": round((total_bookings / total_actions) * 100, 1),
         }
-        tool_classes = {
-            k: f"w-pct-{min(100, max(0, round(v / 5) * 5))}"
-            for k, v in tool_share.items()
-        }
 
-        # User tier breakdown
-        free_users_count = max(0, total_registered_users - premium_users_count)
         user_tier_share = {
             "free": round((free_users_count / max(1, total_registered_users)) * 100, 1),
             "pro": round((premium_users_count / max(1, total_registered_users)) * 100, 1),
             "admin": round((admin_users_count / max(1, total_registered_users)) * 100, 1),
         }
-        user_tier_classes = {
-            k: f"w-pct-{min(100, max(0, round(v / 5) * 5))}"
-            for k, v in user_tier_share.items()
-        }
 
-        # 7-day daily activity trends
-        now_ts = int(time.time())
-        seven_days_ago = now_ts - (7 * 86400)
-        day_series = []
-        day_map = {}
-        for i in range(6, -1, -1):
-            d_str = (datetime.utcnow() - timedelta(days=i)).strftime("%Y-%m-%d")
-            d_label = (datetime.utcnow() - timedelta(days=i)).strftime("%b %d")
-            day_series.append(d_str)
-            day_map[d_str] = {
-                "date": d_str,
-                "label": d_label,
-                "events": 0,
-                "resumes": 0,
-                "interviews": 0,
-                "signups": 0,
-                "bar_pct": 8,
-                "bar_class": "h-pct-10",
-            }
-
-        try:
-            db.execute(cur, "SELECT ts, event_type FROM user_events WHERE ts >= ?", (seven_days_ago,))
-            recent_events = cur.fetchall()
-            for ev_ts, ev_type in recent_events:
-                d_key = datetime.utcfromtimestamp(int(ev_ts or 0)).strftime("%Y-%m-%d")
-                if d_key in day_map:
-                    day_map[d_key]["events"] += 1
-                    if ev_type == "resume_review_completed":
-                        day_map[d_key]["resumes"] += 1
-                    elif ev_type in ("interview_started", "interview_completed"):
-                        day_map[d_key]["interviews"] += 1
-
-            db.execute(cur, "SELECT created_ts FROM users WHERE created_ts >= ?", (seven_days_ago,))
-            recent_users = cur.fetchall()
-            for (u_ts,) in recent_users:
-                d_key = datetime.utcfromtimestamp(int(u_ts or 0)).strftime("%Y-%m-%d")
-                if d_key in day_map:
-                    day_map[d_key]["signups"] += 1
-
-            activity_trend = [day_map[d] for d in day_series]
-            max_day_events = max(1, max([d["events"] for d in activity_trend]))
-            for d in activity_trend:
-                pct = min(100, max(8, int((d["events"] / max_day_events) * 100)))
-                d["bar_pct"] = pct
-                pct_cls = min(100, max(10, round(pct / 5) * 5))
-                d["bar_class"] = f"h-pct-{pct_cls}"
-        except Exception:
-            activity_trend = [day_map[d] for d in day_series]
+        activity_trend = _build_7d_activity_trend(cur, int(now) - (7 * 86400))
 
         db.execute(
             cur,
-            """
-            SELECT feature, model_name, success, latency_ms, fallback_used, error_message
-            FROM model_health ORDER BY ts DESC LIMIT 50
-            """,
+            "SELECT feature, model_name, success, latency_ms, fallback_used, error_message FROM model_health ORDER BY ts DESC LIMIT 50",
         )
         model_rows = cur.fetchall()
-        success_count = len([r for r in model_rows if r[2] == 1])
-        success_rate = round((success_count / max(1, len(model_rows))) * 100, 1)
-        avg_latency = round(sum([float(r[3] or 0) for r in model_rows]) / max(1, len(model_rows)), 1)
-        fallback_rate = round((len([r for r in model_rows if r[4] == 1]) / max(1, len(model_rows))) * 100, 1)
+        total_models = max(1, len(model_rows))
+        success_rate = round((sum(1 for r in model_rows if r[2] == 1) / total_models) * 100, 1)
+        avg_latency = round(sum(float(r[3] or 0) for r in model_rows) / total_models, 1)
+        fallback_rate = round((sum(1 for r in model_rows if r[4] == 1) / total_models) * 100, 1)
 
         db.execute(cur, "SELECT id, ts, source, severity, message, status FROM feedback_queue ORDER BY ts DESC LIMIT 50")
         feedback = cur.fetchall()
@@ -571,37 +603,21 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         ab_tests = cur.fetchall()
         db.execute(cur, "SELECT ts, actor, action, details FROM audit_logs ORDER BY ts DESC LIMIT 60")
         audit = cur.fetchall()
-
         db.execute(
             cur,
-            """
-            SELECT cohort, COUNT(*) FROM user_events
-            WHERE event_type='resume_review_completed'
-            GROUP BY cohort ORDER BY COUNT(*) DESC
-            """,
+            "SELECT cohort, COUNT(*) FROM user_events WHERE event_type='resume_review_completed' GROUP BY cohort ORDER BY COUNT(*) DESC",
         )
         cohorts = cur.fetchall()
-
-        db.execute(
-            cur,
-            """
-            SELECT metric_name, metric_value, note, ts FROM mentor_ops
-            ORDER BY ts DESC LIMIT 20
-            """,
-        )
-        mentor_rows = cur.fetchall()
-        mentor_index = {}
-        for m in mentor_rows:
-            if m[0] not in mentor_index:
-                mentor_index[m[0]] = {"value": m[1], "note": m[2], "ts": m[3]}
+        db.execute(cur, "SELECT metric_name, metric_value, note, ts FROM mentor_ops ORDER BY ts DESC LIMIT 20")
 
         mentor_default = {
-            "calendar_load_pct": {"value": 0, "note": "No data", "ts": 0},
-            "no_show_rate_pct": {"value": 0, "note": "No data", "ts": 0},
-            "mentor_quality_score": {"value": 0, "note": "No data", "ts": 0},
-            "reschedule_rate_pct": {"value": 0, "note": "No data", "ts": 0},
+            name: {"value": 0, "note": "No data", "ts": 0}
+            for name in ("calendar_load_pct", "no_show_rate_pct", "mentor_quality_score", "reschedule_rate_pct")
         }
-        mentor_default.update(mentor_index)
+        for name, val, note, ts in cur.fetchall():
+            mentor_default.setdefault(name, {"value": val, "note": note, "ts": ts})
+            if mentor_default[name]["ts"] == 0:
+                mentor_default[name] = {"value": val, "note": note, "ts": ts}
     finally:
         conn.close()
 
@@ -624,15 +640,15 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "mentors": mentor_users_count,
             "regular": regular_users_count,
             "premium": premium_users_count,
-            "free": max(0, total_registered_users - premium_users_count),
+            "free": free_users_count,
         },
         "conversion": conversion,
         "conv_rates": conv_rates,
-        "conv_classes": conv_classes,
+        "conv_classes": _pct_width_classes(conv_rates),
         "tool_share": tool_share,
-        "tool_classes": tool_classes,
+        "tool_classes": _pct_width_classes(tool_share),
         "user_tier_share": user_tier_share,
-        "user_tier_classes": user_tier_classes,
+        "user_tier_classes": _pct_width_classes(user_tier_share),
         "activity_trend": activity_trend,
         "model_health": {
             "success_rate": success_rate,
@@ -692,19 +708,20 @@ def update_user_role(user_id: int, new_role: str, actor: str) -> tuple[bool, str
         return False, "Invalid role specified."
 
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT id, email, role FROM users WHERE id = ?", (user_id,))
-    target = cur.fetchone()
-    if not target:
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT id, email, role FROM users WHERE id = ?", (user_id,))
+        target = cur.fetchone()
+        if not target:
+            return False, "User not found."
+
+        old_role = target[2] or "user"
+        target_email = target[1]
+
+        db.execute(cur, "UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
+        conn.commit()
+    finally:
         conn.close()
-        return False, "User not found."
-
-    old_role = target[2] or "user"
-    target_email = target[1]
-
-    db.execute(cur, "UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
-    conn.commit()
-    conn.close()
 
     log_audit(actor, "user_role_change", f"user_id={user_id},email={target_email},old_role={old_role},new_role={new_role}")
     return True, f"Successfully updated role of {target_email} from {old_role} to {new_role}."
@@ -731,19 +748,22 @@ def export_all_csv(bookings: list[tuple]) -> str:
 
 def set_setting(key: str, value: str) -> None:
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        INSERT INTO admin_settings(key,value,updated_ts)
-        VALUES (?,?,?)
-        ON CONFLICT(key) DO UPDATE SET
-            value=excluded.value,
-            updated_ts=excluded.updated_ts
-        """,
-        (key, value, _now()),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO admin_settings(key,value,updated_ts)
+            VALUES (?,?,?)
+            ON CONFLICT(key) DO UPDATE SET
+                value=excluded.value,
+                updated_ts=excluded.updated_ts
+            """,
+            (key, value, _now()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def get_setting(key: str, default: str = "") -> str:
@@ -759,7 +779,7 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
     if period not in ("daily", "monthly", "yearly"):
         period = "daily"
 
-    now_dt = datetime.utcnow()
+    now_dt = datetime.now(timezone.utc)
     intervals = []
     interval_map = {}
 
@@ -855,19 +875,27 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
         # 2. users (signups)
         db.execute(cur, "SELECT created_ts FROM users WHERE created_ts >= ?", (min_ts,))
         for (u_ts,) in cur.fetchall():
-            k = datetime.utcfromtimestamp(int(u_ts or 0)).strftime(fmt_key)
+            k = datetime.fromtimestamp(int(u_ts or 0), tz=timezone.utc).strftime(fmt_key)
             if k in interval_map:
                 interval_map[k]["signups"] += 1
 
-        # 3. coding_submissions
+        # 3. coding_submissions (use schema-aware timestamp column)
         try:
-            db.execute(cur, "SELECT ts FROM coding_submissions WHERE ts >= ?", (min_ts,))
-            for (c_ts,) in cur.fetchall():
-                k = datetime.utcfromtimestamp(int(c_ts or 0)).strftime(fmt_key)
-                if k in interval_map:
-                    interval_map[k]["coding"] += 1
+            from services.coding.coding_platform import submission_ts_column
+
+            ts_col = submission_ts_column(conn)
+            if ts_col in ("created_ts", "ts"):
+                db.execute(cur, f"SELECT {ts_col} FROM coding_submissions WHERE {ts_col} >= ?", (min_ts,))
+                for (c_ts,) in cur.fetchall():
+                    k = datetime.fromtimestamp(int(c_ts or 0), tz=timezone.utc).strftime(fmt_key)
+                    if k in interval_map:
+                        interval_map[k]["coding"] += 1
         except Exception:
-            pass
+            if db.is_postgres():
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
     finally:
         conn.close()
 
@@ -987,7 +1015,7 @@ def record_visitor_traffic(
     """
     Log client request traffic asynchronously with real IP and geographic metadata.
     """
-    if db.is_testing():
+    if db.is_testing() or _is_serverless():
         _async_record_traffic(ip, country, region, city, path, method, status_code, user_agent, user_id)
         return
 
@@ -1012,117 +1040,118 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         return _visitor_analytics_cache[cache_key]["data"]
 
     conn = _conn()
-    cur = conn.cursor()
-    day_ago = now - 86400
-    week_ago = now - 7 * 86400
-    month_ago = now - 30 * 86400
+    try:
+        cur = conn.cursor()
+        day_ago = now - 86400
+        week_ago = now - 7 * 86400
+        month_ago = now - 30 * 86400
 
-    # 1. Consolidated count metrics in a single round-trip query
-    db.execute(
-        cur,
+        # 1. Consolidated count metrics in a single round-trip query
+        db.execute(
+            cur,
+            """
+            SELECT
+                COUNT(*),
+                COUNT(DISTINCT ip),
+                COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN country NOT IN ('Unknown', '') THEN country ELSE NULL END)
+            FROM visitor_traffic
+            """,
+            (day_ago, week_ago, month_ago),
+        )
+        row = cur.fetchone() or (0, 0, 0, 0, 0, 0)
+        total_hits = int(row[0] or 0)
+        unique_ips_total = int(row[1] or 0)
+        unique_ips_today = int(row[2] or 0)
+        unique_ips_week = int(row[3] or 0)
+        unique_ips_month = int(row[4] or 0)
+        unique_countries = int(row[5] or 0)
+
+        # 6. Top Countries
+        db.execute(
+            cur,
+            """
+            SELECT country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
+            FROM visitor_traffic
+            WHERE country NOT IN ('Unknown', '')
+            GROUP BY country
+            ORDER BY unique_ips DESC, hits DESC
+            LIMIT 10
+            """,
+        )
+        top_countries = [
+            {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
+            for r in cur.fetchall()
+        ]
+
+        # 7. Top Cities
+        db.execute(
+            cur,
+            """
+            SELECT city, country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
+            FROM visitor_traffic
+            WHERE city NOT IN ('Unknown', '')
+            GROUP BY city, country
+            ORDER BY unique_ips DESC, hits DESC
+            LIMIT 10
+            """,
+        )
+        top_cities = [
+            {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
+            for r in cur.fetchall()
+        ]
+
+        # 8. Top Visited Pages
+        db.execute(
+            cur,
+            """
+            SELECT path, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
+            FROM visitor_traffic
+            GROUP BY path
+            ORDER BY hits DESC, unique_ips DESC
+            LIMIT 10
+            """,
+        )
+        top_paths = [
+            {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
+            for r in cur.fetchall()
+        ]
+
+        # 9. Recent Visitor Access Log
+        query = """
+            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
+            FROM visitor_traffic
         """
-        SELECT
-            COUNT(*),
-            COUNT(DISTINCT ip),
-            COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
-            COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
-            COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
-            COUNT(DISTINCT CASE WHEN country NOT IN ('Unknown', '') THEN country ELSE NULL END)
-        FROM visitor_traffic
-        """,
-        (day_ago, week_ago, month_ago),
-    )
-    row = cur.fetchone() or (0, 0, 0, 0, 0, 0)
-    total_hits = int(row[0] or 0)
-    unique_ips_total = int(row[1] or 0)
-    unique_ips_today = int(row[2] or 0)
-    unique_ips_week = int(row[3] or 0)
-    unique_ips_month = int(row[4] or 0)
-    unique_countries = int(row[5] or 0)
+        params = []
+        if (search_ip or "").strip():
+            query += " WHERE ip LIKE ? OR country LIKE ? OR city LIKE ? OR path LIKE ?"
+            like_p = f"%{search_ip.strip()}%"
+            params.extend([like_p, like_p, like_p, like_p])
+        query += " ORDER BY ts DESC LIMIT ?"
+        params.append(limit)
 
-    # 6. Top Countries
-    db.execute(
-        cur,
-        """
-        SELECT country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
-        FROM visitor_traffic
-        WHERE country NOT IN ('Unknown', '')
-        GROUP BY country
-        ORDER BY unique_ips DESC, hits DESC
-        LIMIT 10
-        """,
-    )
-    top_countries = [
-        {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
-        for r in cur.fetchall()
-    ]
-
-    # 7. Top Cities
-    db.execute(
-        cur,
-        """
-        SELECT city, country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
-        FROM visitor_traffic
-        WHERE city NOT IN ('Unknown', '')
-        GROUP BY city, country
-        ORDER BY unique_ips DESC, hits DESC
-        LIMIT 10
-        """,
-    )
-    top_cities = [
-        {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
-        for r in cur.fetchall()
-    ]
-
-    # 8. Top Visited Pages
-    db.execute(
-        cur,
-        """
-        SELECT path, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
-        FROM visitor_traffic
-        GROUP BY path
-        ORDER BY hits DESC, unique_ips DESC
-        LIMIT 10
-        """,
-    )
-    top_paths = [
-        {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
-        for r in cur.fetchall()
-    ]
-
-    # 9. Recent Visitor Access Log
-    query = """
-        SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
-        FROM visitor_traffic
-    """
-    params = []
-    if (search_ip or "").strip():
-        query += " WHERE ip LIKE ? OR country LIKE ? OR city LIKE ? OR path LIKE ?"
-        like_p = f"%{search_ip.strip()}%"
-        params.extend([like_p, like_p, like_p, like_p])
-    query += " ORDER BY ts DESC LIMIT ?"
-    params.append(limit)
-
-    db.execute(cur, query, tuple(params))
-    recent_visitors = []
-    for r in cur.fetchall():
-        import datetime
-        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-        recent_visitors.append({
-            "ts": int(r[0]),
-            "ts_str": dt_str,
-            "ip": r[1],
-            "country": r[2] or "Unknown",
-            "region": r[3] or "Unknown",
-            "city": r[4] or "Unknown",
-            "path": r[5] or "/",
-            "method": r[6] or "GET",
-            "status_code": int(r[7] or 200),
-            "user_agent": r[8] or "",
-            "user_id": r[9] or "anonymous",
-        })
-
-    conn.close()
+        db.execute(cur, query, tuple(params))
+        recent_visitors = []
+        for r in cur.fetchall():
+            import datetime
+            dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            recent_visitors.append({
+                "ts": int(r[0]),
+                "ts_str": dt_str,
+                "ip": r[1],
+                "country": r[2] or "Unknown",
+                "region": r[3] or "Unknown",
+                "city": r[4] or "Unknown",
+                "path": r[5] or "/",
+                "method": r[6] or "GET",
+                "status_code": int(r[7] or 200),
+                "user_agent": r[8] or "",
+                "user_id": r[9] or "anonymous",
+            })
+    finally:
+        conn.close()
 
     result = {
         "kpis": {
@@ -1146,19 +1175,21 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
 def export_visitor_traffic_csv(limit: int = 1000) -> str:
     """Exports raw visitor traffic access log to CSV format."""
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
-        FROM visitor_traffic
-        ORDER BY ts DESC
-        LIMIT ?
-        """,
-        (limit,),
-    )
-    rows = cur.fetchall()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
+            FROM visitor_traffic
+            ORDER BY ts DESC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        rows = cur.fetchall()
+    finally:
+        conn.close()
 
     import csv
     import datetime
@@ -1176,19 +1207,21 @@ def export_visitor_traffic_csv(limit: int = 1000) -> str:
 def export_visitor_traffic_json(limit: int = 1000) -> str:
     """Exports raw visitor traffic access log to JSON format."""
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
-        FROM visitor_traffic
-        ORDER BY ts DESC
-        LIMIT ?
-        """,
-        (limit,),
-    )
-    rows = cur.fetchall()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
+            FROM visitor_traffic
+            ORDER BY ts DESC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        rows = cur.fetchall()
+    finally:
+        conn.close()
 
     import datetime
     import json

@@ -18,7 +18,12 @@ import requests
 
 CONTEXT_DEV_BASE_URL = "https://api.context.dev/v1"
 DEFAULT_MAX_AGE_MS = 7776000000  # 90 days (matches dashboard cURL config)
-CACHE_DIR = Path(__file__).resolve().parent / "cache"
+CACHE_DIR = (
+    Path("/tmp/resumate_context_cache")
+    if (os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+    else Path(__file__).resolve().parent / "cache"
+)
+BUNDLED_CACHE_DIR = Path(__file__).resolve().parent / "cache"
 
 
 def _get_api_key() -> str:
@@ -32,11 +37,22 @@ def _get_api_key() -> str:
     return key
 
 
+_HOST_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?)+$")
+_IPV4_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+
+
 def _sanitize_domain(domain: str) -> str:
     cleaned = re.sub(r"^https?://", "", (domain or "").strip().lower()).split("/")[0].split("?")[0]
-    cleaned = re.sub(r"[^a-z0-9.\-:]", "", cleaned)
-    if not cleaned or "." not in cleaned:
-        raise ValueError(f"Invalid domain for styleguide extraction: {domain!r}")
+    cleaned = re.sub(r"[^a-z0-9.\-]", "", cleaned)
+    if (
+        not cleaned
+        or len(cleaned) > 253
+        or _IPV4_RE.match(cleaned)
+        or cleaned == "localhost"
+        or cleaned.endswith((".local", ".internal", ".localhost"))
+        or not _HOST_LABEL_RE.match(cleaned)
+    ):
+        raise ValueError("Invalid domain for styleguide extraction")
     return cleaned
 
 
@@ -46,16 +62,20 @@ def _cache_path(domain: str) -> Path:
 
 
 def _read_local_cache(domain: str, max_age_ms: int) -> Optional[dict[str, Any]]:
-    path = _cache_path(domain)
-    if not path.exists():
-        return None
-    try:
-        cached = json.loads(path.read_text(encoding="utf-8"))
-        fetched_ms = int(cached.get("fetched_at_ms", 0))
-        if (time.time() * 1000) - fetched_ms <= max_age_ms:
-            return cached
-    except Exception:
-        return None
+    safe_name = re.sub(r"[^a-z0-9.\-]", "_", domain.lower())
+    candidates = [_cache_path(domain)]
+    if CACHE_DIR != BUNDLED_CACHE_DIR and (os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME")):
+        candidates.append(BUNDLED_CACHE_DIR / f"{safe_name}.styleguide.json")
+    for path in candidates:
+        if not path.exists():
+            continue
+        try:
+            cached = json.loads(path.read_text(encoding="utf-8"))
+            fetched_ms = int(cached.get("fetched_at_ms", 0))
+            if (time.time() * 1000) - fetched_ms <= max_age_ms:
+                return cached
+        except Exception:
+            continue
     return None
 
 
@@ -148,16 +168,61 @@ def _normalize_styleguide(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _sanitize_css_value(val: Any, default: str) -> str:
+    text = str(val or "").strip()
+    if not text or any(bad in text.lower() for bad in (";", "{", "}", "/*", "*/", "<", ">", "url(", "expression(", "@import", "\\")):
+        return default
+    text = re.sub(r"[\r\n]+", " ", text)
+    if not re.match(r"^[#a-zA-Z0-9\s.,()%\"'_\-]+$", text):
+        return default
+    return text[:160]
+
+
 def tokens_to_css_variables(tokens: dict[str, Any]) -> str:
     """Formats normalized design tokens into :root and .theme-dark CSS variables."""
-    light = tokens["colors"]["light"]
-    dark = tokens["colors"]["dark"]
-    typo = tokens["typography"]
-    sp = tokens["spacing"]
-    sh = tokens["shadows"]
+    light_raw = tokens["colors"]["light"]
+    dark_raw = tokens["colors"]["dark"]
+    typo_raw = tokens["typography"]
+    sp_raw = tokens["spacing"]
+    sh_raw = tokens["shadows"]
     comp = tokens["components"]
     btn = comp.get("button_primary") or {}
     card = comp.get("card") or {}
+
+    light = {k: _sanitize_css_value(v, d) for k, v, d in (
+        ("background", light_raw.get("background"), "#f8fafc"),
+        ("text", light_raw.get("text"), "#0f172a"),
+        ("accent", light_raw.get("accent"), "#ff4b4b"),
+        ("border", light_raw.get("border"), "#e2e8f0"),
+    )}
+    dark = {k: _sanitize_css_value(v, d) for k, v, d in (
+        ("background", dark_raw.get("background"), "#252423"),
+        ("text", dark_raw.get("text"), "#d5d3d1"),
+        ("accent", dark_raw.get("accent"), "#ff4b4b"),
+        ("border", dark_raw.get("border"), "#615e5b"),
+    )}
+    typo = {k: _sanitize_css_value(v, d) for k, v, d in (
+        ("display_font", typo_raw.get("display_font"), 'DIN, "Helvetica Neue", Helvetica, Arial, sans-serif'),
+        ("body_font", typo_raw.get("body_font"), 'DIN, "Helvetica Neue", Helvetica, Arial, sans-serif'),
+        ("mono_font", typo_raw.get("mono_font"), "Mono, ui-monospace, Menlo, Consolas, monospace"),
+        ("h1_size", typo_raw.get("h1_size"), "64px"),
+        ("h2_size", typo_raw.get("h2_size"), "48px"),
+        ("p_size", typo_raw.get("p_size"), "20px"),
+    )}
+    sp = {k: _sanitize_css_value(v, d) for k, v, d in (
+        ("xs", sp_raw.get("xs"), "8px"),
+        ("sm", sp_raw.get("sm"), "16px"),
+        ("md", sp_raw.get("md"), "28px"),
+        ("lg", sp_raw.get("lg"), "40px"),
+        ("xl", sp_raw.get("xl"), "64px"),
+    )}
+    sh = {k: _sanitize_css_value(v, "none") for k, v in (
+        ("sm", sh_raw.get("sm")),
+        ("md", sh_raw.get("md")),
+        ("lg", sh_raw.get("lg")),
+    )}
+    btn_radius = _sanitize_css_value(btn.get("borderRadius"), "4px")
+    card_radius = _sanitize_css_value(card.get("borderRadius"), "8px")
 
     return f""":root {{
   --brand-bg: {light["background"]};
@@ -178,8 +243,8 @@ def tokens_to_css_variables(tokens: dict[str, Any]) -> str:
   --brand-shadow-sm: {sh["sm"]};
   --brand-shadow-md: {sh["md"]};
   --brand-shadow-lg: {sh["lg"]};
-  --brand-btn-radius: {btn.get("borderRadius") or "4px"};
-  --brand-card-radius: {card.get("borderRadius") or "8px"};
+  --brand-btn-radius: {btn_radius};
+  --brand-card-radius: {card_radius};
 }}
 
 .theme-dark {{

@@ -144,7 +144,7 @@
                     </div>
                     <div class="adm-flex-space-between">
                       <button type="submit" class="adm-btn adm-btn-primary-sm">Save</button>
-                      <button type="submit" formaction="/admin/coding-problem/{{ p.id }}/delete" formmethod="post" class="adm-btn adm-btn-danger" onclick="return confirm('Delete problem {{ p.title }}?');">Delete</button>
+                      <button type="submit" formaction="/admin/coding-problem/{{ p.id }}/delete" formmethod="post" class="adm-btn adm-btn-danger" data-title="{{ p.title }}" onclick="return confirm('Delete problem ' + (this.dataset.title || '') + '?');">Delete</button>
                     </div>
                   </form>
                 </div>

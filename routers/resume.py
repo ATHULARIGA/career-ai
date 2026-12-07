@@ -1,7 +1,9 @@
 
+import asyncio
+import re
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -14,6 +16,160 @@ from core import *
 from services.resume.scoring import clean_scraped_jd
 
 router = APIRouter()
+
+def _build_quota_exceeded_response(request: Request, quota: dict, user_email: str) -> HTMLResponse:
+    saved_res = get_user_saved_resumes(user_email) if user_email else []
+    if not saved_res:
+        saved_res = [{
+            "id": 1,
+            "title": "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
+            "resume_type": "latex",
+            "raw_content": DEFAULT_SAMPLE_RESUME,
+            "target_role": "Data Engineer & Python Developer",
+            "created_ts": int(time.time()),
+            "is_sample": True,
+        }]
+    return templates.TemplateResponse(
+        request=request,
+        name="upload.html",
+        context={
+            "request": request,
+            "user_plan": quota.get("plan", "free"),
+            "resume_quota": quota,
+            "quota_error": "Free plan daily limit reached. Upgrade to Premium for unlimited resume reviews.",
+            "memory": get_user_memory(user_email),
+            "saved_resumes": saved_res,
+        },
+    )
+
+
+async def _extract_resume_input(
+    source_type: str,
+    saved_resume_id: int,
+    latex_code: str,
+    save_resume: str,
+    resume_title: str,
+    target_role: str,
+    user_email: str,
+    file: Optional[UploadFile],
+) -> tuple[str, str, str]:
+    should_save = save_resume in ("1", "on", "true") and bool(user_email)
+    has_file = bool(file and file.filename)
+
+    if source_type == "saved" or (saved_resume_id > 0 and not has_file and not latex_code.strip()):
+        saved = get_saved_resume_by_id(saved_resume_id, user_email)
+        if not saved:
+            raise ValueError("Selected saved resume was not found. Please paste LaTeX code or upload your file.")
+        raw_latex = saved.get("raw_content", "") if saved.get("resume_type") == "latex" else ""
+        text = extract_text_from_latex(raw_latex) if raw_latex else saved.get("raw_content", "")
+        if not target_role.strip() and saved.get("target_role"):
+            target_role = saved.get("target_role")
+        return text, raw_latex, target_role
+
+    if source_type == "latex" or (latex_code.strip() and not has_file):
+        raw_latex = latex_code.strip()
+        if not raw_latex:
+            raise ValueError("Pasted LaTeX code cannot be empty.")
+        text = extract_text_from_latex(raw_latex)
+        if len(text.strip()) < 30:
+            raise ValueError("Could not extract enough readable text from the pasted LaTeX code.")
+        if should_save:
+            save_user_resume(user_email, resume_title.strip() or target_role.strip() or "LaTeX Resume", "latex", raw_latex, target_role)
+        return text, raw_latex, target_role
+
+    if not has_file:
+        raise ValueError("Please select a file to upload, paste your LaTeX code, or select a saved resume.")
+
+    filename = (file.filename or "").lower()
+    from core.helpers import read_upload_bounded
+    content = await read_upload_bounded(file, MAX_UPLOAD_BYTES)
+
+    if filename.endswith(".tex"):
+        raw_latex = content.decode("utf-8", errors="ignore")
+        text = extract_text_from_latex(raw_latex)
+        if should_save:
+            save_user_resume(user_email, resume_title.strip() or file.filename or target_role.strip() or "LaTeX Resume", "latex", raw_latex, target_role)
+        return text, raw_latex, target_role
+
+    if filename.endswith(".pdf"):
+        content_type = (file.content_type or "").lower()
+        if content_type and content_type not in ("application/pdf", "application/x-pdf", "binary/octet-stream"):
+            raise ValueError("Invalid file type. Please upload a PDF.")
+        text = extract_text(file.filename, content)
+        if should_save:
+            save_user_resume(user_email, resume_title.strip() or file.filename or target_role.strip() or "PDF Resume", "pdf_text", text, target_role)
+        return text, "", target_role
+
+    raise ValueError("Only PDF (.pdf) and LaTeX (.tex) resumes are supported.")
+
+
+def _resolve_job_description(request: Request, job_description: str, job_link: str) -> str:
+    if not job_link.strip():
+        return job_description
+
+    is_blocked, wait_sec = is_rate_limited(request, "scrape_job_link", max_attempts=10, window_sec=3600)
+    if is_blocked:
+        if job_description.strip():
+            return job_description
+        wait_str = f"{wait_sec // 60}m {wait_sec % 60}s" if wait_sec > 60 else f"{wait_sec}s"
+        raise ValueError(f"Rate limit exceeded for URL scraping. Please wait {wait_str}, or paste the JD text directly.")
+
+    scrape_res = scrape_job_link(job_link.strip())
+    if isinstance(scrape_res, dict) and scrape_res.get("error") and not job_description.strip():
+        raise ValueError(scrape_res.get("error"))
+
+    scraped_text = scrape_res.get("text", "") if isinstance(scrape_res, dict) else ""
+    if not scraped_text.strip():
+        if job_description.strip():
+            return job_description
+        raise ValueError("Could not extract a readable job description from the provided URL. Please try pasting the text manually instead.")
+
+    if len(scraped_text) > 3000:
+        scraped_text = clean_scraped_jd(scraped_text)
+    return f"Scraped from {job_link}:\n\n{scraped_text}"
+
+
+def _record_resume_run_history(request: Request, user_email: str, report: dict, target_role: str) -> list:
+    version_history = get_recent_resume_runs_for_user(user_email, limit=10) if user_email else request.session.get("resume_versions", [])
+    prev = version_history[-1] if version_history else None
+    scores = report.get("scores", {})
+    overall = float(scores.get("Overall", 0) or 0)
+    ats = float(scores.get("ATS", 0) or 0)
+    coverage = float(report.get("keyword_coverage", 0) or 0)
+
+    report["version_diff"] = (
+        {
+            "overall_delta": round(overall - float(prev.get("overall", 0)), 1),
+            "ats_delta": round(ats - float(prev.get("ats", 0)), 1),
+            "keyword_coverage_delta": round(coverage - float(prev.get("keyword_coverage", 0)), 1),
+        }
+        if prev
+        else None
+    )
+
+    run_entry = {
+        "timestamp": int(time.time()),
+        "overall": overall,
+        "ats": ats,
+        "keyword_coverage": coverage,
+        "status": scores.get("Status", ""),
+        "target_role": target_role or "",
+    }
+    if user_email:
+        try:
+            save_resume_report_for_user(user_email, report, target_role=target_role or "")
+            version_history = get_recent_resume_runs_for_user(user_email, limit=10)
+            if version_history:
+                report["id"] = max(v["id"] for v in version_history)
+            request.session["resume_versions"] = version_history
+            return version_history
+        except Exception as persist_error:
+            logger.warning("resume_report_persist_failed user=%s err=%s", user_email, str(persist_error))
+
+    version_history = (version_history + [run_entry])[-10:]
+    request.session["resume_versions"] = version_history
+    return version_history
+
 
 @router.post("/upload", response_class=HTMLResponse)
 async def upload(
@@ -36,126 +192,19 @@ async def upload(
     user_email = (request.session.get("user_email") or "").strip().lower()
 
     if not quota.get("is_premium") and int(quota.get("remaining", 0)) <= 0:
-        saved_res = get_user_saved_resumes(user_email) if user_email else []
-        if not saved_res:
-            saved_res = [{
-                "id": 1,
-                "title": "Athul Ariga - Data Engineer & Python Developer (LaTeX)",
-                "resume_type": "latex",
-                "raw_content": DEFAULT_ATHUL_RESUME,
-                "target_role": "Data Engineer & Python Developer",
-                "created_ts": int(time.time()),
-                "is_sample": True
-            }]
-        return templates.TemplateResponse(
-            request=request,
-            name="upload.html",
-            context={
-                "request": request,
-                "user_plan": quota.get("plan", "free"),
-                "resume_quota": quota,
-                "quota_error": "Free plan daily limit reached. Upgrade to Premium for unlimited resume reviews.",
-                "memory": get_user_memory(user_email),
-                "saved_resumes": saved_res,
-            },
-        )
+        return _build_quota_exceeded_response(request, quota, user_email)
+
     try:
-        raw_latex = ""
-        text = ""
-
-        # 1. Source: Selected Saved Resume
-        if source_type == "saved" or (saved_resume_id > 0 and not (file and file.filename) and not latex_code.strip()):
-            saved = get_saved_resume_by_id(saved_resume_id, user_email) if user_email else None
-            if not saved:
-                saved = get_saved_resume_by_id(saved_resume_id, "athulariga12@gmail.com")
-            if not saved and (saved_resume_id == 1 or not user_email):
-                saved = {
-                    "id": 1,
-                    "title": "Athul Ariga - Data Engineer & Python Developer (LaTeX)",
-                    "resume_type": "latex",
-                    "raw_content": DEFAULT_ATHUL_RESUME,
-                    "target_role": "Data Engineer & Python Developer",
-                }
-            if not saved:
-                raise ValueError("Selected saved resume was not found. Please paste LaTeX code or upload your file.")
-            if saved.get("resume_type") == "latex":
-                raw_latex = saved.get("raw_content", "")
-                text = extract_text_from_latex(raw_latex)
-            else:
-                text = saved.get("raw_content", "")
-            if not target_role.strip() and saved.get("target_role"):
-                target_role = saved.get("target_role")
-
-        # 2. Source: Pasted LaTeX Code
-        elif source_type == "latex" or (latex_code.strip() and not (file and file.filename)):
-            raw_latex = latex_code.strip()
-            if not raw_latex:
-                raise ValueError("Pasted LaTeX code cannot be empty.")
-            text = extract_text_from_latex(raw_latex)
-            if len(text.strip()) < 30:
-                raise ValueError("Could not extract enough readable text from the pasted LaTeX code.")
-            if save_resume in ("1", "on", "true") and user_email:
-                t = resume_title.strip() or target_role.strip() or "LaTeX Resume"
-                save_user_resume(user_email, t, "latex", raw_latex, target_role)
-
-        # 3. Source: Uploaded File (PDF or .tex)
-        else:
-            if not file or not file.filename:
-                raise ValueError("Please select a file to upload, paste your LaTeX code, or select a saved resume.")
-            filename = (file.filename or "").lower()
-            content = await file.read()
-            if len(content or b"") > MAX_UPLOAD_BYTES:
-                raise ValueError(f"File too large. Max allowed size is {MAX_UPLOAD_BYTES // 1_000_000}MB.")
-
-            if filename.endswith(".tex"):
-                raw_latex = content.decode("utf-8", errors="ignore")
-                text = extract_text_from_latex(raw_latex)
-                if save_resume in ("1", "on", "true") and user_email:
-                    t = resume_title.strip() or file.filename or target_role.strip() or "LaTeX Resume"
-                    save_user_resume(user_email, t, "latex", raw_latex, target_role)
-            elif filename.endswith(".pdf"):
-                content_type = (file.content_type or "").lower()
-                if content_type and content_type not in ("application/pdf", "application/x-pdf", "binary/octet-stream"):
-                    raise ValueError("Invalid file type. Please upload a PDF.")
-                text = extract_text(file.filename, content)
-                if save_resume in ("1", "on", "true") and user_email:
-                    t = resume_title.strip() or file.filename or target_role.strip() or "PDF Resume"
-                    save_user_resume(user_email, t, "pdf_text", text, target_role)
-            else:
-                raise ValueError("Only PDF (.pdf) and LaTeX (.tex) resumes are supported.")
-
+        text, raw_latex, target_role = await _extract_resume_input(
+            source_type, saved_resume_id, latex_code, save_resume, resume_title, target_role, user_email, file
+        )
         if not text.strip():
             raise ValueError("Could not extract readable text from your resume. Please check the content.")
-        
-        # Determine job description: Scrape link if provided, otherwise fallback to manual entry
-        final_jd = job_description
-        if job_link.strip():
-            # 1. Rate Limit Guard
-            scrape_res = {}
-            is_blocked, wait_sec = is_rate_limited(request, "scrape_job_link", max_attempts=10, window_sec=3600)
-            
-            if is_blocked:
-                if not final_jd.strip():
-                    wait_str = f"{wait_sec // 60}m {wait_sec % 60}s" if wait_sec > 60 else f"{wait_sec}s"
-                    raise ValueError(f"Rate limit exceeded for URL scraping. Please wait {wait_str}, or paste the JD text directly.")
-            else:
-                scrape_res = scrape_job_link(job_link.strip())
-                if isinstance(scrape_res, dict) and scrape_res.get("error"):
-                    if not final_jd.strip():
-                        raise ValueError(scrape_res.get("error"))
-                
-            scraped_text = scrape_res.get("text", "") if isinstance(scrape_res, dict) else ""
-            if not scraped_text.strip():
-                if not final_jd.strip():
-                    raise ValueError("Could not extract a readable job description from the provided URL. Please try pasting the text manually instead.")
-            else:
-                # 2. AI Cleanup for large text
-                if len(scraped_text) > 3000:
-                    scraped_text = clean_scraped_jd(scraped_text)
-                final_jd = f"Scraped from {job_link}:\n\n{scraped_text}"
 
+        final_jd = await asyncio.to_thread(_resolve_job_description, request, job_description, job_link)
         consume_resume_quota(request)
-        report = score_resume(
+        report = await asyncio.to_thread(
+            score_resume,
             text=text,
             job_description=final_jd,
             target_role=target_role,
@@ -170,7 +219,6 @@ async def upload(
         report["jd_text"] = final_jd
         report["company_tier"] = company_tier
 
-        user_email = (request.session.get("user_email") or "").strip().lower()
         if user_email and (target_role or "").strip():
             prior_memory = get_user_memory(user_email)
             save_user_memory(
@@ -179,51 +227,16 @@ async def upload(
                 target_company=prior_memory.get("target_company", ""),
                 focus_area=prior_memory.get("focus_area", ""),
             )
-        version_history = get_recent_resume_runs_for_user(user_email, limit=10) if user_email else request.session.get("resume_versions", [])
-        prev = version_history[-1] if version_history else None
+
+        version_history = _record_resume_run_history(request, user_email, report, target_role)
         current_scores = report.get("scores", {})
-        current_overall = float(current_scores.get("Overall", 0) or 0)
-        current_ats = float(current_scores.get("ATS", 0) or 0)
-        current_coverage = float(report.get("keyword_coverage", 0) or 0)
-
-        diff = None
-        if prev:
-            diff = {
-                "overall_delta": round(current_overall - float(prev.get("overall", 0)), 1),
-                "ats_delta": round(current_ats - float(prev.get("ats", 0)), 1),
-                "keyword_coverage_delta": round(current_coverage - float(prev.get("keyword_coverage", 0)), 1),
-            }
-        report["version_diff"] = diff
-
-        run_entry = {
-            "timestamp": int(time.time()),
-            "overall": current_overall,
-            "ats": current_ats,
-            "keyword_coverage": current_coverage,
-            "status": current_scores.get("Status", ""),
-            "target_role": target_role or "",
-        }
-        if user_email:
-            try:
-                save_resume_report_for_user(user_email, report, target_role=target_role or "")
-                version_history = get_recent_resume_runs_for_user(user_email, limit=10)
-                if version_history:
-                    report["id"] = max(v["id"] for v in version_history)
-            except Exception as persist_error:
-                logger.warning("resume_report_persist_failed user=%s err=%s", user_email, str(persist_error))
-                version_history.append(run_entry)
-                version_history = version_history[-10:]
-        else:
-            version_history.append(run_entry)
-            version_history = version_history[-10:]
-        request.session["resume_versions"] = version_history
         log_event(
             "resume_review_completed",
             "resume_review",
             cohort=seniority or "unknown",
             region=region,
             role=target_role or "",
-            metadata={"status": current_scores.get("Status", ""), "overall": current_overall},
+            metadata={"status": current_scores.get("Status", ""), "overall": float(current_scores.get("Overall", 0) or 0)},
         )
         log_model_health(
             "resume_review",
@@ -232,7 +245,6 @@ async def upload(
             latency_ms=(time.time() - start) * 1000.0,
             fallback_used=False,
         )
-
     except Exception as e:
         log_event("resume_review_failed", "resume_review", metadata={"error": str(e)})
         log_model_health(
@@ -244,15 +256,14 @@ async def upload(
             error_message=str(e),
         )
         import urllib.parse
-        error_msg = urllib.parse.quote(str(e))
-        return RedirectResponse(f"/resume?error={error_msg}", status_code=303)
+        return RedirectResponse(f"/resume?error={urllib.parse.quote(str(e))}", status_code=303)
 
     return templates.TemplateResponse(request=request, name="dashboard.html", context={
         "request": request,
         "report": report,
-        "resume_versions": version_history if 'version_history' in locals() else request.session.get("resume_versions", []),
+        "resume_versions": version_history,
         "user_plan": current_user_plan(request),
-        "progress": safe_user_progress_summary((request.session.get("user_email") or "").strip().lower()),
+        "progress": safe_user_progress_summary(user_email),
         "analysis_inputs": {
             "target_role": target_role,
             "seniority": seniority,
@@ -301,14 +312,14 @@ def export_resume_report(request: Request, format: str = "json"):
 
 
 @router.post("/resume/{report_id}/cover_letter", response_class=RedirectResponse)
-async def generate_cover_letter_endpoint(request: Request, report_id: int):
+def generate_cover_letter_endpoint(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return RedirectResponse("/login")
-        
+
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
-        raise ValueError("Report not found or access denied.")
+        raise HTTPException(status_code=404, detail="Report not found or access denied.")
         
     resume_text = report.get("resume_text", "")
     jd_text = report.get("jd_text", "")
@@ -342,7 +353,7 @@ Alex Morgan"""
 
 
 @router.get("/resume/{report_id}/cover_letter", response_class=HTMLResponse)
-async def view_cover_letter_endpoint(request: Request, report_id: int):
+def view_cover_letter_endpoint(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
          return RedirectResponse("/?auth=required")
@@ -368,14 +379,14 @@ async def view_cover_letter_endpoint(request: Request, report_id: int):
     })
 
 @router.post("/resume/{report_id}/fix", response_class=RedirectResponse)
-async def fix_resume_endpoint(request: Request, report_id: int, custom_jd: str = Form("")):
+def fix_resume_endpoint(request: Request, report_id: int, custom_jd: str = Form("")):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return RedirectResponse("/login")
-        
+
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
-        raise ValueError("Report not found or access denied.")
+        raise HTTPException(status_code=404, detail="Report not found or access denied.")
         
     resume_text = report.get("resume_text", "")
     if not resume_text.strip():
@@ -423,13 +434,14 @@ async def fix_resume_with_upload(request: Request, report_id: int, file: UploadF
             update_resume_report_json(report_id, user_email, report)
             return RedirectResponse(f"/resume/{report_id}/fix", status_code=303)
 
-        content = await file.read()
+        from core.helpers import read_upload_bounded
+        content = await read_upload_bounded(file, MAX_UPLOAD_BYTES)
         if not content:
             report["fixed_resume_error"] = "The uploaded file was empty. Please try again."
             update_resume_report_json(report_id, user_email, report)
             return RedirectResponse(f"/resume/{report_id}/fix", status_code=303)
 
-        text = extract_text(file.filename, content)
+        text = await asyncio.to_thread(extract_text, file.filename, content)
         if not text.strip():
             report["fixed_resume_error"] = "Could not extract text from the uploaded PDF. Make sure it's not a scanned image."
             update_resume_report_json(report_id, user_email, report)
@@ -444,8 +456,8 @@ async def fix_resume_with_upload(request: Request, report_id: int, file: UploadF
             generate_tailored_latex_resume,
         )
         jd_text = report.get("jd_text", "")
-        tailored_result = generate_tailored_latex_resume(text, report, jd_text)
-        fixed_md = generate_resume_rewrite(text, report)
+        tailored_result = await asyncio.to_thread(generate_tailored_latex_resume, text, report, jd_text)
+        fixed_md = await asyncio.to_thread(generate_resume_rewrite, text, report)
 
         report["latex_code"] = tailored_result.get("latex_code", "")
         report["diff_changes"] = tailored_result.get("diff_changes", [])
@@ -575,7 +587,7 @@ DEMO_DIFF_CHANGES = [
 @router.api_route("/resume/demo/fix", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @router.api_route("/resume/fix/demo", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @router.api_route("/resume/{report_id}/fix", methods=["GET", "HEAD"], response_class=HTMLResponse)
-async def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
+def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     user_email = (request.session.get("user_email") or "").strip().lower()
     is_demo = (
         request.url.path.endswith("/demo/fix")
@@ -678,7 +690,7 @@ async def save_latex_endpoint(request: Request, report_id: int):
     return JSONResponse({"status": "success", "message": "LaTeX changes saved successfully"})
 
 @router.get("/resume/{report_id}/download-latex")
-async def download_latex_endpoint(request: Request, report_id: int):
+def download_latex_endpoint(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return RedirectResponse("/login")
@@ -686,8 +698,8 @@ async def download_latex_endpoint(request: Request, report_id: int):
     if not report or not report.get("latex_code"):
         return RedirectResponse(f"/resume/{report_id}/fix")
     latex_code = report.get("latex_code", "")
-    target_role = (report.get("target_role") or "resume").lower().replace(" ", "_")
-    filename = f"{target_role}_tailored.tex"
+    raw_role = re.sub(r"[^a-zA-Z0-9_.-]+", "_", (report.get("target_role") or "resume").lower()).strip("_") or "resume"
+    filename = f"{raw_role[:60]}_tailored.tex"
     return Response(
         content=latex_code,
         media_type="application/x-tex",
@@ -956,7 +968,7 @@ def view_dashboard_demo(request: Request):
 
 
 @router.get("/resume/{report_id}", response_class=HTMLResponse)
-async def view_dashboard_by_id(request: Request, report_id: int):
+def view_dashboard_by_id(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
@@ -986,14 +998,13 @@ async def view_dashboard_by_id(request: Request, report_id: int):
     })
 
 @router.post("/resume/{report_id}/test_fit", response_class=RedirectResponse)
-async def test_fit_endpoint(
-    request: Request, 
-    report_id: int, 
-    target_role: str = Form(...), 
-    company_tier: str = Form("General"), 
+def test_fit_endpoint(
+    request: Request,
+    report_id: int,
+    target_role: str = Form(...),
+    company_tier: str = Form("General"),
     jd_text: str = Form("")
 ):
-    from fastapi import HTTPException
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return RedirectResponse("/login")
@@ -1038,13 +1049,12 @@ async def test_fit_endpoint(
     
     return RedirectResponse(f"/resume/{report_id}", status_code=303)
 
-@router.get("/resume/{report_id}/test_fit/remove/{index}", response_class=RedirectResponse)
-async def remove_fit_endpoint(request: Request, report_id: int, index: int):
+@router.post("/resume/{report_id}/test_fit/remove/{index}", response_class=RedirectResponse)
+def remove_fit_endpoint(request: Request, report_id: int, index: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return RedirectResponse("/login")
-        
-    from fastapi import HTTPException
+
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
         raise HTTPException(status_code=404, detail="Report not found or access denied.")
@@ -1059,7 +1069,7 @@ async def remove_fit_endpoint(request: Request, report_id: int, index: int):
 
 
 @router.post("/resume/saved/{resume_id}/delete")
-async def delete_saved_resume_endpoint(request: Request, resume_id: int):
+def delete_saved_resume_endpoint(request: Request, resume_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return RedirectResponse("/login")
@@ -1071,7 +1081,7 @@ async def delete_saved_resume_endpoint(request: Request, resume_id: int):
 
 
 @router.get("/resume/saved/{resume_id}")
-async def get_saved_resume_endpoint(request: Request, resume_id: int):
+def get_saved_resume_endpoint(request: Request, resume_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
         return JSONResponse({"status": "error", "message": "Not authenticated"}, status_code=401)

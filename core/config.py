@@ -1,7 +1,10 @@
+import hashlib
+import hmac
 import logging
 import os
 import secrets
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from fastapi.templating import Jinja2Templates
@@ -46,16 +49,36 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        app_env = (os.getenv("APP_ENV") or "development").strip().lower()
+        app_env = (os.getenv("APP_ENV") or ("production" if os.getenv("VERCEL") else "development")).strip().lower()
         is_prod = app_env == "production" or bool(os.getenv("VERCEL"))
-        default_hosts = "*" if os.getenv("VERCEL") else "localhost,127.0.0.1,testserver,*.onrender.com,*.vercel.app,*.replit.app"
+        default_host_list = ["localhost", "127.0.0.1", "testserver", "*.vercel.app", "*.onrender.com", "*.replit.app"]
+        for env_key in ("PUBLIC_BASE_URL", "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            raw_val = (os.getenv(env_key) or "").strip()
+            if not raw_val:
+                continue
+            parsed_host = (urlparse(raw_val if "://" in raw_val else f"https://{raw_val}").netloc or "").split(":")[0].lower()
+            if parsed_host and parsed_host not in default_host_list:
+                default_host_list.append(parsed_host)
+        default_hosts = ",".join(default_host_list)
         trusted_hosts = [h.strip() for h in (os.getenv("TRUSTED_HOSTS") or default_hosts).split(",") if h.strip()]
 
         secret = os.getenv("SESSION_SECRET_KEY") or os.getenv("SESSION_SECRET")
         if not secret:
             if is_prod:
-                secret = secrets.token_urlsafe(32)
-                logging.getLogger(__name__).warning("SESSION_SECRET_KEY not configured in production; generated ephemeral key.")
+                entropy_parts = [
+                    os.getenv("DATABASE_URL") or "",
+                    os.getenv("ADMIN_PASSWORD") or "",
+                    os.getenv("GOOGLE_CLIENT_SECRET") or "",
+                    os.getenv("VERCEL_PROJECT_ID") or "",
+                ]
+                entropy_seed = "|".join(p for p in entropy_parts if p)
+                if entropy_seed:
+                    # Deterministic cross-instance key when SESSION_SECRET_KEY is unset on serverless.
+                    secret = hmac.new(b"resumate-fallback-session-key", entropy_seed.encode("utf-8"), hashlib.sha256).hexdigest()
+                    logging.getLogger(__name__).error("SESSION_SECRET_KEY not configured in production; using derived fallback key. Set SESSION_SECRET_KEY explicitly.")
+                else:
+                    secret = secrets.token_urlsafe(32)
+                    logging.getLogger(__name__).warning("SESSION_SECRET_KEY not configured in production; generated ephemeral key.")
             else:
                 secret = "dev-only-change-this-secret"
 
@@ -68,7 +91,7 @@ class Settings:
             free_resume_daily_limit=max(1, int(os.getenv("FREE_RESUME_DAILY_LIMIT") or 3)),
             coding_max_code_chars=max(2000, int(os.getenv("CODING_MAX_CODE_CHARS") or 40000)),
             coding_max_custom_input_chars=max(100, int(os.getenv("CODING_MAX_CUSTOM_INPUT_CHARS") or 10000)),
-            coding_async_judge=_env_bool("CODING_ASYNC_JUDGE", "true"),
+            coding_async_judge=_env_bool("CODING_ASYNC_JUDGE", "false" if is_prod else "true"),
             coding_deep_insights=_env_bool("CODING_DEEP_INSIGHTS", "false"),
             trusted_hosts=trusted_hosts,
             enable_https_redirect=_env_bool("ENABLE_HTTPS_REDIRECT", "false"),
@@ -86,6 +109,7 @@ class Settings:
 settings = Settings.from_env()
 
 APP_ENV = settings.app_env
+IS_PRODUCTION = settings.is_production
 CSRF_STRICT = settings.csrf_strict
 REQUESTS_PER_MINUTE = settings.requests_per_minute
 MAX_UPLOAD_BYTES = settings.max_upload_bytes

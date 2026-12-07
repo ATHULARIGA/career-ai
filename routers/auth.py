@@ -19,13 +19,39 @@ _log = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _safe_public_base_url(request: Request) -> str:
+    """Resolve a validated base URL for redirects/links, rejecting untrusted Host headers."""
+    from core.config import PUBLIC_BASE_URL, TRUSTED_HOSTS
+
+    host = (request.headers.get("x-forwarded-host") or request.url.netloc or "").split(",")[0].strip().lower()
+    host_only = host.split(":", 1)[0]
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip().lower()
+    if proto not in ("http", "https"):
+        proto = "https"
+
+    def _is_trusted(h: str) -> bool:
+        if not h:
+            return False
+        for pattern in TRUSTED_HOSTS or []:
+            p = pattern.strip().lower().split(":", 1)[0]
+            if not p or p == "*":
+                continue
+            if p.startswith("*.") and (h.endswith(p[1:]) or h == p[2:]):
+                return True
+            if h == p:
+                return True
+        return False
+
+    if _is_trusted(host_only):
+        return f"{proto}://{host}"
+    return PUBLIC_BASE_URL
+
+
 def get_google_redirect_uri(request: Request) -> str:
     env_uri = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
     if env_uri:
         return env_uri
-    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
-    host = request.headers.get("x-forwarded-host", request.url.netloc)
-    return f"{proto}://{host}/auth/google/callback"
+    return f"{_safe_public_base_url(request)}/auth/google/callback"
 
 
 @router.get("/auth/google", response_class=RedirectResponse)
@@ -52,33 +78,15 @@ def google_auth_login(request: Request):
     return RedirectResponse(google_url, status_code=303)
 
 
-@router.get("/auth/google/callback", response_class=RedirectResponse)
-def google_auth_callback(request: Request):
-    error = request.query_params.get("error")
-    if error:
-        _log.info("Google OAuth returned error: %s", error)
-        return RedirectResponse("/login?error=Google+Sign-In+was+cancelled", status_code=303)
+def _login_error_redirect(message: str) -> RedirectResponse:
+    from urllib.parse import quote_plus
 
-    client_id = (os.getenv("GOOGLE_CLIENT_ID") or os.getenv("google_client_id") or "").strip().strip("'\"")
-    client_secret = (os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("google_client_secret") or "").strip().strip("'\"")
-    if not client_id or not client_secret:
-        return RedirectResponse("/login?error=Google+OAuth+credentials+are+not+configured", status_code=303)
+    return RedirectResponse(f"/login?error={quote_plus(message)}", status_code=303)
 
-    query_state = request.query_params.get("state")
-    saved_state = request.session.pop("oauth_state", None)
-    if not saved_state or saved_state != query_state:
-        _log.warning("Google OAuth state mismatch: saved=%s, query=%s", saved_state, query_state)
-        return RedirectResponse("/login?error=Invalid+or+expired+session.+Please+try+again.", status_code=303)
 
-    code = request.query_params.get("code")
-    if not code:
-        return RedirectResponse("/login?error=Missing+authorization+code+from+Google", status_code=303)
-
-    redirect_uri = get_google_redirect_uri(request)
-
-    # 1. Exchange code for access token
+def _exchange_google_code(code: str, client_id: str, client_secret: str, redirect_uri: str) -> tuple[Optional[str], Optional[RedirectResponse]]:
     try:
-        token_resp = requests.post(
+        resp = requests.post(
             "https://oauth2.googleapis.com/token",
             data={
                 "code": code,
@@ -90,89 +98,128 @@ def google_auth_callback(request: Request):
             headers={"Accept": "application/json"},
             timeout=10,
         )
-        if token_resp.status_code != 200:
-            _log.error("Google token exchange failed: %s %s", token_resp.status_code, token_resp.text)
-            return RedirectResponse("/login?error=Failed+to+exchange+Google+authorization+token", status_code=303)
-        token_data = token_resp.json()
-        access_token = token_data.get("access_token")
-        if not access_token:
-            return RedirectResponse("/login?error=Failed+to+obtain+access+token+from+Google", status_code=303)
-    except Exception as e:
-        _log.error("Google token request exception: %s", e)
-        return RedirectResponse("/login?error=Error+connecting+to+Google+authentication+service", status_code=303)
+    except Exception as exc:
+        _log.error("Google token request exception: %s", exc)
+        return None, _login_error_redirect("Error connecting to Google authentication service")
 
-    # 2. Fetch user profile from Google UserInfo
+    if resp.status_code != 200:
+        _log.error("Google token exchange failed: %s %s", resp.status_code, resp.text)
+        return None, _login_error_redirect("Failed to exchange Google authorization token")
+
+    access_token = resp.json().get("access_token")
+    if not access_token:
+        return None, _login_error_redirect("Failed to obtain access token from Google")
+    return access_token, None
+
+
+def _fetch_google_userinfo(access_token: str) -> tuple[Optional[dict], Optional[RedirectResponse]]:
     try:
-        userinfo_resp = requests.get(
+        resp = requests.get(
             "https://www.googleapis.com/oauth2/v3/userinfo",
             headers={"Authorization": f"Bearer {access_token}"},
             timeout=10,
         )
-        if userinfo_resp.status_code != 200:
-            _log.error("Google userinfo fetch failed: %s %s", userinfo_resp.status_code, userinfo_resp.text)
-            return RedirectResponse("/login?error=Failed+to+retrieve+Google+user+profile", status_code=303)
-        user_info = userinfo_resp.json()
-    except Exception as e:
-        _log.error("Google userinfo request exception: %s", e)
-        return RedirectResponse("/login?error=Error+fetching+Google+user+profile", status_code=303)
+    except Exception as exc:
+        _log.error("Google userinfo request exception: %s", exc)
+        return None, _login_error_redirect("Error fetching Google user profile")
 
-    email = (user_info.get("email") or "").strip().lower()
-    if not email or "@" not in email:
-        return RedirectResponse("/login?error=Google+did+not+provide+a+valid+email+address", status_code=303)
+    if resp.status_code != 200:
+        _log.error("Google userinfo fetch failed: %s %s", resp.status_code, resp.text)
+        return None, _login_error_redirect("Failed to retrieve Google user profile")
+    return resp.json(), None
 
-    full_name = (user_info.get("name") or user_info.get("given_name") or email.split("@")[0]).strip()
-    if len(full_name) < 2:
-        full_name = email.split("@")[0].capitalize()
 
-    # 3. Look up or create user in database
+def _sync_google_user(email: str, full_name: str) -> tuple[int, str, str, str]:
     conn = db.get_conn()
     cur = conn.cursor()
     try:
         db.execute(cur, "SELECT id, full_name, role, plan FROM users WHERE email=?", (email,))
         row = cur.fetchone()
+        has_auth_provider = "auth_provider" in db.list_columns(conn, "users")
         if row:
             user_id = int(row[0])
             full_name = row[1] or full_name
             role = row[2] or "user"
             plan = row[3] or "free"
-            cols = db.list_columns(conn, "users")
-            if "auth_provider" in cols:
+            if has_auth_provider:
                 db.execute(cur, "UPDATE users SET auth_provider='google' WHERE id=?", (user_id,))
                 conn.commit()
+            return user_id, full_name, role, plan
+
+        dummy_hash = hash_password(f"oauth:google:{secrets.token_hex(16)}")
+        now = int(time.time())
+        if has_auth_provider:
+            db.execute(
+                cur,
+                "INSERT INTO users(full_name,email,password_hash,role,plan,auth_provider,password_updated_ts,created_ts) VALUES(?,?,?,?,?,?,?,?)",
+                (full_name, email, dummy_hash, "user", "free", "google", now, now),
+            )
         else:
-            dummy_hash = hash_password(f"oauth:google:{secrets.token_hex(16)}")
-            now = int(time.time())
-            cols = db.list_columns(conn, "users")
-            if "auth_provider" in cols:
-                db.execute(cur,
-                    "INSERT INTO users(full_name,email,password_hash,role,plan,auth_provider,password_updated_ts,created_ts) VALUES(?,?,?,?,?,?,?,?)",
-                    (full_name, email, dummy_hash, "user", "free", "google", now, now)
-                )
-            else:
-                db.execute(cur,
-                    "INSERT INTO users(full_name,email,password_hash,role,plan,password_updated_ts,created_ts) VALUES(?,?,?,?,?,?,?)",
-                    (full_name, email, dummy_hash, "user", "free", now, now)
-                )
-            conn.commit()
-            db.execute(cur, "SELECT id FROM users WHERE email=?", (email,))
-            created_row = cur.fetchone()
-            user_id = int((created_row or [0])[0] or 0)
-            role = "user"
-            plan = "free"
+            db.execute(
+                cur,
+                "INSERT INTO users(full_name,email,password_hash,role,plan,password_updated_ts,created_ts) VALUES(?,?,?,?,?,?,?)",
+                (full_name, email, dummy_hash, "user", "free", now, now),
+            )
+        conn.commit()
+        db.execute(cur, "SELECT id FROM users WHERE email=?", (email,))
+        created_row = cur.fetchone()
+        return int((created_row or [0])[0] or 0), full_name, "user", "free"
+    finally:
+        conn.close()
+
+
+@router.get("/auth/google/callback", response_class=RedirectResponse)
+def google_auth_callback(request: Request):
+    if error := request.query_params.get("error"):
+        _log.info("Google OAuth returned error: %s", error)
+        return _login_error_redirect("Google Sign-In was cancelled")
+
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or os.getenv("google_client_id") or "").strip().strip("'\"")
+    client_secret = (os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("google_client_secret") or "").strip().strip("'\"")
+    if not client_id or not client_secret:
+        return _login_error_redirect("Google OAuth credentials are not configured")
+
+    query_state = request.query_params.get("state")
+    saved_state = request.session.pop("oauth_state", None)
+    if not saved_state or saved_state != query_state:
+        _log.warning("Google OAuth state mismatch: saved=%s, query=%s", saved_state, query_state)
+        return _login_error_redirect("Invalid or expired session. Please try again.")
+
+    code = request.query_params.get("code")
+    if not code:
+        return _login_error_redirect("Missing authorization code from Google")
+
+    access_token, err_resp = _exchange_google_code(code, client_id, client_secret, get_google_redirect_uri(request))
+    if err_resp:
+        return err_resp
+
+    user_info, err_resp = _fetch_google_userinfo(access_token)
+    if err_resp:
+        return err_resp
+
+    email = (user_info.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        return _login_error_redirect("Google did not provide a valid email address")
+    if user_info.get("email_verified") is False:
+        return _login_error_redirect("Google account email is not verified")
+
+    full_name = (user_info.get("name") or user_info.get("given_name") or email.split("@")[0]).strip()
+    if len(full_name) < 2:
+        full_name = email.split("@")[0].capitalize()
+
+    try:
+        user_id, full_name, role, plan = _sync_google_user(email, full_name)
     except Exception:
         _log.error("Google user database sync failed: %s", traceback.format_exc())
-        conn.close()
-        return RedirectResponse("/login?error=Account+creation+failed.+Please+try+again.", status_code=303)
-    conn.close()
+        return _login_error_redirect("Account creation failed. Please try again.")
 
-    # 4. Set session
+    # Never elevate to admin via Google OAuth; /admin requires explicit /admin-login.
+    request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
     request.session["user_email"] = email
-    request.session["user_role"] = role
+    request.session["user_role"] = "user" if role == "admin" else role
     request.session["user_plan"] = plan
-    request.session.pop("admin", None)
-    request.session.pop("admin_user", None)
 
     return RedirectResponse("/?auth=success", status_code=303)
 
@@ -189,6 +236,15 @@ def signup(
         return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": "Request blocked."})
     full_name = full_name.strip()
     email = email.strip().lower()
+    blocked, retry = is_rate_limited(request, "signup", identity=email, max_attempts=15, window_sec=300, block_sec=600)
+    if blocked:
+        return templates.TemplateResponse(
+            request=request,
+            name="signup.html",
+            status_code=429,
+            context={"request": request, "error": f"Too many signup attempts. Try again in {retry}s."},
+        )
+    record_auth_failure(request, "signup", identity=email, window_sec=300)
 
     if len(full_name) < 2:
         return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": "Enter a valid name."})
@@ -230,13 +286,12 @@ def signup(
         return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": "Signup failed. Please try again or contact support."})
     conn.close()
 
+    request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
     request.session["user_email"] = email
     request.session["user_role"] = "user"
     request.session["user_plan"] = "free"
-    request.session.pop("admin", None)
-    request.session.pop("admin_user", None)
     return RedirectResponse("/", status_code=303)
 
 
@@ -267,53 +322,52 @@ def login(
         and is_admin_identity
         and hmac.compare_digest(password.encode("utf-8"), admin_password.encode("utf-8"))
     ):
-        # Log admin in as a regular session for site access.
-        # admin=True is NOT set here — go to /admin-login for admin panel.
+        # Log admin in as a regular non-admin session for site access.
+        # Admin panel access exclusively requires /admin-login.
         request.session.clear()
         request.session["user_id"] = -1
         request.session["user_name"] = "Admin"
         request.session["user_email"] = admin_email or admin_username
-        request.session["user_role"] = "admin"
+        request.session["user_role"] = "user"
         request.session["user_plan"] = "premium"
         record_auth_success(request, "login", identity=email)
         log_audit("admin", "admin_site_login", "Admin logged into site via /login")
         return RedirectResponse("/", status_code=303)
 
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT id, full_name, email, password_hash, role, plan FROM users WHERE email=?", (email,))
-    row = cur.fetchone()
-    if not row or not verify_password(row[3], password):
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT id, full_name, email, password_hash, role, plan FROM users WHERE email=?", (email,))
+        row = cur.fetchone()
+        if not row or not verify_password(row[3], password):
+            record_auth_failure(request, "login", identity=email)
+            return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "error": "Invalid email or password."})
+        if not str(row[3]).startswith("pbkdf2_sha256$"):
+            db.execute(
+                cur,
+                "UPDATE users SET password_hash=?, password_updated_ts=? WHERE id=?",
+                (hash_password(password), int(time.time()), int(row[0])),
+            )
+            conn.commit()
+    finally:
         conn.close()
-        record_auth_failure(request, "login", identity=email)
-        return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "error": "Invalid email or password."})
-    if not str(row[3]).startswith("pbkdf2_sha256$"):
-        db.execute(cur, 
-            "UPDATE users SET password_hash=?, password_updated_ts=? WHERE id=?",
-            (hash_password(password), int(time.time()), int(row[0])),
-        )
-        conn.commit()
-    conn.close()
     record_auth_success(request, "login", identity=email)
 
+    db_role = (row[4] or "user").strip().lower()
     request.session.clear()
     request.session["user_id"] = int(row[0])
     request.session["user_name"] = row[1]
     request.session["user_email"] = row[2]
-    request.session["user_role"] = row[4] or "user"
+    # Admin panel access exclusively requires /admin-login (never auto-elevate via /login).
+    request.session["user_role"] = "user" if db_role == "admin" else db_role
     request.session["user_plan"] = (row[5] or "free")
+    request.session["login_ts"] = int(time.time())
     return RedirectResponse("/", status_code=303)
 
 
 @router.get("/logout")
 def logout(request: Request):
-    request.session.pop("user_id", None)
-    request.session.pop("user_name", None)
-    request.session.pop("user_email", None)
-    request.session.pop("user_role", None)
-    request.session.pop("user_plan", None)
-    request.session.pop("admin", None)
-    request.session.pop("admin_user", None)
+    request.session.clear()
     return RedirectResponse("/", status_code=303)
 
 
@@ -356,33 +410,34 @@ def create_premium_request(
         return RedirectResponse("/pricing?status=invalid-link", status_code=303)
 
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        SELECT id FROM premium_requests
-        WHERE user_email=? AND status='pending'
-        ORDER BY created_ts DESC
-        LIMIT 1
-        """,
-        (user_email,),
-    )
-    pending = cur.fetchone()
-    if pending:
-        conn.close()
-        return RedirectResponse("/pricing?status=already-pending", status_code=303)
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT id FROM premium_requests
+            WHERE user_email=? AND status='pending'
+            ORDER BY created_ts DESC
+            LIMIT 1
+            """,
+            (user_email,),
+        )
+        pending = cur.fetchone()
+        if pending:
+            return RedirectResponse("/pricing?status=already-pending", status_code=303)
 
-    db.execute(
-        cur,
-        """
-        INSERT INTO premium_requests(
-            user_id,user_email,upi_txn_ref,amount,screenshot_url,notes,status,created_ts
-        ) VALUES(?,?,?,?,?,?,?,?)
-        """,
-        (user_id, user_email, upi_txn_ref[:120], amount[:40], screenshot_url[:400], notes[:1000], "pending", int(time.time())),
-    )
-    conn.commit()
-    conn.close()
+        db.execute(
+            cur,
+            """
+            INSERT INTO premium_requests(
+                user_id,user_email,upi_txn_ref,amount,screenshot_url,notes,status,created_ts
+            ) VALUES(?,?,?,?,?,?,?,?)
+            """,
+            (user_id, user_email, upi_txn_ref[:120], amount[:40], screenshot_url[:400], notes[:1000], "pending", int(time.time())),
+        )
+        conn.commit()
+    finally:
+        conn.close()
     log_audit(user_email or "user", "premium_request_submitted", f"txn={upi_txn_ref[:40]}")
     return RedirectResponse("/pricing?status=submitted", status_code=303)
 
@@ -393,14 +448,31 @@ def delete_account(request: Request):
     if not user_email or is_admin_session(request):
         return RedirectResponse("/", status_code=303)
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "DELETE FROM users WHERE email=?", (user_email,))
-    db.execute(cur, "DELETE FROM resume_reports WHERE user_email=?", (user_email,))
-    db.execute(cur, "DELETE FROM coding_submissions WHERE user_email=?", (user_email,))
-    db.execute(cur, "DELETE FROM premium_requests WHERE user_email=?", (user_email,))
-    db.execute(cur, "DELETE FROM user_memory WHERE user_email=?", (user_email,))
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        for stmt in (
+            "DELETE FROM users WHERE email=?",
+            "DELETE FROM resume_reports WHERE user_email=?",
+            "DELETE FROM coding_submissions WHERE user_email=?",
+            "DELETE FROM coding_judge_jobs WHERE user_email=?",
+            "DELETE FROM coding_attempt_timeline WHERE user_email=?",
+            "DELETE FROM saved_resumes WHERE user_email=?",
+            "DELETE FROM interview_sessions WHERE user_email=?",
+            "DELETE FROM user_cheatsheets WHERE user_email=?",
+            "DELETE FROM user_card_states WHERE user_email=?",
+            "DELETE FROM bookings WHERE LOWER(email)=?",
+            "DELETE FROM premium_requests WHERE user_email=?",
+            "DELETE FROM user_memory WHERE user_email=?",
+            "DELETE FROM user_events WHERE LOWER(user_id)=?",
+        ):
+            try:
+                db.execute(cur, stmt, (user_email,))
+            except Exception:
+                if db.is_postgres():
+                    conn.rollback()
+        conn.commit()
+    finally:
+        conn.close()
     request.session.clear()
     return RedirectResponse("/", status_code=303)
 
@@ -418,22 +490,25 @@ def forgot_password(request: Request, email: str = Form(...), website: str = For
             context={"request": request, "error": f"Too many requests. Try again in {retry}s."},
         )
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT id FROM users WHERE email=?", (email,))
-    row = cur.fetchone()
-    if row:
-        token = secrets.token_urlsafe(28)
-        expiry = int(time.time()) + 1800
-        db.execute(cur, 
-            "UPDATE users SET reset_token=?, reset_token_expiry=? WHERE id=?",
-            (token, expiry, int(row[0])),
-        )
-        conn.commit()
-        base = str(request.base_url).rstrip("/")
-        reset_link = f"{base}/reset-password?token={token}"
-        body = f"Reset your ResuMate password using this link:\n\n{reset_link}\n\nThis link expires in 30 minutes."
-        send_mail(email, subject="ResuMate Password Reset", body=body)
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT id FROM users WHERE email=?", (email,))
+        row = cur.fetchone()
+        if row:
+            token = secrets.token_urlsafe(28)
+            expiry = int(time.time()) + 1800
+            db.execute(
+                cur,
+                "UPDATE users SET reset_token=?, reset_token_expiry=? WHERE id=?",
+                (token, expiry, int(row[0])),
+            )
+            conn.commit()
+            base = _safe_public_base_url(request)
+            reset_link = f"{base}/reset-password?token={token}"
+            body = f"Reset your ResuMate password using this link:\n\n{reset_link}\n\nThis link expires in 30 minutes."
+            send_mail(email, subject="ResuMate Password Reset", body=body)
+    finally:
+        conn.close()
     record_auth_success(request, "forgot_password", identity=email)
     return templates.TemplateResponse(
         request=request,
@@ -455,6 +530,15 @@ def reset_password(
     token = (token or "").strip()
     if not token:
         return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "error": "Reset token is required.", "token": token})
+    blocked, retry = is_rate_limited(request, "reset_password", identity=token[:24], max_attempts=10, window_sec=300, block_sec=900)
+    if blocked:
+        return templates.TemplateResponse(
+            request=request,
+            name="reset_password.html",
+            status_code=429,
+            context={"request": request, "error": f"Too many attempts. Try again in {retry}s.", "token": token},
+        )
+    record_auth_failure(request, "reset_password", identity=token[:24], window_sec=300)
     pw_error = validate_password_strength(password)
     if pw_error:
         return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "error": pw_error, "token": token})
@@ -463,21 +547,24 @@ def reset_password(
 
     now = int(time.time())
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        "SELECT id, email, reset_token_expiry FROM users WHERE reset_token=?",
-        (token,),
-    )
-    row = cur.fetchone()
-    if not row or int(row[2] or 0) < now:
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT id, email, reset_token_expiry FROM users WHERE reset_token=?",
+            (token,),
+        )
+        row = cur.fetchone()
+        if not row or int(row[2] or 0) < now:
+            return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "error": "Token is invalid or expired.", "token": token})
+        db.execute(
+            cur,
+            "UPDATE users SET password_hash=?, password_updated_ts=?, reset_token=NULL, reset_token_expiry=0 WHERE id=?",
+            (hash_password(password), now, int(row[0])),
+        )
+        conn.commit()
+    finally:
         conn.close()
-        return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "error": "Token is invalid or expired.", "token": token})
-    db.execute(cur, 
-        "UPDATE users SET password_hash=?, password_updated_ts=?, reset_token=NULL, reset_token_expiry=0 WHERE id=?",
-        (hash_password(password), now, int(row[0])),
-    )
-    conn.commit()
-    conn.close()
     return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "message": "Password reset successful. Please login."})
 
 

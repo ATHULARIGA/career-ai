@@ -132,6 +132,15 @@ def get_conn():
     return PooledPostgresConnection(raw)
 
 
+def get_db_dep():
+    """FastAPI dependency yielding a pooled/SQLite connection and closing it cleanly."""
+    conn = get_conn()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def adapt_query(query: str) -> str:
     if is_postgres():
         return query.replace("?", "%s")
@@ -171,9 +180,16 @@ def list_columns(conn, table: str) -> list[str]:
     return [r[1] for r in cur.fetchall()]
 
 
+_ENSURED_COLS: set[tuple[str, str, str]] = set()
+
+
 def ensure_column(conn, table: str, column: str, col_type_sql: str):
+    cache_key = (get_database_url() or get_sqlite_path(), table, column)
+    if cache_key in _ENSURED_COLS:
+        return
     cols = list_columns(conn, table)
     if column in cols:
+        _ENSURED_COLS.add(cache_key)
         return
     cur = conn.cursor()
     if is_postgres():
@@ -181,3 +197,4 @@ def ensure_column(conn, table: str, column: str, col_type_sql: str):
     else:
         cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_type_sql}")
     conn.commit()
+    _ENSURED_COLS.add(cache_key)

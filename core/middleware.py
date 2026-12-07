@@ -112,7 +112,7 @@ _CSP_COMMON_TAIL = (
     "object-src 'none'; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
-    "form-action 'self';"
+    "form-action 'self' https://www.overleaf.com;"
 )
 _PRIVATE_ROBOTS_PATHS = {"/login", "/signup", "/admin-login", "/forgot-password", "/reset-password", "/account"}
 _TRAFFIC_SKIP_PATHS = {"/favicon.ico", "/robots.txt", "/sitemap.xml"}
@@ -121,6 +121,10 @@ _TRAFFIC_SKIP_PATHS = {"/favicon.ico", "/robots.txt", "/sitemap.xml"}
 def _is_rate_limited_ip(ip: str, now: float) -> bool:
     if ip == "testclient" or os.getenv("PYTEST_CURRENT_TEST"):
         return False
+    if len(_rate_hits) > 2000:
+        stale = [k for k, q in _rate_hits.items() if not q or (now - q[-1] > 60)]
+        for k in stale:
+            _rate_hits.pop(k, None)
     dq = _rate_hits[ip]
     while dq and now - dq[0] > 60:
         dq.popleft()
@@ -189,7 +193,7 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
             return PlainTextResponse("Too Many Requests", status_code=429, headers={"X-Request-ID": req_id})
 
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-            csrf_exempt = path.startswith(("/mindmap", "/skill-info", "/healthz"))
+            csrf_exempt = path.startswith(("/healthz",))
             if not csrf_exempt and not _same_origin(request):
                 return PlainTextResponse("CSRF validation failed", status_code=403, headers={"X-Request-ID": req_id})
 

@@ -30,48 +30,50 @@ def ensure_coding_rounds_tables() -> None:
     if _ROUNDS_SCHEMA_READY:
         return
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        CREATE TABLE IF NOT EXISTS coding_rounds(
-            round_id TEXT PRIMARY KEY,
-            organizer_token TEXT NOT NULL,
-            title TEXT NOT NULL,
-            organizer_name TEXT,
-            organizer_email TEXT,
-            duration_min INTEGER NOT NULL DEFAULT 45,
-            starts_ts INTEGER NOT NULL DEFAULT 0,
-            expires_ts INTEGER NOT NULL DEFAULT 0,
-            questions_json TEXT NOT NULL,
-            created_ts INTEGER NOT NULL
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            CREATE TABLE IF NOT EXISTS coding_rounds(
+                round_id TEXT PRIMARY KEY,
+                organizer_token TEXT NOT NULL,
+                title TEXT NOT NULL,
+                organizer_name TEXT,
+                organizer_email TEXT,
+                duration_min INTEGER NOT NULL DEFAULT 45,
+                starts_ts INTEGER NOT NULL DEFAULT 0,
+                expires_ts INTEGER NOT NULL DEFAULT 0,
+                questions_json TEXT NOT NULL,
+                created_ts INTEGER NOT NULL
+            )
+            """,
         )
-        """,
-    )
-    db.execute(
-        cur,
-        """
-        CREATE TABLE IF NOT EXISTS coding_round_attempts(
-            attempt_id TEXT PRIMARY KEY,
-            round_id TEXT NOT NULL,
-            candidate_name TEXT NOT NULL,
-            candidate_email TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'in_progress',
-            started_ts INTEGER NOT NULL,
-            finished_ts INTEGER NOT NULL DEFAULT 0,
-            solved_count INTEGER NOT NULL DEFAULT 0,
-            total_problems INTEGER NOT NULL DEFAULT 0,
-            score_pct INTEGER NOT NULL DEFAULT 0,
-            results_json TEXT,
-            code_json TEXT,
-            email_sent INTEGER NOT NULL DEFAULT 0
+        db.execute(
+            cur,
+            """
+            CREATE TABLE IF NOT EXISTS coding_round_attempts(
+                attempt_id TEXT PRIMARY KEY,
+                round_id TEXT NOT NULL,
+                candidate_name TEXT NOT NULL,
+                candidate_email TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'in_progress',
+                started_ts INTEGER NOT NULL,
+                finished_ts INTEGER NOT NULL DEFAULT 0,
+                solved_count INTEGER NOT NULL DEFAULT 0,
+                total_problems INTEGER NOT NULL DEFAULT 0,
+                score_pct INTEGER NOT NULL DEFAULT 0,
+                results_json TEXT,
+                code_json TEXT,
+                email_sent INTEGER NOT NULL DEFAULT 0
+            )
+            """,
         )
-        """,
-    )
-    db.execute(cur, "CREATE INDEX IF NOT EXISTS idx_coding_round_attempts_round ON coding_round_attempts(round_id, started_ts DESC)")
-    conn.commit()
-    conn.close()
-    _ROUNDS_SCHEMA_READY = True
+        db.execute(cur, "CREATE INDEX IF NOT EXISTS idx_coding_round_attempts_round ON coding_round_attempts(round_id, started_ts DESC)")
+        conn.commit()
+        _ROUNDS_SCHEMA_READY = True
+    finally:
+        conn.close()
 
 
 def _row_to_dict(cur, row) -> dict[str, Any]:
@@ -325,25 +327,47 @@ def record_round_problem_submission(
         total_problems = max(1, len(round_obj.get("questions") or []))
         score_pct = round((solved_count / total_problems) * 100)
         conn = db.get_conn()
-        cur = conn.cursor()
-        db.execute(
-            cur,
-            """
-            UPDATE coding_round_attempts
-            SET results_json=?, code_json=?, solved_count=?, total_problems=?, score_pct=?
-            WHERE attempt_id=?
-            """,
-            (
-                json.dumps(results_map),
-                json.dumps(code_map),
-                solved_count,
-                total_problems,
-                score_pct,
-                attempt["attempt_id"],
-            ),
-        )
-        conn.commit()
-        conn.close()
+        try:
+            cur = conn.cursor()
+            # Re-read current JSON maps inside transaction to avoid overwriting concurrent problem submissions.
+            db.execute(cur, "SELECT results_json, code_json FROM coding_round_attempts WHERE attempt_id=?", (attempt["attempt_id"],))
+            cur_row = cur.fetchone()
+            if cur_row:
+                cur_dict = _row_to_dict(cur, cur_row)
+                try:
+                    latest_results = json.loads(cur_dict.get("results_json") or "{}")
+                except Exception:
+                    latest_results = {}
+                try:
+                    latest_code = json.loads(cur_dict.get("code_json") or "{}")
+                except Exception:
+                    latest_code = {}
+                latest_code[pid] = code_map[pid]
+                if eval_mode == "submit" and pid in results_map:
+                    latest_results[pid] = results_map[pid]
+                results_map = latest_results
+                code_map = latest_code
+                solved_count = sum(1 for v in results_map.values() if v.get("status") == "Accepted")
+                score_pct = round((solved_count / total_problems) * 100)
+            db.execute(
+                cur,
+                """
+                UPDATE coding_round_attempts
+                SET results_json=?, code_json=?, solved_count=?, total_problems=?, score_pct=?
+                WHERE attempt_id=?
+                """,
+                (
+                    json.dumps(results_map),
+                    json.dumps(code_map),
+                    solved_count,
+                    total_problems,
+                    score_pct,
+                    attempt["attempt_id"],
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
 
     return (get_round_attempt(attempt["attempt_id"]) or attempt), result
 
@@ -360,18 +384,20 @@ def finish_round_attempt(round_obj: dict[str, Any], attempt: dict[str, Any]) -> 
     score_pct = round((solved_count / total_problems) * 100)
 
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        """
-        UPDATE coding_round_attempts
-        SET status='completed', finished_ts=?, solved_count=?, total_problems=?, score_pct=?
-        WHERE attempt_id=?
-        """,
-        (now_ts, solved_count, total_problems, score_pct, attempt["attempt_id"]),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            UPDATE coding_round_attempts
+            SET status='completed', finished_ts=?, solved_count=?, total_problems=?, score_pct=?
+            WHERE attempt_id=?
+            """,
+            (now_ts, solved_count, total_problems, score_pct, attempt["attempt_id"]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
     return get_round_attempt(attempt["attempt_id"]) or attempt
 
 
@@ -404,34 +430,50 @@ def notify_organizer_of_result(round_obj: dict[str, Any], attempt: dict[str, Any
 
     lines.extend(["", f"View full results and submitted code on the website:", results_url])
 
+    # Atomically claim email_sent=0 -> 1 so concurrent /finish requests cannot email twice.
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "UPDATE coding_round_attempts SET email_sent=1 WHERE attempt_id=? AND email_sent=0", (attempt["attempt_id"],))
+        claimed = cur.rowcount or 0
+        conn.commit()
+    finally:
+        conn.close()
+    if claimed == 0:
+        return False
+
     subject = f"[ResuMate] {attempt.get('candidate_name', 'Candidate')} scored {attempt.get('solved_count', 0)}/{attempt.get('total_problems', 0)} on {round_obj.get('title', 'Coding Round')}"
     sent = send_mail(to=org_email, link=results_url, subject=subject, body="\n".join(lines))
-    if sent:
+    if not sent:
         conn = db.get_conn()
-        cur = conn.cursor()
-        db.execute(cur, "UPDATE coding_round_attempts SET email_sent=1 WHERE attempt_id=?", (attempt["attempt_id"],))
-        conn.commit()
-        conn.close()
+        try:
+            cur = conn.cursor()
+            db.execute(cur, "UPDATE coding_round_attempts SET email_sent=0 WHERE attempt_id=?", (attempt["attempt_id"],))
+            conn.commit()
+        finally:
+            conn.close()
     return bool(sent)
 
 
 def list_round_attempts(round_id: str) -> list[dict[str, Any]]:
     ensure_coding_rounds_tables()
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(cur, "SELECT * FROM coding_round_attempts WHERE round_id=? ORDER BY started_ts DESC", (round_id,))
-    rows = cur.fetchall()
-    out: list[dict[str, Any]] = []
-    for row in rows:
-        d = _row_to_dict(cur, row)
-        for key, fallback in (("results_json", {}), ("code_json", {})):
-            try:
-                d[key.replace("_json", "")] = json.loads(d.get(key) or "{}")
-            except Exception:
-                d[key.replace("_json", "")] = fallback
-        elapsed_sec = max(0, int((d.get("finished_ts") or time.time()) - int(d.get("started_ts") or time.time())))
-        mins, secs = divmod(elapsed_sec, 60)
-        d["time_used_str"] = f"{mins}m {secs:02d}s"
-        out.append(d)
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT * FROM coding_round_attempts WHERE round_id=? ORDER BY started_ts DESC", (round_id,))
+        rows = cur.fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            d = _row_to_dict(cur, row)
+            for key, fallback in (("results_json", {}), ("code_json", {})):
+                try:
+                    d[key.replace("_json", "")] = json.loads(d.get(key) or "{}")
+                except Exception:
+                    d[key.replace("_json", "")] = fallback
+            elapsed_sec = max(0, int((d.get("finished_ts") or time.time()) - int(d.get("started_ts") or time.time())))
+            mins, secs = divmod(elapsed_sec, 60)
+            d["time_used_str"] = f"{mins}m {secs:02d}s"
+            out.append(d)
+    finally:
+        conn.close()
     return out

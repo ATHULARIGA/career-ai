@@ -208,7 +208,8 @@ async def interview_chat_json(request: Request):
     if not isinstance(conversation_history, list):
         conversation_history = []
 
-    # Append candidate message to full history
+    # Append candidate message to full history (keep only valid dict turns)
+    conversation_history = [t for t in conversation_history if isinstance(t, dict)]
     conversation_history.append({"speaker": "candidate", "text": candidate_message})
 
     # Count interviewer turns to determine topics covered
@@ -222,12 +223,13 @@ async def interview_chat_json(request: Request):
     # Gap 2: truncate history before sending to AI (keep opener + last 9)
     trimmed = _trim_history(conversation_history, keep_recent=9)
 
-    # Generate reply
+    # Generate reply without stalling event loop
     if next_phase == "done":
         reply = ("Great \u2014 thanks so much for your time today. "
                  "You\u2019ll hear back from us within a few days. Have a good rest of your day.")
     else:
-        reply = generate_interviewer_response(
+        reply = await asyncio.to_thread(
+            generate_interviewer_response,
             conversation_history=trimmed,
             config=config,
             persona=persona,
@@ -238,12 +240,16 @@ async def interview_chat_json(request: Request):
     request.session["chat_phase"] = next_phase
     request.session["chat_topics_covered"] = topics_covered
 
-    # Persist full (un-trimmed) conversation to DB, keyed by session + email (Gap 1)
+    # Persist full (un-trimmed) conversation to DB, verifying session ownership
     session_id_val = request.session.get("interview_id")
     if session_id_val:
         db_conn = db.get_conn()
         try:
             cur = db_conn.cursor()
+            db.execute(cur, "SELECT user_email FROM interview_sessions WHERE session_id=?", (session_id_val,))
+            owner_row = cur.fetchone()
+            if owner_row and owner_row[0] and owner_row[0].strip().lower() != session_email:
+                return JSONResponse({"error": "forbidden"}, status_code=403)
             db.execute(
                 cur,
                 "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=?",
@@ -260,7 +266,7 @@ async def interview_chat_json(request: Request):
 
 
 @router.post("/interview/finish", response_class=JSONResponse)
-async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
+async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     """Score the full conversation and return verdict + breakdown."""
 
     # Gap 1: auth check
@@ -305,7 +311,8 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_conn)):
         except Exception:
             pass  # Proceed if DB check fails (new sessions)
 
-    # Extract candidate turns (skip warmup opener)
+    # Extract candidate turns (ignore non-dict items)
+    conversation_history = [t for t in conversation_history if isinstance(t, dict)]
     candidate_turns = [t for t in conversation_history if t.get("speaker") == "candidate"]
 
     # Gap 5: wrap scoring in a timeout — if it exceeds 45s return partial results
@@ -418,7 +425,7 @@ def generate(
     persona: str = Form("Neutral"),
     max_rounds: int = Form(5),
     selected_resume: str = Form(""),
-    db_conn = Depends(db.get_conn),
+    db_conn = Depends(db.get_db_dep),
 ):
     start = time.time()
     is_premium = is_premium_user(request)
@@ -525,7 +532,6 @@ def generate(
 
     return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
 
-@router.post("/evaluate", response_class=HTMLResponse)
 def _next_adaptive_difficulty(overall_score: float) -> str:
     if overall_score >= 8:
         return "advanced"
@@ -585,12 +591,13 @@ def _load_and_append_session_history(db_conn, session_id_val: Optional[str], rou
     return history
 
 
+@router.post("/evaluate", response_class=HTMLResponse)
 def evaluate(
     request: Request,
     question: str = Form(...),
     answer: str = Form(...),
     answer_time_sec: float = Form(0.0),
-    db_conn=Depends(db.get_conn),
+    db_conn=Depends(db.get_db_dep),
 ):
     start = time.time()
     request.session.pop("resume_versions", None)
@@ -740,9 +747,19 @@ def schedule(request: Request,
     import datetime as dt_mod
     from services.booking.booking_db import get_bookings_for_user, is_slot_booked
 
-    user_email = request.session.get("user_email", "")
+    user_email = (request.session.get("user_email") or "").strip().lower()
     prefill = {"name": name, "email": email, "topic": topic, "outcome": outcome}
-    my_bookings = get_bookings_for_user(email=user_email or email, booking_ids=request.session.get("my_booking_ids", []))
+    my_bookings = get_bookings_for_user(email=user_email, booking_ids=request.session.get("my_booking_ids", []))
+
+    blocked, retry = is_rate_limited(request, "schedule_booking", identity=user_email or "anon", max_attempts=15, window_sec=300, block_sec=600)
+    if blocked:
+        return templates.TemplateResponse(
+            request=request,
+            name="book_call.html",
+            status_code=429,
+            context={"request": request, "error": f"Too many booking attempts. Try again in {retry}s.", "prefill": prefill, "my_bookings": my_bookings},
+        )
+    record_auth_failure(request, "schedule_booking", identity=user_email or "anon", window_sec=300)
 
     if (website or "").strip():
         log_event("honeypot_triggered", "mentorship", metadata={"ip": getattr(request.client, "host", "unknown")})
@@ -820,7 +837,14 @@ Prep Checklist:
 - {checklist[2]}
 - {checklist[3]}
 """
-    background_tasks.add_task(send_mail, email, link, "Mentorship Session Confirmed", user_body)
+    import os as _os_mod
+    if _os_mod.getenv("VERCEL") or _os_mod.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        try:
+            send_mail(email, link, "Mentorship Session Confirmed", user_body)
+        except Exception:
+            pass
+    else:
+        background_tasks.add_task(send_mail, email, link, "Mentorship Session Confirmed", user_body)
 
     mentor_notified = False
     log_event(
@@ -832,7 +856,7 @@ Prep Checklist:
     )
     log_model_health("mentorship_booking", "app_internal", success=True, latency_ms=(time.time() - start) * 1000.0)
 
-    my_bookings = get_bookings_for_user(email=user_email or email, booking_ids=request.session.get("my_booking_ids", []))
+    my_bookings = get_bookings_for_user(email=user_email, booking_ids=request.session.get("my_booking_ids", []))
     rebook_url = f"/book-call?name={quote(name)}&email={quote(email)}&topic={quote(topic)}&outcome={quote(outcome)}"
     google_cal_url = _build_gcal_url(topic, datetime, link, brief)
     ics_url = f"/book-call/{booking_id}/ics" if booking_id else ""
@@ -869,15 +893,20 @@ def _owns_booking(request: Request, booking: Any) -> bool:
 
 
 @router.get("/book-call/{booking_id}/ics")
-def download_booking_ics(booking_id: int):
+def download_booking_ics(request: Request, booking_id: int):
+    import re
     from services.booking.booking_db import get_booking
 
     b = get_booking(booking_id)
     if not b:
         return Response("Booking not found", status_code=404)
-    topic = b.get("topic") if isinstance(b, dict) else b[3]
+    if not _owns_booking(request, b):
+        return Response("Forbidden", status_code=403)
+    raw_topic = b.get("topic") if isinstance(b, dict) else b[3]
     dt_raw = b.get("datetime") if isinstance(b, dict) else b[4]
-    link = b.get("link") if isinstance(b, dict) else b[5]
+    raw_link = b.get("link") if isinstance(b, dict) else b[5]
+    topic = re.sub(r"[\r\n]+", " ", str(raw_topic or "")).strip()
+    link = re.sub(r"[\r\n]+", "", str(raw_link or "")).strip()
     try:
         dt = datetime.datetime.fromisoformat(str(dt_raw).strip())
         dt_end = dt + datetime.timedelta(minutes=45)
@@ -913,9 +942,17 @@ def download_booking_ics(booking_id: int):
 def reschedule_booking_route(request: Request, booking_id: int, new_datetime: str = Form(...)):
     from services.booking.booking_db import get_booking, is_slot_booked, reschedule_booking
 
+    clean_dt = (new_datetime or "").strip()
+    try:
+        parsed_dt = datetime.datetime.fromisoformat(clean_dt)
+        if parsed_dt < (datetime.datetime.now() - datetime.timedelta(minutes=5)):
+            return RedirectResponse("/book-call", status_code=303)
+    except ValueError:
+        return RedirectResponse("/book-call", status_code=303)
+
     b = get_booking(booking_id)
-    if _owns_booking(request, b) and new_datetime.strip() and not is_slot_booked(new_datetime, exclude_booking_id=booking_id):
-        reschedule_booking(booking_id, new_datetime)
+    if _owns_booking(request, b) and not is_slot_booked(clean_dt, exclude_booking_id=booking_id):
+        reschedule_booking(booking_id, clean_dt)
     return RedirectResponse("/book-call", status_code=303)
 
 
@@ -930,9 +967,13 @@ def cancel_booking_route(request: Request, booking_id: int):
 
 
 @router.post("/mindmap")
-async def create_mindmap(request: Request, role: str = Form(...)):
+def create_mindmap(request: Request, role: str = Form(...)):
     start = time.time()
     clean_role = (role or "").strip()
+    blocked, retry = is_rate_limited(request, "mindmap", identity=(request.session.get("user_email") or "anon"), max_attempts=30, window_sec=60, block_sec=300)
+    if blocked:
+        return JSONResponse(content={"error": f"Rate limit exceeded. Try again in {retry}s."}, status_code=429)
+    record_auth_failure(request, "mindmap", identity=(request.session.get("user_email") or "anon"), window_sec=60)
 
     # Pre-curated tracks cost 0 AI tokens and are free to explore without limit
     curated_keywords = ["python", "react", "frontend", "data scientist", "data science", "devops", "cloud architect"]
@@ -975,7 +1016,11 @@ async def create_mindmap(request: Request, role: str = Form(...)):
         return JSONResponse(content=fallback_data, status_code=200)
 
 @router.post("/skill-info")
-async def skill_info(request: Request, skill: str = Form(...)):
+def skill_info(request: Request, skill: str = Form(...)):
+    blocked, retry = is_rate_limited(request, "skill_info", identity="anon", max_attempts=40, window_sec=60, block_sec=180)
+    if blocked:
+        return JSONResponse(content={"error": f"Rate limit exceeded. Try again in {retry}s."}, status_code=429)
+    record_auth_failure(request, "skill_info", identity="anon", window_sec=60)
     from services.roadmap.mindmap_generator import get_skill_info
     try:
         info = get_skill_info(skill)
@@ -990,8 +1035,12 @@ async def skill_info(request: Request, skill: str = Form(...)):
         }, status_code=200)
 
 @router.post("/interview/lifeline")
-async def get_lifeline(request: Request, question: str = Form(...)):
+def get_lifeline(request: Request, question: str = Form(...)):
     user_email = (request.session.get("user_email") or "").strip().lower()
+    blocked, retry = is_rate_limited(request, "lifeline", identity=user_email or "anon", max_attempts=30, window_sec=60, block_sec=180)
+    if blocked:
+        return JSONResponse(content={"error": f"Rate limit exceeded. Try again in {retry}s."}, status_code=429)
+    record_auth_failure(request, "lifeline", identity=user_email or "anon", window_sec=60)
     resume_report = get_latest_resume_report_for_user(user_email) if user_email else {}
     if not resume_report:
         resume_report = request.session.get("last_resume_report", {})
@@ -1064,7 +1113,7 @@ async def api_interview_select_resume(request: Request):
         resume_techs = extract_technologies_from_resume(resume_text, report)
         active_tech = resume_techs[0] if resume_techs else "FastAPI"
 
-        cheatsheet = get_cheatsheet_for_technology(active_tech, resume_text=resume_text, target_role=target_role)
+        cheatsheet = await asyncio.to_thread(get_cheatsheet_for_technology, active_tech, resume_text=resume_text, target_role=target_role)
 
         saved_records = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
         revised_indices = []
@@ -1100,7 +1149,11 @@ async def api_interview_upload_resume(
         filename = (file.filename or "uploaded_resume.pdf").strip()
         lower_name = filename.lower()
 
-        content = await file.read()
+        from core.helpers import read_upload_bounded
+        try:
+            content = await read_upload_bounded(file, MAX_UPLOAD_BYTES)
+        except ValueError as size_err:
+            return JSONResponse({"error": str(size_err)}, status_code=413)
         if not content:
             return JSONResponse({"error": "The uploaded file was empty. Please select a valid resume."}, status_code=400)
 
@@ -1110,7 +1163,7 @@ async def api_interview_upload_resume(
             resume_type = "pdf"
             try:
                 from services.resume.resume_parser import extract_text
-                text = extract_text(filename, content)
+                text = await asyncio.to_thread(extract_text, filename, content)
             except Exception as e:
                 return JSONResponse({"error": f"Failed to parse PDF resume: {e!s}"}, status_code=400)
         elif lower_name.endswith((".tex", ".latex")):
@@ -1168,14 +1221,14 @@ async def api_interview_upload_resume(
         request.session["interview_uploaded_resume"] = {
             "id": resume_id,
             "title": clean_title,
-            "text": text,
+            "text": text[:1500],
             "target_role": role,
         }
         request.session["selected_resume_id"] = resume_id
 
         resume_techs = extract_technologies_from_resume(text, {"resume_text": text, "target_role": role})
         active_tech = resume_techs[0] if resume_techs else "FastAPI"
-        cheatsheet = get_cheatsheet_for_technology(active_tech, resume_text=text, target_role=role)
+        cheatsheet = await asyncio.to_thread(get_cheatsheet_for_technology, active_tech, resume_text=text, target_role=role)
 
         selectable = get_selectable_resumes_for_user(user_email, request)
 
@@ -1257,6 +1310,10 @@ def api_interview_technologies(request: Request, resume_id: str = ""):
     try:
         user_email = (request.session.get("user_email") or "").strip().lower()
         selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
+        if resume_id.strip():
+            selectable_ids = [r["id"] for r in get_selectable_resumes_for_user(user_email, request)]
+            if selected_id not in selectable_ids:
+                return JSONResponse({"error": "Resume not found or access denied"}, status_code=404)
         resume_report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
 
         resume_techs = extract_technologies_from_resume(resume_text, resume_report)
@@ -1297,6 +1354,10 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
 
         user_email = (request.session.get("user_email") or "").strip().lower()
         selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
+        if resume_id.strip():
+            selectable_ids = [r["id"] for r in get_selectable_resumes_for_user(user_email, request)]
+            if selected_id not in selectable_ids:
+                return JSONResponse({"error": "Resume not found or access denied"}, status_code=404)
         resume_report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
 
         saved_records = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
@@ -1394,7 +1455,7 @@ async def api_interview_cheatsheet_add(request: Request):
         selected_id = str(body.get("resume_id", "")).strip() or request.session.get("selected_resume_id", "")
         resume_report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
 
-        payload = get_cheatsheet_for_technology(clean_tech, resume_text=resume_text, target_role=target_role)
+        payload = await asyncio.to_thread(get_cheatsheet_for_technology, clean_tech, resume_text=resume_text, target_role=target_role)
         payload["revised_indices"] = []
         payload["selected_resume_id"] = selected_id
 
@@ -1552,7 +1613,10 @@ async def api_interview_cheatsheet_plan(request: Request):
         return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
 
     tech_name = str(body.get("tech", "")).strip()
-    minutes = max(10, min(600, int(body.get("minutes_available", 60))))
+    try:
+        minutes = max(10, min(600, int(body.get("minutes_available", 60))))
+    except (ValueError, TypeError):
+        return JSONResponse({"error": "minutes_available must be an integer"}, status_code=400)
     level = str(body.get("level", "senior")).strip().lower()
     jd_text = str(body.get("jd_text", "")).strip()
     norm_key = resolve_tech_key(tech_name)
@@ -1600,7 +1664,7 @@ async def api_interview_cheatsheet_jd(request: Request):
     if not tech_name:
         return JSONResponse({"error": "tech is required"}, status_code=400)
 
-    cs = get_cheatsheet_for_technology(tech_name)
+    cs = await asyncio.to_thread(get_cheatsheet_for_technology, tech_name)
     cards = cs.get("structured_cards") or []
     jd_weights = score_jd_relevance(cards, jd_text)
     matched_topics = {tid for tid, w in jd_weights.items() if w > 1.0}

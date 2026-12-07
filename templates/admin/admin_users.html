@@ -132,23 +132,23 @@
             {% if (current_user_id and u.id == current_user_id) or (current_email and u.email|lower == current_email|lower) %}
             <span class="adm-badge-self">Active Session (You)</span>
             {% elif u.role == 'admin' %}
-            <form method="POST" action="/admin/users/{{ u.id }}/role">
+            <form method="POST" action="/admin/users/{{ u.id }}/role" data-email="{{ u.email }}">
               <input type="hidden" name="new_role" value="user" />
               <button
                 type="submit"
                 class="adm-btn-xs adm-btn-xs-danger"
-                onclick="return confirm('Revoke administrator privileges for {{ u.email }}?')"
+                onclick="return confirm('Revoke administrator privileges for ' + (this.closest('form').dataset.email || 'this user') + '?')"
               >
                 <span>Revoke Admin</span>
               </button>
             </form>
             {% else %}
-            <form method="POST" action="/admin/users/{{ u.id }}/role">
+            <form method="POST" action="/admin/users/{{ u.id }}/role" data-email="{{ u.email }}">
               <input type="hidden" name="new_role" value="admin" />
               <button
                 type="submit"
                 class="adm-btn-xs adm-btn-xs-primary"
-                onclick="return confirm('Grant administrator privileges to {{ u.email }}? This user will have access to all admin operations.')"
+                onclick="return confirm('Grant administrator privileges to ' + (this.closest('form').dataset.email || 'this user') + '? This user will have access to all admin operations.')"
               >
                 <span>Make Admin</span>
               </button>

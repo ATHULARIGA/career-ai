@@ -150,10 +150,19 @@ def admin_export_coding_problems(request: Request, format: str = "json"):
 
 @router.post("/admin/coding/import")
 async def admin_import_coding_problems(request: Request, file: UploadFile = File(...)):
+    import asyncio
+    from core.helpers import read_upload_bounded
+
     if not is_admin_session(request):
-        return RedirectResponse("/admin-login")
-    raw = (await file.read()).decode("utf-8", errors="ignore")
-    stats = import_problems_from_json(raw)
+        return RedirectResponse("/admin-login", status_code=303)
+    try:
+        raw_bytes = await read_upload_bounded(file, MAX_UPLOAD_BYTES)
+        raw = raw_bytes.decode("utf-8", errors="ignore")
+        stats = await asyncio.to_thread(import_problems_from_json, raw)
+    except ValueError as exc:
+        return RedirectResponse(f"/admin/coding?error={exc}", status_code=303)
+    except Exception:
+        return RedirectResponse("/admin/coding?error=invalid_json", status_code=303)
     msg = f"created={stats.get('created', 0)},updated={stats.get('updated', 0)},failed={stats.get('failed', 0)}"
     log_audit("admin", "coding_problem_imported", msg)
     return RedirectResponse(f"/admin/coding?import={msg}", status_code=303)
@@ -357,16 +366,19 @@ def admin_login(
     # 2. Database user with role='admin'
     import db.backend as db
     conn = db.get_conn()
-    cur = conn.cursor()
-    db.execute(
-        cur,
-        "SELECT id, full_name, email, password_hash, role, plan FROM users WHERE (LOWER(email)=? OR LOWER(full_name)=?) AND role='admin'",
-        (username.strip().lower(), username.strip().lower()),
-    )
-    admin_user = cur.fetchone()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT id, full_name, email, password_hash, role, plan FROM users WHERE LOWER(email)=? AND role='admin'",
+            (username.strip().lower(),),
+        )
+        admin_user = cur.fetchone()
+    finally:
+        conn.close()
 
     if admin_user and verify_password(admin_user[3], password):
+        request.session.clear()
         request.session["admin"] = True
         request.session["admin_user"] = admin_user[2]
         request.session["user_id"] = int(admin_user[0])
