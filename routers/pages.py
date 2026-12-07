@@ -198,13 +198,26 @@ def theme_tokens_css(request: Request, domain: str = "animejs.com", refresh: boo
 
         allow_refresh = bool(refresh) and is_admin_session(request)
         payload = extract_design_tokens(domain, force_refresh=allow_refresh)
-        return Response(content=payload["css_variables"], media_type="text/css; charset=utf-8")
+        cache_hdr = "no-store" if allow_refresh else "public, max-age=86400, stale-while-revalidate=604800"
+        return Response(
+            content=payload["css_variables"],
+            media_type="text/css; charset=utf-8",
+            headers={"Cache-Control": cache_hdr},
+        )
     except ValueError as exc:
         safe_msg = str(exc).replace("*/", "* /").replace("\r", " ").replace("\n", " ")[:120]
-        return Response(content=f"/* {safe_msg} */\n:root {{}}\n", media_type="text/css; charset=utf-8")
+        return Response(
+            content=f"/* {safe_msg} */\n:root {{}}\n",
+            media_type="text/css; charset=utf-8",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
     except Exception as exc:
         logger.warning("theme_tokens_css fallback for %s: %s", domain, exc)
-        return Response(content=":root {}\n", media_type="text/css; charset=utf-8")
+        return Response(
+            content=":root {}\n",
+            media_type="text/css; charset=utf-8",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
 
 
 @router.api_route("/llms-full.txt", methods=["GET", "HEAD"])

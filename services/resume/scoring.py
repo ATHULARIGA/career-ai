@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 import os
@@ -6,7 +8,6 @@ import time
 from typing import Any
 
 from dotenv import load_dotenv
-from openai import OpenAI
 
 load_dotenv()
 
@@ -26,6 +27,8 @@ def safe_log(msg: str):
 # - Groq (100% free via console.groq.com)
 # - OpenRouter (:free models + BYOK)
 def get_ai_providers(timeout: float = 20.0) -> list[tuple[OpenAI, list[str]]]:
+    from openai import OpenAI
+
     providers: list[tuple[OpenAI, list[str]]] = []
 
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -52,13 +55,7 @@ def get_ai_providers(timeout: float = 20.0) -> list[tuple[OpenAI, list[str]]]:
     return providers
 
 
-# Default primary client for standalone single-call functions
-client = OpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.getenv("OPENAI_API_KEY") or "dummy",
-    timeout=20.0,
-    max_retries=0,
-)
+# Default client removed at import time to keep serverless cold starts fast.
 
 SCORING_KEYS = [
     "Impact",

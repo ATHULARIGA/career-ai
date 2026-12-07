@@ -3,13 +3,13 @@ Centralized AI Provider Factory & Failover Helpers.
 Eliminates duplicate OpenAI/Gemini/OpenRouter/Groq client setup across services.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 import os
 import time
 from typing import Any, Optional
-
-from openai import OpenAI
 
 _log = logging.getLogger(__name__)
 
@@ -24,6 +24,8 @@ DEFAULT_GROQ_MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-os
 
 def get_openrouter_client(timeout: int = 25) -> OpenAI:
     """Returns a configured OpenRouter OpenAI-compatible client."""
+    from openai import OpenAI
+
     api_key = (os.getenv("OPENAI_API_KEY") or "").strip() or "dummy"
     return OpenAI(
         base_url="https://openrouter.ai/api/v1",
@@ -46,6 +48,8 @@ def get_ai_providers(
     3. Groq
     Skips placeholder/CI mock keys automatically.
     """
+    from openai import OpenAI
+
     providers: list[tuple[OpenAI, list[str], str]] = []
     mock_keys = ("", "dummy", "ci-mock-key")
 

@@ -5,7 +5,6 @@ import uuid
 from typing import Any
 
 import requests
-from bs4 import BeautifulSoup
 from fastapi import Request
 
 import db.backend as db
@@ -107,6 +106,8 @@ def scrape_job_link(url: str) -> dict:
         if response.status_code >= 400:
             return {"text": "", "error": f"Could not access URL (Status {response.status_code})."}
             
+        from bs4 import BeautifulSoup
+
         soup = BeautifulSoup(response.text, "html.parser")
         
         # 3. Specialized Selectors
