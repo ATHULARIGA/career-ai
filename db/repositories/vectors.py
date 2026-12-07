@@ -8,7 +8,6 @@ from typing import Any, Optional
 import numpy as np
 
 import db.backend as db
-from core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +46,8 @@ def ensure_vector_tables() -> None:
     global _vector_table_initialized
     if _vector_table_initialized and not db.is_testing():
         return
+
+    from core.config import settings
 
     conn = db.get_conn()
     cur = conn.cursor()

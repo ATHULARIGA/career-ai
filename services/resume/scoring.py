@@ -35,7 +35,7 @@ def get_ai_providers(timeout: float = 20.0) -> list[tuple[OpenAI, list[str]]]:
     if gemini_key.lower() not in _MOCK_KEYS:
         providers.append((
             OpenAI(base_url="https://generativelanguage.googleapis.com/v1beta/openai/", api_key=gemini_key, timeout=timeout, max_retries=0),
-            ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.7-flash"]
+            ["gemini-3-flash-preview", "gemini-3.1-flash-lite"]
         ))
 
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
@@ -336,7 +336,7 @@ def call_ai_with_fallback(system: str, user: str, budget_sec: float = 35.0) -> d
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
                     ],
-                    max_tokens=1800,
+                    max_tokens=3600,
                 )
                 msg = response.choices[0].message
                 raw = msg.content or getattr(msg, "reasoning", "") or ""
@@ -615,6 +615,42 @@ def _build_heuristic_evidence(bullets: list[str], quantified_bullets: list[str],
     return evidence
 
 
+_SKILL_DISPLAY_MAP: dict[str, str] = {
+    "sql": "SQL",
+    "mysql": "MySQL",
+    "postgresql": "PostgreSQL",
+    "nosql": "NoSQL",
+    "gcp": "GCP",
+    "aws": "AWS",
+    "ci/cd": "CI/CD",
+    "fastapi": "FastAPI",
+    "graphql": "GraphQL",
+    "pytorch": "PyTorch",
+    "pyspark": "PySpark",
+    "rest": "REST",
+    "api": "API",
+    "apis": "APIs",
+    "etl": "ETL",
+    "dbt": "dbt",
+    "llm": "LLM",
+    "rag": "RAG",
+    "html": "HTML",
+    "css": "CSS",
+    "js": "JS",
+    "ts": "TS",
+}
+
+
+def _format_skill_label(skill: str) -> str:
+    raw = (skill or "").strip()
+    if not raw:
+        return ""
+    lower = raw.lower()
+    if lower in _SKILL_DISPLAY_MAP:
+        return _SKILL_DISPLAY_MAP[lower]
+    return raw.title()
+
+
 def score_resume_heuristically(
     text: str,
     job_description: str = "",
@@ -652,9 +688,9 @@ def score_resume_heuristically(
 
     keyword_gaps = [
         {
-            "keyword": kw.upper() if len(kw) <= 4 else kw.title(),
+            "keyword": _format_skill_label(kw),
             "priority": "Critical" if idx < 3 else "Useful",
-            "reason": f"Highlight hands-on project experience or production utilization of {kw} to increase ATS parsing match.",
+            "reason": f"Highlight hands-on project experience or production utilization of {_format_skill_label(kw)} to increase ATS parsing match.",
             "estimated_score_gain": 6 if idx < 3 else 3,
         }
         for idx, kw in enumerate(missing_expected[:6])
@@ -679,7 +715,8 @@ def score_resume_heuristically(
         for b in unquantified_bullets[:3]
     ]
 
-    top_matched = ", ".join(s.title() for s in matched_skills[:4]) or "core technical competencies"
+    top_matched = ", ".join(_format_skill_label(s) for s in matched_skills[:4]) or "core technical competencies"
+    missing_labels = [_format_skill_label(kw) for kw in missing_expected[:3]]
     recruiter_sim = {
         "first_impression": f"Strong foundational alignment for {role_norm}. Detected active ownership in {top_matched}. Resume passes 6-second scan; impact can be elevated by quantifying remaining bullet points.",
         "strengths": [
@@ -689,7 +726,7 @@ def score_resume_heuristically(
         ],
         "risks": [
             f"{len(unquantified_bullets)} bullet point(s) describe duties rather than measurable business outcomes.",
-            f"Missing explicit coverage for {', '.join(missing_expected[:3]) if missing_expected else 'certain advanced cloud tools'}.",
+            f"Missing explicit coverage for {', '.join(missing_labels) if missing_labels else 'certain advanced cloud tools'}.",
         ],
         "likely_outcome": "Competitive for recruiter phone screen and technical screening. Elevating bullet metrics ensures top-bracket interview shortlisting.",
     }
@@ -697,20 +734,20 @@ def score_resume_heuristically(
     benchmarking = {
         "matched_requirements": len(matched_expected),
         "total_requirements": max(len(expected_skills), 1),
-        "missing_critical": [kw.title() for kw in missing_expected[:3]],
+        "missing_critical": missing_labels,
         "summary": f"Matched {len(matched_expected)} of {len(expected_skills)} core technical requirements for {role_norm}.",
     }
 
     interview_qs = [
-        f"Can you walk us through the system architecture where you applied {matched_skills[0].title() if matched_skills else 'Python'} in production?",
+        f"Can you walk us through the system architecture where you applied {_format_skill_label(matched_skills[0]) if matched_skills else 'Python'} in production?",
         "How did you handle error recovery, idempotency, and monitoring across your pipelines?",
         f"In your target role of {role_norm}, how do you evaluate technical trade-offs between delivery speed and system maintainability?",
-        f"Describe a challenging production bottleneck you diagnosed and resolved using {matched_skills[1].title() if len(matched_skills) > 1 else 'SQL'}.",
+        f"Describe a challenging production bottleneck you diagnosed and resolved using {_format_skill_label(matched_skills[1]) if len(matched_skills) > 1 else 'SQL'}.",
     ]
 
     critical_changes = [
         "Quantify unmeasured bullet points using the Google X-Y-Z formula (Accomplished [X], measured by [Y], by doing [Z]).",
-        f"Incorporate target technical keywords ({', '.join(missing_expected[:3]) if missing_expected else 'cloud orchestration tools'}) into project bullets.",
+        f"Incorporate target technical keywords ({', '.join(missing_labels) if missing_labels else 'cloud orchestration tools'}) into project bullets.",
         f"Ensure executive summary immediately establishes years of production experience in {role_norm}.",
     ]
 
@@ -746,6 +783,25 @@ def score_resume_heuristically(
     }
 
 
+def _retrieve_resume_rag_block(user_email: str, query_text: str, max_chars: int = 1400) -> str:
+    """Retrieves top matching resume chunks for a JD/query, failing gracefully to ''."""
+    if not (user_email or "").strip() or not (query_text or "").strip():
+        return ""
+    try:
+        from services.rag.retriever import format_retrieved_context, retrieve_context
+
+        hits = retrieve_context(
+            query=query_text[:1500],
+            user_email=user_email,
+            source_type="resume",
+            top_k=4,
+            include_global=False,
+        )
+        return format_retrieved_context(hits, max_chars=max_chars)
+    except Exception:
+        return ""
+
+
 def score_resume(
     text: str,
     job_description: str = "",
@@ -758,21 +814,7 @@ def score_resume(
     links = extract_links_from_text(text)
     local_link_checks = validate_links(links)
 
-    rag_matches = ""
-    if user_email and job_description.strip():
-        try:
-            from services.rag.retriever import format_retrieved_context, retrieve_context
-
-            hits = retrieve_context(
-                query=job_description[:1500],
-                user_email=user_email,
-                source_type="resume",
-                top_k=4,
-                include_global=False,
-            )
-            rag_matches = format_retrieved_context(hits, max_chars=1400)
-        except Exception:
-            rag_matches = ""
+    rag_matches = _retrieve_resume_rag_block(user_email, job_description)
 
     user_prompt = build_evaluation_prompt(
         text,
@@ -812,7 +854,14 @@ def score_resume(
         keyword_coverage = max(0, min(100, 100 - (critical_count * 12) - (useful_count * 6)))
 
         ai_links = parsed.get("resume_links", [])
-        merged_links = (ai_links[:3] + local_link_checks) if isinstance(ai_links, list) and ai_links else local_link_checks
+        if isinstance(ai_links, list) and ai_links:
+            non_empty_local = [
+                lc for lc in local_link_checks
+                if (lc.get("url") or "").strip().lower() != "no links found"
+            ]
+            merged_links = ai_links[:3] + non_empty_local
+        else:
+            merged_links = local_link_checks
 
         benchmark = parsed.get("benchmarking", {}) or {}
 
@@ -893,7 +942,7 @@ def clean_scraped_jd(scraped_text: str) -> str:
 
     return scraped_text # Fallback to original text if AI fails
 
-def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
+def generate_cover_letter(resume_text: str, jd_text: str, report: dict, user_email: str = "") -> str:
     """Writes a tailored cover letter using EXACTLY the skills and facts in the candidate's Resume."""
     providers = get_ai_providers()
     system = """You are a professional hiring manager. Write a tailored, 3-4 paragraph cover letter utilizing EXACTLY the skills and facts in the candidate's Resume. 
@@ -903,13 +952,15 @@ def generate_cover_letter(resume_text: str, jd_text: str, report: dict) -> str:
 
     verified_skills = extract_resume_skills(resume_text)
     keyword_gaps = report.get("keyword_gaps", [])
+    rag_matches = _retrieve_resume_rag_block(user_email, jd_text)
+    rag_section = f"\n    Top Semantically Matched Resume Highlights:\n    {rag_matches}\n" if rag_matches else ""
 
     user_prompt = f"""
     Write a cover letter based on the following:
     
     Candidate's Verified Skills: {verified_skills}
     Keyword Gaps to address: {keyword_gaps}
-    
+    {rag_section}
     Resume Context:
     {resume_text[:4000]}
     
@@ -1146,7 +1197,7 @@ def build_fallback_modern_latex(resume_text: str, target_role: str = "") -> str:
 """
 
 
-def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str = "") -> dict:
+def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str = "", user_email: str = "") -> dict:
     """
     Tailors the candidate's authentic resume into ATS LaTeX format with SURGICALLY MINIMAL,
     NECESSARY changes aligned to the target job description.
@@ -1271,6 +1322,8 @@ Concise 1-2 sentence statement.
 \\end{document}
 ---LATEX_END---
 """
+        rag_matches = _retrieve_resume_rag_block(user_email, final_jd)
+        rag_section = f"\nTop Semantically Matched Resume Highlights:\n{rag_matches}\n" if rag_matches else ""
         user_prompt = f"""
 Candidate Target Role: {target_role}
 Company Tier: {company_tier}
@@ -1279,7 +1332,7 @@ Target Job Description Context:
 
 Identified Missing Keyword Gaps: {keyword_gaps[:8]}
 Reference Improvement Suggestions: {suggested_rewrites[:4]}
-
+{rag_section}
 Candidate's Original Resume Text:
 {resume_text[:4500]}
 """

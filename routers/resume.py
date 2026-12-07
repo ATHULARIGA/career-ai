@@ -343,7 +343,7 @@ def generate_cover_letter_endpoint(request: Request, report_id: int):
     jd_text = report.get("jd_text", "")
     
     from services.resume.scoring import generate_cover_letter
-    cover_letter = generate_cover_letter(resume_text, jd_text, report)
+    cover_letter = generate_cover_letter(resume_text, jd_text, report, user_email=user_email)
     
     report["cover_letter_text"] = cover_letter
     update_resume_report_json(report_id, user_email, report)
@@ -422,7 +422,7 @@ def fix_resume_endpoint(request: Request, report_id: int, custom_jd: str = Form(
     jd_text = report.get("jd_text", "")
     if not report.get("original_latex") and report.get("latex_code"):
         report["original_latex"] = report.get("latex_code")
-    tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text)
+    tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
     fixed_md = generate_resume_rewrite(resume_text, report)
     
     report["latex_code"] = tailored_result.get("latex_code", "")
@@ -474,7 +474,7 @@ async def fix_resume_with_upload(request: Request, report_id: int, file: UploadF
             generate_tailored_latex_resume,
         )
         jd_text = report.get("jd_text", "")
-        tailored_result = await asyncio.to_thread(generate_tailored_latex_resume, text, report, jd_text)
+        tailored_result = await asyncio.to_thread(generate_tailored_latex_resume, text, report, jd_text, user_email=user_email)
         fixed_md = await asyncio.to_thread(generate_resume_rewrite, text, report)
 
         report["latex_code"] = tailored_result.get("latex_code", "")
@@ -657,7 +657,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
             resume_text = report.get("resume_text", "")
             if not report.get("original_latex") and report.get("latex_code"):
                 report["original_latex"] = report.get("latex_code")
-            tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text)
+            tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
             fixed_md = generate_resume_rewrite(resume_text, report)
 
             report["latex_code"] = tailored_result.get("latex_code", "")
