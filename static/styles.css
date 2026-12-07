@@ -6542,6 +6542,79 @@ textarea:focus {
   padding: 40px 20px;
   font-size: 1.05rem;
 }
+.theme-dark .rd-next-action-card {
+  background: #2b2a29;
+  border-color: #454340;
+}
+.theme-dark .rd-next-action-eyebrow {
+  color: var(--brand-accent, #ff4b4b);
+}
+.theme-dark .rd-next-action-body {
+  color: #f8fafc;
+}
+.theme-dark .rd-next-action-meta,
+.theme-dark .rd-upload-hint {
+  color: #cbd5e1;
+}
+.theme-dark .rd-run-chip-cover {
+  background: #1a1918;
+  border-color: #454340;
+  color: #34d399;
+}
+.theme-dark .rd-run-chip-cover:hover {
+  border-color: #34d399;
+}
+.theme-dark .rd-run-chip-compare {
+  background: #1a1918;
+  border-color: #454340;
+  color: #93c5fd;
+}
+.theme-dark .rd-fit-label,
+.theme-dark .rd-th,
+.theme-dark .rd-td-role,
+.theme-dark .rd-td-score {
+  color: #f8fafc;
+}
+.theme-dark .rd-td,
+.theme-dark .rd-empty-table-text {
+  color: #cbd5e1;
+}
+.theme-dark .rd-fit-input,
+.theme-dark .rd-fit-select,
+.theme-dark .rd-fit-textarea {
+  background: #1a1918;
+  color: #f8fafc;
+  border-color: #454340;
+}
+.theme-dark .rd-fit-btn {
+  background: var(--brand-accent, #ff4b4b);
+  color: #1a1918;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.theme-dark .rd-fit-btn:hover,
+.theme-dark .rd-fit-btn:focus-visible {
+  background: #e03e3e;
+  outline-color: var(--brand-accent, #ff4b4b);
+}
+.theme-dark .rd-thead-tr {
+  border-bottom-color: #454340;
+  color: #f8fafc;
+}
+.theme-dark .rd-tr-current {
+  background: #2b2a29;
+  border-bottom-color: #454340;
+}
+.theme-dark .rd-tr-item {
+  border-bottom-color: #3a3836;
+}
+.theme-dark .rd-td-match {
+  color: #34d399;
+}
+.theme-dark .rd-remove-link {
+  color: #fca5a5;
+}
 /* Modal Classes */
 .rd-modal {
   display: none;

@@ -150,3 +150,20 @@ templates = Jinja2Templates(directory=template_dirs)
 PUBLIC_BASE_URL = (os.getenv("PUBLIC_BASE_URL") or "https://career-ai-psi-dun.vercel.app").rstrip("/")
 templates.env.globals["PUBLIC_BASE_URL"] = PUBLIC_BASE_URL
 templates.env.globals["google_site_verification"] = os.getenv("GOOGLE_SITE_VERIFICATION", "")
+
+
+def _format_ts(value) -> str:
+    if value is None or value == "":
+        return ""
+    try:
+        ts = int(float(value))
+        if ts <= 0:
+            return ""
+        from datetime import datetime, timezone
+
+        return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%b %d, %Y")
+    except (TypeError, ValueError, OSError):
+        return str(value)
+
+
+templates.env.filters["format_ts"] = _format_ts
