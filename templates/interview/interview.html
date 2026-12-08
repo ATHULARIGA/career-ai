@@ -394,10 +394,23 @@
   color: #1a1918;
   border-radius: 4px;
 }
-.theme-dark .iv-qa-col p { color: #d5d3d1; }
-.theme-dark .col-you h4 { color: #93908d; }
-.theme-dark .col-ideal h4 { color: #6ee7b7; }
-.theme-dark .col-feedback h4 { color: #fbbf24; }
+.theme-dark .iv-qa-col p,
+.theme-dark .iv-qa-col li { color: #d5d3d1; }
+.theme-dark .col-you h4,
+.theme-dark .col-ideal h4,
+.theme-dark .col-feedback h4 { color: #93908d; }
+.theme-dark .col-ideal,
+.theme-dark .col-feedback { background: transparent; }
+.theme-dark .iv-partial-notice {
+  background: #252423 !important;
+  border-color: #3c3a38 !important;
+  color: #d5d3d1 !important;
+}
+.theme-dark .iv-rubric-pill {
+  background: #252423 !important;
+  border-color: #3c3a38 !important;
+  color: #d5d3d1 !important;
+}
 .theme-dark .iv-new-btn {
   background: #ff4b4b !important;
   color: #1a1918 !important;
@@ -429,11 +442,11 @@
 .iv-qa-col h4 { font-size: 1.0rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin: 0 0 6px; }
 .iv-qa-col p { font-size: 1.0rem; color: #1e293b; line-height: 1.5; margin: 0; }
 
-.col-you h4 { color: #334155; }
-.col-ideal h4 { color: #065f46; }
-.col-ideal { background: rgba(16, 185, 129, 0.04); }
-.col-feedback h4 { color: #78350f; }
-.col-feedback { background: rgba(245, 158, 11, 0.04); }
+.col-you h4,
+.col-ideal h4,
+.col-feedback h4 { color: #475569; }
+.col-ideal { background: transparent; }
+.col-feedback { background: transparent; }
 
 .iv-new-btn {
   display: inline-block; background: var(--iv-accent); color: var(--iv-surface); text-decoration: none;
@@ -2204,16 +2217,9 @@ function showVerdict(data) {
   const curiosity = (hr.curiosity_score || {});
   const qScore = data.questions_score || {};
 
-  // Colour decision
-  const decisionColors = {
-    'Strong Hire': '#16a34a', 'Lean Hire': '#2563eb',
-    'Borderline': '#d97706', 'No Hire': '#dc2626'
-  };
-  const color = decisionColors[decision] || 'var(--text, #111827)';
-
   // Gap 5: show partial result notice if scoring was cut short
   const partialNotice = data.partial
-    ? `<div style="background-color:#fef3c7; border:1.5px solid #fde68a; border-radius:8px; padding:12px 16px; font-size:1.0rem; color:#78350f; margin-top:12px; text-align:left;">
+    ? `<div class="iv-partial-notice" style="background-color:var(--iv-bg-subtle); border:1px solid var(--iv-border); border-radius:8px; padding:12px 16px; font-size:1.0rem; color:var(--ui-text, #1e293b); margin-top:12px; text-align:left;">
         Scoring timed out. Some rounds show a default baseline score — the full session transcript is preserved.
        </div>` : '';
 
@@ -2225,7 +2231,7 @@ function showVerdict(data) {
 
   document.getElementById('ivVerdictCard').innerHTML = `
     <div class="iv-verdict-title">Hiring Decision Simulator</div>
-    <div class="iv-verdict-decision" style="color:${color}">${safeDecision}</div>
+    <div class="iv-verdict-decision">${safeDecision}</div>
     <div class="iv-verdict-score">Session Score: <strong>${safeScore}/10</strong> &middot; Confidence: ${safeConfidence}</div>
     <p style="color:var(--ui-text, #1e293b); font-size:1.0rem; margin:10px 0 0">${safeSummary}</p>
     ${panelNotes.length ? `<ul class="iv-panel-notes">${panelNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
@@ -2243,12 +2249,12 @@ function showVerdict(data) {
   (data.qa_history || []).forEach((item, i) => {
     const rubric = item.rubric || {};
     const rubricHtml = Object.keys(rubric).length
-      ? `<div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">${Object.entries(rubric).map(([k, v]) =>
-          `<span style="background:var(--ui-bg); border-radius:12px; padding:4px 12px; font-size:1.0rem; color:var(--ui-text);"><strong>${escapeHtml(k.replace(/_/g,' '))}</strong> ${escapeHtml(v)}</span>`
+      ? `<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">${Object.entries(rubric).map(([k, v]) =>
+          `<span class="iv-rubric-pill" style="background:var(--iv-bg-subtle); border:1px solid var(--iv-border); border-radius:4px; padding:3px 10px; font-size:0.88rem; color:var(--ui-text);"><strong>${escapeHtml(k.replace(/_/g,' '))}</strong> ${escapeHtml(v)}</span>`
         ).join('')}</div>` : '';
 
-    const strengths = (item.strengths || []).map(s => `<li style="color:#10b981; font-size:1.0rem;">${escapeHtml(s)}</li>`).join('');
-    const improvements = (item.improvements || []).map(s => `<li style="color:#f59e0b; font-size:1.0rem;">&rarr; ${escapeHtml(s)}</li>`).join('');
+    const strengths = (item.strengths || []).map(s => `<li style="font-size:1.0rem; margin-bottom:4px;">+ ${escapeHtml(s)}</li>`).join('');
+    const improvements = (item.improvements || []).map(s => `<li style="font-size:1.0rem; margin-bottom:4px;">&rarr; ${escapeHtml(s)}</li>`).join('');
     const qTitle = item.question ? (item.question.substring(0, 70) + (item.question.length > 70 ? '…' : '')) : 'Opening';
 
     qaList.innerHTML += `
@@ -2261,8 +2267,8 @@ function showVerdict(data) {
           <div class="iv-qa-col col-you"><h4>Your Answer</h4><p>${escapeHtml(item.user_answer || '')}</p>${rubricHtml}</div>
           <div class="iv-qa-col col-ideal"><h4>Ideal Answer</h4><p>${escapeHtml(item.ideal_answer || 'N/A')}</p></div>
           <div class="iv-qa-col col-feedback"><h4>Feedback</h4>
-            ${strengths ? `<ul style="margin:0 0 8px; padding-left:16px; font-size:1.0rem;">${strengths}</ul>` : ''}
-            ${improvements ? `<ul style="margin:0; padding-left:16px; font-size:1.0rem;">${improvements}</ul>` : ''}
+            ${strengths ? `<ul style="list-style:none; margin:0 0 8px; padding-left:0; font-size:1.0rem;">${strengths}</ul>` : ''}
+            ${improvements ? `<ul style="list-style:none; margin:0; padding-left:0; font-size:1.0rem;">${improvements}</ul>` : ''}
           </div>
         </div>
       </div>`;
