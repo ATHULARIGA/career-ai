@@ -510,17 +510,51 @@ def resume(request: Request):
 def interview(request: Request, db_conn = Depends(db.get_db_dep)):
     log_event("page_view", "interview_page", metadata={"path": "/interview"})
     payload = interview_context_payload(request)
-    session_id_val = request.session.get("interview_id")
+    req_sid = (request.query_params.get("session_id") or "").strip()
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    session_id_val = req_sid or request.session.get("interview_id")
     if session_id_val:
         import json
         cur = db_conn.cursor()
-        db.execute(cur, "SELECT qa_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
-        row = cur.fetchone()
+        if req_sid:
+            if not user_email:
+                row = None
+            else:
+                db.execute(
+                    cur,
+                    "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json FROM interview_sessions WHERE session_id=? AND user_email=?",
+                    (session_id_val, user_email),
+                )
+                row = cur.fetchone()
+        else:
+            db.execute(
+                cur,
+                "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json FROM interview_sessions WHERE session_id=?",
+                (session_id_val,),
+            )
+            row = cur.fetchone()
         if row:
+            payload["interview_id"] = session_id_val
             try:
-                payload["qa_history"] = json.loads(row[0])
+                payload["qa_history"] = json.loads(row[0]) if row[0] else []
             except Exception:
                 payload["qa_history"] = []
+            if row[1]:
+                try:
+                    parsed_cfg = json.loads(row[1])
+                    if isinstance(parsed_cfg, dict):
+                        payload["config"] = {k: v for k, v in parsed_cfg.items() if k != "resume_context"}
+                        payload["questions"] = ["Loaded"]
+                except Exception:
+                    pass
+            if row[2]:
+                payload["finished"] = True
+                payload["final_score"] = float(row[3] or 0.0)
+                if row[4]:
+                    try:
+                        payload["hiring_result"] = json.loads(row[4])
+                    except Exception:
+                        pass
     return templates.TemplateResponse(request=request, name="interview.html", context=payload)
 
 

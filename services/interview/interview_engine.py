@@ -93,6 +93,7 @@ def generate_interviewer_response(
     company = config.get("company", "a tech company")
     topic = config.get("topic", "general technical topics")
     round_type = config.get("round_type", "technical")
+    difficulty = config.get("difficulty", "intermediate")
     skill_gaps = config.get("skill_gaps", [])
     resume_context = config.get("resume_context", "")
     max_rounds = int(config.get("max_rounds", 5))
@@ -128,13 +129,14 @@ Context for this session:
 - Candidate is interviewing for: {role} at {company}
 - Interview topic: {topic}
 - Round type: {round_type}
+- Difficulty: {difficulty}
 - Number of topics to cover: {max_rounds}
 - Skill gaps to probe (from resume analysis): {", ".join(skill_gaps) if skill_gaps else "general depth"}
 - Resume highlights: {resume_context[:1000] if resume_context else "not provided"}{rag_block}
 
 Current phase: {phase}
-{"If phase is 'closing', wrap up with: 'That's all the questions I have. Before we finish — do you have any questions for me about the role or the team?'" if phase == "closing" else ""}
-{"If phase is 'questions_for_me', answer the candidate's questions naturally as an interviewer would, then close the session with a polite goodbye." if phase == "questions_for_me" else ""}
+{"If phase is 'closing', do NOT ask any more technical or interview questions. Wrap up now by thanking the candidate and asking: 'That's all the questions I have. Before we finish — do you have any questions for me about the role or the team?'" if phase == "closing" else ""}
+{"If phase is 'questions_for_me', do NOT ask any more technical or interview questions. If the candidate just asked you a question, answer it naturally as an interviewer would, then invite any final question or wrap up. If the candidate has not asked a question yet (for example, they just answered your previous question), warmly invite them to ask any questions they have about the role or the team." if phase == "questions_for_me" else ""}
 
 Important: Keep your response concise and natural. Do NOT number your questions. Do NOT explain what you're grading. Speak exactly as a real interviewer would in a live conversation."""
 
