@@ -202,6 +202,8 @@
 }
 .interviewer .iv-avatar { background: var(--iv-accent); color: var(--iv-surface); border: 1px solid var(--iv-border); }
 .candidate .iv-avatar { background: var(--iv-bg-subtle); color: #1e293b; border: 1px solid var(--iv-border); }
+.theme-dark .interviewer .iv-avatar { background: var(--brand-accent, #ff4b4b); color: #1a1918; border-color: var(--brand-accent, #ff4b4b); }
+.theme-dark .candidate .iv-avatar { background: #2b2a29; color: #f8fafc; border-color: #454340; }
 
 .iv-msg {
   padding: 12px 18px; border-radius: 12px; font-size: 1.0rem; line-height: 1.62;
@@ -397,8 +399,9 @@
 .theme-dark .col-ideal h4 { color: #6ee7b7; }
 .theme-dark .col-feedback h4 { color: #fbbf24; }
 .theme-dark .iv-new-btn {
-  background: #ff4b4b;
-  color: #1a1918;
+  background: #ff4b4b !important;
+  color: #1a1918 !important;
+  font-weight: 700 !important;
   border-radius: 4px;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   text-transform: uppercase;
@@ -1535,7 +1538,7 @@
     <div id="viewSimulator" class="iv-view-pane active" role="tabpanel" aria-labelledby="tabBtnSimulator" tabindex="0">
 
     <!-- ── Setup Form ─────────────────────────────── -->
-    <div class="iv-setup rr-form" id="ivSetup">
+    <div class="iv-setup rr-form" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
 
     {% if (user_plan or "free") != "premium" %}
     <p class="iv-lock">Free plan: up to 3 rounds. Pressure Test mode requires Premium. <a href="/pricing">Upgrade &rarr;</a></p>
@@ -1590,11 +1593,12 @@
       <div class="iv-field">
         <label for="iv-max-rounds">Rounds</label>
         <select name="max_rounds" id="iv-max-rounds" aria-label="Maximum Rounds">
-          <option value="3" {% if (user_plan or "free") != "premium" %}selected{% endif %}>3</option>
-          <option value="5" {% if (user_plan or "free") == "premium" %}selected{% endif %}>5{% if (user_plan or "free") != "premium" %} (Premium){% endif %}</option>
+          {% set selected_rounds = (config.max_rounds | int) if (config and config.max_rounds) else (5 if (user_plan or "free") == "premium" else 3) %}
+          <option value="3" {% if selected_rounds == 3 %}selected{% endif %}>3</option>
+          <option value="5" {% if selected_rounds == 5 %}selected{% endif %}>5{% if (user_plan or "free") != "premium" %} (Premium){% endif %}</option>
           {% if (user_plan or "free") == "premium" %}
-          <option value="7">7</option>
-          <option value="8">8</option>
+          <option value="7" {% if selected_rounds == 7 %}selected{% endif %}>7</option>
+          <option value="8" {% if selected_rounds == 8 %}selected{% endif %}>8</option>
           {% endif %}
         </select>
       </div>

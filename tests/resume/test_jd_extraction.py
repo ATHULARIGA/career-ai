@@ -55,13 +55,22 @@ def test_ai_cleanup_trigger():
 
 def test_scrape_greenhouse_fallback():
     print("Testing greenhouse selector fallback (no .job-body)...")
+    import socket
+
     original_get = requests.get
+    original_getaddrinfo = socket.getaddrinfo
+
     def monkey_get(url, **kwargs):
         class Resp:
             status_code = 200
             text = "<html><body><h1>Engineering Lead</h1><p>Requires Python, SQL, and 5 years experience. We are looking for a highly motivated individual with deep expertise in full-stack architecture, database indexing, and leading agile engineering sprints for at least 5 years.</p></body></html>"
         return Resp()
+
+    def monkey_getaddrinfo(host, port, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
     requests.get = monkey_get
+    socket.getaddrinfo = monkey_getaddrinfo
     try:
         res = scrape_job_link("https://boards.greenhouse.io/demo")
         assert "error" not in res or res["error"] is None
@@ -69,6 +78,7 @@ def test_scrape_greenhouse_fallback():
         print("Passed - greenhouse fallback supported")
     finally:
         requests.get = original_get
+        socket.getaddrinfo = original_getaddrinfo
 
 if __name__ == "__main__":
     try:
