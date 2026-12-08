@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any, Optional
 
 from services.ai.provider import get_ai_providers
@@ -14,6 +15,8 @@ def _chat_completion(
     temperature: float = 0.5,
     max_tokens: int = 400,
     tag: str = "INTERVIEW",
+    *,
+    require_complete: bool = False,
 ) -> Optional[str]:
     """Call configured AI providers (Gemini -> OpenRouter -> Groq) with a 10s timeout."""
     providers = get_ai_providers(
@@ -29,7 +32,10 @@ def _chat_completion(
                     max_tokens=max_tokens,
                     messages=messages,
                 )
-                content = (response.choices[0].message.content or "").strip()
+                choice = response.choices[0]
+                if require_complete and getattr(choice, "finish_reason", None) in ("length", "content_filter"):
+                    continue
+                content = (choice.message.content or "").strip()
                 if content:
                     return content
             except Exception as e:
@@ -58,7 +64,7 @@ Your behavioral rules:
 - If the candidate stalls, stay silent — do not offer prompts. Just wait. If they explicitly ask for a hint, offer one short clarifying question.
 - Ask one follow-up per topic to test depth, then move on.
 - Do not reference emotions or effort. Evaluate content only.
-- Keep your replies under 2 sentences unless asking a multi-part question.""",
+- Keep your replies under 2 sentences.""",
 
     "Pressure Test": """You are a tough, skeptical senior interviewer who stress-tests candidates rigorously.
 Your behavioral rules:
@@ -88,7 +94,23 @@ def generate_interviewer_response(
     conversation_history: list of {"speaker": "interviewer"|"candidate", "text": str}
     phase: "warmup" | "interview" | "closing" | "questions_for_me"
     """
-    persona_prompt = PERSONA_SYSTEM_PROMPTS.get(persona, DEFAULT_PERSONA)
+    if phase == "closing":
+        return "That's all the questions I have. Before we wrap up, do you have any questions for me about the role or the team?"
+
+    answering_candidate = phase == "questions_for_me"
+    if answering_candidate:
+        persona_prompt = f"You are wrapping up an interview in a {persona} tone."
+        turn_instruction = (
+            "Do not ask any more technical or interview questions. If the candidate asked a question, "
+            "answer it directly in one or two complete sentences. Otherwise, acknowledge their message briefly. "
+            "Use statements only and do not invite another question."
+        )
+    else:
+        persona_prompt = PERSONA_SYSTEM_PROMPTS.get(persona, DEFAULT_PERSONA)
+        turn_instruction = (
+            "Ask exactly one complete interview question in this reply. You may first acknowledge the candidate "
+            "in one short sentence. End with the question mark, and wait for the candidate's answer."
+        )
     role = config.get("role", "Software Engineer")
     company = config.get("company", "a tech company")
     topic = config.get("topic", "general technical topics")
@@ -135,8 +157,7 @@ Context for this session:
 - Resume highlights: {resume_context[:1000] if resume_context else "not provided"}{rag_block}
 
 Current phase: {phase}
-{"If phase is 'closing', do NOT ask any more technical or interview questions. Wrap up now by thanking the candidate and asking: 'That's all the questions I have. Before we finish — do you have any questions for me about the role or the team?'" if phase == "closing" else ""}
-{"If phase is 'questions_for_me', do NOT ask any more technical or interview questions. If the candidate just asked you a question, answer it naturally as an interviewer would, then invite any final question or wrap up. If the candidate has not asked a question yet (for example, they just answered your previous question), warmly invite them to ask any questions they have about the role or the team." if phase == "questions_for_me" else ""}
+{turn_instruction}
 
 Important: Keep your response concise and natural. Do NOT number your questions. Do NOT explain what you're grading. Speak exactly as a real interviewer would in a live conversation."""
 
@@ -148,19 +169,16 @@ Important: Keep your response concise and natural. Do NOT number your questions.
         else:
             messages.append({"role": "user", "content": turn["text"]})
 
-    reply = _chat_completion(messages, temperature=0.6, max_tokens=300, tag="CHAT GEN")
-    if reply:
-        clean_reply = reply.strip()
-        if clean_reply.endswith(":") and phase == "interview":
-            clean_reply = f"{clean_reply} Can you walk me through a challenging {topic} problem you solved recently and the trade-offs you made?"
-        return clean_reply
-
-    # Fallback
-    if phase == "closing":
-        return "That's all the questions I have. Before we wrap up — do you have any questions for me about the role or the team?"
-    if phase == "questions_for_me":
-        return "Great. Thanks for your time today — you'll hear back from us within a few days. Have a good rest of your day."
-    return "Can you go deeper on that? Walk me through a specific example."
+    reply = _chat_completion(messages, temperature=0.6, max_tokens=300, tag="CHAT GEN", require_complete=True) or ""
+    # A question mark in inline code is not interviewer punctuation.
+    prose = re.sub(r"`[^`\n]*`", "", reply).rstrip()
+    if answering_candidate:
+        if "?" not in prose and prose.endswith((".", "!")) and not prose.endswith("..."):
+            return reply
+        return "Thanks for the conversation. Feel free to share any final thoughts before we finish."
+    if prose.endswith("?") and prose.count("?") == 1:
+        return reply
+    return "Can you walk me through one concrete example that shows your approach?"
 
 
 def generate_opener(config: dict, persona: str = "Neutral") -> str:
