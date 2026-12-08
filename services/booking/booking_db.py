@@ -106,14 +106,37 @@ def save_booking(name, email, topic, datetime, link, outcome="", context_notes="
         conn.close()
 
 
-def is_slot_booked(datetime_str: str, window_minutes: int = 45, exclude_booking_id: int | None = None) -> bool:
+def to_utc_datetime(dt_str: str, timezone_name: str = ""):
+    import datetime as dt_mod
+
+    dt = dt_mod.datetime.fromisoformat((dt_str or "").strip())
+    if dt.tzinfo is None:
+        tz_clean = (timezone_name or "").strip()
+        tz_obj = dt_mod.timezone.utc
+        if tz_clean:
+            try:
+                from zoneinfo import ZoneInfo
+
+                tz_obj = ZoneInfo(tz_clean)
+            except Exception:
+                tz_obj = dt_mod.timezone.utc
+        dt = dt.replace(tzinfo=tz_obj)
+    return dt.astimezone(dt_mod.timezone.utc)
+
+
+def is_slot_booked(
+    datetime_str: str,
+    window_minutes: int = 45,
+    exclude_booking_id: int | None = None,
+    timezone_name: str = "",
+) -> bool:
     import datetime as dt_mod
 
     clean_dt = (datetime_str or "").strip()
     if not clean_dt:
         return False
     try:
-        target_dt = dt_mod.datetime.fromisoformat(clean_dt)
+        target_dt = to_utc_datetime(clean_dt, timezone_name)
     except ValueError:
         target_dt = None
 
@@ -121,7 +144,7 @@ def is_slot_booked(datetime_str: str, window_minutes: int = 45, exclude_booking_
     try:
         _ensure_booking_cols(conn)
         cur = conn.cursor()
-        db.execute(cur, "SELECT id, datetime, status FROM bookings")
+        db.execute(cur, "SELECT id, datetime, status, timezone FROM bookings")
         rows = cur.fetchall()
     finally:
         conn.close()
@@ -131,19 +154,20 @@ def is_slot_booked(datetime_str: str, window_minutes: int = 45, exclude_booking_
         bid = r.get("id") if isinstance(r, dict) else r[0]
         raw_dt = str((r.get("datetime") if isinstance(r, dict) else r[1]) or "").strip()
         st = (r.get("status") if isinstance(r, dict) else (r[2] if len(r) > 2 else "")) or "confirmed"
+        row_tz = str((r.get("timezone") if isinstance(r, dict) else (r[3] if len(r) > 3 else "")) or "").strip()
         if str(st).lower() == "cancelled":
             continue
         if exclude_booking_id is not None and int(bid or 0) == int(exclude_booking_id):
             continue
-        if raw_dt == clean_dt:
-            return True
         if target_dt is not None and raw_dt:
             try:
-                existing_dt = dt_mod.datetime.fromisoformat(raw_dt)
+                existing_dt = to_utc_datetime(raw_dt, row_tz)
                 if abs((target_dt - existing_dt).total_seconds()) < window_sec:
                     return True
             except ValueError:
                 pass
+        elif raw_dt == clean_dt:
+            return True
     return False
 
 
@@ -230,6 +254,20 @@ def get_booking(booking_id):
     finally:
         conn.close()
     return row
+
+
+def get_booking_timezone(booking_id: int) -> str:
+    conn = _booking_conn()
+    try:
+        _ensure_booking_cols(conn)
+        cur = conn.cursor()
+        db.execute(cur, "SELECT timezone FROM bookings WHERE id=?", (int(booking_id),))
+        row = cur.fetchone()
+        if not row:
+            return ""
+        return str((row.get("timezone") if isinstance(row, dict) else row[0]) or "").strip()
+    finally:
+        conn.close()
 
 
 def assign_mentor_email(booking_id, mentor_email):

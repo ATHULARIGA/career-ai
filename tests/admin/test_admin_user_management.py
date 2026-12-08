@@ -7,7 +7,26 @@ from services.analytics.admin_analytics import (
 )
 
 
-def test_is_admin_session():
+def test_is_admin_session(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "admin_session_check.db"))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(tmp_path / "admin_session_check.db")
+    db._USE_SQLITE_FALLBACK = True
+    from core.app import init_all_tables
+    from core.security import hash_password
+
+    init_all_tables()
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(
+        cur,
+        "INSERT INTO users(full_name,email,password_hash,role,password_updated_ts,created_ts) VALUES(?,?,?,?,?,?)",
+        ("Admin User", "admin_check@example.com", hash_password("Secret123!"), "admin", 1000, 1000),
+    )
+    conn.commit()
+    conn.close()
+
     class DummyRequest:
         def __init__(self, session_data):
             self.session = session_data
@@ -17,7 +36,7 @@ def test_is_admin_session():
     assert is_admin_session(req1) is True
 
     # Database admin role in user session
-    req2 = DummyRequest({"user_role": "admin"})
+    req2 = DummyRequest({"user_role": "admin", "user_email": "admin_check@example.com"})
     assert is_admin_session(req2) is True
 
     # Standard candidate role

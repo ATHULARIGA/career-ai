@@ -9,6 +9,7 @@ import requests
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import (
     HTMLResponse,
+    PlainTextResponse,
     RedirectResponse,
 )
 
@@ -463,14 +464,18 @@ def delete_account(request: Request):
             "DELETE FROM bookings WHERE LOWER(email)=?",
             "DELETE FROM premium_requests WHERE user_email=?",
             "DELETE FROM user_memory WHERE user_email=?",
+            "DELETE FROM document_chunks WHERE LOWER(user_email)=?",
             "DELETE FROM user_events WHERE LOWER(user_id)=?",
         ):
-            try:
-                db.execute(cur, stmt, (user_email,))
-            except Exception:
-                if db.is_postgres():
-                    conn.rollback()
+            db.execute(cur, stmt, (user_email,))
         conn.commit()
+    except Exception as exc:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        _log.error("Account deletion failed for %s: %s", user_email, exc)
+        return PlainTextResponse("Account deletion failed. Please try again later.", status_code=500)
     finally:
         conn.close()
     request.session.clear()

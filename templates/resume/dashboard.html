@@ -48,8 +48,9 @@
         </section>
         {% endif %}
 
-        {% set overall = report.scores.Overall or 0 %}
-        {% set ats = report.scores.ATS or 0 %}
+        {% set scores = report.scores if report.scores is mapping else {} %}
+        {% set overall = scores.get("Overall") or 0 %}
+        {% set ats = scores.get("ATS") or 0 %}
         {% set coverage = report.keyword_coverage or 0 %}
         {% set match_percent = report.job_match_percent or 0 %}
 
@@ -66,7 +67,7 @@
                 <div class="rd-stat">
                     <p>Overall Score</p>
                     <h3>{{ overall }}/10</h3>
-                    <span>{{ report.scores.Status or "Needs Review" }}</span>
+                    <span>{{ scores.get("Status") or "Needs Review" }}</span>
                 </div>
                 <div class="rd-stat">
                     <p>ATS Readable</p>
@@ -108,38 +109,41 @@
             {% endif %}
 
             <div class="rd-grid-2 rd-grid-mt">
+                {% set rec = report.recruiter_simulation if report.recruiter_simulation is mapping else {} %}
                 <section class="rd-panel">
                     <h2>Recruiter simulation</h2>
-                    <p><strong>First impression:</strong> {{ report.recruiter_simulation.first_impression or "N/A" }}</p>
-                    <p><strong>Likely outcome:</strong> {{ report.recruiter_simulation.likely_outcome or "N/A" }}</p>
+                    <p><strong>First impression:</strong> {{ rec.get("first_impression") or "N/A" }}</p>
+                    <p><strong>Likely outcome:</strong> {{ rec.get("likely_outcome") or "N/A" }}</p>
                     <p class="rd-subtitle">Strengths</p>
                     <ul>
-                        {% for s in report.recruiter_simulation.strengths or [] %}
+                        {% for s in (rec.get("strengths") if rec.get("strengths") is iterable and rec.get("strengths") is not string else []) %}
                         <li>{{ s }}</li>
                         {% endfor %}
                     </ul>
                     <p class="rd-subtitle">Risks</p>
                     <ul>
-                        {% for r in report.recruiter_simulation.risks or [] %}
+                        {% for r in (rec.get("risks") if rec.get("risks") is iterable and rec.get("risks") is not string else []) %}
                         <li>{{ r }}</li>
                         {% endfor %}
                     </ul>
                 </section>
 
+                {% set bench = report.benchmarking if report.benchmarking is mapping else {} %}
                 <section class="rd-panel">
                     <h2>Role Requirements</h2>
                     <p class="rd-role-calibrated">Calibrated for: <strong>{{ report.company_tier or "General" }}</strong></p>
-                    {% if report.benchmarking.matched_requirements is not none %}
-                    <p class="rd-req-count">{{ report.benchmarking.matched_requirements or 0 }} of {{ report.benchmarking.total_requirements or 10 }} matched</p>
-                    {% elif report.benchmarking.percentile is not none %}
-                    <p class="rd-req-count">Percentile: {{ report.benchmarking.percentile or 0 }}th</p>
+                    {% if bench.get("matched_requirements") is not none %}
+                    <p class="rd-req-count">{{ bench.get("matched_requirements") or 0 }} of {{ bench.get("total_requirements") or 10 }} matched</p>
+                    {% elif bench.get("percentile") is not none %}
+                    <p class="rd-req-count">Percentile: {{ bench.get("percentile") or 0 }}th</p>
                     {% endif %}
-                    <p class="rd-bench-summary">{{ report.benchmarking.summary or "" }}</p>
+                    <p class="rd-bench-summary">{{ bench.get("summary") or "" }}</p>
                     
-                    {% if report.benchmarking.missing_critical %}
+                    {% set missing_crit = bench.get("missing_critical") if bench.get("missing_critical") is iterable and bench.get("missing_critical") is not string else [] %}
+                    {% if missing_crit %}
                     <p class="rd-missing-critical-title">Missing Critical Gaps</p>
                     <ul class="rd-missing-critical-list">
-                        {% for item in report.benchmarking.missing_critical %}
+                        {% for item in missing_crit %}
                         <li>{{ item }}</li>
                         {% endfor %}
                     </ul>
@@ -313,8 +317,9 @@
                 </p>
                 {% endif %}
                 <div class="rd-link-grid">
-                    {% for v in resume_versions|reverse %}
-                    {% set prev_v = (resume_versions|reverse)[loop.index] if loop.index < (resume_versions|length) else None %}
+                    {% set rev_versions = resume_versions|reverse|list %}
+                    {% for v in rev_versions %}
+                    {% set prev_v = rev_versions[loop.index] if loop.index < (rev_versions|length) else None %}
                     <div class="rd-link">
                         <div class="rd-run-header">
                             <p class="rd-link-url">{{ v.target_role or "General role" }}</p>
@@ -390,7 +395,7 @@
                             <tr class="rd-tr-current">
                                 <td class="rd-td-role">{{ analysis_inputs.target_role or "Original" }} (Current)</td>
                                 <td class="rd-td">{{ report.company_tier or "General" }}</td>
-                                <td class="rd-td-score">{{ report.scores.Overall or "0" }}/10</td>
+                                <td class="rd-td-score">{{ scores.get("Overall") or "0" }}/10</td>
                                 <td class="rd-td-match">{{ report.job_match_percent or "0" }}%</td>
                                 <td class="rd-td">Current primary review.</td>
                                 <td class="rd-td">-</td>
