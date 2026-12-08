@@ -2188,6 +2188,8 @@ async function triggerFinish() {
 
 // ── Render verdict ─────────────────────────────────────────────
 function showVerdict(data) {
+  const pageWrap = document.getElementById('ivPageWrap');
+  if (pageWrap) pageWrap.classList.remove('chat-session-active');
   document.getElementById('ivChat').style.display = 'none';
   const setupEl = document.getElementById('ivSetup');
   if (setupEl) setupEl.style.display = 'none';
@@ -2574,7 +2576,10 @@ function switchMainTab(tab) {
       renderCards();
     }
   } else {
-    if (pageWrap && document.getElementById('ivChat-container')) {
+    const chatEl = document.getElementById('ivChat');
+    const verdictEl = document.getElementById('ivVerdict');
+    const isVerdictVisible = verdictEl && verdictEl.style.display === 'block';
+    if (pageWrap && document.getElementById('ivChat-container') && !isVerdictVisible && chatEl && chatEl.style.display !== 'none') {
       pageWrap.classList.add('chat-session-active');
     }
     btnCs.classList.remove('active');
