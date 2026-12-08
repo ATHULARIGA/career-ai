@@ -112,7 +112,7 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
         finally:
             db_conn.close()
 
-    return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
+    return RedirectResponse(url=f"/interview?session_id={new_session_id}", status_code=303)
 
 @router.get("/interview/new")
 def new_interview(request: Request):
@@ -947,7 +947,7 @@ def generate(
         latency_ms=(time.time() - start) * 1000.0,
     )
 
-    return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
+    return RedirectResponse(url=f"/interview?session_id={session_id_val}", status_code=303)
 
 def _next_adaptive_difficulty(overall_score: float) -> str:
     if overall_score >= 8:

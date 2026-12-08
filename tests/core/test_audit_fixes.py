@@ -433,7 +433,9 @@ def test_resume_drill_fresh_session_and_start_read_failure_preserves_history(mon
     )
     # 1. Start a regular interview and populate 3 turns in DB
     gen_resp = client.post("/generate", data={"topic": "Python", "difficulty": "intermediate", "role": "Backend", "max_rounds": 3}, follow_redirects=False)
-    assert gen_resp.status_code == 200
+    assert gen_resp.status_code == 303
+    assert gen_resp.headers["location"].startswith("/interview?session_id=")
+    assert client.get(gen_resp.headers["location"]).status_code == 200
     start_resp = client.post("/interview/start")
     assert start_resp.status_code == 200
     chat_resp = client.post(
@@ -1496,3 +1498,104 @@ def test_retry_dedup_preserves_questions_for_me_and_returns_done_only_when_done(
     assert r_after_finish_dup.status_code == 200
     assert r_after_finish_dup.json().get("deduplicated") is True
     assert r_after_finish_dup.json().get("phase") == "done"
+
+
+def test_generate_prg_redirect_and_reload_restores_verdict(tmp_path, monkeypatch):
+    """POST /generate must PRG-redirect to /interview?session_id=... so browser reload restores the verdict."""
+    import sqlite3
+    from fastapi.testclient import TestClient
+    import core.database as db
+    from core.app import app, init_all_tables
+
+    db_file = tmp_path / "prg_reload.db"
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(db_file))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(db_file)
+    db._USE_SQLITE_FALLBACK = True
+    init_all_tables()
+
+    client = TestClient(app)
+    client.post(
+        "/signup",
+        data={
+            "full_name": "PRG User",
+            "email": "prguser@example.com",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+        follow_redirects=False,
+    )
+
+    gen_resp = client.post(
+        "/generate",
+        data={"topic": "Python", "difficulty": "intermediate", "role": "Backend", "max_rounds": 3},
+        follow_redirects=False,
+    )
+    assert gen_resp.status_code == 303
+    location = gen_resp.headers["location"]
+    assert location.startswith("/interview?session_id=")
+    sid = location.split("session_id=", 1)[1]
+
+    page_resp = client.get(location)
+    assert page_resp.status_code == 200
+    assert f'data-interview-id="{sid}"' in page_resp.text
+
+    start_resp = client.post("/interview/start", json={"interview_id": sid})
+    assert start_resp.status_code == 200
+    opener = start_resp.json()["reply"]
+
+    monkeypatch.setattr("routers.interview.generate_interviewer_response", lambda **kwargs: "Tell me more about that.")
+    chat_resp = client.post(
+        "/interview/chat-json",
+        json={"interview_id": sid, "message": "I built async APIs.", "client_turn_id": "prg-turn-1", "conversation_history": []},
+    )
+    assert chat_resp.status_code == 200
+
+    monkeypatch.setattr("routers.interview.generate_ideal_answer", lambda *a, **kw: "Ideal")
+    monkeypatch.setattr(
+        "routers.interview.analyze_answer",
+        lambda **kwargs: {"overall": 8.5, "rubric": {"clarity": 8.5}, "strengths": ["Clear"], "improvements": []},
+    )
+    monkeypatch.setattr("routers.interview.score_candidate_questions", lambda *a, **kw: {"score": 8, "notes": "Good"})
+
+    fin_resp = client.post(
+        "/interview/finish",
+        json={
+            "interview_id": sid,
+            "conversation_history": [],
+        },
+    )
+    assert fin_resp.status_code == 200
+
+    # Reloading the redirected GET URL must NOT create a new session and must restore the saved verdict
+    reload_page = client.get(location)
+    assert reload_page.status_code == 200
+    assert f'data-interview-id="{sid}"' in reload_page.text
+
+    reload_start = client.post("/interview/start", json={"interview_id": sid})
+    assert reload_start.status_code == 200
+    assert reload_start.json().get("finished") is True
+    assert reload_start.json().get("final_score") == 8.5
+
+    conn = sqlite3.connect(str(db_file))
+    cnt = conn.execute("SELECT COUNT(*) FROM interview_sessions WHERE user_email=?", ("prguser@example.com",)).fetchone()[0]
+    conn.close()
+    assert cnt == 1
+
+    # Verify questions_for_me prompt forbids asking new technical questions
+    import services.interview.interview_engine as eng
+    captured = {}
+
+    def fake_chat(messages, **kwargs):
+        captured["system"] = messages[0]["content"]
+        return "Do you have any questions for me about the team?"
+
+    monkeypatch.setattr(eng, "_chat_completion", fake_chat)
+    eng.generate_interviewer_response(
+        [{"speaker": "interviewer", "text": "Opener"}, {"speaker": "candidate", "text": "Answer"}],
+        {"role": "SWE", "company": "Acme", "topic": "Python", "round_type": "technical", "difficulty": "intermediate", "max_rounds": 3},
+        persona="Neutral",
+        phase="questions_for_me",
+    )
+    assert "do not ask any more technical or interview questions" in captured["system"].lower()
