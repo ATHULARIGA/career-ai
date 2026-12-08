@@ -93,6 +93,7 @@ def generate_interviewer_response(
     company = config.get("company", "a tech company")
     topic = config.get("topic", "general technical topics")
     round_type = config.get("round_type", "technical")
+    difficulty = config.get("difficulty", "intermediate")
     skill_gaps = config.get("skill_gaps", [])
     resume_context = config.get("resume_context", "")
     max_rounds = int(config.get("max_rounds", 5))
@@ -128,6 +129,7 @@ Context for this session:
 - Candidate is interviewing for: {role} at {company}
 - Interview topic: {topic}
 - Round type: {round_type}
+- Difficulty: {difficulty}
 - Number of topics to cover: {max_rounds}
 - Skill gaps to probe (from resume analysis): {", ".join(skill_gaps) if skill_gaps else "general depth"}
 - Resume highlights: {resume_context[:1000] if resume_context else "not provided"}{rag_block}

@@ -77,22 +77,12 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
     user_email = (request.session.get("user_email") or "").strip().lower()
     new_session_id = str(_uuid.uuid4())
     request.session["interview_id"] = new_session_id
-    if user_email:
-        db_conn = db.get_conn()
-        try:
-            cur = db_conn.cursor()
-            db.execute(
-                cur,
-                "INSERT INTO interview_sessions (session_id, user_email, topic, difficulty, overall_score, qa_history_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (new_session_id, user_email, "Resume Focus", "intermediate", 0.0, "[]", int(time.time())),
-            )
-            db_conn.commit()
-        finally:
-            db_conn.close()
 
     resume_report = get_latest_resume_report_for_user(user_email) or request.session.get("last_resume_report", {})
-    request.session["resume_context"] = (resume_report.get("fixed_resume_md", "") or resume_report.get("resume_text", ""))[:2000]
-    request.session["interview_config"] = {
+    resume_ctx = (resume_report.get("fixed_resume_md", "") or resume_report.get("resume_text", ""))[:2000]
+    request.session.pop("resume_context", None)
+    request.session.pop("last_resume_report", None)
+    drill_config = {
         "topic": "Resume Focus",
         "role": "Role-based",
         "company": "",
@@ -101,9 +91,26 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
         "red_team": False,
         "max_rounds": len(questions),
         "skill_gaps": [],
+        "resume_context": resume_ctx,
         "fixed_questions": True,
         "drill_question": questions[0] if len(questions) == 1 else "",
     }
+    request.session["interview_config"] = {
+        k: v for k, v in drill_config.items() if k != "resume_context"
+    }
+
+    if user_email:
+        db_conn = db.get_conn()
+        try:
+            cur = db_conn.cursor()
+            db.execute(
+                cur,
+                "INSERT INTO interview_sessions (session_id, user_email, topic, difficulty, overall_score, qa_history_json, config_json, chat_phase, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (new_session_id, user_email, "Resume Focus", "intermediate", 0.0, "[]", json.dumps(drill_config), "warmup", int(time.time())),
+            )
+            db_conn.commit()
+        finally:
+            db_conn.close()
 
     return templates.TemplateResponse(request=request, name="interview.html", context=interview_context_payload(request))
 
@@ -121,18 +128,114 @@ def new_interview(request: Request):
 
 import db.backend as db
 
+_PHASE_RANK = {
+    "warmup": 0,
+    "interview": 1,
+    "closing": 2,
+    "questions_for_me": 3,
+    "done": 4,
+}
+
+
+def _recover_legacy_cookie_state(
+    request: Request,
+    db_conn,
+    session_id_val: str,
+    session_email: str,
+    *,
+    raw_chat: Optional[str],
+    is_finished: bool,
+    saved_score: float,
+    raw_hr: Optional[str],
+    raw_cfg: Optional[str],
+    db_phase: str,
+    fallback_config: dict,
+) -> tuple[bool, float, Optional[str], Optional[str], str]:
+    """
+    Atomically recover legacy phase or warmup-ended verdict from a matching signed session cookie.
+    Never overwrites new-format/recovered rows (config_json present), already-finished rows,
+    newer transcripts, or mismatched interview IDs/owners.
+    """
+    if is_finished or (raw_cfg and str(raw_cfg).strip()):
+        return is_finished, saved_score, raw_hr, raw_cfg, db_phase
+
+    cookie_sid = str(request.session.get("interview_id") or "").strip()
+    if not cookie_sid or cookie_sid != str(session_id_val or "").strip():
+        return is_finished, saved_score, raw_hr, raw_cfg, db_phase
+
+    cookie_finished = request.session.get("finished") is True
+    cookie_hr = request.session.get("hiring_result")
+    cookie_phase = str(request.session.get("chat_phase") or "").strip()
+    cfg_json = json.dumps(fallback_config if isinstance(fallback_config, dict) else {})
+
+    cur = db_conn.cursor()
+    if cookie_finished and isinstance(cookie_hr, dict):
+        cookie_score = float(request.session.get("final_score") or 0.0)
+        hr_json = json.dumps(cookie_hr)
+        if raw_chat is None:
+            db.execute(
+                cur,
+                "UPDATE interview_sessions SET finished=1, chat_phase='done', overall_score=?, hiring_result_json=?, config_json=? "
+                "WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND (config_json IS NULL OR config_json = '') AND chat_history_json IS NULL",
+                (cookie_score, hr_json, cfg_json, session_id_val, session_email),
+            )
+        else:
+            db.execute(
+                cur,
+                "UPDATE interview_sessions SET finished=1, chat_phase='done', overall_score=?, hiring_result_json=?, config_json=? "
+                "WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND (config_json IS NULL OR config_json = '') AND chat_history_json=?",
+                (cookie_score, hr_json, cfg_json, session_id_val, session_email, raw_chat),
+            )
+        if getattr(cur, "rowcount", 0) == 1:
+            db_conn.commit()
+            return True, cookie_score, hr_json, cfg_json, "done"
+        db_conn.rollback()
+        return is_finished, saved_score, raw_hr, raw_cfg, db_phase
+
+    current_rank = _PHASE_RANK.get(db_phase or "warmup", 0)
+    cookie_rank = _PHASE_RANK.get(cookie_phase, -1)
+    if cookie_rank > current_rank:
+        if raw_chat is None:
+            db.execute(
+                cur,
+                "UPDATE interview_sessions SET chat_phase=?, config_json=? "
+                "WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND (config_json IS NULL OR config_json = '') AND chat_history_json IS NULL",
+                (cookie_phase, cfg_json, session_id_val, session_email),
+            )
+        else:
+            db.execute(
+                cur,
+                "UPDATE interview_sessions SET chat_phase=?, config_json=? "
+                "WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND (config_json IS NULL OR config_json = '') AND chat_history_json=?",
+                (cookie_phase, cfg_json, session_id_val, session_email, raw_chat),
+            )
+        if getattr(cur, "rowcount", 0) == 1:
+            db_conn.commit()
+            return False, saved_score, raw_hr, cfg_json, cookie_phase
+        db_conn.rollback()
+
+    return is_finished, saved_score, raw_hr, raw_cfg, db_phase
+
 
 @router.post("/interview/start", response_class=JSONResponse)
-def interview_start(request: Request):
+async def interview_start(request: Request):
     """Called by the frontend on page load to get the opener message."""
     # Gap 1: auth check — user must own this session
     session_email = (request.session.get("user_email") or "").strip().lower()
     if not session_email:
         return JSONResponse({"error": "not authenticated"}, status_code=403)
 
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+
     config = request.session.get("interview_config", {})
     persona = str(config.get("persona", "Neutral"))
-    session_id_val = request.session.get("interview_id")
+    req_interview_id = str(body.get("interview_id") or "").strip()
+    session_id_val = req_interview_id or request.session.get("interview_id")
 
     if session_id_val:
         db_conn = db.get_conn()
@@ -140,15 +243,57 @@ def interview_start(request: Request):
             cur = db_conn.cursor()
             db.execute(
                 cur,
-                "SELECT chat_history_json FROM interview_sessions WHERE session_id=? AND user_email=?",
+                "SELECT chat_history_json, finished, overall_score, qa_history_json, hiring_result_json, config_json, chat_phase FROM interview_sessions WHERE session_id=? AND user_email=?",
                 (session_id_val, session_email),
             )
             row = cur.fetchone()
-            if row and row[0]:
+            if row:
+                raw_chat, is_finished, saved_score, raw_qa, raw_hr = row[0], bool(row[1]), float(row[2] or 0.0), row[3], row[4]
+                raw_cfg = row[5] if len(row) > 5 else None
+                db_phase = str((row[6] if len(row) > 6 else "") or "").strip()
+                if raw_cfg:
+                    try:
+                        parsed_cfg = json.loads(raw_cfg)
+                        if isinstance(parsed_cfg, dict):
+                            config = parsed_cfg
+                            persona = str(config.get("persona", "Neutral"))
+                    except Exception:
+                        pass
+                else:
+                    is_finished, saved_score, raw_hr, raw_cfg, db_phase = _recover_legacy_cookie_state(
+                        request,
+                        db_conn,
+                        session_id_val,
+                        session_email,
+                        raw_chat=raw_chat,
+                        is_finished=is_finished,
+                        saved_score=saved_score,
+                        raw_hr=raw_hr,
+                        raw_cfg=raw_cfg,
+                        db_phase=db_phase,
+                        fallback_config=config if isinstance(config, dict) else {},
+                    )
                 try:
-                    existing_history = json.loads(row[0])
+                    existing_history = json.loads(raw_chat) if raw_chat else []
                 except Exception:
                     existing_history = []
+                if is_finished:
+                    try:
+                        saved_qa = json.loads(raw_qa) if raw_qa else []
+                    except Exception:
+                        saved_qa = []
+                    try:
+                        saved_hr = json.loads(raw_hr) if raw_hr else {}
+                    except Exception:
+                        saved_hr = {}
+                    return JSONResponse({
+                        "resumed": True,
+                        "finished": True,
+                        "final_score": float(saved_score or 0.0),
+                        "hiring_result": saved_hr if isinstance(saved_hr, dict) else {},
+                        "qa_history": saved_qa if isinstance(saved_qa, list) else [],
+                        "history": existing_history if isinstance(existing_history, list) else [],
+                    })
                 if isinstance(existing_history, list) and len(existing_history) > 0:
                     last_interviewer = next(
                         (
@@ -159,7 +304,7 @@ def interview_start(request: Request):
                         "",
                     )
                     reply = last_interviewer or str(existing_history[0].get("text") or "")
-                    phase = str(request.session.get("chat_phase") or "warmup")
+                    phase = db_phase or ("warmup" if req_interview_id else str(request.session.get("chat_phase") or "warmup"))
                     return JSONResponse({"reply": reply, "phase": phase, "resumed": True, "history": existing_history})
         except Exception as exc:
             logger.warning("interview_start DB read failed: %s", exc)
@@ -186,8 +331,9 @@ def interview_start(request: Request):
         finally:
             db_conn.close()
 
-    request.session["chat_phase"] = "warmup"
-    request.session["chat_topics_covered"] = 0
+    if not req_interview_id or req_interview_id == request.session.get("interview_id"):
+        request.session["chat_phase"] = "warmup"
+        request.session["chat_topics_covered"] = 0
     return JSONResponse({"reply": opener, "phase": "warmup"})
 
 
@@ -240,11 +386,7 @@ async def interview_chat_json(request: Request):
     if not session_email:
         return JSONResponse({"error": "not authenticated"}, status_code=403)
 
-    # Gap 6: reject messages after session is over
     current_phase = request.session.get("chat_phase", "warmup")
-    if current_phase == "done":
-        return JSONResponse({"error": "session already completed", "phase": "done"}, status_code=400)
-
     config = request.session.get("interview_config", {})
     persona = str(config.get("persona", "Neutral"))
     max_rounds = int(config.get("max_rounds", 5))
@@ -259,6 +401,7 @@ async def interview_chat_json(request: Request):
     if not candidate_message:
         return JSONResponse({"error": "empty message"}, status_code=400)
     client_turn_id = str(body.get("client_turn_id") or "").strip()[:80]
+    req_interview_id = str(body.get("interview_id") or "").strip()
 
     conversation_history = body.get("conversation_history", [])
     # Validate types to prevent injection of bad history shapes
@@ -267,20 +410,55 @@ async def interview_chat_json(request: Request):
     conversation_history = [t for t in conversation_history if isinstance(t, dict)]
 
     # Authoritative server-side transcript load: never let a stale/empty client array erase stored turns
-    session_id_val = request.session.get("interview_id")
+    session_id_val = req_interview_id or request.session.get("interview_id")
     expected_raw = None
     has_session_row = False
+    is_finished = False
     if session_id_val:
         db_conn = db.get_conn()
         try:
             cur = db_conn.cursor()
-            db.execute(cur, "SELECT user_email, chat_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
+            db.execute(cur, "SELECT user_email, chat_history_json, finished, config_json, chat_phase FROM interview_sessions WHERE session_id=?", (session_id_val,))
             owner_row = cur.fetchone()
             if owner_row and owner_row[0] and owner_row[0].strip().lower() != session_email:
                 return JSONResponse({"error": "forbidden"}, status_code=403)
             if owner_row:
                 has_session_row = True
                 expected_raw = owner_row[1] if len(owner_row) > 1 else None
+                is_finished = bool(owner_row[2]) if len(owner_row) > 2 else False
+                raw_cfg = owner_row[3] if len(owner_row) > 3 else None
+                raw_db_phase = owner_row[4] if len(owner_row) > 4 else None
+                db_phase = str(raw_db_phase or "").strip()
+                expected_phase_raw = raw_db_phase
+                if raw_cfg:
+                    try:
+                        parsed_cfg = json.loads(raw_cfg)
+                        if isinstance(parsed_cfg, dict):
+                            config = parsed_cfg
+                            persona = str(config.get("persona", "Neutral"))
+                            max_rounds = int(config.get("max_rounds", 5))
+                    except Exception:
+                        pass
+                else:
+                    is_finished, _, _, raw_cfg, db_phase = _recover_legacy_cookie_state(
+                        request,
+                        db_conn,
+                        session_id_val,
+                        session_email,
+                        raw_chat=expected_raw,
+                        is_finished=is_finished,
+                        saved_score=0.0,
+                        raw_hr=None,
+                        raw_cfg=raw_cfg,
+                        db_phase=db_phase,
+                        fallback_config=config if isinstance(config, dict) else {},
+                    )
+                    if db_phase and db_phase != str(raw_db_phase or "").strip():
+                        expected_phase_raw = db_phase
+                if db_phase:
+                    current_phase = db_phase
+                elif req_interview_id:
+                    current_phase = "warmup"
             if expected_raw:
                 try:
                     stored_history = json.loads(expected_raw)
@@ -302,16 +480,11 @@ async def interview_chat_json(request: Request):
                                         0,
                                         sum(1 for t in conversation_history[: idx + 2] if t.get("speaker") == "interviewer") - 1,
                                     )
-                                    dedup_phase = str(request.session.get("chat_phase") or current_phase)
+                                    dedup_phase = "done" if is_finished else current_phase
                                     reply_txt = str(reply_turn.get("text") or "")
-                                    if dedup_phase != "done" and (
-                                        _next_phase(current_phase, dedup_topics, max_rounds) == "done"
-                                        or "you’ll hear back from us within a few days" in reply_txt.lower()
-                                        or "you'll hear back from us within a few days" in reply_txt.lower()
-                                    ):
-                                        dedup_phase = "done"
-                                    request.session["chat_phase"] = dedup_phase
-                                    request.session["chat_topics_covered"] = dedup_topics
+                                    if not req_interview_id or req_interview_id == request.session.get("interview_id"):
+                                        request.session["chat_phase"] = dedup_phase
+                                        request.session["chat_topics_covered"] = dedup_topics
                                     return JSONResponse({
                                         "reply": reply_txt,
                                         "phase": dedup_phase,
@@ -324,8 +497,12 @@ async def interview_chat_json(request: Request):
         finally:
             db_conn.close()
 
-    # Append candidate message to full history
-    cand_turn = {"speaker": "candidate", "text": candidate_message}
+    # Reject new replies after session is completed (after deduplication check above)
+    if is_finished or current_phase == "done":
+        return JSONResponse({"error": "session already completed", "phase": "done"}, status_code=400)
+
+    # Append candidate message with its phase so closing remarks are excluded from answer scoring
+    cand_turn = {"speaker": "candidate", "text": candidate_message, "phase": current_phase}
     if client_turn_id:
         cand_turn["client_turn_id"] = client_turn_id
     conversation_history.append(cand_turn)
@@ -361,20 +538,24 @@ async def interview_chat_json(request: Request):
         db_conn = db.get_conn()
         try:
             cur = db_conn.cursor()
-            if expected_raw is None:
-                db.execute(
-                    cur,
-                    "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=? AND chat_history_json IS NULL",
-                    (json.dumps(conversation_history), session_id_val, session_email),
-                )
-            else:
-                db.execute(
-                    cur,
-                    "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=? AND user_email=? AND chat_history_json=?",
-                    (json.dumps(conversation_history), session_id_val, session_email, expected_raw),
-                )
+            history_cond = "chat_history_json IS NULL" if expected_raw is None else "chat_history_json=?"
+            phase_cond = "chat_phase IS NULL" if expected_phase_raw is None else "chat_phase=?"
+            update_params = [json.dumps(conversation_history), next_phase, session_id_val, session_email]
+            if expected_raw is not None:
+                update_params.append(expected_raw)
+            if expected_phase_raw is not None:
+                update_params.append(expected_phase_raw)
+            db.execute(
+                cur,
+                f"UPDATE interview_sessions SET chat_history_json=?, chat_phase=? WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND {history_cond} AND {phase_cond}",
+                tuple(update_params),
+            )
             if cur.rowcount == 0:
+                db.execute(cur, "SELECT finished FROM interview_sessions WHERE session_id=?", (session_id_val,))
+                fin_row = cur.fetchone()
                 db_conn.rollback()
+                if fin_row and fin_row[0]:
+                    return JSONResponse({"error": "session already completed", "phase": "done"}, status_code=400)
                 return JSONResponse(
                     {"error": "Another reply was saved concurrently. Please refresh and retry."},
                     status_code=409,
@@ -390,8 +571,9 @@ async def interview_chat_json(request: Request):
         finally:
             db_conn.close()
 
-    request.session["chat_phase"] = next_phase
-    request.session["chat_topics_covered"] = topics_covered
+    if not req_interview_id or req_interview_id == request.session.get("interview_id"):
+        request.session["chat_phase"] = next_phase
+        request.session["chat_topics_covered"] = topics_covered
 
     return JSONResponse({"reply": reply, "phase": next_phase, "topics_covered": topics_covered})
 
@@ -415,23 +597,85 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     except Exception:
         body = {}
 
-    conversation_history = body.get("conversation_history", [])
+    req_interview_id = str(body.get("interview_id") or "").strip() if isinstance(body, dict) else ""
+    session_id_val = req_interview_id or session_id_val
+
+    conversation_history = body.get("conversation_history", []) if isinstance(body, dict) else []
     if not isinstance(conversation_history, list):
         conversation_history = []
 
-    candidate_questions_text = str(body.get("candidate_questions", "")).strip()
+    candidate_questions_text = str(body.get("candidate_questions", "") if isinstance(body, dict) else "").strip()
 
     # Authoritative transcript load & ownership check against DB before scoring
+    expected_finish_raw = None
+    has_finish_row = False
     if session_id_val:
         try:
             cur = db_conn.cursor()
-            db.execute(cur, "SELECT user_email, chat_history_json FROM interview_sessions WHERE session_id=?", (session_id_val,))
+            db.execute(
+                cur,
+                "SELECT user_email, chat_history_json, finished, overall_score, qa_history_json, hiring_result_json, config_json, chat_phase FROM interview_sessions WHERE session_id=?",
+                (session_id_val,),
+            )
             row = cur.fetchone()
             if row and row[0] and row[0].strip().lower() != session_email:
                 return JSONResponse({"error": "forbidden"}, status_code=403)
-            if row and len(row) > 1 and row[1]:
+            fin_is_finished = False
+            fin_score = 0.0
+            fin_qa = None
+            fin_hr = None
+            if row:
+                has_finish_row = True
+                expected_finish_raw = row[1] if len(row) > 1 else None
+                fin_is_finished = bool(row[2]) if len(row) > 2 else False
+                fin_score = float(row[3] or 0.0) if len(row) > 3 else 0.0
+                fin_qa = row[4] if len(row) > 4 else None
+                fin_hr = row[5] if len(row) > 5 else None
+                raw_cfg = row[6] if len(row) > 6 else None
+                fin_db_phase = str((row[7] if len(row) > 7 else "") or "").strip()
+                if raw_cfg:
+                    try:
+                        parsed_cfg = json.loads(raw_cfg)
+                        if isinstance(parsed_cfg, dict):
+                            config = parsed_cfg
+                            role = str(config.get("role", "Engineer"))
+                            company = str(config.get("company", "the company"))
+                    except Exception:
+                        pass
+                else:
+                    fin_is_finished, fin_score, fin_hr, raw_cfg, _ = _recover_legacy_cookie_state(
+                        request,
+                        db_conn,
+                        session_id_val,
+                        session_email,
+                        raw_chat=expected_finish_raw,
+                        is_finished=fin_is_finished,
+                        saved_score=fin_score,
+                        raw_hr=fin_hr,
+                        raw_cfg=raw_cfg,
+                        db_phase=fin_db_phase,
+                        fallback_config=config if isinstance(config, dict) else {},
+                    )
+            if fin_is_finished:
                 try:
-                    stored_history = json.loads(row[1])
+                    saved_qa = json.loads(fin_qa) if fin_qa else []
+                except Exception:
+                    saved_qa = []
+                try:
+                    saved_hr = json.loads(fin_hr) if fin_hr else {}
+                except Exception:
+                    saved_hr = {}
+                saved_hr = saved_hr if isinstance(saved_hr, dict) else {}
+                return JSONResponse({
+                    "final_score": float(fin_score or 0.0),
+                    "hiring_result": saved_hr,
+                    "qa_history": saved_qa if isinstance(saved_qa, list) else [],
+                    "questions_score": saved_hr.get("curiosity_score", {"score": 5, "notes": ""}),
+                    "partial": False,
+                })
+            if expected_finish_raw:
+                try:
+                    stored_history = json.loads(expected_finish_raw)
                 except Exception:
                     stored_history = []
                 if isinstance(stored_history, list) and len(stored_history) > 0:
@@ -475,6 +719,8 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
             if speaker == "interviewer":
                 last_interviewer_q = turn.get("text", "")
             elif speaker == "candidate":
+                if turn.get("phase") in ("closing", "questions_for_me", "done"):
+                    continue
                 answer = turn.get("text", "")
                 try:
                     ideal = await asyncio.to_thread(generate_ideal_answer, last_interviewer_q) if last_interviewer_q else "N/A"
@@ -527,20 +773,39 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     hiring_result = hiring_decision(scored_timeline)
     hiring_result["curiosity_score"] = q_score
 
-    # Save to DB
-    if session_id_val:
+    # Save to DB atomically: reject if transcript changed or already finished while scoring
+    if session_id_val and has_finish_row:
         try:
             cur = db_conn.cursor()
-            db.execute(cur,
-                       "UPDATE interview_sessions SET qa_history_json=?, overall_score=? WHERE session_id=? AND user_email=?",
-                       (json.dumps(qa_history), final_score, session_id_val, session_email))
+            if expected_finish_raw is None:
+                db.execute(
+                    cur,
+                    "UPDATE interview_sessions SET qa_history_json=?, overall_score=?, finished=1, chat_phase='done', hiring_result_json=? WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND chat_history_json IS NULL",
+                    (json.dumps(qa_history), final_score, json.dumps(hiring_result), session_id_val, session_email),
+                )
+            else:
+                db.execute(
+                    cur,
+                    "UPDATE interview_sessions SET qa_history_json=?, overall_score=?, finished=1, chat_phase='done', hiring_result_json=? WHERE session_id=? AND user_email=? AND (finished IS NULL OR finished = 0) AND chat_history_json=?",
+                    (json.dumps(qa_history), final_score, json.dumps(hiring_result), session_id_val, session_email, expected_finish_raw),
+                )
+            if cur.rowcount == 0:
+                db_conn.rollback()
+                return JSONResponse({"error": "A new reply was saved while scoring. Please retry scoring."}, status_code=409)
             db_conn.commit()
         except Exception as e:
-            print(f"FINISH DB ERR: {e}")
+            try:
+                db_conn.rollback()
+            except Exception:
+                pass
+            logger.warning("interview_finish DB save failed: %s", e)
+            return JSONResponse({"error": "Failed to save interview verdict. Please retry."}, status_code=503)
 
-    request.session["finished"] = True
-    request.session["final_score"] = final_score
-    request.session["hiring_result"] = hiring_result
+    if not req_interview_id or req_interview_id == request.session.get("interview_id"):
+        request.session["finished"] = True
+        request.session["chat_phase"] = "done"
+        request.session["final_score"] = final_score
+        request.session["hiring_result"] = hiring_result
 
     return JSONResponse({
         "final_score": final_score,
@@ -623,10 +888,27 @@ def generate(
 
     session_id_val = str(uuid.uuid4())
     request.session["interview_id"] = session_id_val
+    gen_config = {
+        "topic": topic,
+        "role": role,
+        "company": company,
+        "round_type": round_type,
+        "difficulty": difficulty,
+        "persona": persona,
+        "max_rounds": max_rounds,
+        "skill_gaps": skill_gaps,
+        "resume_context": (resume_context or "")[:2000],
+        "selected_resume_id": selected_resume or request.session.get("selected_resume_id", ""),
+        "fixed_questions": False,
+    }
     if user_email:
         cur = db_conn.cursor()
         now = int(time.time())
-        db.execute(cur, "INSERT INTO interview_sessions (session_id, user_email, topic, difficulty, overall_score, qa_history_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (session_id_val, user_email, topic, difficulty, 0.0, "[]", now))
+        db.execute(
+            cur,
+            "INSERT INTO interview_sessions (session_id, user_email, topic, difficulty, overall_score, qa_history_json, config_json, chat_phase, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id_val, user_email, topic, difficulty, 0.0, "[]", json.dumps(gen_config), "warmup", now),
+        )
         db_conn.commit()
 
     request.session["questions"] = questions
@@ -637,16 +919,12 @@ def generate(
     request.session["hiring_result"] = None
     request.session["last_feedback"] = None
     request.session["next_followup"] = None
+    request.session["chat_phase"] = "warmup"
+    request.session["chat_topics_covered"] = 0
+    request.session.pop("resume_context", None)
+    request.session.pop("last_resume_report", None)
     request.session["interview_config"] = {
-        "topic": topic,
-        "role": role,
-        "company": company,
-        "round_type": round_type,
-        "difficulty": difficulty,
-        "persona": persona,
-        "max_rounds": max_rounds,
-        "skill_gaps": skill_gaps,
-        "fixed_questions": False,
+        k: v for k, v in gen_config.items() if k != "resume_context"
     }
     log_event(
         "interview_started",

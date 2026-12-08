@@ -1627,7 +1627,7 @@
   <!-- ── Chat Interface ─────────────────────────── -->
   {% if questions %}
   <div class="iv-chat-wrap is-active" id="ivChat">
-    <div id="ivChat-container" class="iv-hidden" data-persona="{{ config.persona if config else 'Neutral' }}"></div>
+    <div id="ivChat-container" class="iv-hidden" data-persona="{{ config.persona if config else 'Neutral' }}" data-interview-id="{{ interview_id or '' }}"></div>
     <div class="iv-status-bar">
       <span><span class="iv-status-dot"></span> Interview in progress</span>
       <div class="iv-status-actions">
@@ -1965,12 +1965,24 @@ async function startConversation() {
   setComposerEnabled(false);
   clearTranscriptRetryBanner();
   showLoader('Your interview is starting…');
+  const chatMeta = document.getElementById('ivChat-container');
+  const activeInterviewId = (chatMeta && chatMeta.dataset && chatMeta.dataset.interviewId) ? chatMeta.dataset.interviewId.trim() : '';
   try {
-    const res = await fetch('/interview/start', { method: 'POST' });
+    const res = await fetch('/interview/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ interview_id: activeInterviewId }),
+    });
     const data = await res.json();
     hideLoader();
     if (!res.ok || (data && data.error)) {
       showTranscriptRetryBanner((data && data.error) || 'Unable to load interview transcript. Please retry.');
+      return;
+    }
+    if (data.finished) {
+      conversationHistory = Array.isArray(data.history) ? data.history.slice() : [];
+      currentPhase = 'done';
+      showVerdict(data);
       return;
     }
     if (data.resumed && Array.isArray(data.history) && data.history.length > 0) {
@@ -2049,10 +2061,13 @@ async function sendMessage() {
   addTypingIndicator();
 
   try {
+    const chatMeta = document.getElementById('ivChat-container');
+    const activeInterviewId = (chatMeta && chatMeta.dataset && chatMeta.dataset.interviewId) ? chatMeta.dataset.interviewId.trim() : '';
     const res = await fetch('/interview/chat-json', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        interview_id: activeInterviewId,
         message: text,
         client_turn_id: pendingTurnId,
         conversation_history: conversationHistory.slice(),
@@ -2145,10 +2160,13 @@ async function triggerFinish() {
   showLoader('Scoring your session… this takes about 30 seconds.');
 
   try {
+    const chatMeta = document.getElementById('ivChat-container');
+    const activeInterviewId = (chatMeta && chatMeta.dataset && chatMeta.dataset.interviewId) ? chatMeta.dataset.interviewId.trim() : '';
     const res = await fetch('/interview/finish', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        interview_id: activeInterviewId,
         conversation_history: conversationHistory,
         candidate_questions: candidateQuestionsText.trim(),
       }),

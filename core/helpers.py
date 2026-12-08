@@ -401,6 +401,7 @@ def interview_context_payload(request: Request, **extra):
 
     payload = {
         "request": request,
+        "interview_id": str(request.session.get("interview_id") or ""),
         "questions": request.session.get("questions", []),
         "current": request.session.get("current", 0),
         "finished": request.session.get("finished", False),

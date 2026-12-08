@@ -311,6 +311,10 @@ def _ensure_interview_tables():
                 overall_score REAL,
                 qa_history_json TEXT,
                 chat_history_json TEXT,
+                finished INTEGER DEFAULT 0,
+                hiring_result_json TEXT,
+                config_json TEXT,
+                chat_phase TEXT DEFAULT 'warmup',
                 created_at INTEGER
             )
         """)
@@ -322,7 +326,15 @@ def _ensure_interview_tables():
         cols = db.list_columns(conn, "interview_sessions")
         if "chat_history_json" not in cols:
             db.execute(cur, "ALTER TABLE interview_sessions ADD COLUMN chat_history_json TEXT")
-            conn.commit()
+        if "finished" not in cols:
+            db.execute(cur, "ALTER TABLE interview_sessions ADD COLUMN finished INTEGER DEFAULT 0")
+        if "hiring_result_json" not in cols:
+            db.execute(cur, "ALTER TABLE interview_sessions ADD COLUMN hiring_result_json TEXT")
+        if "config_json" not in cols:
+            db.execute(cur, "ALTER TABLE interview_sessions ADD COLUMN config_json TEXT")
+        if "chat_phase" not in cols:
+            db.execute(cur, "ALTER TABLE interview_sessions ADD COLUMN chat_phase TEXT DEFAULT 'warmup'")
+        conn.commit()
     except Exception:
         conn.rollback()
 

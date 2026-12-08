@@ -456,7 +456,7 @@ def test_resume_drill_fresh_session_and_start_read_failure_preserves_history(mon
     orig_exec = db.execute
 
     def failing_select(c, q, p=None):
-        if "SELECT chat_history_json FROM interview_sessions" in q:
+        if "SELECT chat_history_json, finished" in q:
             raise RuntimeError("transient db error")
         return orig_exec(c, q, p)
 
@@ -541,18 +541,9 @@ def test_resume_drill_fresh_session_and_start_read_failure_preserves_history(mon
     conn.close()
     assert sum(1 for t in dedup_hist if t.get("client_turn_id") == turn_id) == 1
 
-    # /interview/finish must score the stored DB transcript even if client sends stale 1-turn history
-    fin_resp = client.post(
-        "/interview/finish",
-        json={"conversation_history": [{"speaker": "candidate", "text": "Only stale turn"}]},
-    )
-    assert fin_resp.status_code == 200
-    qa = fin_resp.json().get("qa_history") or []
-    assert len(qa) == sum(1 for t in dedup_hist if t.get("speaker") == "candidate")
-
     # Temporary DB read error on /interview/finish must return 503 + error (not 200 0/10 verdict)
     def failing_finish_select(c, q, p=None):
-        if "SELECT user_email, chat_history_json FROM interview_sessions" in q:
+        if "SELECT user_email, chat_history_json, finished" in q:
             raise RuntimeError("transient finish read error")
         return orig_exec(c, q, p)
 
@@ -562,6 +553,39 @@ def test_resume_drill_fresh_session_and_start_read_failure_preserves_history(mon
     assert fin_err.json().get("error")
     monkeypatch.setattr(db, "execute", orig_exec)
 
+    # Temporary DB write error on /interview/finish must return 503 (not 200)
+    def failing_finish_update(c, q, p=None):
+        if "UPDATE interview_sessions SET qa_history_json" in q:
+            raise RuntimeError("transient finish write error")
+        return orig_exec(c, q, p)
+
+    monkeypatch.setattr(db, "execute", failing_finish_update)
+    fin_write_err = client.post("/interview/finish", json={"conversation_history": []})
+    assert fin_write_err.status_code == 503
+    monkeypatch.setattr(db, "execute", orig_exec)
+
+    # /interview/finish must score the stored DB transcript even if client sends stale 1-turn history
+    fin_resp = client.post(
+        "/interview/finish",
+        json={"conversation_history": [{"speaker": "candidate", "text": "Only stale turn"}]},
+    )
+    assert fin_resp.status_code == 200
+    qa = fin_resp.json().get("qa_history") or []
+    assert len(qa) == sum(1 for t in dedup_hist if t.get("speaker") == "candidate")
+
+    # Completed session: /interview/start restores saved verdict; /interview/chat-json replays dedup turn (200) and rejects new replies (400)
+    reload_finished = client.post("/interview/start", json={"interview_id": old_sid})
+    assert reload_finished.status_code == 200
+    assert reload_finished.json().get("finished") is True
+    assert reload_finished.json().get("final_score") == fin_resp.json().get("final_score")
+
+    replay_done = client.post("/interview/chat-json", json={"interview_id": old_sid, "message": "Idempotent answer.", "client_turn_id": turn_id, "conversation_history": []})
+    assert replay_done.status_code == 200
+    assert replay_done.json().get("deduplicated") is True
+
+    new_after_done = client.post("/interview/chat-json", json={"interview_id": old_sid, "message": "Extra message after finish", "conversation_history": []})
+    assert new_after_done.status_code == 400
+
     # 3. Starting a resume drill must create a fresh session_id, not reuse old_sid
     drill_resp = client.post("/interview/from-resume", data={"questions_json": json.dumps(["Explain your indexing pipeline."])})
     assert drill_resp.status_code == 200
@@ -569,8 +593,906 @@ def test_resume_drill_fresh_session_and_start_read_failure_preserves_history(mon
     assert drill_start.status_code == 200
     assert drill_start.json().get("resumed") is not True
 
+    # Tab binding: sending a reply with explicit interview_id=old_sid (if unfinished) or a second active session targets that exact session
+    gen2 = client.post("/generate", data={"topic": "SQL", "difficulty": "advanced", "role": "Data Engineer", "max_rounds": 3})
+    assert gen2.status_code == 200
     conn = db.get_conn()
     cur = conn.cursor()
     db.execute(cur, "SELECT COUNT(*) FROM interview_sessions WHERE user_email=?", ("drill@example.com",))
-    assert cur.fetchone()[0] == 2
+    assert cur.fetchone()[0] == 3
     conn.close()
+
+
+def test_simulator_prompt_includes_resume_and_difficulty_and_excludes_closing(monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "audit_sim_prompt.db"))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(tmp_path / "audit_sim_prompt.db")
+    db._USE_SQLITE_FALLBACK = True
+    from core.app import init_all_tables
+    import services.interview.interview_engine as ie
+
+    init_all_tables()
+    client = TestClient(app)
+    client.post(
+        "/signup",
+        data={"full_name": "Sim User", "email": "sim@example.com", "password": "Password123!", "confirm_password": "Password123!"},
+        follow_redirects=False,
+    )
+    sid_res = save_user_resume("sim@example.com", "Sim Resume", "text", "Built Rust and Kafka distributed stream processors.", "Systems Engineer")
+    client.post("/generate", data={"topic": "Python", "difficulty": "advanced", "role": "Systems Engineer", "max_rounds": 3, "selected_resume": f"saved_{sid_res}"})
+
+    captured_prompts = []
+
+    def fake_completion(messages, **kwargs):
+        captured_prompts.append(messages[0]["content"])
+        return "Tell me about your Kafka partitioning strategy."
+
+    monkeypatch.setattr(ie, "_chat_completion", fake_completion)
+    client.post("/interview/start")
+    client.post("/interview/chat-json", json={"message": "I partitioned by tenant key.", "conversation_history": []})
+    assert captured_prompts
+    assert "Difficulty: advanced" in captured_prompts[0]
+    assert "Rust and Kafka" in captured_prompts[0]
+
+    # Closing phase turn must be excluded from main qa_history scoring
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(cur, "SELECT session_id, chat_history_json FROM interview_sessions WHERE user_email=?", ("sim@example.com",))
+    sid_val, raw_hist = cur.fetchone()
+    hist = json.loads(raw_hist)
+    hist.append({"speaker": "candidate", "text": "What is the team culture like?", "phase": "closing"})
+    db.execute(cur, "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=?", (json.dumps(hist), sid_val))
+    conn.commit()
+    conn.close()
+
+    fin = client.post("/interview/finish", json={"interview_id": sid_val, "conversation_history": []})
+    assert fin.status_code == 200
+    qa = fin.json().get("qa_history") or []
+    assert len(qa) == 1
+    assert qa[0]["user_answer"] == "I partitioned by tenant key."
+
+
+def test_multitab_settings_isolation_and_concurrent_finish_conflict(monkeypatch, tmp_path):
+    import json
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "audit_multitab.db"))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(tmp_path / "audit_multitab.db")
+    db._USE_SQLITE_FALLBACK = True
+    from core.app import init_all_tables
+    import routers.interview as iv_mod
+    import services.interview.interview_engine as ie
+
+    init_all_tables()
+    client = TestClient(app)
+    client.post(
+        "/signup",
+        data={"full_name": "Tab User", "email": "tabs@example.com", "password": "Password123!", "confirm_password": "Password123!"},
+        follow_redirects=False,
+    )
+    res_a = save_user_resume("tabs@example.com", "Resume A", "text", "UniqueSkillAlpha Python service.", "Backend")
+    res_b = save_user_resume("tabs@example.com", "Resume B", "text", "UniqueSkillBeta Go service.", "Platform")
+
+    # Tab A: beginner + Resume A
+    client.post("/generate", data={"topic": "Python", "difficulty": "beginner", "role": "Backend", "max_rounds": 3, "selected_resume": f"saved_{res_a}"})
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(cur, "SELECT session_id FROM interview_sessions WHERE user_email=? ORDER BY id DESC LIMIT 1", ("tabs@example.com",))
+    sid_a = cur.fetchone()[0]
+    conn.close()
+    client.post("/interview/start", json={"interview_id": sid_a})
+
+    # Tab B: advanced + Resume B (overwrites shared session cookie)
+    client.post("/generate", data={"topic": "Go", "difficulty": "advanced", "role": "Platform", "max_rounds": 3, "selected_resume": f"saved_{res_b}"})
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(cur, "SELECT session_id FROM interview_sessions WHERE user_email=? ORDER BY id DESC LIMIT 1", ("tabs@example.com",))
+    sid_b = cur.fetchone()[0]
+    conn.close()
+    client.post("/interview/start", json={"interview_id": sid_b})
+
+    # Reply in Tab A must use Tab A's beginner + UniqueSkillAlpha config
+    prompts_a = []
+    orig_comp = ie._chat_completion
+
+    def spy_comp(messages, **kwargs):
+        prompts_a.append(messages[0]["content"])
+        return "Tab A question"
+
+    monkeypatch.setattr(ie, "_chat_completion", spy_comp)
+    r_a = client.post("/interview/chat-json", json={"interview_id": sid_a, "message": "Answer in A", "conversation_history": []})
+    assert r_a.status_code == 200
+    assert "Difficulty: beginner" in prompts_a[-1]
+    assert "UniqueSkillAlpha" in prompts_a[-1]
+    monkeypatch.setattr(ie, "_chat_completion", orig_comp)
+
+    # Concurrent reply while Tab A is scoring -> /interview/finish must return 409
+    orig_analyze = iv_mod.analyze_answer
+
+    def racing_analyze(**kwargs):
+        c2 = db.get_conn()
+        cur2 = c2.cursor()
+        db.execute(cur2, "SELECT chat_history_json FROM interview_sessions WHERE session_id=?", (sid_a,))
+        h2 = json.loads(cur2.fetchone()[0])
+        h2.append({"speaker": "candidate", "text": "Late concurrent answer", "phase": "interview"})
+        db.execute(cur2, "UPDATE interview_sessions SET chat_history_json=? WHERE session_id=?", (json.dumps(h2), sid_a))
+        c2.commit()
+        c2.close()
+        return orig_analyze(**kwargs)
+
+    monkeypatch.setattr(iv_mod, "analyze_answer", racing_analyze)
+    race_fin = client.post("/interview/finish", json={"interview_id": sid_a, "conversation_history": []})
+    assert race_fin.status_code == 409
+    monkeypatch.setattr(iv_mod, "analyze_answer", orig_analyze)
+
+    # Clean finish of Tab A must NOT block replies in still-open Tab B
+    ok_fin_a = client.post("/interview/finish", json={"interview_id": sid_a, "conversation_history": []})
+    assert ok_fin_a.status_code == 200
+    r_b = client.post("/interview/chat-json", json={"interview_id": sid_b, "message": "Answer in B", "conversation_history": []})
+    assert r_b.status_code == 200
+
+
+def test_legacy_migration_backfill_and_drill_cookie_size(monkeypatch, tmp_path):
+    import json
+    import sqlite3
+    import subprocess
+    import sys
+
+    db_file = tmp_path / "audit_legacy_mig.db"
+    conn = sqlite3.connect(str(db_file))
+    conn.execute(
+        """
+        CREATE TABLE interview_sessions(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT UNIQUE NOT NULL,
+            user_email TEXT NOT NULL,
+            topic TEXT,
+            difficulty TEXT,
+            overall_score REAL,
+            qa_history_json TEXT,
+            chat_history_json TEXT,
+            created_at INTEGER
+        )
+        """
+    )
+    # 1. Legacy finished session (no finished/hiring_result_json columns yet)
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "legacy-done-1",
+            "legacy@example.com",
+            "Python",
+            "intermediate",
+            8.0,
+            json.dumps([{"round": 1, "question": "Q1", "user_answer": "A1", "ideal_answer": "I1", "score": 8.0}]),
+            json.dumps([{"speaker": "interviewer", "text": "Opener"}, {"speaker": "candidate", "text": "A1"}, {"speaker": "interviewer", "text": "Followup"}]),
+            1000,
+        ),
+    )
+    # 2. Legacy in-progress session (already past warmup)
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "legacy-prog-2",
+            "legacy@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([{"speaker": "interviewer", "text": "Opener"}, {"speaker": "candidate", "text": "My intro"}, {"speaker": "interviewer", "text": "Topic Q1"}]),
+            1000,
+        ),
+    )
+    # 3. Legacy partially scored session (/evaluate in progress: overall_score=0.0, non-empty qa_history_json) must stay open
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "legacy-partial-3",
+            "legacy@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            json.dumps([{"round": 1, "question": "Q1", "user_answer": "Partial", "score": 7.5}]),
+            "[]",
+            1000,
+        ),
+    )
+    # 4. Legacy completed 0/10 session (grading_unavailable=True in qa_history_json, overall_score=0.0) must be marked finished
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "legacy-zero-fin-4",
+            "legacy@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            json.dumps([{"round": 1, "question": "Q1", "user_answer": "A1", "ideal_answer": "I1", "score": None, "grading_unavailable": True, "rubric": {}}]),
+            json.dumps([{"speaker": "interviewer", "text": "Opener"}, {"speaker": "candidate", "text": "A1"}]),
+            1000,
+        ),
+    )
+    # 5. Legacy questions_for_me fallback wording must stay open (not marked done)
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "legacy-qfm-5",
+            "legacy@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([
+                {"speaker": "interviewer", "text": "Opener"},
+                {"speaker": "candidate", "text": "My Q"},
+                {"speaker": "interviewer", "text": "Great. Thanks for your time today \u2014 you'll hear back from us within a few days. Have a good rest of your day."},
+            ]),
+            1000,
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    # Direct script invocation (python scripts/migrate_interview_sessions.py) must work
+    env = {**__import__("os").environ, "DATABASE_URL": "", "SQLITE_PATH": str(db_file)}
+    proc = subprocess.run([sys.executable, "scripts/migrate_interview_sessions.py"], env=env, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(db_file))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(db_file)
+    db._USE_SQLITE_FALLBACK = True
+    from core.app import init_all_tables
+    from core.security import hash_password
+
+    init_all_tables()
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(
+        cur,
+        "INSERT INTO users(full_name,email,password_hash,role,password_updated_ts,created_ts) VALUES(?,?,?,?,?,?)",
+        ("Legacy User", "legacy@example.com", hash_password("Password123!"), "user", 1000, 1000),
+    )
+    conn.commit()
+    conn.close()
+
+    client = TestClient(app)
+    client.post("/login", data={"email": "legacy@example.com", "password": "Password123!"}, follow_redirects=False)
+
+    # Legacy scored session must restore verdict (finished=True, 8.0) and reject new chat
+    s_done = client.post("/interview/start", json={"interview_id": "legacy-done-1"})
+    assert s_done.status_code == 200
+    assert s_done.json().get("finished") is True
+    assert s_done.json().get("final_score") == 8.0
+    assert client.post("/interview/chat-json", json={"interview_id": "legacy-done-1", "message": "Late msg", "conversation_history": []}).status_code == 400
+
+    # Legacy in-progress session must NOT reset to warmup
+    s_prog = client.post("/interview/start", json={"interview_id": "legacy-prog-2"})
+    assert s_prog.status_code == 200
+    assert s_prog.json().get("phase") == "interview"
+
+    # Legacy partially scored session must stay open (finished=0)
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(cur, "SELECT finished FROM interview_sessions WHERE session_id=?", ("legacy-partial-3",))
+    assert not cur.fetchone()[0]
+    conn.close()
+
+    # Legacy completed 0/10 session (grading_unavailable) must be marked finished and restore verdict
+    s_zero = client.post("/interview/start", json={"interview_id": "legacy-zero-fin-4"})
+    assert s_zero.status_code == 200
+    assert s_zero.json().get("finished") is True
+    assert client.post("/interview/chat-json", json={"interview_id": "legacy-zero-fin-4", "message": "Late", "conversation_history": []}).status_code == 400
+
+    # Legacy questions_for_me fallback must stay open for its final reply (not marked done)
+    s_qfm = client.post("/interview/start", json={"interview_id": "legacy-qfm-5"})
+    assert s_qfm.status_code == 200
+    assert s_qfm.json().get("finished") is not True
+    assert s_qfm.json().get("phase") == "questions_for_me"
+    r_qfm = client.post("/interview/chat-json", json={"interview_id": "legacy-qfm-5", "message": "Final question", "conversation_history": []})
+    assert r_qfm.status_code == 200
+
+    # Rerun migration while a new-format session is in questions_for_me: must NOT overwrite phase to done
+    client.post("/generate", data={"topic": "Python", "difficulty": "intermediate", "role": "Backend", "max_rounds": 3})
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(cur, "SELECT session_id FROM interview_sessions WHERE user_email=? AND config_json IS NOT NULL ORDER BY id DESC LIMIT 1", ("legacy@example.com",))
+    new_sid = cur.fetchone()[0]
+    db.execute(
+        cur,
+        "UPDATE interview_sessions SET chat_phase='questions_for_me', chat_history_json=? WHERE session_id=?",
+        (json.dumps([{"speaker": "interviewer", "text": "You'll hear back from us within a few days."}]), new_sid),
+    )
+    conn.commit()
+    conn.close()
+
+    proc2 = subprocess.run([sys.executable, "scripts/migrate_interview_sessions.py"], env=env, capture_output=True, text=True)
+    assert proc2.returncode == 0, proc2.stderr
+
+    conn = db.get_conn()
+    cur = conn.cursor()
+    db.execute(cur, "SELECT chat_phase, finished FROM interview_sessions WHERE session_id=?", (new_sid,))
+    ph, fin_flag = cur.fetchone()
+    conn.close()
+    assert ph == "questions_for_me"
+    assert not fin_flag
+
+    # Resume drill with 2,000-char resume must keep Set-Cookie under 4,096 bytes
+    long_resume = "Python FastAPI Distributed Systems " * 60
+    save_user_resume("legacy@example.com", "Long Resume", "text", long_resume, "Staff Engineer")
+    drill = client.post("/interview/from-resume", data={"questions_json": json.dumps(["Explain distributed locking."])})
+    assert drill.status_code == 200
+    set_cookie = drill.headers.get("set-cookie", "")
+    assert len(set_cookie) < 4096
+
+
+def test_legacy_cookie_recovery_questions_for_me_warmup_finish_and_stale_guards(monkeypatch, tmp_path):
+    import base64
+    import json
+    import sqlite3
+    import subprocess
+    import sys
+    from itsdangerous import TimestampSigner
+    from core.config import session_secret
+
+    def make_signed_cookie(payload: dict) -> str:
+        raw = base64.b64encode(json.dumps(payload).encode("utf-8"))
+        return TimestampSigner(session_secret).sign(raw).decode("utf-8")
+
+    db_file = tmp_path / "audit_legacy_cookie_recovery.db"
+    conn = sqlite3.connect(str(db_file))
+    conn.execute(
+        """
+        CREATE TABLE interview_sessions(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id TEXT UNIQUE NOT NULL,
+            user_email TEXT NOT NULL,
+            topic TEXT,
+            difficulty TEXT,
+            overall_score REAL,
+            qa_history_json TEXT,
+            chat_history_json TEXT,
+            created_at INTEGER
+        )
+        """
+    )
+    # 1. Legacy interview in questions_for_me with an ordinary AI reply (not the fallback text)
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "leg-qfm-ai",
+            "cookieuser@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([
+                {"speaker": "interviewer", "text": "Opener"},
+                {"speaker": "candidate", "text": "My answer"},
+                {"speaker": "interviewer", "text": "Happy to tell you more about our engineering roadmap!"},
+            ]),
+            1000,
+        ),
+    )
+    # 2. Legacy interview ended during warmup (0.0 score, empty qa_history_json, opener only)
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "leg-warmup-end",
+            "cookieuser@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([{"speaker": "interviewer", "text": "Opener"}]),
+            1000,
+        ),
+    )
+    # 3. Legacy interview for mismatch check
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "leg-target-other",
+            "cookieuser@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([{"speaker": "interviewer", "text": "Opener"}, {"speaker": "candidate", "text": "Intro"}]),
+            1000,
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    env = {**__import__("os").environ, "DATABASE_URL": "", "SQLITE_PATH": str(db_file)}
+    proc = subprocess.run([sys.executable, "scripts/migrate_interview_sessions.py"], env=env, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(db_file))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(db_file)
+    db._USE_SQLITE_FALLBACK = True
+    from core.app import init_all_tables
+
+    init_all_tables()
+
+    # Case A: Mismatched interview_id cookie must be ignored
+    c_mismatch = TestClient(app)
+    c_mismatch.cookies.set(
+        "session",
+        make_signed_cookie({
+            "user_email": "cookieuser@example.com",
+            "interview_id": "leg-warmup-end",
+            "finished": True,
+            "final_score": 0.0,
+            "hiring_result": {"decision": "No Hire", "confidence": "Low", "summary": "Incomplete"},
+            "chat_phase": "questions_for_me",
+        }),
+    )
+    mis_start = c_mismatch.post("/interview/start", json={"interview_id": "leg-target-other"})
+    assert mis_start.status_code == 200
+    assert mis_start.json().get("finished") is not True
+    assert mis_start.json().get("phase") == "interview"
+
+    # Case B: Normal AI reply in questions_for_me recovered from matching cookie -> next reply advances directly to done
+    c_qfm = TestClient(app)
+    c_qfm.cookies.set(
+        "session",
+        make_signed_cookie({
+            "user_email": "cookieuser@example.com",
+            "interview_id": "leg-qfm-ai",
+            "chat_phase": "questions_for_me",
+            "chat_topics_covered": 3,
+            "interview_config": {"topic": "Python", "role": "Backend", "max_rounds": 3, "persona": "Neutral"},
+        }),
+    )
+    s_qfm = c_qfm.post("/interview/start", json={"interview_id": "leg-qfm-ai"})
+    assert s_qfm.status_code == 200
+    assert s_qfm.json().get("phase") == "questions_for_me"
+    next_qfm = c_qfm.post("/interview/chat-json", json={"interview_id": "leg-qfm-ai", "message": "Thanks, that answers everything!", "conversation_history": []})
+    assert next_qfm.status_code == 200
+    assert next_qfm.json().get("phase") == "done"
+
+    # Stale cookie replay after recovery must NOT revert chat_phase back to interview/questions_for_me
+    stale_qfm = TestClient(app)
+    stale_qfm.cookies.set(
+        "session",
+        make_signed_cookie({
+            "user_email": "cookieuser@example.com",
+            "interview_id": "leg-qfm-ai",
+            "finished": True,
+            "final_score": 1.0,
+            "hiring_result": {"decision": "Stale"},
+        }),
+    )
+    assert stale_qfm.post("/interview/chat-json", json={"interview_id": "leg-qfm-ai", "message": "Should be done", "conversation_history": []}).status_code == 400
+
+    # Case C: Warmup-ended session (0/10 Incomplete Session, empty qa_history) restored from matching cookie
+    c_warmup = TestClient(app)
+    warmup_cookie = make_signed_cookie({
+        "user_email": "cookieuser@example.com",
+        "interview_id": "leg-warmup-end",
+        "finished": True,
+        "final_score": 0.0,
+        "hiring_result": {"decision": "No Hire", "confidence": "Low", "summary": "Incomplete Session", "panel_notes": []},
+    })
+    c_warmup.cookies.set("session", warmup_cookie)
+    w_start = c_warmup.post("/interview/start", json={"interview_id": "leg-warmup-end"})
+    assert w_start.status_code == 200
+    assert w_start.json().get("finished") is True
+    assert w_start.json().get("final_score") == 0.0
+    assert w_start.json().get("hiring_result", {}).get("summary") == "Incomplete Session"
+
+    # Subsequent reload without finished cookie still shows saved verdict & rejects new replies
+    c_reload = TestClient(app)
+    c_reload.cookies.set("session", make_signed_cookie({"user_email": "cookieuser@example.com", "interview_id": "leg-warmup-end"}))
+    w_reload = c_reload.post("/interview/start", json={"interview_id": "leg-warmup-end"})
+    assert w_reload.status_code == 200
+    assert w_reload.json().get("finished") is True
+    assert w_reload.json().get("final_score") == 0.0
+    assert c_reload.post("/interview/chat-json", json={"interview_id": "leg-warmup-end", "message": "Too late", "conversation_history": []}).status_code == 400
+
+    # Stale cookie attempting to overwrite an already-saved verdict must be ignored
+    c_stale_verdict = TestClient(app)
+    c_stale_verdict.cookies.set(
+        "session",
+        make_signed_cookie({
+            "user_email": "cookieuser@example.com",
+            "interview_id": "leg-warmup-end",
+            "finished": True,
+            "final_score": 9.9,
+            "hiring_result": {"decision": "Strong Hire", "summary": "Tampered stale"},
+        }),
+    )
+    w_after_stale = c_stale_verdict.post("/interview/start", json={"interview_id": "leg-warmup-end"})
+    assert w_after_stale.json().get("final_score") == 0.0
+    assert w_after_stale.json().get("hiring_result", {}).get("summary") == "Incomplete Session"
+
+
+def test_multi_tab_phase_isolation_across_cookie_and_dedup(tmp_path, monkeypatch):
+    """Completing an older tab must not write chat_phase='done' into the cookie for a newer tab."""
+    import json
+    import sqlite3
+    from fastapi.testclient import TestClient
+    import core.database as db
+    from core.app import app, init_all_tables
+
+    db_file = tmp_path / "tab_phase_isolation.db"
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(db_file))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(db_file)
+    db._USE_SQLITE_FALLBACK = True
+    init_all_tables()
+
+    conn = sqlite3.connect(str(db_file))
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, config_json, chat_phase, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        (
+            "tab-old",
+            "tabphase@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([
+                {"speaker": "interviewer", "text": "Opener"},
+                {"speaker": "candidate", "text": "Answer", "phase": "interview"},
+                {"speaker": "interviewer", "text": "Do you have any questions for me?"},
+            ]),
+            json.dumps({"role": "Backend Engineer", "company": "Acme", "persona": "Neutral", "max_rounds": 3}),
+            "questions_for_me",
+            1000,
+        ),
+    )
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "tab-new",
+            "tabphase@example.com",
+            "System Design",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps([{"speaker": "interviewer", "text": "New tab opener"}]),
+            1001,
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    # Reuse the signed cookie helper from the test module
+    from itsdangerous import TimestampSigner
+    import base64
+    from core.config import session_secret
+
+    def make_cookie(data: dict) -> str:
+        payload = base64.b64encode(json.dumps(data).encode("utf-8"))
+        return TimestampSigner(session_secret).sign(payload).decode("utf-8")
+
+    client = TestClient(app)
+    client.cookies.set("session", make_cookie({
+        "user_email": "tabphase@example.com",
+        "interview_id": "tab-new",
+        "chat_phase": "warmup",
+        "chat_topics_covered": 0,
+    }))
+
+    # Finish the older tab and also hit deduplicated replay on it
+    r_old = client.post("/interview/chat-json", json={
+        "interview_id": "tab-old",
+        "message": "No more questions, thank you.",
+        "client_turn_id": "turn-old-final",
+        "conversation_history": [],
+    })
+    assert r_old.status_code == 200
+    assert r_old.json().get("phase") == "done"
+
+    r_dedup = client.post("/interview/chat-json", json={
+        "interview_id": "tab-old",
+        "message": "No more questions, thank you.",
+        "client_turn_id": "turn-old-final",
+        "conversation_history": [],
+    })
+    assert r_dedup.status_code == 200
+    assert r_dedup.json().get("deduplicated") is True
+    assert r_dedup.json().get("phase") == "done"
+
+    # Reloading the newer tab must still see warmup, and its first reply must succeed
+    r_new_start = client.post("/interview/start", json={"interview_id": "tab-new"})
+    assert r_new_start.status_code == 200
+    assert r_new_start.json().get("phase") == "warmup"
+
+    monkeypatch.setattr(
+        "routers.interview.generate_interviewer_response",
+        lambda **kwargs: "Tell me about a system you designed.",
+    )
+    r_new_reply = client.post("/interview/chat-json", json={
+        "interview_id": "tab-new",
+        "message": "Hi, excited to be here.",
+        "client_turn_id": "turn-new-1",
+        "conversation_history": [],
+    })
+    assert r_new_reply.status_code == 200
+    assert r_new_reply.json().get("phase") == "interview"
+
+
+def test_paused_reply_rejected_409_after_legacy_phase_recovery(tmp_path, monkeypatch):
+    """A reply generated before legacy phase recovery must return 409 and preserve questions_for_me."""
+    import base64
+    import json
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from itsdangerous import TimestampSigner
+    import core.database as db
+    from core.app import app, init_all_tables
+    from core.config import session_secret
+
+    db_file = tmp_path / "paused_legacy_cas.db"
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(db_file))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(db_file)
+    db._USE_SQLITE_FALLBACK = True
+    init_all_tables()
+
+    initial_history = [
+        {"speaker": "interviewer", "text": "Opener"},
+        {"speaker": "candidate", "text": "My background", "phase": "warmup"},
+        {"speaker": "interviewer", "text": "What questions do you have for me?"},
+    ]
+    conn = sqlite3.connect(str(db_file))
+    conn.execute(
+        "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, created_at) VALUES(?,?,?,?,?,?,?,?)",
+        (
+            "leg-paused-qfm",
+            "casuser@example.com",
+            "Python",
+            "intermediate",
+            0.0,
+            "[]",
+            json.dumps(initial_history),
+            1000,
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    def make_cookie(data: dict) -> str:
+        payload = base64.b64encode(json.dumps(data).encode("utf-8"))
+        return TimestampSigner(session_secret).sign(payload).decode("utf-8")
+
+    # Client A starts /interview/chat-json before legacy phase recovery runs
+    client_a = TestClient(app)
+    client_a.cookies.set("session", make_cookie({
+        "user_email": "casuser@example.com",
+        "interview_id": "leg-paused-qfm",
+    }))
+
+    # Client B holds the legacy cookie with chat_phase='questions_for_me'
+    client_b = TestClient(app)
+    client_b.cookies.set("session", make_cookie({
+        "user_email": "casuser@example.com",
+        "interview_id": "leg-paused-qfm",
+        "chat_phase": "questions_for_me",
+        "interview_config": {"role": "SWE", "company": "Acme", "persona": "Neutral", "max_rounds": 3},
+    }))
+
+    recovered_inside_pause = {"done": False}
+
+    def paused_generate(**kwargs):
+        if not recovered_inside_pause["done"]:
+            recovered_inside_pause["done"] = True
+            r_b = client_b.post("/interview/start", json={"interview_id": "leg-paused-qfm"})
+            assert r_b.status_code == 200
+            assert r_b.json().get("phase") == "questions_for_me"
+        return "Stale closing reply"
+
+    monkeypatch.setattr("routers.interview.generate_interviewer_response", paused_generate)
+
+    r_a = client_a.post("/interview/chat-json", json={
+        "interview_id": "leg-paused-qfm",
+        "message": "What is the team culture like?",
+        "client_turn_id": "turn-retry-1",
+        "conversation_history": [],
+    })
+    assert r_a.status_code == 409
+
+    # Recovered phase and original transcript must remain intact
+    conn = sqlite3.connect(str(db_file))
+    row = conn.execute(
+        "SELECT chat_phase, chat_history_json FROM interview_sessions WHERE session_id=?",
+        ("leg-paused-qfm",),
+    ).fetchone()
+    conn.close()
+    assert row[0] == "questions_for_me"
+    assert len(json.loads(row[1])) == len(initial_history)
+
+    # Retrying the same turn from questions_for_me advances to done exactly once
+    r_retry = client_a.post("/interview/chat-json", json={
+        "interview_id": "leg-paused-qfm",
+        "message": "What is the team culture like?",
+        "client_turn_id": "turn-retry-1",
+        "conversation_history": [],
+    })
+    assert r_retry.status_code == 200
+    assert r_retry.json().get("phase") == "done"
+
+    conn = sqlite3.connect(str(db_file))
+    row_after = conn.execute(
+        "SELECT chat_phase, chat_history_json FROM interview_sessions WHERE session_id=?",
+        ("leg-paused-qfm",),
+    ).fetchone()
+    conn.close()
+    assert row_after[0] == "done"
+    saved_turns = json.loads(row_after[1])
+    assert len(saved_turns) == len(initial_history) + 2
+    assert sum(1 for t in saved_turns if t.get("client_turn_id") == "turn-retry-1") == 1
+
+
+def test_retry_dedup_preserves_questions_for_me_and_returns_done_only_when_done(tmp_path, monkeypatch):
+    """Retrying a saved turn in questions_for_me must not advance phase to done; only finished/done rows return done."""
+    import base64
+    import json
+    import sqlite3
+    from fastapi.testclient import TestClient
+    from itsdangerous import TimestampSigner
+    import core.database as db
+    from core.app import app, init_all_tables
+    from core.config import session_secret
+
+    db_file = tmp_path / "retry_dedup_qfm.db"
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(db_file))
+    db.DATABASE_URL = ""
+    db.SQLITE_PATH = str(db_file)
+    db._USE_SQLITE_FALLBACK = True
+    init_all_tables()
+
+    def make_cookie(data: dict) -> str:
+        payload = base64.b64encode(json.dumps(data).encode("utf-8"))
+        return TimestampSigner(session_secret).sign(payload).decode("utf-8")
+
+    # Seed two sessions in closing phase so the next reply advances into questions_for_me:
+    # 1) ordinary AI reply, 2) questions_for_me fallback-style farewell phrasing
+    conn = sqlite3.connect(str(db_file))
+    for sid in ("retry-ai-qfm", "retry-fb-qfm"):
+        conn.execute(
+            "INSERT INTO interview_sessions(session_id, user_email, topic, difficulty, overall_score, qa_history_json, chat_history_json, config_json, chat_phase, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (
+                sid,
+                "retryuser@example.com",
+                "Python",
+                "intermediate",
+                0.0,
+                "[]",
+                json.dumps([
+                    {"speaker": "interviewer", "text": "Opener"},
+                    {"speaker": "candidate", "text": "My answer", "phase": "interview"},
+                    {"speaker": "interviewer", "text": "Thanks, we are wrapping up soon."},
+                ]),
+                json.dumps({"role": "SWE", "company": "Acme", "persona": "Neutral", "max_rounds": 1}),
+                "closing",
+                1000,
+            ),
+        )
+    conn.commit()
+    conn.close()
+
+    # Case 1: Ordinary AI reply reaching questions_for_me (explicit interview_id)
+    monkeypatch.setattr(
+        "routers.interview.generate_interviewer_response",
+        lambda **kwargs: "Before we wrap up, do you have any questions for me?",
+    )
+    c_ai = TestClient(app)
+    c_ai.cookies.set("session", make_cookie({"user_email": "retryuser@example.com", "interview_id": "retry-ai-qfm"}))
+
+    r1 = c_ai.post("/interview/chat-json", json={
+        "interview_id": "retry-ai-qfm",
+        "message": "Here is my closing thought.",
+        "client_turn_id": "turn-to-qfm-ai",
+        "conversation_history": [],
+    })
+    assert r1.status_code == 200
+    assert r1.json().get("phase") == "questions_for_me"
+
+    conn = sqlite3.connect(str(db_file))
+    before_history = conn.execute("SELECT chat_history_json FROM interview_sessions WHERE session_id=?", ("retry-ai-qfm",)).fetchone()[0]
+    conn.close()
+
+    # Retry same client_turn_id (both explicit interview_id and cookie-only interview_id)
+    for payload in (
+        {"interview_id": "retry-ai-qfm", "message": "Here is my closing thought.", "client_turn_id": "turn-to-qfm-ai", "conversation_history": []},
+        {"message": "Here is my closing thought.", "client_turn_id": "turn-to-qfm-ai", "conversation_history": []},
+    ):
+        r_dup = c_ai.post("/interview/chat-json", json=payload)
+        assert r_dup.status_code == 200
+        assert r_dup.json().get("deduplicated") is True
+        assert r_dup.json().get("phase") == "questions_for_me"
+        assert r_dup.json().get("reply") == "Before we wrap up, do you have any questions for me?"
+
+    conn = sqlite3.connect(str(db_file))
+    row_ai = conn.execute("SELECT chat_phase, chat_history_json FROM interview_sessions WHERE session_id=?", ("retry-ai-qfm",)).fetchone()
+    conn.close()
+    assert row_ai[0] == "questions_for_me"
+    assert row_ai[1] == before_history
+
+    # Case 2: questions_for_me fallback phrasing containing "you'll hear back from us within a few days"
+    monkeypatch.setattr(
+        "routers.interview.generate_interviewer_response",
+        lambda **kwargs: "Thank you for your time today — you'll hear back from us within a few days. Do you have any questions for me?",
+    )
+    c_fb = TestClient(app)
+    c_fb.cookies.set("session", make_cookie({"user_email": "retryuser@example.com", "interview_id": "retry-fb-qfm"}))
+
+    r_fb1 = c_fb.post("/interview/chat-json", json={
+        "interview_id": "retry-fb-qfm",
+        "message": "That covers my experience.",
+        "client_turn_id": "turn-to-qfm-fb",
+        "conversation_history": [],
+    })
+    assert r_fb1.status_code == 200
+    assert r_fb1.json().get("phase") == "questions_for_me"
+
+    r_fb_dup = c_fb.post("/interview/chat-json", json={
+        "interview_id": "retry-fb-qfm",
+        "message": "That covers my experience.",
+        "client_turn_id": "turn-to-qfm-fb",
+        "conversation_history": [],
+    })
+    assert r_fb_dup.status_code == 200
+    assert r_fb_dup.json().get("deduplicated") is True
+    assert r_fb_dup.json().get("phase") == "questions_for_me"
+
+    # Send actual final reply from questions_for_me -> done, then retry it
+    r_final = c_ai.post("/interview/chat-json", json={
+        "interview_id": "retry-ai-qfm",
+        "message": "What does success look like in the first 90 days?",
+        "client_turn_id": "turn-final-qfm",
+        "conversation_history": [],
+    })
+    assert r_final.status_code == 200
+    assert r_final.json().get("phase") == "done"
+
+    r_final_dup = c_ai.post("/interview/chat-json", json={
+        "interview_id": "retry-ai-qfm",
+        "message": "What does success look like in the first 90 days?",
+        "client_turn_id": "turn-final-qfm",
+        "conversation_history": [],
+    })
+    assert r_final_dup.status_code == 200
+    assert r_final_dup.json().get("deduplicated") is True
+    assert r_final_dup.json().get("phase") == "done"
+
+    conn = sqlite3.connect(str(db_file))
+    saved_final = json.loads(
+        conn.execute("SELECT chat_history_json FROM interview_sessions WHERE session_id=?", ("retry-ai-qfm",)).fetchone()[0]
+    )
+    conn.close()
+    assert sum(1 for t in saved_final if t.get("client_turn_id") == "turn-final-qfm") == 1
+
+    # Score the interview and confirm replay still returns done after scoring
+    monkeypatch.setattr("routers.interview.generate_ideal_answer", lambda *a, **kw: "Ideal answer")
+    monkeypatch.setattr(
+        "routers.interview.analyze_answer",
+        lambda **kwargs: {"overall": 8.0, "rubric": {"clarity": 8}, "strengths": ["Clear"], "improvements": []},
+    )
+    monkeypatch.setattr("routers.interview.score_candidate_questions", lambda *a, **kw: {"score": 8, "notes": "Thoughtful"})
+    r_fin = c_ai.post("/interview/finish", json={"interview_id": "retry-ai-qfm", "conversation_history": saved_final})
+    assert r_fin.status_code == 200
+
+    r_after_finish_dup = c_ai.post("/interview/chat-json", json={
+        "interview_id": "retry-ai-qfm",
+        "message": "What does success look like in the first 90 days?",
+        "client_turn_id": "turn-final-qfm",
+        "conversation_history": [],
+    })
+    assert r_after_finish_dup.status_code == 200
+    assert r_after_finish_dup.json().get("deduplicated") is True
+    assert r_after_finish_dup.json().get("phase") == "done"
