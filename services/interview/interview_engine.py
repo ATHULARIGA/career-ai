@@ -148,7 +148,10 @@ Important: Keep your response concise and natural. Do NOT number your questions.
 
     reply = _chat_completion(messages, temperature=0.6, max_tokens=300, tag="CHAT GEN")
     if reply:
-        return reply
+        clean_reply = reply.strip()
+        if clean_reply.endswith(":") and phase == "interview":
+            clean_reply = f"{clean_reply} Can you walk me through a challenging {topic} problem you solved recently and the trade-offs you made?"
+        return clean_reply
 
     # Fallback
     if phase == "closing":
