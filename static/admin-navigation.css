@@ -1,0 +1,85 @@
+.adm-workspace {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.adm-workspace-content {
+  min-width: 0;
+}
+
+.adm-feature-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 14px;
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+  background: var(--adm-surface);
+}
+
+.adm-nav-group h2 {
+  margin: 0 0 6px;
+  padding-inline: 9px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--adm-text-dim);
+}
+
+.adm-nav-group ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-feature-nav .adm-nav-item {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  border-radius: 6px;
+  padding: 8px 9px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.adm-feature-nav .adm-nav-item:hover {
+  background: var(--adm-surface-subtle);
+}
+
+.adm-feature-nav .adm-nav-item.active {
+  background: var(--adm-accent-glow);
+  border-inline-start-color: var(--adm-primary);
+}
+
+.adm-feature-nav .adm-nav-item:focus-visible {
+  outline: 2px solid var(--adm-primary);
+  outline-offset: 2px;
+}
+
+.adm-feature-nav .adm-nav-badge {
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 1120px) {
+  .adm-workspace {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .adm-feature-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .adm-feature-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
