@@ -127,3 +127,24 @@ def test_invalid_deck_never_publishes_and_retries_are_bounded(setup, monkeypatch
     monkeypatch.setattr(engine, "invoke_json_llm", lambda *args, **kw: {"items": []})
     assert owner.post(BASE, data=dict(params, title="Unpublished")).status_code == 503
     assert "Unpublished" not in owner.get(BASE).text
+
+
+def test_serverless_first_visit_without_assessment_migration(tmp_path, monkeypatch):
+    import db.backend as db
+    from db.repositories import assessments as storage
+
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "before-rollout.db"))
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "ensure_assessments", lambda: None)
+        init_all_tables()
+    client = TestClient(app, follow_redirects=False)
+    assert client.post("/signup", data=dict(full_name="First Organizer", email="first@example.test",
+                       password="TestUser123!", confirm_password="TestUser123!")).status_code == 303
+    with db.get_conn() as conn:
+        assert not db.list_columns(conn, "interview_assessments")
+    assert client.get(BASE).status_code == 200
+    with db.get_conn() as conn:
+        for table in ("interview_assessments", "interview_assessment_questions", "interview_assessment_attempts"):
+            assert db.list_columns(conn, table)
+    assert client.get(BASE).status_code == 200

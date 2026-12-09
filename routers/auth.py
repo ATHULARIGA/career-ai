@@ -450,6 +450,8 @@ def delete_account(request: Request):
         return RedirectResponse("/", status_code=303)
     conn = db.get_conn()
     try:
+        from db.repositories.assessments import ensure_assessment_schema
+        ensure_assessment_schema(conn)
         cur = conn.cursor()
         for stmt in (
             "DELETE FROM interview_assessment_attempts WHERE candidate_id IN (SELECT id FROM users WHERE email=?)",

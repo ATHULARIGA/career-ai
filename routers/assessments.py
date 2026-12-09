@@ -11,13 +11,20 @@ from fastapi.responses import RedirectResponse, Response
 from core.config import templates
 from core.security import is_premium_user
 from db.backend import get_db_dep
-from db.repositories.assessments import rows, write
+from db.repositories.assessments import ensure_assessment_schema, rows, write
 from services.interview.assessments import generate_deck, report_pdf, summarize
 from services.interview.interview_feedback import analyze_answer
 from services.resume.resume_parser import extract_text
 
 BASE = "/interview/assessments"
-router = APIRouter(prefix=BASE)
+
+
+def prepare_schema(request: Request, conn=Depends(get_db_dep)):
+    if request.session.get("user_id"):
+        ensure_assessment_schema(conn)
+
+
+router = APIRouter(prefix=BASE, dependencies=[Depends(prepare_schema)])
 PRIVATE = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
 
 
