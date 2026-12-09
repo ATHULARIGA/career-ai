@@ -13,6 +13,7 @@ from core.app import init_all_tables
 from core.config import PUBLIC_BASE_URL, templates
 from main import app
 from routers import interview
+from services.interview import interview_engine
 
 
 def test_public_base_url_configured():
@@ -112,6 +113,53 @@ def test_scoring_uses_persisted_candidate_questions_after_reload(interview_clien
     assert scorer.call_args.args[0] == f"{question} No further questions."
     assert fin.json()["questions_score"]["score"] == 9
     assert len(fin.json()["qa_history"]) == 4
+
+
+def test_clarification_keeps_last_round_open_and_grades_the_actual_answer(interview_client, monkeypatch):
+    session_id = create_interview(interview_client)
+    start(interview_client, session_id)
+    question = "How would you find the top five customers by total purchases?"
+    next_reply = Mock(side_effect=["What is your first step?", "How would you check the result?", question, "Any questions for me?"])
+    monkeypatch.setattr(interview, "generate_interviewer_response", next_reply)
+    greeting = send(interview_client, session_id, "Hey hi Alex how are you")
+    assert greeting["phase"] == "warmup"
+    assert "doing well" in greeting["reply"]
+    for answer in ("I work with data.", "I would check the inputs.", "I would verify the totals."):
+        assert send(interview_client, session_id, answer)["phase"] == "interview"
+
+    message = "Before answering, can you share the scheme of the tables and some sample data"
+    clarification = "Use sales(customer_id, amount). Sample rows: (1, 20), (1, 5), and (2, 10)."
+    clarify = Mock(return_value=clarification)
+    monkeypatch.setattr(interview_engine, "_chat_completion", clarify)
+    payload = {"interview_id": session_id, "message": message, "client_turn_id": "clarification-1"}
+    response = interview_client.post("/interview/chat-json", json=payload)
+    assert response.json() == {"reply": clarification, "phase": "interview", "topics_covered": 3}
+    prompt = clarify.call_args.args[0]
+    assert question in prompt[0]["content"]
+    assert prompt[-1] == {"role": "user", "content": message}
+    reloaded = start(interview_client, session_id)
+    assert reloaded["phase"] == "interview"
+    assert reloaded["history"][-1]["text"] == clarification
+    retried = interview_client.post("/interview/chat-json", json=payload).json()
+    assert retried["deduplicated"] is True
+    assert retried["topics_covered"] == 3
+    clarify.assert_called_once()
+
+    answer = "I would group by customer_id, sum amount and return the five highest totals."
+    assert send(interview_client, session_id, answer)["phase"] == "closing"
+    feedback = send(interview_client, session_id, "Can you give me feedback about my interview?")
+    assert feedback["phase"] == "done"
+    assert "score your interview" in feedback["reply"]
+    curiosity = Mock()
+    monkeypatch.setattr(interview, "score_candidate_questions", curiosity)
+    finish = interview_client.post("/interview/finish", json={"interview_id": session_id})
+    assert finish.status_code == 200
+    rounds = finish.json()["qa_history"]
+    assert len(rounds) == 4
+    assert rounds[-1]["question"] == question
+    assert rounds[-1]["user_answer"] == answer
+    assert clarification in interview.analyze_answer.call_args.kwargs["question"]
+    curiosity.assert_not_called()
 
 
 @pytest.mark.parametrize("question_count", [1, 2])

@@ -34,6 +34,30 @@ def test_interview_turn_preserves_valid_question_with_code(monkeypatch):
     assert interview_engine.generate_interviewer_response([], {"topic": "SQL"}) == model_reply
 
 
+def test_clarification_tries_another_model_after_truncated_or_repeated_reply(monkeypatch):
+    last_reply = "Do you need clarification on how to aggregate purchases per customer?"
+    clarification = "Add up each customer's purchases, then rank customers by those totals."
+    create = Mock(side_effect=[
+        SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="Use a sales table with"), finish_reason="length")]),
+        SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=last_reply), finish_reason="stop")]),
+        SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=clarification), finish_reason="stop")]),
+    ])
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    monkeypatch.setattr(interview_engine, "get_ai_providers", lambda **kwargs: [(client, ["short", "repeated", "valid"], "test")])
+    current_question = "How do you find the top five customers by total purchases?"
+    history = [
+        {"speaker": "interviewer", "text": last_reply},
+        {"speaker": "candidate", "text": "I don't know much about SQL, what does your question mean?"},
+    ]
+
+    kind = interview_engine.candidate_turn_kind(history[-1]["text"])
+    reply = interview_engine.clarify_interview_question(history, current_question, "SQL", "Neutral", kind)
+
+    assert kind == "clarification"
+    assert reply == clarification
+    assert [call.kwargs["model"] for call in create.call_args_list] == ["short", "repeated", "valid"]
+
+
 def test_interview_turn_ignores_provider_length_limit_even_with_question_mark(monkeypatch):
     def completion(text, reason):
         return SimpleNamespace(

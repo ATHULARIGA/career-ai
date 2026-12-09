@@ -37,6 +37,8 @@ from services.interview.cheatsheet_generator import (
 )
 from services.interview.ideal_generator import generate_ideal_answer
 from services.interview.interview_engine import (
+    candidate_turn_kind,
+    clarify_interview_question,
     generate_interviewer_response,
     generate_opener,
     score_candidate_questions,
@@ -350,6 +352,10 @@ def _trim_history(history: list[Any], keep_recent: int = 9) -> list[Any]:
     return opener + recent
 
 
+def _interview_questions(history: list[dict]) -> list[dict]:
+    return [turn for turn in history if turn.get("speaker") == "interviewer" and not turn.get("kind")]
+
+
 # ---------------------------------------------------------------------------
 # Gap 3: explicit phase transition logic
 # ---------------------------------------------------------------------------
@@ -479,7 +485,7 @@ async def interview_chat_json(request: Request):
                                 if reply_turn is not None:
                                     dedup_topics = max(
                                         0,
-                                        sum(1 for t in conversation_history[: idx + 2] if t.get("speaker") == "interviewer") - 1,
+                                        len(_interview_questions(conversation_history[: idx + 2])) - 1,
                                     )
                                     dedup_phase = "done" if is_finished else current_phase
                                     reply_txt = str(reply_turn.get("text") or "")
@@ -502,22 +508,25 @@ async def interview_chat_json(request: Request):
     if is_finished or current_phase == "done":
         return JSONResponse({"error": "session already completed", "phase": "done"}, status_code=400)
 
-    # Append candidate message with its phase so closing remarks are excluded from answer scoring
+    kind = candidate_turn_kind(candidate_message)
+    helping = current_phase in ("warmup", "interview") and kind != "answer"
+    finish_for_feedback = current_phase in ("closing", "questions_for_me") and kind == "feedback_request"
+
     cand_turn = {"speaker": "candidate", "text": candidate_message, "phase": current_phase}
+    if helping or finish_for_feedback:
+        cand_turn["kind"] = kind
     if client_turn_id:
         cand_turn["client_turn_id"] = client_turn_id
     conversation_history.append(cand_turn)
 
-    # Count interviewer turns to determine topics covered
-    # Opener = 1st interviewer turn; each subsequent interviewer turn = 1 topic question
-    interviewer_turns = [t for t in conversation_history if t.get("speaker") == "interviewer"]
+    # Assistance remains in the transcript without counting as a new question.
+    interviewer_turns = _interview_questions(conversation_history)
     topics_covered = max(0, len(interviewer_turns) - 1)
 
-    # Gap 3: use explicit phase machine
     next_phase = _next_phase(current_phase, topics_covered, max_rounds)
     drill_questions = config.get("drill_questions") or []
     next_drill_question = None
-    if drill_questions and current_phase in ("warmup", "interview"):
+    if drill_questions and not helping and current_phase in ("warmup", "interview"):
         topics_covered = len(interviewer_turns)
         if topics_covered < len(drill_questions):
             next_drill_question = drill_questions[topics_covered]
@@ -528,10 +537,24 @@ async def interview_chat_json(request: Request):
     # Gap 2: truncate history before sending to AI (keep opener + last 9)
     trimmed = _trim_history(conversation_history, keep_recent=9)
 
-    # Generate reply without stalling event loop
-    if next_phase == "done":
+    if helping:
+        next_phase = current_phase
+        question = str(interviewer_turns[-1].get("text") or "") if interviewer_turns else generate_opener(config, persona)
+        reply = await asyncio.to_thread(
+            clarify_interview_question, trimmed, question, str(config.get("topic") or "the interview topic"), persona, kind,
+        )
+    elif finish_for_feedback:
+        next_phase = "done"
+        reply = "I'll score your interview and show feedback based on the answers you gave."
+    elif next_phase == "done":
         reply = ("Great \u2014 thanks so much for your time today. "
                  "You\u2019ll hear back from us within a few days. Have a good rest of your day.")
+        first_word = candidate_message.split(maxsplit=1)[0].lower()
+        if candidate_message.endswith("?") or first_word in {"how", "what", "why", "where", "when", "who", "can", "could", "would", "do", "does"}:
+            answer = await asyncio.to_thread(
+                generate_interviewer_response, conversation_history=trimmed, config=config, persona=persona, phase="questions_for_me",
+            )
+            reply = f"{answer}\n\n{reply}"
     elif next_drill_question is not None:
         reply = next_drill_question
     else:
@@ -543,7 +566,10 @@ async def interview_chat_json(request: Request):
             phase=next_phase,
         )
 
-    conversation_history.append({"speaker": "interviewer", "text": reply})
+    reply_turn = {"speaker": "interviewer", "text": reply}
+    if helping:
+        reply_turn["kind"] = kind
+    conversation_history.append(reply_turn)
 
     # Persist full (un-trimmed) conversation to DB atomically with optimistic concurrency check
     if session_id_val and has_session_row:
@@ -717,8 +743,9 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
         candidate_questions_text = " ".join(
             str(turn.get("text") or "").strip()
             for turn in candidate_turns
-            if turn.get("phase") in closing_phases
+            if turn.get("phase") in closing_phases and not turn.get("kind")
         ).strip()
+    scorable_turns = [turn for turn in candidate_turns if turn.get("phase") not in excluded_phases and not turn.get("kind")]
 
     # Gap 5: wrap scoring in a timeout — if it exceeds 45s return partial results
     qa_history = []
@@ -730,6 +757,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
         deadline = asyncio.get_event_loop().time() + 45.0
         
         last_interviewer_q = f"Tell me about your approach to {config.get('topic', 'General')}."
+        clarifications = []
         candidate_count = 0
         
         for turn in conversation_history:
@@ -739,19 +767,27 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                 
             speaker = turn.get("speaker")
             if speaker == "interviewer":
-                last_interviewer_q = turn.get("text", "")
+                if turn.get("kind") == "clarification":
+                    clarifications.append(str(turn.get("text") or ""))
+                elif not turn.get("kind"):
+                    last_interviewer_q = turn.get("text", "")
+                    clarifications.clear()
             elif speaker == "candidate":
-                if turn.get("phase") in excluded_phases:
+                if turn.get("phase") in excluded_phases or turn.get("kind"):
                     continue
                 answer = turn.get("text", "")
+                question_for_grading = last_interviewer_q
+                if clarifications:
+                    context = "\n\n".join(clarifications)
+                    question_for_grading += f"\n\nClarification given to the candidate:\n{context}"
                 try:
-                    ideal = await asyncio.to_thread(generate_ideal_answer, last_interviewer_q) if last_interviewer_q else "N/A"
+                    ideal = await asyncio.to_thread(generate_ideal_answer, question_for_grading) if question_for_grading else "N/A"
                 except Exception:
                     ideal = "N/A"
                 try:
                     result = await asyncio.to_thread(
                         analyze_answer,
-                        question=last_interviewer_q,
+                        question=question_for_grading,
                         answer=answer,
                         ideal_answer=ideal,
                         round_type=str(config.get("round_type", "technical")),
@@ -778,7 +814,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                     scored_timeline.append({"overall": score, "score": score})
 
     await score_all()
-    if not scored_timeline and any(turn.get("phase") not in excluded_phases for turn in candidate_turns):
+    if not scored_timeline and scorable_turns:
         return JSONResponse(
             {"error": "Grading is temporarily unavailable. Please retry scoring.",
              "qa_history": qa_history},

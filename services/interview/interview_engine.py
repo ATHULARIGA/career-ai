@@ -1,6 +1,6 @@
 import json
 import re
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from services.ai.provider import get_ai_providers
 
@@ -17,6 +17,7 @@ def _chat_completion(
     tag: str = "INTERVIEW",
     *,
     require_complete: bool = False,
+    accept_reply: Optional[Callable[[str], bool]] = None,
 ) -> Optional[str]:
     """Call configured AI providers (Gemini -> OpenRouter -> Groq) with a 10s timeout."""
     providers = get_ai_providers(
@@ -36,7 +37,7 @@ def _chat_completion(
                 if require_complete and getattr(choice, "finish_reason", None) in ("length", "content_filter"):
                     continue
                 content = (choice.message.content or "").strip()
-                if content:
+                if content and (accept_reply is None or accept_reply(content)):
                     return content
             except Exception as e:
                 print(f"{tag} ERROR using {provider_name}/{model}: {e}")
@@ -79,6 +80,69 @@ Your behavioral rules:
 
 DEFAULT_PERSONA = PERSONA_SYSTEM_PROMPTS["Neutral"]
 
+
+def candidate_turn_kind(message: str) -> str:
+    """Recognize conversational turns that should not be graded as answers."""
+    text = " ".join(message.lower().replace("’", "'").split())
+    if re.search(r"\b(?:how did i do|how am i doing|(?:give|share) me (?:some )?feedback|feedback (?:on|about) my (?:interview|performance|answer)|(?:show|give) me my (?:score|results))\b", text):
+        return "feedback_request"
+    greeting = r"(?:hi|hey|hello)(?:[\s,!.]+(?:alex|jordan|morgan))?"
+    if re.fullmatch(rf"(?:{greeting}[\s,!.]*)*(?:how are you(?: doing)?|how's it going)[?.!]*|(?:{greeting}[\s,!.]*)+", text):
+        return "greeting"
+    if re.fullmatch(r"(?:(?:yes|yeah|yep|ok|okay|sure)[\s,.!]*)+(?:i (?:am aware of it|know|understand|get it)[.!]*)?", text):
+        return "acknowledgment"
+    if (
+        re.search(r"\b(?:clarify|rephrase|repeat) (?:that|this|the question|your question)\b", text)
+        or re.search(r"\b(?:what (?:does|did) (?:that|this|your question) mean|what (?:do|did) you mean|your question mean)\b", text)
+        or re.search(r"\b(?:can|could|would) you (?:please )?(?:clarify|rephrase|repeat|explain|share|show|give|provide)\b", text)
+        or re.search(r"\b(?:give me a hint|give (?:me )?some more information|what (?:is|are) the (?:schema|columns|tables))\b", text)
+        or re.match(r"(?:please )?(?:share|show|provide|give me) (?:the |some |an? )?(?:table schema|schema|sample data|sample (?:rows|input|output))\b", text)
+        or re.fullmatch(r"(?:i (?:don't know(?: the answer)?|don't understand(?: the question)?|am not sure)|i'm not sure)[.!]*", text)
+        or (text.startswith("i don't know much about ") and " but " not in text)
+    ):
+        return "clarification"
+    return "answer"
+
+
+def clarify_interview_question(
+    history: list[dict], question: str, topic: str, persona: str, kind: str,
+) -> str:
+    """Answer the candidate with the original question still in scope."""
+    if kind == "greeting":
+        return f"I'm doing well, thanks. Let's pick up here:\n\n{question}"
+    if kind == "acknowledgment":
+        return f"Please walk me through your approach to this question:\n\n{question}"
+    if kind == "feedback_request":
+        return "I'll share scored feedback when we finish. You can keep working on this question or select End Interview to see your results."
+
+    guidance = (
+        f"You are a {persona} mock interviewer. Topic: {topic}.\n"
+        f"The current interview question is:\n{question}\n\n"
+        "Answer the candidate's latest request directly and keep the current question open. "
+        "If they ask what the question means, explain it in plain language. "
+        "If they ask for a schema (sometimes transcribed as 'scheme'), column names, or sample data, "
+        "list the necessary columns and at most three fictional rows consistent with the question. "
+        "Use plain text, without Markdown or INSERT statements. Leave the query and its computed results to the candidate. "
+        "If they ask for a hint or say they do not know, offer one concrete starting point. "
+        "Keep explanations concise. Do not ask whether they need clarification, move on, grade the candidate, "
+        "or give away the full solution. Invite them to try the same question when ready."
+    )
+    messages = [{"role": "system", "content": guidance}]
+    messages.extend(
+        {"role": "assistant" if turn.get("speaker") == "interviewer" else "user", "content": str(turn.get("text") or "")}
+        for turn in history
+    )
+    previous = {" ".join(str(turn.get("text") or "").lower().split()) for turn in history if turn.get("speaker") == "interviewer"}
+
+    def answers_request(text: str) -> bool:
+        normalized = " ".join(text.lower().split())
+        return normalized not in previous and not normalized.startswith(("do you need clarification", "would you like clarification"))
+
+    reply = _chat_completion(
+        messages, temperature=0.3, max_tokens=800, tag="CHAT CLARIFY", require_complete=True, accept_reply=answers_request,
+    )
+    return reply or f"I couldn't generate the clarification this time. You can ask again or skip this question.\n\n{question}"
+
 # ---------------------------------------------------------------------------
 # Conversational interview engine
 # ---------------------------------------------------------------------------
@@ -108,8 +172,9 @@ def generate_interviewer_response(
     else:
         persona_prompt = PERSONA_SYSTEM_PROMPTS.get(persona, DEFAULT_PERSONA)
         turn_instruction = (
-            "Ask exactly one complete interview question in this reply. You may first acknowledge the candidate "
-            "in one short sentence. End with the question mark, and wait for the candidate's answer."
+            "Read the candidate's latest message first. Base the follow-up on a concrete detail, claim, or gap "
+            "in their answer. Do not repeat a previous question or ask whether they need clarification. "
+            "Ask exactly one complete interview question and end with a question mark."
         )
     role = config.get("role", "Software Engineer")
     company = config.get("company", "a tech company")
@@ -176,7 +241,14 @@ Important: Keep your response concise and natural. Do NOT number your questions.
         if "?" not in prose and prose.endswith((".", "!")) and not prose.endswith("..."):
             return reply
         return "Thanks for the conversation. Feel free to share any final thoughts before we finish."
-    if prose.endswith("?") and prose.count("?") == 1:
+    previous_questions = {
+        " ".join(str(turn.get("text") or "").lower().split())
+        for turn in conversation_history if turn.get("speaker") == "interviewer"
+    }
+    if (
+        prose.endswith("?") and prose.count("?") == 1
+        and " ".join(reply.lower().split()) not in previous_questions
+    ):
         return reply
     return "Can you walk me through one concrete example that shows your approach?"
 
