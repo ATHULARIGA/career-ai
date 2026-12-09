@@ -124,6 +124,15 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 .iv-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .iv-field-full, .iv-customize, .iv-actions { grid-column: 1 / -1; }
 .iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.iv-organizer { display:flex; align-items:center; gap:14px; padding-top:20px; margin-top:20px; border-top:1px solid var(--ui-border); }
+.iv-organizer svg { flex:none; color:var(--ui-text); }
+.iv-organizer p { margin:3px 0 0; font-size:.9rem; color:var(--ui-text-muted); }
+.iv-organizer a { margin-left:auto; text-decoration:none; white-space:nowrap; text-align:center; }
+@media(max-width:600px) {
+  .iv-organizer { flex-wrap:wrap; }
+  .iv-organizer div { flex:1 1 75%; }
+  .iv-organizer a, #ivShare { width:100%; justify-content:center; }
+}
 .iv-share-note { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--ui-text); }
 #ivShareLink { width: 100%; box-sizing: border-box; }
 .iv-customize {
@@ -1729,6 +1738,11 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         </div>
       </div>
     </form>
+    <div class="iv-organizer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="var(--ui-surface)"/><path d="m8 14 3 3 5-6"/></svg>
+      <div><strong>Interview assessments</strong><p>Invite candidates to a timed interview and review their results.</p></div>
+      <a class="cs-action-btn" href="/interview/assessments">Create assessment →</a>
+    </div>
   </div>
 
   <!-- ── Chat Interface ─────────────────────────── -->

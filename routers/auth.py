@@ -452,6 +452,10 @@ def delete_account(request: Request):
     try:
         cur = conn.cursor()
         for stmt in (
+            "DELETE FROM interview_assessment_attempts WHERE candidate_id IN (SELECT id FROM users WHERE email=?)",
+            "DELETE FROM interview_assessment_attempts WHERE assessment_id IN (SELECT id FROM interview_assessments WHERE owner_id IN (SELECT id FROM users WHERE email=?))",
+            "DELETE FROM interview_assessment_questions WHERE assessment_id IN (SELECT id FROM interview_assessments WHERE owner_id IN (SELECT id FROM users WHERE email=?))",
+            "DELETE FROM interview_assessments WHERE owner_id IN (SELECT id FROM users WHERE email=?)",
             "DELETE FROM users WHERE email=?",
             "DELETE FROM resume_reports WHERE user_email=?",
             "DELETE FROM coding_submissions WHERE user_email=?",

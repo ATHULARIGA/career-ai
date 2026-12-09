@@ -1,0 +1,170 @@
+{% extends "layout.html" %}
+{% block title %}Interview assessments | ResuMate{% endblock %}
+{% block extra_head %}
+<meta name="robots" content="noindex,nofollow">
+{% include "assessment_style.html" %}
+{% endblock %}
+{% block content %}
+<div class="ia {{ mode }}">
+<div class="row crumb"><a href="/interview">← Mock interview</a>{% if mode != 'home' %}<a href="{{ base }}">My assessments</a>{% endif %}</div>
+{% if a %}{% set s = a.settings %}
+<p class="eyebrow">{{ {'results':'Organizer dashboard','invite':'Candidate invitation','take':'Timed interview','report':'Assessment report'}[mode] }}</p>
+<h1>{{ a.title }}</h1>
+<p class="muted">{{ s.topics|join(' · ') }} · {{ s.difficulty|title }} · {{ s.persona }}{% if s.company %} · {{ s.company }} style{% endif %}</p>
+{% endif %}
+{% if mode == 'home' %}
+<p class="eyebrow">Organizer workspace</p>
+<h1>Interview assessments</h1>
+<p class="sub">Create a timed interview, share one link and review responses privately.</p>
+<div class="workspace"><aside>
+<section><h2>My assessments</h2>
+{% for item in mine %}<div class="entry"><strong>{{ item.title }}</strong><a href="{{ base }}/{{ item.id }}/results">View results →</a></div>{% endfor %}
+{% if not mine %}<p class="muted">Your assessment links and results will appear here.</p>{% endif %}</section>
+{% if taken %}<section><h2>My attempts</h2>
+{% for item in taken %}<div class="entry">{{ item.title }} <a href="{{ base }}/attempt/{{ item.id }}">Open attempt →</a></div>{% endfor %}
+</section>{% endif %}
+</aside><section class="builder"><h2><span class="num">01</span>Interview details</h2>
+<form method="post" action="{{ base }}" id="createAssessment">
+<label>Assessment title<input name="title" required maxlength="100" placeholder="Data engineer screening"></label>
+<div class="grid"><label>Topics, separated by commas<input name="topics" required maxlength="240" placeholder="SQL, Python, Spark"></label>
+<label>Company style (optional)<input name="company" maxlength="80" placeholder="e.g. Stripe"></label>
+<label>Difficulty<select name="difficulty"><option value="beginner">Beginner</option><option selected value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+<label>Interviewer persona<select name="persona"><option>Friendly</option><option selected>Neutral</option><option {% if not premium %}disabled{% endif %} value="Pressure Test">Pressure Test{% if not premium %} (Premium){% endif %}</option></select></label>
+</div>
+<h2 class="divider"><span class="num">02</span>Timing and limits</h2>
+<div class="grid">
+{% for key,label,initial,lo,hi in [('count','Questions',3,1,10 if premium else 3),('minutes','Duration (minutes)',30,1,180),('limit','Attempts per account',1,1,5),('days','Expires in (days)',7,1,90),('target','Passing score (%)',70,0,100)] %}
+<label>{{ label }}<input type="number" name="{{ key }}" value="{{ initial }}" min="{{ lo }}" max="{{ hi }}" required></label>
+{% endfor %}
+</div>
+<h2 class="divider"><span class="num">03</span>Candidate requirements</h2>
+<label class="check"><input type="checkbox" name="required" value="true">Require a résumé for review</label>
+<p class="muted">Choose at least one question per topic. You can review questions before sharing.</p>
+<button class="primary">Create assessment →</button>
+</form></section></div>
+{% elif mode == 'results' %}
+<section><h2>Share assessment</h2>
+<div class="stats">
+{% for label,value in [('Questions',s.count),('Time limit',s.minutes|string ~ ' min'),('Attempts',s.limit),('Passing score',s.target|string ~ '%')] %}
+<div><span class="caption">{{ label }}</span><strong>{{ value }}</strong></div>
+{% endfor %}
+</div><p class="muted">Closes {{ a.until }}</p>
+{% for slug,label,path in [('candidate','Candidate link',''),('organizer','Private organizer link · only you can open this','/results')] %}
+<label for="{{ slug }}">{{ label }}</label>
+<div class="row copy"><input readonly id="{{ slug }}" value="{{ base }}/{{ a.id }}{{ path }}"><button class="{{ 'primary' if slug == 'candidate' else '' }}" data-copy="{{ slug }}"><svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>Copy {{ slug }} link</button></div>
+{% endfor %}<div role="status" id="copyStatus"></div></section>
+<details><summary>Review {{ s.count }} fixed question{{ 's' if s.count != 1 else '' }}</summary><ol>{% for q in questions %}<li>{{ q.question }}</li>{% endfor %}</ol></details>
+<section><div class="row"><h2>Candidate attempts ({{ entries|length }})</h2><a href="">Refresh results</a></div>
+{% for r in entries %}<div class="row entry"><div><strong>{{ r.name }}</strong><br><small>{{ r.email }} · Attempt {{ r.attempt_no }}</small></div>
+<span>{{ r.status }} · {{ r.elapsed//60 }}m {{ r.elapsed%60 }}s</span>
+{% if r.closed %}<strong>{{ r.score }}%</strong><a href="{{ base }}/attempt/{{ r.id }}">View report →</a>{% else %}{{ r.answers|length }}/{{ s.count }} saved{% endif %}</div>
+{% else %}<p class="muted">No attempts yet. Send the candidate link to invite participants.</p>{% endfor %}</section>
+{% elif mode == 'invite' %}
+<section><h2>Before you start</h2>
+<div class="stats">
+{% for label,value in [('Questions',s.count),('Time limit',s.minutes|string ~ ' min'),('Attempts',s.limit),('Passing score',s.target|string ~ '%')] %}
+<div><span class="caption">{{ label }}</span><strong>{{ value }}</strong></div>
+{% endfor %}
+</div>
+<p>Closes {{ a.until }}. Your timer ends at the earlier of this deadline or the time limit. Save each answer before moving on. At timeout only saved answers count, with zero for unanswered questions.</p>
+{% for r in history %}<p><a href="{{ base }}/attempt/{{ r.id }}">Attempt {{ r.attempt_no }} · {{ r.status }} · {{ 'View report' if r.closed else 'Resume interview' }} →</a></p>{% endfor %}
+{% if expired %}<strong>This invitation has expired.</strong>
+{% elif not request.session.get('user_id') %}<a class="btn" href="/login" target="_blank" rel="noopener">Sign in</a> Then refresh this page.
+{% elif history and not history[0].closed %}<p>Resume your active attempt above.</p>
+{% elif history|length >= s.limit %}<p>Attempt limit reached.</p>
+{% else %}
+<form action="{{ base }}/{{ a.id }}/start" method="post" enctype="multipart/form-data">
+<div class="grid"><label>Full name<input name="name" value="{{ request.session.get('user_name','') }}" maxlength="100" required></label>
+<label>Account email<input readonly type="text" value="{{ request.session.user_email }}"></label>
+</div><label>Résumé ({{ 'required' if s.required else 'optional' }})<input type="file" name="resume" accept=".pdf,.txt" {% if s.required %}required{% endif %}></label>
+<small>PDF or text, up to 2 MB. Only the first 30,000 characters of extracted text are stored. Résumés are excluded from scoring.</small>
+<label class="check"><input type="checkbox" required name="consent" value="true">I agree to automated analysis of my answers and to sharing my name, email, résumé text, timing, responses and feedback with this assessment’s organizer. The organizer can see participation immediately and review answers after submission or timeout.</label>
+<button class="primary">Start timed interview →</button></form>
+{% endif %}</section>
+{% elif mode == 'take' %}
+{% set pos=t.answers|length %}
+<section><div class="row"><strong>{{ pos }} of {{ s.count }} saved</strong><time id="timer" data-seconds="{{ seconds }}">{{ seconds }}s remaining</time></div>
+<progress max="{{ s.count }}" value="{{ pos }}"></progress>
+{% if pos < s.count %}
+<p class="eyebrow">Question {{ pos+1 }}</p><p class="question">{{ questions[pos].question }}</p>
+<form method="post" action="{{ base }}/attempt/{{ t.id }}/answer">
+<input type="hidden" name="position" value="{{ pos }}">
+<label>Your answer<textarea name="answer" required maxlength="6000" rows="8" placeholder="Explain your approach and any assumptions."></textarea></label>
+<p class="muted">Saved answers are final. The timer continues if you leave this page.</p>
+<button class="primary">Save answer →</button></form>
+{% else %}
+<h2>All answers saved</h2><p>Submit to share your responses with the organizer and see your report.</p>
+<form method="post" action="{{ base }}/attempt/{{ t.id }}/submit"><button class="primary">Submit assessment</button></form>
+{% endif %}</section>
+{% elif mode == 'report' %}
+<section><div class="row"><div><strong>{{ t.name }}</strong> · {{ t.email }}<br>{{ t.status }} · {{ t.elapsed//60 }}m {{ t.elapsed%60 }}s · Attempt {{ t.attempt_no }}</div>
+<a class="btn" href="?pdf=true">Download PDF</a></div>
+<div class="score">{{ t.score }}%</div><p>{{ 'Met' if t.score >= s.target else 'Below' }} the {{ s.target }}% target · {{ t.answers|length }} of {{ s.count }} answered</p>
+<p class="muted">Automated feedback estimates alignment with reference answers and communication quality. Unanswered questions count as zero. Review the transcript before drawing conclusions.</p></section>
+{% if owner and t.resume_text %}<details><summary>Candidate résumé</summary><pre>{{ t.resume_text }}</pre></details>{% endif %}
+<h2>Transcript and feedback</h2>
+{% for q in questions %}<section><p class="eyebrow">Question {{ loop.index }}</p><p class="question">{{ q.question }}</p>
+{% if loop.index0 < t.answers|length %}{% set r=t.answers[loop.index0] %}
+<span class="caption">Candidate response</span><pre>{{ r.answer }}</pre>
+<div class="metrics"><strong>{{ r.overall }}/10 overall</strong><span>Correctness {{ r.rubric.correctness }}/10</span><span>Communication {{ r.rubric.communication }}/10</span></div>
+<div class="grid"><div class="feedback"><strong>Strengths</strong><p>{{ r.strengths|join(' ') }}</p></div><div class="feedback"><strong>To improve</strong><p>{{ r.improvements|join(' ') }}</p></div></div>
+{% else %}Unanswered · 0/10{% endif %}</section>{% endfor %}
+<a href="{{ base }}/{{ a.id }}{{ '/results' if owner else '' }}">← {{ 'Organizer dashboard' if owner else 'Back to invitation' }}</a>
+{% elif mode == 'login' %}<h1>Interview assessments</h1><a href="/login">Sign in to create or review assessments</a>
+{% endif %}
+<p role="alert" id="iaError"></p>
+</div>
+<script>
+for (const button of document.querySelectorAll('.ia [data-copy]')) {
+  const field = document.getElementById(button.dataset.copy);
+  field.value = new URL(field.value, location.origin).href;
+  button.onclick = async () => {
+    const status = document.getElementById('copyStatus');
+    try {
+      await navigator.clipboard.writeText(field.value);
+      status.textContent = button.dataset.copy === 'candidate' ? 'Candidate link copied.' : 'Organizer link copied.';
+    } catch {
+      field.select();
+      status.textContent = 'Link selected. Use your device’s copy command.';
+    }
+  };
+}
+const clockEl = document.getElementById('timer');
+if (clockEl) {
+  const end = Date.now() + Number(clockEl.dataset.seconds)*1000;
+  function tick() {
+    const left = Math.max(0, Math.ceil((end-Date.now())/1000));
+    clockEl.textContent = Math.floor(left/60) + ':' + String(left%60).padStart(2,'0') + ' remaining';
+    if (!left && !document.querySelector('.ia form button:disabled')) location.reload();
+  }
+  tick();
+  setInterval(tick,1000);
+}
+for (const form of document.querySelectorAll('.ia form')) {
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    if (button.disabled) return;
+    const original = button.textContent;
+    const error = document.getElementById('iaError');
+    button.disabled = true;
+    button.textContent = form.id === 'createAssessment' ? 'Generating questions…' : 'Saving…';
+    error.textContent = '';
+    try {
+      const res = await fetch(form.action, {method:'POST',body:new FormData(form)});
+      if (res.redirected) { location.replace(res.url); return; }
+      const body = await res.json().catch(() => null);
+      if (Array.isArray(body?.detail)) {
+        error.textContent = body.detail.map(item => item.loc.at(-1) + ' — ' + item.msg).join(' ');
+        return;
+      }
+      error.textContent = typeof body?.detail === 'string' ? body.detail : 'Could not save. Check your inputs and try again.';
+    } catch { error.textContent = 'Connection lost. Reload to check saved progress before retrying.'; }
+    finally {
+      button.textContent = original;
+      button.disabled = false;
+    }
+  });
+}
+</script>
+{% endblock %}
