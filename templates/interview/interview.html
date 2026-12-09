@@ -123,7 +123,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 .iv-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .iv-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .iv-field-full, .iv-customize, .iv-actions { grid-column: 1 / -1; }
-.iv-actions { text-align: right; }
+.iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.iv-share-note { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--ui-text); }
+#ivShareLink { width: 100%; box-sizing: border-box; }
 .iv-customize {
   border-block: 1px solid var(--ui-border);
   color: var(--ui-text);
@@ -1627,6 +1629,15 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     <p class="iv-lock" role="alert">{{ premium_notice }}</p>
     {% endif %}
     <form id="ivSetupForm" action="/generate" method="post" class="iv-form-grid">
+      {% if shared_practice %}
+      <div class="iv-field-full iv-share-note">
+        <strong>Shared interview setup</strong>
+        <p id="ivPracticeNotice" role="status">Review the settings and start your own private interview.</p>
+        {% if not request.session.get('user_email') %}
+        <a href="/login" target="_blank" rel="noopener">Sign in</a> in a new tab, then refresh this page to start.
+        {% endif %}
+      </div>
+      {% endif %}
       {% set topic_rounds = {'Python': 'technical', 'SQL': 'technical', 'React': 'technical', 'System Design': 'system_design', 'Behavioral': 'behavioral'} %}
       {% set setup_topic = (config.topic if config else '') or (default_setup.topic if default_setup else '') %}
       <div class="iv-field">
@@ -1679,7 +1690,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
           </div>
           <div class="iv-field">
             <label for="iv-max-rounds">Rounds</label>
-            <select name="max_rounds" id="iv-max-rounds" aria-label="Maximum Rounds">
+            <select name="max_rounds" id="iv-max-rounds" aria-label="Maximum Rounds" data-limit="{{ 8 if user_plan == 'premium' else 3 }}">
               {% set selected_rounds = (config.max_rounds | int) if (config and config.max_rounds) else (5 if (user_plan or "free") == "premium" else 3) %}
               <option value="3" {% if selected_rounds == 3 %}selected{% endif %}>3</option>
               <option value="5" {% if selected_rounds == 5 %}selected{% endif %}>5{% if (user_plan or "free") != "premium" %} (Premium){% endif %}</option>
@@ -1703,7 +1714,19 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         </div>
       </details>
       <div class="iv-actions">
+        <button type="button" class="cs-action-btn" id="ivShare" aria-controls="ivSharePanel" aria-expanded="false">Share setup</button>
         <button type="submit" class="iv-start-btn">Start Interview &rarr;</button>
+      </div>
+      <div class="iv-field-full" id="ivSharePanel" hidden>
+        <div class="iv-field">
+          <label for="ivShareLink">Practice link</label>
+          <p class="iv-share-note">Shares topic, round type, difficulty, rounds and persona. Each person gets their own questions and private results.</p>
+          <div class="iv-resume-controls">
+            <input type="text" readonly id="ivShareLink" style="flex:1 1 14rem;min-width:0">
+            <button type="button" class="cs-action-btn" id="ivCopyLink">Copy link</button>
+          </div>
+          <span role="status" id="ivCopyStatus"></span>
+        </div>
       </div>
     </form>
   </div>
@@ -1971,6 +1994,52 @@ document.addEventListener('DOMContentLoaded', () => {
   if (setupForm) {
     const topic = document.getElementById('iv-topic');
     const roundType = document.getElementById('iv-round-type');
+    // Only share fixed-choice fields. Role and company may come from a resume.
+    const fields = ['topic', 'round_type', 'difficulty', 'max_rounds', 'persona']
+      .map(name => setupForm.elements.namedItem(name));
+    const notice = document.getElementById('ivPracticeNotice');
+    if (notice) {
+      const params = new URLSearchParams(location.search);
+      const adjusted = [];
+      for (const field of fields) {
+        const value = params.get(field.name);
+        if ([...field.options].some(option => !option.disabled && option.value === value)
+            && (!field.dataset.limit || Number(value) <= Number(field.dataset.limit))) {
+          field.value = value;
+        } else {
+          adjusted.push(field.labels[0].textContent);
+        }
+      }
+      setupForm.querySelector('details').open = true;
+      if (adjusted.length) notice.textContent = 'Unavailable settings were replaced with your defaults: ' + adjusted.join(', ') + '.';
+    }
+    const share = document.getElementById('ivShare');
+    const panel = document.getElementById('ivSharePanel');
+    const link = document.getElementById('ivShareLink');
+    const status = document.getElementById('ivCopyStatus');
+    function updateLink() {
+      const url = new URL('/interview?practice=1', location.origin);
+      for (const field of fields) url.searchParams.set(field.name, field.value);
+      link.value = url.href;
+      status.textContent = '';
+    }
+    share.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      share.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) updateLink();
+    });
+    setupForm.addEventListener('change', updateLink);
+    document.getElementById('ivCopyLink').addEventListener('click', async () => {
+      updateLink();
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = 'Practice link copied.';
+      } catch {
+        link.focus();
+        link.select();
+        status.textContent = 'Link selected. Copy it using your device’s copy command.';
+      }
+    });
     topic.addEventListener('change', () => {
       roundType.value = topic.selectedOptions[0].dataset.roundType;
     });

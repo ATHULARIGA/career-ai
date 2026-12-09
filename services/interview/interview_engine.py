@@ -109,7 +109,11 @@ def clarify_interview_question(
 ) -> str:
     """Answer the candidate with the original question still in scope."""
     if kind == "greeting":
-        return f"I'm doing well, thanks. Let's pick up here:\n\n{question}"
+        # Only the opener combines an introduction and a question. Keep
+        # subsequent paragraphs of resume drills and technical prompts intact.
+        if history and history[0].get("speaker") == "interviewer" and history[0].get("text") == question:
+            question = question.partition("\n\n")[2] or question
+        return f"I'm doing well, thanks for asking!\n\n{question}"
     if kind == "acknowledgment":
         return f"Please walk me through your approach to this question:\n\n{question}"
     if kind == "feedback_request":

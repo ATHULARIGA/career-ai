@@ -115,15 +115,31 @@ def test_scoring_uses_persisted_candidate_questions_after_reload(interview_clien
     assert len(fin.json()["qa_history"]) == 4
 
 
+def test_shared_practice_never_resumes_or_clears_active_interview(interview_client):
+    sid = create_interview(interview_client)
+    start(interview_client, sid)
+    page = interview_client.get("/interview", params={
+        "practice": "1", "topic": "SQL", "session_id": sid, "role": "UntrustedRole",
+    })
+    assert page.status_code == 200
+    assert "Shared interview setup" in page.text
+    assert 'id="ivChat-container"' not in page.text
+    assert "UntrustedRole" not in page.text
+    assert f'data-interview-id="{sid}"' in interview_client.get("/interview").text
+
+
 def test_clarification_keeps_last_round_open_and_grades_the_actual_answer(interview_client, monkeypatch):
     session_id = create_interview(interview_client)
-    start(interview_client, session_id)
+    opener = start(interview_client, session_id)["reply"]
     question = "How would you find the top five customers by total purchases?"
     next_reply = Mock(side_effect=["What is your first step?", "How would you check the result?", question, "Any questions for me?"])
     monkeypatch.setattr(interview, "generate_interviewer_response", next_reply)
     greeting = send(interview_client, session_id, "Hey hi Alex how are you")
     assert greeting["phase"] == "warmup"
     assert "doing well" in greeting["reply"]
+    intro, prompt = opener.split("\n\n", 1)
+    assert intro not in greeting["reply"]
+    assert greeting["reply"].endswith(prompt)
     for answer in ("I work with data.", "I would check the inputs.", "I would verify the totals."):
         assert send(interview_client, session_id, answer)["phase"] == "interview"
 
