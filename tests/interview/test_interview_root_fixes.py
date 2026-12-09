@@ -1,9 +1,18 @@
-"""Tests for root-cause fixes: honest grading fallback and centralized PUBLIC_BASE_URL."""
+"""Regression tests for mock interview recovery and grading."""
 
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
 from starlette.testclient import TestClient
 
+from core.app import init_all_tables
 from core.config import PUBLIC_BASE_URL, templates
 from main import app
+from routers import interview
 
 
 def test_public_base_url_configured():
@@ -12,52 +21,156 @@ def test_public_base_url_configured():
     assert templates.env.globals["PUBLIC_BASE_URL"] == PUBLIC_BASE_URL
 
 
-def test_interview_finish_marks_grading_unavailable_on_failure(monkeypatch):
-    import routers.interview as ri
-
-    monkeypatch.setattr(ri, "generate_ideal_answer", lambda q: "Ideal answer")
-
-    def boom(**kwargs):
-        raise RuntimeError("grader down")
-
-    monkeypatch.setattr(ri, "analyze_answer", boom)
-
+@pytest.fixture
+def interview_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "interviews.sqlite"))
+    monkeypatch.setattr(interview, "generate_ideal_answer", lambda question: "Explain the trade-offs.")
+    monkeypatch.setattr(interview, "analyze_answer", Mock(return_value={"overall": 8.0}))
+    init_all_tables()
     client = TestClient(app)
-    # Seed authenticated session via demo/test login or session cookie isn't needed if we test the endpoint with session
-    # Use a test route or monkeypatch session? Starlette TestClient allows hitting /admin/demo or /login?
-    # Let's check with an authenticated session via /interview/finish directly after setting session via monkeypatch
+    signup = client.post(
+        "/signup",
+        data={
+            "full_name": "Interview Candidate",
+            "email": "interview-regression@example.test",
+            "password": "InterviewTest123!",
+            "confirm_password": "InterviewTest123!",
+        },
+        follow_redirects=False,
+    )
+    assert signup.status_code == 303
+    return client
 
-    orig_dispatch = None
-    # Simplest: call the route helper or set session via a temporary test endpoint? No, use TestClient cookie or monkeypatch
-    # Actually, let's test /interview/finish by monkeypatching request.session in a tiny FastAPI sub-app or direct call!
-    import asyncio
 
-    class FakeReq:
-        def __init__(self):
-            self.session = {
-                "user_email": "test@example.com",
-                "interview_config": {"role": "Engineer", "company": "TestCo", "round_type": "technical"},
-            }
+def create_interview(client, drill_questions=None):
+    if drill_questions is None:
+        response = client.post("/generate", data={"topic": "Python", "max_rounds": 3}, follow_redirects=False)
+    else:
+        response = client.post(
+            "/interview/from-resume",
+            data={"questions_json": json.dumps(drill_questions)},
+            follow_redirects=False,
+        )
+    assert response.status_code == 303
+    return response.headers["location"].split("session_id=", 1)[1]
 
-        async def json(self):
-            return {
-                "conversation_history": [
-                    {"speaker": "interviewer", "text": "Explain MVCC."},
-                    {"speaker": "candidate", "text": "MVCC keeps row versions for snapshot isolation."},
-                ],
-                "candidate_questions_text": "",
-            }
 
-    class FakeDB:
-        def cursor(self):
-            return self
+def start(client, interview_id):
+    response = client.post("/interview/start", json={"interview_id": interview_id})
+    assert response.status_code == 200
+    return response.json()
 
-        def commit(self):
-            pass
 
-    res = asyncio.run(ri.interview_finish(FakeReq(), db_conn=FakeDB()))
-    import json
-    payload = json.loads(res.body)
-    assert payload["qa_history"][0]["grading_unavailable"] is True
-    assert payload["qa_history"][0]["score"] is None
-    assert payload["final_score"] == 0.0
+def send(client, interview_id, message):
+    response = client.post("/interview/chat-json", json={"interview_id": interview_id, "message": message})
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_grading_outage_leaves_interview_retryable(interview_client, monkeypatch):
+    sid = create_interview(interview_client)
+    start(interview_client, sid)
+    monkeypatch.setattr(interview, "generate_interviewer_response", Mock(return_value="How do you test your work?"))
+    send(interview_client, sid, "I maintain a data pipeline.")
+    with monkeypatch.context() as outage:
+        outage.setattr(interview, "analyze_answer", Mock(side_effect=RuntimeError("Temporary grading outage")))
+        response = interview_client.post("/interview/finish", json={"interview_id": sid})
+
+    assert response.status_code == 503
+    assert response.json()["qa_history"][0]["grading_unavailable"] is True
+    assert response.json()["qa_history"][0]["score"] is None
+    saved = start(interview_client, sid)
+    assert not saved.get("finished")
+    assert any(turn["text"] == "I maintain a data pipeline." for turn in saved["history"])
+
+    retried = interview_client.post("/interview/finish", json={"interview_id": sid})
+    assert retried.status_code == 200
+    assert retried.json()["final_score"] == 8.0
+    assert start(interview_client, sid)["finished"] is True
+
+
+def test_scoring_uses_persisted_candidate_questions_after_reload(interview_client, monkeypatch):
+    monkeypatch.setattr(interview, "generate_interviewer_response", Mock(return_value="How do you test your work?"))
+    scorer = Mock(return_value={"score": 9, "notes": "Specific question"})
+    monkeypatch.setattr(interview, "score_candidate_questions", scorer)
+    sid = create_interview(interview_client)
+    start(interview_client, sid)
+    for answer in range(4):
+        result = send(interview_client, sid, f"Technical answer {answer}")
+    assert result["phase"] == "closing"
+    question = "How does the team detect stale records?"
+    assert send(interview_client, sid, question)["phase"] == "questions_for_me"
+    assert start(interview_client, sid)["phase"] == "questions_for_me"
+    assert send(interview_client, sid, "No further questions.")["phase"] == "done"
+
+    fin = interview_client.post(
+        "/interview/finish",
+        json={"interview_id": sid, "candidate_questions": "No further questions."},
+    )
+    assert fin.status_code == 200
+    assert scorer.call_args.args[0] == f"{question} No further questions."
+    assert fin.json()["questions_score"]["score"] == 9
+    assert len(fin.json()["qa_history"]) == 4
+
+
+@pytest.mark.parametrize("question_count", [1, 2])
+def test_resume_drill_asks_saved_questions_in_order(interview_client, monkeypatch, question_count):
+    questions = [
+        "How did you use the accounting ledger in Project Marigold?",
+        "What validation did you implement in Project Indigo?",
+    ][:question_count]
+    sid = create_interview(interview_client, drill_questions=questions)
+    first = start(interview_client, sid)
+    assert first["reply"].endswith(questions[0])
+    # A new session in another tab replaces the shared cookie.
+    create_interview(interview_client)
+    model = Mock(return_value="What would you like to ask about the team?")
+    monkeypatch.setattr(interview, "generate_interviewer_response", model)
+    for question in questions[1:]:
+        continued = send(interview_client, sid, "A project-specific answer.")
+        assert continued["reply"] == question
+        assert continued["phase"] == "interview"
+        assert start(interview_client, sid)["reply"] == question
+    model.assert_not_called()
+    last = send(interview_client, sid, "My final technical answer.")
+    assert last["phase"] == "closing"
+    assert model.call_args.kwargs["phase"] == "closing"
+
+
+def test_reload_of_done_interview_resumes_scoring_without_enabling_composer():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the mock interview JavaScript check")
+
+    template = Path(__file__).resolve().parents[2] / "templates/interview/interview.html"
+    script = """
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const template = fs.readFileSync(process.argv[1], 'utf8');
+const start = template.indexOf('async function startConversation()');
+const source = template.slice(start, template.indexOf('function showSendError(', start));
+const enabledStates = [];
+let scoring = 0;
+const context = vm.createContext({
+  document: {getElementById: () => ({dataset: {interviewId: 'saved-interview'}})},
+  fetch: async () => ({ok: true, json: async () => ({
+    resumed: true, phase: 'done', history: [{speaker:'interviewer', text: 'Thank you.'}],
+  })}),
+  addMessage() {}, clearTranscriptRetryBanner() {}, hideLoader() {}, showLoader() {}, updatePhaseLabel() {},
+  showTranscriptRetryBanner(message) { throw Error(message); },
+  showVerdict() { throw Error('No stored verdict is available'); },
+  interviewerSpeaks() { throw Error('The interview is already over'); },
+  startSilenceTimer() { throw Error('The interview is already over'); },
+  setComposerEnabled(enabled) { enabledStates.push(enabled); },
+  triggerFinish() { scoring++; },
+});
+(async () => {
+  await vm.runInContext(source + '\\nstartConversation()', context);
+  assert.equal(context.currentPhase, 'done');
+  assert.equal(scoring, 1);
+  assert.deepEqual(enabledStates, [false]);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+    subprocess.run([node, "-e", script, str(template)], check=True, timeout=15)

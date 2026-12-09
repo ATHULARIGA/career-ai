@@ -93,10 +93,11 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
         "skill_gaps": [],
         "resume_context": resume_ctx,
         "fixed_questions": True,
-        "drill_question": questions[0] if len(questions) == 1 else "",
+        "drill_question": questions[0],
+        "drill_questions": questions,
     }
     request.session["interview_config"] = {
-        k: v for k, v in drill_config.items() if k != "resume_context"
+        k: v for k, v in drill_config.items() if k not in ("resume_context", "drill_questions")
     }
 
     if user_email:
@@ -514,6 +515,15 @@ async def interview_chat_json(request: Request):
 
     # Gap 3: use explicit phase machine
     next_phase = _next_phase(current_phase, topics_covered, max_rounds)
+    drill_questions = config.get("drill_questions") or []
+    next_drill_question = None
+    if drill_questions and current_phase in ("warmup", "interview"):
+        topics_covered = len(interviewer_turns)
+        if topics_covered < len(drill_questions):
+            next_drill_question = drill_questions[topics_covered]
+            next_phase = "interview"
+        else:
+            next_phase = "closing"
 
     # Gap 2: truncate history before sending to AI (keep opener + last 9)
     trimmed = _trim_history(conversation_history, keep_recent=9)
@@ -522,6 +532,8 @@ async def interview_chat_json(request: Request):
     if next_phase == "done":
         reply = ("Great \u2014 thanks so much for your time today. "
                  "You\u2019ll hear back from us within a few days. Have a good rest of your day.")
+    elif next_drill_question is not None:
+        reply = next_drill_question
     else:
         reply = await asyncio.to_thread(
             generate_interviewer_response,
@@ -609,6 +621,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     # Authoritative transcript load & ownership check against DB before scoring
     expected_finish_raw = None
     has_finish_row = False
+    used_saved_transcript = False
     if session_id_val:
         try:
             cur = db_conn.cursor()
@@ -680,6 +693,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                     stored_history = []
                 if isinstance(stored_history, list) and len(stored_history) > 0:
                     conversation_history = stored_history
+                    used_saved_transcript = True
         except Exception as exc:
             logger.warning("interview_finish DB read failed: %s", exc)
             return JSONResponse({"error": "Failed to load interview transcript for scoring. Please retry."}, status_code=503)
@@ -697,6 +711,14 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     # Extract candidate turns (ignore non-dict items)
     conversation_history = [t for t in conversation_history if isinstance(t, dict)]
     candidate_turns = [t for t in conversation_history if t.get("speaker") == "candidate"]
+    closing_phases = ("closing", "questions_for_me")
+    excluded_phases = (*closing_phases, "done")
+    if used_saved_transcript and (not candidate_turns or any("phase" in turn for turn in candidate_turns)):
+        candidate_questions_text = " ".join(
+            str(turn.get("text") or "").strip()
+            for turn in candidate_turns
+            if turn.get("phase") in closing_phases
+        ).strip()
 
     # Gap 5: wrap scoring in a timeout — if it exceeds 45s return partial results
     qa_history = []
@@ -719,14 +741,13 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
             if speaker == "interviewer":
                 last_interviewer_q = turn.get("text", "")
             elif speaker == "candidate":
-                if turn.get("phase") in ("closing", "questions_for_me", "done"):
+                if turn.get("phase") in excluded_phases:
                     continue
                 answer = turn.get("text", "")
                 try:
                     ideal = await asyncio.to_thread(generate_ideal_answer, last_interviewer_q) if last_interviewer_q else "N/A"
                 except Exception:
                     ideal = "N/A"
-                grading_unavailable = False
                 try:
                     result = await asyncio.to_thread(
                         analyze_answer,
@@ -738,25 +759,31 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                     )
                 except Exception as exc:
                     logger.warning("analyze_answer failed on round %s: %s", candidate_count + 1, exc)
-                    grading_unavailable = True
                     result = {"overall": None, "rubric": {}, "strengths": [], "improvements": ["Automated grading unavailable for this answer."]}
 
                 candidate_count += 1
+                score = result.get("overall")
                 qa_history.append({
                     "round": candidate_count,
                     "question": last_interviewer_q,
                     "user_answer": answer,
                     "ideal_answer": ideal,
-                    "score": result.get("overall"),
-                    "grading_unavailable": grading_unavailable,
+                    "score": score,
+                    "grading_unavailable": score is None,
                     "rubric": result.get("rubric", {}),
                     "strengths": result.get("strengths", []),
                     "improvements": result.get("improvements", []),
                 })
-                if not grading_unavailable and result.get("overall") is not None:
-                    scored_timeline.append({"overall": result.get("overall", 0), "score": result.get("overall", 0)})
+                if score is not None:
+                    scored_timeline.append({"overall": score, "score": score})
 
     await score_all()
+    if not scored_timeline and any(turn.get("phase") not in excluded_phases for turn in candidate_turns):
+        return JSONResponse(
+            {"error": "Grading is temporarily unavailable. Please retry scoring.",
+             "qa_history": qa_history},
+            status_code=503,
+        )
 
     # Score questions-for-me
     q_score = {"score": 5, "notes": ""}
