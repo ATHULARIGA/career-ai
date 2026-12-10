@@ -21,6 +21,7 @@ from services.interview.blueprints import (
     infer_tier_level_weight,
     load_blueprint,
     load_deck,
+    DECKS_DIR,
     summarize_blueprint,
     validate_blueprint_and_deck,
 )
@@ -896,11 +897,26 @@ def _build_structured_cards(
     return structured_cards
 
 
+def bundled_cheatsheet_names() -> list[str]:
+    return sorted(
+        (deck["tech"] for path in DECKS_DIR.glob("*.json")
+         if (deck := load_deck(path.stem)) and deck.get("cards")),
+        key=str.casefold,
+    )
+
+
+def has_bundled_cheatsheet(tech_name: str) -> bool:
+    key, _ = _resolve_canonical_tech(tech_name)
+    return bool((load_deck(key) or {}).get("cards"))
+
+
 def get_cheatsheet_for_technology(
     tech_name: str,
     resume_text: str = "",
     target_role: str = "",
     force_ai: bool = False,
+    *,
+    allow_ai: bool = True,
 ) -> dict[str, Any]:
     """
     Returns full cheat sheet payload for a technology.
@@ -910,13 +926,12 @@ def get_cheatsheet_for_technology(
     """
     norm_key, canonical_name = _resolve_canonical_tech(tech_name)
     raw_cards: list[list[str]] = []
-    providers = get_ai_providers()
     blueprint = load_blueprint(norm_key)
     deck = load_deck(norm_key)
     is_curated = bool(deck and deck.get("cards")) or (norm_key in CURATED_DECKS)
     source = "curated" if is_curated else "template"
 
-    if not is_curated and not force_ai:
+    if allow_ai and not is_curated and not force_ai:
         cached_bp, cached_dk, cached_src = _load_global_ai_cache(norm_key)
         if cached_dk:
             blueprint, deck, source = cached_bp, cached_dk, cached_src
@@ -929,7 +944,7 @@ def get_cheatsheet_for_technology(
         "resume_match_status": "not_found",
     }
 
-    if providers and (force_ai or (not is_curated and not (deck and deck.get("cards")))):
+    if allow_ai and (force_ai or (not is_curated and not (deck and deck.get("cards")))) and get_ai_providers():
         try:
             raw_cards = _generate_custom_cards_via_ai(canonical_name, target_role, resume_text, usage_info=usage_info)
         except Exception:

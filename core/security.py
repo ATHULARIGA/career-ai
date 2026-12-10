@@ -6,10 +6,16 @@ import time
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 import db.backend as db
 from core.config import APP_ENV, CSRF_STRICT, IS_PRODUCTION
+
+
+def require_ai_account(request: Request) -> None:
+    """AI provider calls require a signed-in site account."""
+    if not (request.session.get("user_email") or "").strip():
+        raise HTTPException(status_code=401, detail="Sign in to use this feature.")
 
 
 def get_admin_settings() -> tuple[str, str, str]:

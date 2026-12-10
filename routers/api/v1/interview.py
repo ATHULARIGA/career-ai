@@ -6,12 +6,12 @@ Uses Pydantic request validation, repository persistence, and domain exceptions.
 import re
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from core.exceptions import NotFoundError, RateLimitError, ValidationError
 from core.helpers import get_selectable_resumes_for_user, resolve_resume_context
-from core.security import is_rate_limited
+from core.security import is_rate_limited, require_ai_account
 from db.repositories.cheatsheets import (
     delete_user_cheatsheet,
     get_user_cheatsheets,
@@ -24,6 +24,8 @@ from schemas.interview import (
     SelectResumeRequest,
 )
 from services.interview.cheatsheet_generator import (
+    bundled_cheatsheet_names,
+    has_bundled_cheatsheet,
     extract_technologies_from_resume,
     get_cheatsheet_for_technology,
 )
@@ -43,7 +45,7 @@ def v1_interview_resumes(request: Request) -> JSONResponse:
     return JSONResponse({"resumes": resumes, "selected_resume_id": selected_id})
 
 
-@router.post("/select-resume", response_class=JSONResponse)
+@router.post("/select-resume", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 def v1_interview_select_resume(request: Request, payload: SelectResumeRequest) -> JSONResponse:
     """Switches active resume context and returns tailored technologies & cheat sheet."""
     resume_id = payload.resume_id.strip()
@@ -75,6 +77,13 @@ def v1_interview_select_resume(request: Request, payload: SelectResumeRequest) -
 @router.get("/technologies", response_class=JSONResponse)
 def v1_interview_technologies(request: Request, resume_id: str = "") -> JSONResponse:
     """Returns detected resume technologies, custom technologies, and revision progress."""
+    if not (request.session.get("user_email") or "").strip():
+        if resume_id.strip():
+            raise NotFoundError("Selected resume not found")
+        return JSONResponse({
+            "resume_technologies": bundled_cheatsheet_names(), "custom_technologies": [],
+            "saved_revised": {}, "target_role": "", "selected_resume_id": "", "has_resume": False,
+        })
     user_email = (request.session.get("user_email") or "").strip().lower()
     selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
     if resume_id.strip():
@@ -116,6 +125,14 @@ def v1_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = "
         raise ValidationError("Technology name is required")
 
     user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email:
+        if resume_id.strip():
+            raise NotFoundError("Selected resume not found")
+        if not has_bundled_cheatsheet(tech_name):
+            require_ai_account(request)
+        result = get_cheatsheet_for_technology(tech_name, allow_ai=False)
+        result["revised_indices"] = request.session.get(f"revised_{result['tech_name'].lower()}", [])
+        return JSONResponse(result)
     selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
     if resume_id.strip():
         selectable_ids = [r["id"] for r in get_selectable_resumes_for_user(user_email, request)]
@@ -152,7 +169,7 @@ def v1_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = "
     return JSONResponse(result)
 
 
-@router.post("/cheatsheet/add", response_class=JSONResponse)
+@router.post("/cheatsheet/add", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 def v1_interview_cheatsheet_add(request: Request, body: CheatsheetAddRequest) -> JSONResponse:
     """Adds a custom technology and generates a cheat sheet tailored to the selected resume."""
     user_email = (request.session.get("user_email") or "").strip().lower()

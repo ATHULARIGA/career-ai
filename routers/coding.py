@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core import *
+from core.security import require_ai_account
 from services.coding.coding_platform import get_problem_timeline, get_user_problem_statuses
 from core.helpers import (
     _apply_timed_mode_selection,
@@ -462,7 +463,7 @@ def coding_api_submit(
     })
 
 
-@router.post("/coding/api/ai-review", response_class=JSONResponse)
+@router.post("/coding/api/ai-review", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 def coding_api_ai_review(
     request: Request,
     problem_id: str = Form(...),

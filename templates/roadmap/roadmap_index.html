@@ -102,8 +102,8 @@
           </p>
         </div>
         <div>
-          <a href="/career-map" class="rr-submit" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 1rem;">
-            <span>Generate Custom Map</span>
+          <a href="{{ '/career-map' if request.session.get('user_email') else '/login' }}" class="rr-submit" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 1rem;">
+            <span>{{ "Generate custom map" if request.session.get("user_email") else "Sign in to build a custom map" }}</span>
             <span aria-hidden="true">→</span>
           </a>
         </div>

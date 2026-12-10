@@ -28,6 +28,19 @@ def client():
     return TestClient(app)
 
 
+@pytest.fixture
+def signed_in_client(client):
+    from uuid import uuid4
+
+    response = client.post("/signup", data={
+        "full_name": "Cheatsheet Test",
+        "email": f"cheatsheet-{uuid4().hex}@example.test",
+        "password": "TestPass123!", "confirm_password": "TestPass123!",
+    }, follow_redirects=False)
+    assert response.status_code == 303
+    return client
+
+
 def test_extract_technologies_from_resume_text():
     sample_resume = """
     Athul Ananthariga
@@ -165,7 +178,8 @@ def test_api_interview_cheatsheet_missing_tech(client):
     assert res.status_code == 400
 
 
-def test_api_interview_cheatsheet_add_custom(client):
+def test_api_interview_cheatsheet_add_custom(signed_in_client):
+    client = signed_in_client
     payload = {"tech": "Next.js"}
     res = client.post("/api/interview/cheatsheet/add", json=payload)
     assert res.status_code == 200
@@ -174,7 +188,8 @@ def test_api_interview_cheatsheet_add_custom(client):
     assert len(data["cards"]) >= 4
 
 
-def test_api_interview_cheatsheet_delete(client):
+def test_api_interview_cheatsheet_delete(signed_in_client):
+    client = signed_in_client
     del_res = client.delete("/api/interview/cheatsheet?tech=Docker")
     assert del_res.status_code == 200
     data = del_res.json()
@@ -248,7 +263,8 @@ def test_api_interview_resumes(client):
         assert "Review (" not in r["title"]
 
 
-def test_api_interview_select_resume(client):
+def test_api_interview_select_resume(signed_in_client):
+    client = signed_in_client
     # Fetch list
     list_res = client.get("/api/interview/resumes")
     assert list_res.status_code == 200
@@ -265,12 +281,14 @@ def test_api_interview_select_resume(client):
     assert "cheatsheet" in sel_data
 
 
-def test_api_interview_select_resume_invalid(client):
+def test_api_interview_select_resume_invalid(signed_in_client):
+    client = signed_in_client
     res = client.post("/api/interview/select-resume", json={"resume_id": "non_existent_id_12345"})
     assert res.status_code == 404
 
 
-def test_api_interview_upload_resume(client):
+def test_api_interview_upload_resume(signed_in_client):
+    client = signed_in_client
     # Test uploading a new text resume
     resume_content = b"""
     John Doe
@@ -290,13 +308,15 @@ def test_api_interview_upload_resume(client):
     assert res_data["selected_resume_id"]
 
 
-def test_api_interview_upload_resume_empty(client):
+def test_api_interview_upload_resume_empty(signed_in_client):
+    client = signed_in_client
     files = {"file": ("empty.txt", b"", "text/plain")}
     res = client.post("/api/interview/upload-resume", files=files)
     assert res.status_code == 400
 
 
-def test_api_interview_upload_resume_invalid_format(client):
+def test_api_interview_upload_resume_invalid_format(signed_in_client):
+    client = signed_in_client
     files = {"file": ("malware.exe", b"binarycontent", "application/octet-stream")}
     res = client.post("/api/interview/upload-resume", files=files)
     assert res.status_code == 400
@@ -317,7 +337,8 @@ def test_interview_page_error_handling_and_toast(client):
     assert 'class="cs-tech-pill active" onclick="selectTechnology(this.dataset.tech, this)" aria-pressed="true" data-tech="FastAPI"' in res.text
 
 
-def test_global_exception_handler_returns_json_for_api_endpoints(client, monkeypatch):
+def test_global_exception_handler_returns_json_for_api_endpoints(signed_in_client, monkeypatch):
+    client = signed_in_client
     import routers.interview
     def broken_func(*args, **kwargs):
         raise RuntimeError("Simulated internal backend error")
@@ -470,7 +491,8 @@ def test_dynamic_resume_tech_extraction_and_usage_detection():
     assert not_used["resume_match_status"] == "not_found"
 
 
-def test_api_cheatsheet_add_parses_selected_resume(client):
+def test_api_cheatsheet_add_parses_selected_resume(signed_in_client):
+    client = signed_in_client
     # Upload a resume with Snowflake in experience
     resume_content = b"""
     Alex Rivera
@@ -712,11 +734,8 @@ def test_provider_logs_distinct_warning_for_402_and_429(caplog):
     assert any("429" in m and "rate-limited" in m for m in msgs)
 
 
-def test_delete_uploaded_resume_in_cheatsheet_selector():
-    from fastapi.testclient import TestClient
-    import main
-
-    client = TestClient(main.app)
+def test_delete_uploaded_resume_in_cheatsheet_selector(signed_in_client):
+    client = signed_in_client
     upload_resp = client.post(
         "/api/interview/upload-resume",
         files={"file": ("temp_resume.txt", b"Skills: Python, FastAPI, PostgreSQL", "text/plain")},

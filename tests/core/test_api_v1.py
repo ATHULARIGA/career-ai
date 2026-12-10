@@ -33,8 +33,7 @@ def test_api_v1_interview_endpoints():
     assert missing_res.json()["code"] == "validation_error"
 
     not_found_res = client.post("/api/v1/interview/select-resume", json={"resume_id": "nonexistent_999"})
-    assert not_found_res.status_code == 404
-    assert not_found_res.json()["code"] == "not_found"
+    assert not_found_res.status_code == 401
 
     revise_res = client.post(
         "/api/v1/interview/cheatsheet/revise",

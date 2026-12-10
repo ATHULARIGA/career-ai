@@ -13,6 +13,7 @@ from fastapi.responses import (
 )
 
 from core import *
+from core.security import require_ai_account
 from core.database import (
     delete_user_cheatsheet,
     get_user_card_states,
@@ -31,6 +32,8 @@ from services.interview.blueprints import (
 )
 from services.interview.cheatsheet_generator import (
     build_standalone_cheatsheet_html,
+    bundled_cheatsheet_names,
+    has_bundled_cheatsheet,
     compute_resume_hash,
     extract_technologies_from_resume,
     get_cheatsheet_for_technology,
@@ -1102,7 +1105,7 @@ def _load_and_append_session_history(db_conn, session_id_val: Optional[str], rou
     return history
 
 
-@router.post("/evaluate", response_class=HTMLResponse)
+@router.post("/evaluate", response_class=HTMLResponse, dependencies=[Depends(require_ai_account)])
 def evaluate(
     request: Request,
     question: str = Form(...),
@@ -1497,7 +1500,7 @@ def mindmap_get_redirect():
     return RedirectResponse("/career-map", status_code=303)
 
 
-@router.post("/mindmap")
+@router.post("/mindmap", dependencies=[Depends(require_ai_account)])
 def create_mindmap(request: Request, role: str = Form(...)):
     start = time.time()
     clean_role = (role or "").strip()
@@ -1519,7 +1522,7 @@ def create_mindmap(request: Request, role: str = Form(...)):
             used_count = 0
         if used_count >= 1:
             return JSONResponse(
-                content={"error": "Free plan allows 1 custom AI roadmap/day. Upgrade for unlimited roadmaps.", "premium_required": True},
+                content={"error": "Custom roadmap generation is unavailable for the rest of today on your current plan.", "premium_required": True},
                 status_code=403,
             )
         request.session["roadmap_day"] = used_day
@@ -1546,7 +1549,7 @@ def create_mindmap(request: Request, role: str = Form(...)):
         fallback_data = get_curated_fallback(role)
         return JSONResponse(content=fallback_data, status_code=200)
 
-@router.post("/skill-info")
+@router.post("/skill-info", dependencies=[Depends(require_ai_account)])
 def skill_info(request: Request, skill: str = Form(...)):
     blocked, retry = is_rate_limited(request, "skill_info", identity="anon", max_attempts=40, window_sec=60, block_sec=180)
     if blocked:
@@ -1565,7 +1568,7 @@ def skill_info(request: Request, skill: str = Form(...)):
             ]
         }, status_code=200)
 
-@router.post("/interview/lifeline")
+@router.post("/interview/lifeline", dependencies=[Depends(require_ai_account)])
 def get_lifeline(request: Request, question: str = Form(...)):
     user_email = (request.session.get("user_email") or "").strip().lower()
     blocked, retry = is_rate_limited(request, "lifeline", identity=user_email or "anon", max_attempts=30, window_sec=60, block_sec=180)
@@ -1615,7 +1618,7 @@ def api_interview_resumes(request: Request):
         return JSONResponse({"error": "Failed to load resumes. Please try again."}, status_code=500)
 
 
-@router.post("/api/interview/select-resume", response_class=JSONResponse)
+@router.post("/api/interview/select-resume", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 async def api_interview_select_resume(request: Request):
     """Switches the active resume context and re-tailors technologies and cheat sheets."""
     try:
@@ -1669,7 +1672,7 @@ async def api_interview_select_resume(request: Request):
         return JSONResponse({"error": f"Failed to switch resume: {e!s}"}, status_code=500)
 
 
-@router.post("/api/interview/upload-resume", response_class=JSONResponse)
+@router.post("/api/interview/upload-resume", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 async def api_interview_upload_resume(
     request: Request,
     file: UploadFile = File(...),
@@ -1778,7 +1781,7 @@ async def api_interview_upload_resume(
         return JSONResponse({"error": f"Failed to upload resume: {e!s}"}, status_code=500)
 
 
-@router.delete("/api/interview/resume", response_class=JSONResponse)
+@router.delete("/api/interview/resume", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 def api_interview_delete_resume(request: Request, resume_id: str = ""):
     """Deletes an uploaded or saved resume from the interview/cheatsheet selector and re-tailors to the next available resume."""
     try:
@@ -1838,6 +1841,13 @@ def api_interview_delete_resume(request: Request, resume_id: str = ""):
 @router.get("/api/interview/technologies", response_class=JSONResponse)
 def api_interview_technologies(request: Request, resume_id: str = ""):
     """Returns detected resume technologies, saved custom technologies, and user role."""
+    if not (request.session.get("user_email") or "").strip():
+        if resume_id.strip():
+            return JSONResponse({"error": "Selected resume not found"}, status_code=404)
+        return JSONResponse({
+            "resume_technologies": bundled_cheatsheet_names(), "custom_technologies": [],
+            "saved_revised": {}, "target_role": "", "selected_resume_id": "", "has_resume": False,
+        })
     try:
         user_email = (request.session.get("user_email") or "").strip().lower()
         selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
@@ -1878,6 +1888,18 @@ def api_interview_technologies(request: Request, resume_id: str = ""):
 @router.get("/api/interview/cheatsheet", response_class=JSONResponse)
 def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = "", force_ai: bool = False):
     """Returns the interview cheat sheet for a specific technology, tailored for the resume."""
+    if not (request.session.get("user_email") or "").strip():
+        if resume_id.strip():
+            return JSONResponse({"error": "Selected resume not found"}, status_code=404)
+        if not tech.strip():
+            return JSONResponse({"error": "Technology name is required"}, status_code=400)
+        if force_ai or not has_bundled_cheatsheet(tech):
+            return JSONResponse({"error": "Sign in to generate a tailored deck."}, status_code=401)
+        deck = get_cheatsheet_for_technology(tech, allow_ai=False)
+        state_key = deck["tech_name"].lower()
+        deck["revised_indices"] = request.session.get(f"revised_{state_key}", [])
+        deck["card_states"] = dict(request.session.get(f"study_{state_key}", {}))
+        return JSONResponse(deck)
     try:
         tech_name = tech.strip()
         if not tech_name:
@@ -1953,7 +1975,7 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
         return JSONResponse({"error": f"Failed to load cheat sheet: {e!s}"}, status_code=500)
 
 
-@router.post("/api/interview/cheatsheet/add", response_class=JSONResponse)
+@router.post("/api/interview/cheatsheet/add", response_class=JSONResponse, dependencies=[Depends(require_ai_account)])
 async def api_interview_cheatsheet_add(request: Request):
     """Adds a custom technology and generates its cheat sheet tailored to the candidate."""
     try:
@@ -2195,7 +2217,10 @@ async def api_interview_cheatsheet_jd(request: Request):
     if not tech_name:
         return JSONResponse({"error": "tech is required"}, status_code=400)
 
-    cs = await asyncio.to_thread(get_cheatsheet_for_technology, tech_name)
+    user_email = (request.session.get("user_email") or "").strip()
+    if not user_email and not has_bundled_cheatsheet(tech_name):
+        return JSONResponse({"error": "Sign in to generate a tailored deck."}, status_code=401)
+    cs = await asyncio.to_thread(get_cheatsheet_for_technology, tech_name, allow_ai=bool(user_email))
     cards = cs.get("structured_cards") or []
     jd_weights = score_jd_relevance(cards, jd_text)
     matched_topics = {tid for tid, w in jd_weights.items() if w > 1.0}
@@ -2264,15 +2289,20 @@ def api_interview_cheatsheet_delete(request: Request, tech: str = ""):
 
 @router.get("/interview/cheatsheet/export", response_class=HTMLResponse)
 def interview_cheatsheet_export(request: Request, tech: str = "FastAPI", resume_id: str = ""):
-    """Downloads a standalone, fully offline-compatible HTML cheat sheet matching the user specification."""
+    """Downloads a standalone, fully offline-compatible HTML cheat sheet."""
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email and not has_bundled_cheatsheet(tech.strip() or "FastAPI"):
+        return RedirectResponse("/login", status_code=303)
     try:
         tech_name = tech.strip() or "FastAPI"
         user_email = (request.session.get("user_email") or "").strip().lower()
         selected_id = resume_id.strip() or request.session.get("selected_resume_id", "")
-        _resume_report, resume_text, target_role = resolve_resume_context(selected_id, user_email, request)
+        _, resume_text, target_role = resolve_resume_context(selected_id, user_email, request) if user_email else ({}, "", "")
         target_role = target_role or "Software Engineer"
 
-        cheatsheet = get_cheatsheet_for_technology(tech_name, resume_text=resume_text, target_role=target_role)
+        cheatsheet = get_cheatsheet_for_technology(
+            tech_name, resume_text=resume_text, target_role=target_role, allow_ai=bool(user_email),
+        )
         html_content = build_standalone_cheatsheet_html(
             tech_name=cheatsheet["tech_name"],
             cards=cheatsheet["cards"],

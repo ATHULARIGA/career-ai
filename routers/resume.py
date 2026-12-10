@@ -36,7 +36,7 @@ def _build_quota_exceeded_response(request: Request, quota: dict, user_email: st
             "request": request,
             "user_plan": quota.get("plan", "free"),
             "resume_quota": quota,
-            "quota_error": "Free plan daily limit reached. Upgrade to Premium for unlimited resume reviews.",
+            "quota_error": "Resume analysis is unavailable for the rest of today on your current plan.",
             "memory": get_user_memory(user_email),
             "saved_resumes": saved_res,
         },
@@ -189,6 +189,8 @@ async def upload(
     resume_title: str = Form(""),
     file: Optional[UploadFile] = File(None),
 ):
+    if not (request.session.get("user_email") or "").strip():
+        return RedirectResponse("/login", status_code=303)
     start = time.time()
     quota = resume_quota_state(request)
     user_email = (request.session.get("user_email") or "").strip().lower()
