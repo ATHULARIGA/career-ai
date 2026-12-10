@@ -48,6 +48,11 @@ class Settings:
     google_client_id: str
     google_client_secret: str
     google_site_verification: str
+    razorpay_key_id: str
+    razorpay_key_secret: str
+    razorpay_webhook_secret: str
+    razorpay_premium_amount_paise: int
+    razorpay_premium_days: int
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -107,6 +112,11 @@ class Settings:
             google_client_id=(os.getenv("GOOGLE_CLIENT_ID") or os.getenv("google_client_id") or "").strip().strip("'\""),
             google_client_secret=(os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("google_client_secret") or "").strip().strip("'\""),
             google_site_verification=os.getenv("GOOGLE_SITE_VERIFICATION", ""),
+            razorpay_key_id=(os.getenv("RAZORPAY_KEY_ID") or "").strip().strip("'\""),
+            razorpay_key_secret=(os.getenv("RAZORPAY_KEY_SECRET") or "").strip().strip("'\""),
+            razorpay_webhook_secret=(os.getenv("RAZORPAY_WEBHOOK_SECRET") or "").strip().strip("'\""),
+            razorpay_premium_amount_paise=max(100, int(os.getenv("RAZORPAY_PREMIUM_AMOUNT_PAISE") or 49900)),
+            razorpay_premium_days=max(0, int(os.getenv("RAZORPAY_PREMIUM_DAYS") or 30)),
         )
 
 

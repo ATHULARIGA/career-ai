@@ -17,7 +17,9 @@
       </div>
     </div>
 
-    {% if status == "submitted" %}
+    {% if status == "payment-success" and user_plan == "premium" %}
+    <p style="color:#10b981;background:rgba(16, 185, 129, 0.1);border:1px solid rgba(16, 185, 129, 0.25);border-radius:8px;padding:12px 14px;margin-bottom:16px;">Payment verified! Your ResuMate Premium access is now active.</p>
+    {% elif status == "submitted" %}
     <p style="color:#10b981;background:rgba(16, 185, 129, 0.1);border:1px solid rgba(16, 185, 129, 0.25);border-radius:8px;padding:12px 14px;margin-bottom:16px;">Request submitted successfully. Entitlements will activate once confirmed.</p>
     {% elif status == "already-pending" %}
     <p class="al-error" style="margin-bottom:16px;">A pending request already exists for your account.</p>
@@ -46,6 +48,100 @@
       {% if (user_plan or "free") == "premium" %}
       <p style="margin: 10px 0 0; color: #10b981; font-weight: 700;">Current plan: Premium Active</p>
       {% else %}
+      {% if razorpay_enabled %}
+      <div style="margin-top: 12px; padding: 16px; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; background: rgba(16, 185, 129, 0.05);">
+        <p style="margin: 0 0 10px; font-weight: 600;">Instant Activation — ₹{{ razorpay_amount_inr }}{% if razorpay_days %} / {{ razorpay_days }} days{% endif %}</p>
+        <p id="rzpError" class="al-error" role="status" style="display:none; margin-bottom:10px;"></p>
+        <button id="rzpPayBtn" class="rr-submit" type="button">Pay ₹{{ razorpay_amount_inr }} with Razorpay (UPI / Cards) →</button>
+      </div>
+      <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+      <script>
+        (function () {
+          const btn = document.getElementById("rzpPayBtn");
+          const errEl = document.getElementById("rzpError");
+          if (!btn) return;
+          const originalLabel = btn.textContent;
+          let pendingVerification = null;
+          function showErr(msg) {
+            if (!errEl) return;
+            errEl.textContent = msg;
+            errEl.style.display = "block";
+          }
+          function resetButton() {
+            btn.disabled = false;
+            btn.textContent = pendingVerification ? "Retry payment verification" : originalLabel;
+          }
+          async function verifyPayment() {
+            btn.disabled = true;
+            btn.textContent = "Verifying payment...";
+            try {
+              const res = await fetch("/billing/razorpay/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(pendingVerification),
+              });
+              const data = await res.json();
+              if (!res.ok || data.status !== "ok") {
+                throw new Error(data.detail || "Payment could not be verified. Please retry verification.");
+              }
+              window.location.href = "/pricing?status=payment-success";
+            } catch (err) {
+              showErr(err instanceof SyntaxError ? "Payment could not be verified. Please retry verification." : err.message);
+              resetButton();
+            }
+          }
+          btn.addEventListener("click", async function () {
+            if (errEl) errEl.style.display = "none";
+            if (pendingVerification) {
+              await verifyPayment();
+              return;
+            }
+            btn.disabled = true;
+            btn.textContent = "Opening Razorpay...";
+            try {
+              if (typeof window.Razorpay !== "function") throw new Error("Razorpay Checkout failed to load. Please try again.");
+              const orderRes = await fetch("/billing/razorpay/order", { method: "POST" });
+              const orderData = await orderRes.json();
+              if (!orderRes.ok) throw new Error(orderData.detail || orderData.error || "Failed to create order.");
+              const rzp = new window.Razorpay({
+                key: orderData.key_id,
+                amount: orderData.amount,
+                currency: orderData.currency,
+                name: "ResuMate Premium",
+                description: "Unlimited ATS Reviews, Mock Interviews & Roadmaps",
+                order_id: orderData.order_id,
+                prefill: { email: orderData.user_email || "", name: orderData.user_name || "" },
+                handler: async function (response) {
+                  pendingVerification = {
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_signature: response.razorpay_signature,
+                  };
+                  await verifyPayment();
+                },
+                modal: {
+                  ondismiss: function () {
+                    if (!pendingVerification) {
+                      showErr("Checkout closed. You can try again.");
+                      resetButton();
+                    }
+                  }
+                }
+              });
+              rzp.on("payment.failed", function () {
+                showErr("Payment failed. Try again in Razorpay or close checkout to return here.");
+              });
+              rzp.open();
+            } catch (err) {
+              showErr(err instanceof SyntaxError ? "Payment could not be started. Please try again." : err.message);
+              resetButton();
+            }
+          });
+        })();
+      </script>
+      <details style="margin-top: 14px;">
+        <summary style="cursor: pointer; font-weight: 600;">Or submit manual UPI reference</summary>
+      {% endif %}
       <form method="post" action="/premium/request" style="display: grid; gap: 14px; margin-top: 10px;">
         <div class="rr-field">
           <label for="upi_txn_ref">UPI Transaction Reference</label>
@@ -72,6 +168,7 @@
           <button class="rr-submit" type="submit">Submit Premium Request →</button>
         </div>
       </form>
+      {% if razorpay_enabled %}</details>{% endif %}
       {% endif %}
 
       {% if latest_request %}

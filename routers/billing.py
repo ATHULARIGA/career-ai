@@ -1,0 +1,314 @@
+"""Razorpay billing endpoints: order creation, signature verification, and webhooks."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+import time
+from typing import Optional
+from uuid import uuid4
+
+import razorpay
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError
+
+import db.backend as db
+from core.security import is_admin_session, is_premium_user
+from services.analytics.admin_analytics import log_audit
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+_payment_table_initialized = False
+
+
+class RazorpayVerifyRequest(BaseModel):
+    """Payload returned by Razorpay Checkout handler on the client."""
+
+    razorpay_order_id: str = Field(..., pattern=r"^order_[A-Za-z0-9_]{1,114}$")
+    razorpay_payment_id: str = Field(..., pattern=r"^pay_[A-Za-z0-9_]{1,116}$")
+    razorpay_signature: str = Field(..., pattern=r"^[a-fA-F0-9]{64}$")
+
+
+def _razorpay_config() -> tuple[str, str, str, int, int]:
+    """Reads live Razorpay config (supports test monkeypatching via env)."""
+    key_id = (os.getenv("RAZORPAY_KEY_ID") or "").strip().strip("'\"")
+    key_secret = (os.getenv("RAZORPAY_KEY_SECRET") or "").strip().strip("'\"")
+    webhook_secret = (os.getenv("RAZORPAY_WEBHOOK_SECRET") or "").strip().strip("'\"")
+    amount_paise = max(100, int(os.getenv("RAZORPAY_PREMIUM_AMOUNT_PAISE") or 49900))
+    premium_days = max(0, int(os.getenv("RAZORPAY_PREMIUM_DAYS") or 30))
+    return key_id, key_secret, webhook_secret, amount_paise, premium_days
+
+
+def ensure_payment_tables() -> None:
+    """Initializes payment_orders table idempotently."""
+    global _payment_table_initialized
+    if _payment_table_initialized and not db.is_testing():
+        return
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            CREATE TABLE IF NOT EXISTS payment_orders (
+                order_id TEXT PRIMARY KEY,
+                user_id INTEGER,
+                user_email TEXT NOT NULL,
+                amount_paise INTEGER NOT NULL,
+                currency TEXT NOT NULL DEFAULT 'INR',
+                status TEXT NOT NULL DEFAULT 'created',
+                payment_id TEXT DEFAULT '',
+                created_ts INTEGER NOT NULL,
+                paid_ts INTEGER DEFAULT 0
+            )
+            """,
+        )
+        conn.commit()
+        _payment_table_initialized = True
+    finally:
+        conn.close()
+
+
+def _activate_premium_for_order(
+    order_id: str,
+    payment_id: str,
+    amount: int,
+    currency: str,
+    premium_days: int = 30,
+) -> tuple[bool, str]:
+    """Marks payment_orders paid and upgrades the user to premium idempotently."""
+    ensure_payment_tables()
+    now_ts = int(time.time())
+    expires_ts = (now_ts + premium_days * 86400) if premium_days > 0 else 0
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT user_email, status, amount_paise, currency, payment_id FROM payment_orders WHERE order_id=?",
+            (order_id,),
+        )
+        row = cur.fetchone()
+        if not row or row[2] != amount or row[3] != currency:
+            return False, ""
+        user_email = row[0]
+
+        if row[1] == "paid":
+            return row[4] == payment_id, user_email
+
+        db.execute(
+            cur,
+            "UPDATE payment_orders SET status='paid', payment_id=?, paid_ts=? WHERE order_id=? AND status='created'",
+            (payment_id, now_ts, order_id),
+        )
+        if cur.rowcount != 1:
+            db.execute(
+                cur,
+                "SELECT payment_id FROM payment_orders WHERE order_id=? AND status='paid'",
+                (order_id,),
+            )
+            paid = cur.fetchone()
+            return bool(paid and paid[0] == payment_id), user_email
+
+        db.execute(
+            cur,
+            """
+            UPDATE users
+            SET plan='premium', premium_since=?, premium_expires_ts=?
+            WHERE email=?
+            """,
+            (now_ts, expires_ts, user_email),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    log_audit(user_email, "razorpay_premium_activated", f"order={order_id},payment={payment_id}")
+    return True, user_email
+
+
+def _verify_payment_signature(order_id: str, payment_id: str, signature: str, secret: str) -> bool:
+    expected = hmac.new(
+        secret.encode("utf-8"),
+        f"{order_id}|{payment_id}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return hmac.compare_digest(expected, signature.lower())
+
+
+def _verify_webhook_signature(raw_body: bytes, signature: str, webhook_secret: str) -> bool:
+    expected = hmac.new(
+        webhook_secret.encode("utf-8"),
+        raw_body,
+        hashlib.sha256,
+    ).hexdigest()
+    return hmac.compare_digest(expected.encode("ascii"), signature.encode("utf-8"))
+
+
+@router.post("/billing/razorpay/order")
+def create_razorpay_order(request: Request):
+    """Creates a Razorpay order for the authenticated user."""
+    if not request.session.get("user_id") or is_admin_session(request):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if is_premium_user(request):
+        raise HTTPException(status_code=400, detail="Your account is already on Premium.")
+
+    key_id, key_secret, _wh, amount_paise, _days = _razorpay_config()
+    if not key_id or not key_secret:
+        raise HTTPException(status_code=503, detail="Razorpay is not configured.")
+
+    user_id = int(request.session.get("user_id") or 0)
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    user_name = (request.session.get("user_name") or "").strip()
+    if not user_email:
+        raise HTTPException(status_code=401, detail="User email is required.")
+
+    receipt = f"rcpt_{uuid4().hex}"
+    try:
+        order_data = razorpay.Client(auth=(key_id, key_secret)).order.create(
+            {"amount": amount_paise, "currency": "INR", "receipt": receipt},
+            timeout=10.0,
+        )
+    except Exception as exc:
+        logger.warning("Razorpay order creation failed (%s)", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Could not create Razorpay order.") from exc
+
+    order_id = str(order_data.get("id") or "").strip()
+    if (
+        not order_id.startswith("order_")
+        or order_data.get("amount") != amount_paise
+        or order_data.get("currency") != "INR"
+    ):
+        raise HTTPException(status_code=500, detail="Invalid order response from Razorpay.")
+
+    ensure_payment_tables()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            INSERT INTO payment_orders(order_id, user_id, user_email, amount_paise, currency, status, created_ts)
+            VALUES (?, ?, ?, ?, 'INR', 'created', ?)
+            """,
+            (order_id, user_id, user_email, amount_paise, int(time.time())),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return JSONResponse(
+        {
+            "key_id": key_id,
+            "order_id": order_id,
+            "amount": amount_paise,
+            "currency": "INR",
+            "user_email": user_email,
+            "user_name": user_name,
+        }
+    )
+
+
+@router.post("/billing/razorpay/verify")
+def verify_razorpay_payment(request: Request, payload: Optional[dict] = None):
+    """Verifies Checkout and activates Premium once the payment is captured."""
+    if not request.session.get("user_id") or is_admin_session(request):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+
+    key_id, key_secret, _wh, _amt, premium_days = _razorpay_config()
+    if not key_id or not key_secret:
+        raise HTTPException(status_code=503, detail="Razorpay is not configured.")
+    try:
+        checkout = RazorpayVerifyRequest(**(payload or {}))
+    except ValidationError as exc:
+        raise HTTPException(status_code=400, detail="Missing or invalid payment verification fields.") from exc
+
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    ensure_payment_tables()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT order_id, user_email, amount_paise, currency, status, payment_id FROM payment_orders WHERE order_id=?",
+            (checkout.razorpay_order_id,),
+        )
+        row = cur.fetchone()
+    finally:
+        conn.close()
+
+    if not row or row[1] != user_email:
+        raise HTTPException(status_code=403, detail="Order does not belong to this account.")
+
+    order_id, _, amount, currency, status, paid_id = row
+    payment_id = checkout.razorpay_payment_id
+    if not _verify_payment_signature(order_id, payment_id, checkout.razorpay_signature, key_secret):
+        raise HTTPException(status_code=400, detail="Invalid payment signature.")
+
+    if status == "paid":
+        if paid_id != payment_id:
+            raise HTTPException(status_code=400, detail="Order has already been paid.")
+    else:
+        try:
+            payment = razorpay.Client(auth=(key_id, key_secret)).payment.fetch(payment_id, timeout=10.0)
+        except Exception as exc:
+            logger.warning("Razorpay payment lookup failed (%s)", type(exc).__name__)
+            raise HTTPException(status_code=500, detail="Could not confirm payment status. Please retry verification.") from exc
+
+        if payment.get("order_id") != order_id or payment.get("amount") != amount or payment.get("currency") != currency:
+            raise HTTPException(status_code=400, detail="Payment does not match the order.")
+        if payment.get("status") != "captured":
+            raise HTTPException(status_code=409, detail="Payment is not yet captured. Please retry verification.")
+
+        ok, _ = _activate_premium_for_order(order_id, payment_id, amount, currency, premium_days)
+        if not ok:
+            raise HTTPException(status_code=400, detail="Could not activate Premium for this order.")
+
+    request.session["user_plan"] = "premium"
+    return JSONResponse({"status": "ok", "plan": "premium", "user_email": user_email})
+
+
+@router.post("/billing/razorpay/webhook")
+async def razorpay_webhook(request: Request):
+    """Handles Razorpay server-to-server payment webhooks (idempotent)."""
+    _key_id, _key_secret, webhook_secret, _amt, premium_days = _razorpay_config()
+    if not webhook_secret:
+        raise HTTPException(status_code=503, detail="Razorpay webhook secret not configured.")
+
+    signature = (request.headers.get("x-razorpay-signature") or "").strip()
+    raw_body = await request.body()
+    if not signature or not _verify_webhook_signature(raw_body, signature, webhook_secret):
+        raise HTTPException(status_code=400, detail="Invalid webhook signature.")
+
+    try:
+        event = json.loads(raw_body.decode("utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid webhook JSON.") from exc
+
+    event_name = str(event.get("event") or "")
+    if event_name not in ("payment.captured", "order.paid"):
+        return JSONResponse({"status": "ignored", "event": event_name})
+
+    payload_obj = event.get("payload") or {}
+    payment_entity = (payload_obj.get("payment") or {}).get("entity") or {}
+    order_entity = (payload_obj.get("order") or {}).get("entity") or {}
+
+    order_id = str(payment_entity.get("order_id") or order_entity.get("id") or "").strip()
+    payment_id = str(payment_entity.get("id") or "").strip()
+    if not order_id or not payment_id or payment_entity.get("status") != "captured":
+        return JSONResponse({"status": "ignored", "reason": "missing_captured_payment"})
+
+    ok, activated_email = _activate_premium_for_order(
+        order_id=order_id,
+        payment_id=payment_id,
+        amount=payment_entity.get("amount"),
+        currency=payment_entity.get("currency"),
+        premium_days=premium_days,
+    )
+    return JSONResponse({"status": "ok" if ok else "ignored", "user_email": activated_email})
