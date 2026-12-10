@@ -81,6 +81,24 @@
       }
     }
 
+    // Prefetch internal feature pages on hover/focus so navigation feels instant.
+    const prefetched = new Set();
+    const prefetchPrefixes = ["/resume", "/interview", "/coding", "/roadmap", "/book-call", "/career-map"];
+    function maybePrefetch(target) {
+      const link = target && target.closest ? target.closest("a[href]") : null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+      const href = link.getAttribute("href") || "";
+      if (!href.startsWith("/") || href.startsWith("//") || prefetched.has(href)) return;
+      if (!prefetchPrefixes.some(function (p) { return href === p || href.startsWith(p + "/") || href.startsWith(p + "?"); })) return;
+      prefetched.add(href);
+      const hint = document.createElement("link");
+      hint.rel = "prefetch";
+      hint.href = href;
+      document.head.appendChild(hint);
+    }
+    document.addEventListener("pointerenter", function (e) { maybePrefetch(e.target); }, true);
+    document.addEventListener("focusin", function (e) { maybePrefetch(e.target); }, true);
+
     const items = document.querySelectorAll(".reveal-on-scroll");
     if (items.length > 0) {
       if (!("IntersectionObserver" in window)) {

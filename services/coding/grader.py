@@ -1,6 +1,3 @@
-import numpy as np
-
-
 def token_overlap_score(a: str, b: str) -> float:
     tokens_a = set(a.lower().split())
     tokens_b = set(b.lower().split())
@@ -12,6 +9,8 @@ def token_overlap_score(a: str, b: str) -> float:
 def _embedding_similarity(ideal_answer: str, user_answer: str):
     """Returns cosine similarity using dense embeddings, or None if unavailable."""
     try:
+        import numpy as np
+
         from services.ai.provider import get_embeddings
 
         vecs = get_embeddings([ideal_answer, user_answer], timeout=8)

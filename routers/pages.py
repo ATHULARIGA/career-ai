@@ -1,6 +1,6 @@
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -339,8 +339,8 @@ def terms(request: Request):
 
 # LANDING PAGE
 @router.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
-def home(request: Request):
-    log_event("page_view", "landing", metadata={"path": "/"})
+def home(request: Request, background_tasks: BackgroundTasks):
+    background_tasks.add_task(log_event, "page_view", "landing", metadata={"path": "/"})
     auth_notice = request.query_params.get("auth") == "required"
     return templates.TemplateResponse(request=request, name="index.html", context={"request": request, "auth_notice": auth_notice})
 
@@ -476,8 +476,8 @@ def reset_password_page(request: Request, token: str = ""):
 
 
 @router.api_route("/resume", methods=["GET", "HEAD"], response_class=HTMLResponse)
-def resume(request: Request):
-    log_event("page_view", "resume_page", metadata={"path": "/resume"})
+def resume(request: Request, background_tasks: BackgroundTasks):
+    background_tasks.add_task(log_event, "page_view", "resume_page", metadata={"path": "/resume"})
     user_email = (request.session.get("user_email") or "").strip().lower()
     memory = get_user_memory(user_email)
     saved_resumes = get_user_saved_resumes(user_email) if user_email else []
@@ -485,7 +485,7 @@ def resume(request: Request):
     # If user doesn't have custom saved resumes yet, provide the sample LaTeX resume
     # so the resume selection tab is populated and immediately usable
     if not saved_resumes:
-        sample_id = seed_default_sample_resume()
+        sample_id = seed_default_sample_resume() if user_email else 1
         saved_resumes = [{
             "id": sample_id or 1,
             "title": "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
@@ -513,8 +513,8 @@ def resume(request: Request):
 
 # UPLOAD ROUTE
 @router.get("/interview", response_class=HTMLResponse)
-def interview(request: Request, db_conn = Depends(db.get_db_dep)):
-    log_event("page_view", "interview_page", metadata={"path": "/interview"})
+def interview(request: Request, background_tasks: BackgroundTasks, db_conn = Depends(db.get_db_dep)):
+    background_tasks.add_task(log_event, "page_view", "interview_page", metadata={"path": "/interview"})
     shared_practice = request.query_params.get("practice") == "1"
     req_sid = (request.query_params.get("session_id") or "").strip()
     user_email = (request.session.get("user_email") or "").strip().lower()
@@ -608,8 +608,8 @@ def api_interview_progress(request: Request, db_conn = Depends(db.get_db_dep)):
     return JSONResponse(history)
 
 @router.get("/coding", response_class=HTMLResponse)
-def coding_page(request: Request, problem: str = "", language: str = "", job_id: str = ""):
-    log_event("page_view", "coding_page", metadata={"path": "/coding"})
+def coding_page(request: Request, background_tasks: BackgroundTasks, problem: str = "", language: str = "", job_id: str = ""):
+    background_tasks.add_task(log_event, "page_view", "coding_page", metadata={"path": "/coding"})
     selected_id = str(problem or DEFAULT_PROBLEMS[0]["id"])
     if language in SUPPORTED_LANGUAGES:
         request.session[f"lang_{selected_id}"] = language
@@ -660,13 +660,13 @@ def coding_page(request: Request, problem: str = "", language: str = "", job_id:
 
 
 @router.get("/coding/problems", response_class=HTMLResponse)
-def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All", plan: str = ""):
+def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All", plan: str = ""):
     import datetime
     import random
     from collections import Counter
     from services.coding.coding_platform import get_user_problem_statuses
 
-    log_event("page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
+    background_tasks.add_task(log_event, "page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
     company = (company or "").strip()
     topic = (topic or "").strip()
     all_problems = get_all_problems()
@@ -822,10 +822,10 @@ def coding_problem_list(request: Request, q: str = "", difficulty: str = "All", 
 
 
 @router.get("/book-call", response_class=HTMLResponse)
-def book(request: Request):
+def book(request: Request, background_tasks: BackgroundTasks):
     from services.booking.booking_db import get_bookings_for_user
 
-    log_event("page_view", "book_call_page", metadata={"path": "/book-call"})
+    background_tasks.add_task(log_event, "page_view", "book_call_page", metadata={"path": "/book-call"})
     user_email = request.session.get("user_email", "")
     prefill = {
         "name": request.query_params.get("name", "") or request.session.get("user_name", ""),
@@ -842,9 +842,10 @@ def book(request: Request):
 
 
 @router.get("/career-map", response_class=HTMLResponse)
-def career_map_page(request: Request):
-    log_event("page_view", "career_map_page", metadata={"path": "/career-map"})
+def career_map_page(request: Request, background_tasks: BackgroundTasks):
+    background_tasks.add_task(log_event, "page_view", "career_map_page", metadata={"path": "/career-map"})
     user_email = (request.session.get("user_email") or "").strip().lower()
+    headers = {"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"} if not user_email else None
     return templates.TemplateResponse(
         request=request,
         name="mindmap.html",
@@ -853,6 +854,7 @@ def career_map_page(request: Request):
             "user_plan": current_user_plan(request),
             "memory": get_user_memory(user_email),
         },
+        headers=headers,
     )
 
 
