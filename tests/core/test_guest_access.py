@@ -28,6 +28,22 @@ def test_guest_libraries_and_ai_gates(monkeypatch):
     assert "View sample report" in resume and "Sign in to run review" in resume
     assert 'action="/upload"' not in resume
 
+    sample = client.get("/resume/demo").text
+    assert "Sign In to Review Your Resume" in sample
+    assert "Sign In to Start a Mock Interview" in sample
+    assert 'action="/interview/from-resume"' not in sample
+    assert "/test_fit" not in sample
+    assert "/resume/export" not in sample
+    for path in ("/resume/demo/fix", "/resume/demo/cover-letter", "/resume/compare/demo"):
+        assert f'href="{path}"' in sample
+        assert client.get(path).status_code == 200, path
+
+    roadmap_generator = client.get("/career-map", params={"role": "Python Developer"}).text
+    assert "Sign In to Generate a Roadmap" in roadmap_generator
+    assert 'href="/roadmap"' in roadmap_generator
+    assert 'id="role-query"' not in roadmap_generator
+    assert "startGeneration" not in roadmap_generator
+
     for api in ("/api/interview", "/api/v1/interview"):
         catalog = client.get(api + "/technologies").json()["resume_technologies"]
         assert {"Python", "SQL", "FastAPI", "Docker", "React"} <= set(catalog)

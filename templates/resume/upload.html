@@ -338,7 +338,7 @@ suggestions.{% endblock %}
             </div>
 
             <!-- TAB 1: Saved Resumes -->
-            <div id="panelSaved" class="rr-source-panel {% if saved_resumes %}active{% endif %}">
+            <div id="panelSaved" data-motion-panel class="rr-source-panel {% if saved_resumes %}active{% endif %}">
                 <div class="rr-saved-list" id="savedResumesList" {% if not saved_resumes %}style="display:none;" {%
                     endif %}>
                     {% for r in saved_resumes %}
@@ -434,7 +434,7 @@ suggestions.{% endblock %}
             </div>
 
             <!-- TAB 2: Paste LaTeX Code -->
-            <div id="panelLatex" class="rr-source-panel {% if not saved_resumes %}active{% endif %}">
+            <div id="panelLatex" data-motion-panel class="rr-source-panel {% if not saved_resumes %}active{% endif %}">
                 <div class="rr-field">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -473,7 +473,7 @@ suggestions.{% endblock %}
             </div>
 
             <!-- TAB 3: Attach File (.pdf or .tex) -->
-            <div id="panelFile" class="rr-source-panel">
+            <div id="panelFile" data-motion-panel class="rr-source-panel">
                 <div class="rr-field rr-file-field">
                     <label for="file">Resume File (.pdf or .tex)</label>
                     <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf,text/plain">

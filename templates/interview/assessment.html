@@ -115,7 +115,7 @@
 <p class="muted">Automated feedback estimates alignment with reference answers and communication quality. Unanswered questions count as zero. Review the transcript before drawing conclusions.</p></section>
 {% if owner and t.resume_text %}<details><summary>Candidate résumé</summary><pre>{{ t.resume_text }}</pre></details>{% endif %}
 <h2>Transcript and feedback</h2>
-{% for q in questions %}<section><p class="eyebrow">Question {{ loop.index }}</p><p class="question">{{ q.question }}</p>
+{% for q in questions %}<section data-motion-section><p class="eyebrow">Question {{ loop.index }}</p><p class="question">{{ q.question }}</p>
 {% if loop.index0 < t.answers|length %}{% set r=t.answers[loop.index0] %}
 <span class="caption">Candidate response</span><pre>{{ r.answer }}</pre>
 {% if r.follow_up %}<span class="caption">Follow-up</span><p>{{ r.follow_up }}</p><pre>{{ r.follow_up_answer or 'No additional response' }}</pre>{% endif %}

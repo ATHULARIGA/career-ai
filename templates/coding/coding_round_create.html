@@ -6,9 +6,12 @@
 .cr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .cr-card { padding: 22px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 18px; }
 .theme-dark .cr-card { background: #252423; border-color: #3c3a38; }
-.cr-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.cr-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-@media (max-width: 780px) { .cr-grid-2, .cr-grid-3 { grid-template-columns: 1fr; } }
+.cr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cr-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 780px) {
+  .cr-grid-2, .cr-grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .cr-card { padding: 16px; }
+}
 .cr-field label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; }
 .cr-input, .cr-textarea, .cr-select {
   width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
@@ -42,15 +45,18 @@
 }
 .cr-bank-item:hover { background: rgba(148, 163, 184, 0.14); }
 .cr-bank-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cr-bank-left input, .cr-badge { flex-shrink: 0; }
+.cr-bank-title { overflow-wrap: anywhere; }
 .cr-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .cr-easy { background: rgba(16,185,129,0.15); color: #10b981; }
 .cr-medium { background: rgba(245,158,11,0.15); color: #f59e0b; }
 .cr-hard { background: rgba(239,68,68,0.15); color: #ef4444; }
 .cr-err { padding: 12px 16px; border-radius: 8px; background: rgba(239,68,68,0.12); border: 1px solid #ef4444; color: #ef4444; margin-bottom: 16px; font-weight: 600; }
 .cr-custom-chip {
-  display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px;
   border-radius: 8px; border: 1px solid #cbd5e1; margin-top: 8px; font-size: 0.88rem;
 }
+.cr-custom-chip > span { min-width: 0; overflow-wrap: anywhere; }
 .theme-dark .cr-custom-chip { border-color: #3c3a38; background: #1a1918; }
 </style>
 {% endblock %}
@@ -62,7 +68,7 @@
       <p class="rr-eyebrow" style="margin:0 0 4px;">Shareable Assessment</p>
       <h1 style="margin:0; font-size:1.75rem;">Schedule a Coding Round</h1>
       <p style="margin:6px 0 0; color:var(--ui-text-muted);">
-        Pick questions from our bank or write your own, share the test link, and get candidate results on the website &amp; by email.
+        Pick questions from our bank or write your own, share the test link, and get candidate results on the website &amp; by email. No sign-in required.
       </p>
     </div>
     <a href="/coding/problems" class="btn-secondary">Back to Problems</a>
@@ -113,7 +119,7 @@
 
     <div class="cr-grid-2">
       <div class="cr-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
           <h2 style="margin:0; font-size:1.1rem;">2A. Pick from Question Bank</h2>
           <span id="crBankCount" style="font-size:0.82rem; font-weight:700; color:#ff4b4b;">0 selected</span>
         </div>
@@ -123,7 +129,7 @@
           <label class="cr-bank-item" data-search="{{ (p.title ~ ' ' ~ (p.tags|join(' ')) ~ ' ' ~ p.difficulty)|lower }}">
             <span class="cr-bank-left">
               <input type="checkbox" name="problem_ids" value="{{ p.id }}" onchange="updateBankCount()">
-              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ p.title }}</span>
+              <span class="cr-bank-title">{{ p.title }}</span>
             </span>
             <span class="cr-badge cr-{{ (p.difficulty or 'medium')|lower }}">{{ p.difficulty }}</span>
           </label>

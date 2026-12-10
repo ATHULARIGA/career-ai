@@ -1,0 +1,37 @@
+:root {
+  --motion-ease-out: cubic-bezier(.2, .7, .25, 1);
+  --motion-page-time: 220ms;
+  --motion-panel-time: 160ms;
+}
+
+@keyframes page-content-enter {
+  from { opacity: .82; }
+  to { opacity: 1; }
+}
+
+@keyframes page-section-enter {
+  from { opacity: .84; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #main-content[data-feature-motion]:not(:focus-within) {
+    animation: page-content-enter var(--motion-page-time) var(--motion-ease-out);
+  }
+
+  #main-content :where([data-motion-panel]:not([hidden])):not(:focus-within) {
+    animation: page-content-enter var(--motion-panel-time) var(--motion-ease-out);
+  }
+
+  #main-content :where([data-motion-section].motion-arrived):not(:focus-within) {
+    animation: page-section-enter var(--motion-page-time) var(--motion-ease-out);
+  }
+
+  :where(.nav-google-account[open] .nav-google-dropdown, .nav-links.mobile-open) {
+    animation: page-content-enter var(--motion-panel-time) var(--motion-ease-out);
+  }
+
+  :where(.rr-submit, .btn-secondary, .ia button, .iv-tab-nav-btn, .theme-toggle, .mobile-menu-toggle):active:not(:disabled) {
+    translate: 0 1px;
+  }
+}

@@ -376,6 +376,7 @@
       </div>
     </div>
 
+    {% if request.session.get("user_email") %}
     <!-- Search / Generation Card matching standard ResuMate forms -->
     <div class="rr-form">
       <div class="rr-grid-2 rr-mindmap-search-row">
@@ -442,10 +443,20 @@
 
       <div class="rm-hint">Scroll to zoom · Drag to pan · Click category to expand · Click skill for details</div>
     </div>
+    {% else %}
+    <div class="rr-form">
+      <p>Sign in to generate a personalized skill roadmap, or browse curated career roadmaps.</p>
+      <div class="rr-actions" style="flex-wrap: wrap; gap: 10px;">
+        <a class="btn-primary" href="/login?message=Sign+in+to+generate+a+career+roadmap.">Sign In to Generate a Roadmap</a>
+        <a class="btn-secondary" href="/roadmap">Browse Career Roadmaps</a>
+      </div>
+    </div>
+    {% endif %}
 
   </div>
 </section>
 
+{% if request.session.get("user_email") %}
 <!-- Global App Loader -->
 <div id="loader" class="app-loader" hidden>
   <div class="app-loader-card">
@@ -735,5 +746,6 @@
   init();
 })();
 </script>
+{% endif %}
 
 {% endblock %}
