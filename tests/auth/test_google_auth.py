@@ -82,6 +82,12 @@ def test_google_callback_registers_new_user_and_logs_in():
         cb_resp = client.get(f"/auth/google/callback?code=mock_auth_code&state={state}", follow_redirects=False)
         assert cb_resp.status_code in (302, 303)
         assert "/?auth=success" in cb_resp.headers.get("location", "")
+        landing = client.get(cb_resp.headers["location"]).text
+        assert 'aria-label="Google account for Google Test Candidate"' in landing
+        assert f'<small>{test_email}</small>' in landing
+        signed_out = client.get("/logout").text
+        assert 'class="nav-google-account"' not in signed_out
+        assert test_email not in signed_out
 
         # 3. Verify user was created in database
         conn = db.get_conn()

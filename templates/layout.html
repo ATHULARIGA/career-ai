@@ -94,6 +94,40 @@
   {% if not request.url.path.startswith('/interview/assessments') %}
   <script defer src="/static/clarity.js"></script>
   {% endif %}
+  {% set google_account = request.session.get("user_id") and request.session.get("login_provider") == "google" %}
+  {% if google_account %}
+  <style>
+    .nav-google-account { position: relative; flex: 0 0 auto; }
+    .nav-google-account > summary {
+      display: flex; align-items: center; gap: .5rem; cursor: pointer;
+      border: 1px solid var(--ui-border-strong, #cbd5e1); border-radius: 999px;
+      padding: .25rem .65rem .25rem .3rem; color: var(--ui-text, inherit);
+      font-size: .85rem; font-weight: 700; list-style: none;
+    }
+    .nav-google-account > summary::-webkit-details-marker { display: none; }
+    .nav-google-initial {
+      display: grid; place-items: center; width: 1.8rem; height: 1.8rem;
+      border-radius: 50%; color: #fff; background: #3156a3;
+    }
+    .nav-google-name {
+      max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .nav-google-dropdown {
+      position: absolute; z-index: 1001; top: calc(100% + .5rem); right: 0;
+      width: min(16rem, calc(100vw - 5rem)); box-sizing: border-box; padding: .85rem;
+      border: 1px solid var(--ui-border-strong, #cbd5e1); border-radius: .75rem;
+      background: #fff; color: #1e293b; box-shadow: 0 8px 24px #0002;
+      overflow-wrap: anywhere;
+    }
+    .theme-dark .nav-google-dropdown { background: #252423; color: #f8fafc; }
+    .nav-google-dropdown small, .nav-google-dropdown strong { display: block; }
+    .nav-google-dropdown a { display: inline-block; color: inherit; margin: .65rem .75rem 0 0; }
+    @media (max-width: 600px) {
+      .nav-google-account > summary { padding: .25rem; }
+      .nav-google-name { display: none; }
+    }
+  </style>
+  {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -113,12 +147,14 @@
       <a href="/roadmap">Career Roadmaps</a>
       <a href="/book-call">Mentorship</a>
       {% if request.session.get("user_id") %}
+      {% if not google_account %}
       <span class="nav-user">Hi, {{ request.session.get("user_name", "User") }}</span>
+      {% endif %}
       {% if not request.session.get("admin") and request.session.get("user_role") != "admin" %}
       <a href="/pricing">Pricing</a>
-      <a href="/account">Account</a>
+      {% if not google_account %}<a href="/account">Account</a>{% endif %}
       {% endif %}
-      <a href="/logout">Logout</a>
+      {% if not google_account %}<a href="/logout">Logout</a>{% endif %}
       {% endif %}
     </div>
 
@@ -128,6 +164,22 @@
       </button>
       {% if not request.session.get("user_id") %}
       <a href="/login" class="nav-pill-btn">Log in / Sign up</a>
+      {% endif %}
+      {% if google_account %}
+      {% set profile_name = request.session.get("user_name") or "Google account" %}
+      <details class="nav-google-account">
+        <summary aria-label="Google account for {{ profile_name }}">
+          <span class="nav-google-initial" aria-hidden="true">{{ profile_name[0]|upper }}</span>
+          <span class="nav-google-name">{{ profile_name }}</span>
+        </summary>
+        <div class="nav-google-dropdown">
+          <small>Google account</small>
+          <strong>{{ profile_name }}</strong>
+          <small>{{ request.session.get("user_email", "") }}</small>
+          <a href="/account">Account</a>
+          <a href="/logout">Sign out</a>
+        </div>
+      </details>
       {% endif %}
       <button id="mobileMenuToggle" class="mobile-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>

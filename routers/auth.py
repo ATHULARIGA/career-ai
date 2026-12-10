@@ -236,6 +236,7 @@ def google_auth_callback(request: Request):
     request.session["user_email"] = email
     request.session["user_role"] = "user" if role == "admin" else role
     request.session["user_plan"] = plan
+    request.session["login_provider"] = "google"
 
     return RedirectResponse(destination, status_code=303)
 
