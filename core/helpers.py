@@ -358,6 +358,12 @@ def resolve_resume_context(selected_id: str, user_email: str, request: Request =
     return report or {}, resume_text, target_role
 
 
+def interview_sign_in_id(request: Request) -> str:
+    """Read an interview ID for sign-in, never a redirect URL."""
+    value = request.query_params.get("resume_interview", "")
+    return value if re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value) else ""
+
+
 def interview_context_payload(request: Request, **extra):
     timeline = request.session.get("timeline", [])
     user_email = (request.session.get("user_email") or "").strip().lower()
