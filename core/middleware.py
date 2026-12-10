@@ -92,6 +92,9 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
 
         if path.startswith("/admin"):
             return RedirectResponse("/admin-login", status_code=303)
+        if normalized_path == "/generate" and request.method == "POST":
+            request.session["interview_after_login"] = ""
+            return RedirectResponse("/login", status_code=303)
 
         return RedirectResponse("/?auth=required", status_code=303)
 
