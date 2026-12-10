@@ -22,6 +22,12 @@ def test_guest_libraries_and_ai_gates(monkeypatch):
         assert f'href="{link}"' in landing
     assert "for free" not in landing.lower()
 
+    resume = client.get("/resume").text
+    for control in ("btnTabSaved", "btnTabLatex", "btnTabFile", "target_role", "job_description"):
+        assert f'id="{control}"' in resume
+    assert "View sample report" in resume and "Sign in to run review" in resume
+    assert 'action="/upload"' not in resume
+
     for api in ("/api/interview", "/api/v1/interview"):
         catalog = client.get(api + "/technologies").json()["resume_technologies"]
         assert {"Python", "SQL", "FastAPI", "Docker", "React"} <= set(catalog)
