@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import secrets
 import time
 import traceback
@@ -183,6 +184,18 @@ def _sync_google_user(email: str, full_name: str) -> tuple[int, str, str, str]:
         conn.close()
 
 
+def _google_picture_url(value: object) -> str:
+    if not isinstance(value, str) or not value or len(value) > 512:
+        return ""
+    try:
+        url = urllib.parse.urlsplit(value)
+    except ValueError:
+        return ""
+    if url.scheme == "https" and re.fullmatch(r"lh[0-9]+\.googleusercontent\.com", url.netloc):
+        return value
+    return ""
+
+
 @router.get("/auth/google/callback", response_class=RedirectResponse)
 def google_auth_callback(request: Request):
     if error := request.query_params.get("error"):
@@ -237,6 +250,9 @@ def google_auth_callback(request: Request):
     request.session["user_role"] = "user" if role == "admin" else role
     request.session["user_plan"] = plan
     request.session["login_provider"] = "google"
+    picture = _google_picture_url(user_info.get("picture"))
+    if picture:
+        request.session["google_profile_picture"] = picture
 
     return RedirectResponse(destination, status_code=303)
 

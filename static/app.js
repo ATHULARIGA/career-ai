@@ -22,6 +22,11 @@
   applyTheme(initialTheme);
 
   function initInteractive() {
+    const photo = document.querySelector(".nav-google-photo");
+    if (photo) {
+      photo.addEventListener("load", () => { photo.hidden = false; });
+      if (photo.complete && photo.naturalWidth > 0) photo.hidden = false;
+    }
     const btn = document.getElementById("themeToggle");
     if (btn) {
       btn.addEventListener("click", function () {
