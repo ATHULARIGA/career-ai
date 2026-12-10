@@ -11,6 +11,7 @@
   ('analytics', 'Analytics', (
     ('overview', '', 'Overview'),
     ('traffic', '/traffic', 'Visitor Traffic'),
+    ('acquisition', '/acquisition', 'Acquisition'),
     ('reports', '/reports', 'Executive Reports'),
   )),
   ('accounts', 'Accounts & Billing', (
@@ -57,6 +58,7 @@
           <h2 id="adm-group-{{ group }}">{{ title }}</h2>
           <ul>
             {% for page, path, label in links %}
+            {% if not (is_demo and page == 'acquisition') %}
             <li>
               <a href="{{ admin_path }}{{ path }}{{ demo_query }}" class="adm-nav-item{% if active_admin_page == page %} active{% endif %}"{% if active_admin_page == page %} aria-current="page"{% endif %}>
                 <span>{{ label }}</span>
@@ -67,6 +69,7 @@
                 {% endif %}
               </a>
             </li>
+            {% endif %}
             {% endfor %}
           </ul>
         </section>

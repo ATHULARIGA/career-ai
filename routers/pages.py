@@ -76,21 +76,18 @@ Sitemap: {PUBLIC_BASE_URL}/sitemap.xml
 
 @router.api_route("/sitemap.xml", methods=["GET", "HEAD"])
 def sitemap_xml():
-    import datetime
-
     from services.roadmap.roadmap_tracks import get_all_tracks
 
-    lastmod = datetime.date.today().isoformat()
     base = PUBLIC_BASE_URL
     static_urls = [
         ("/", "weekly", "1.0"),
         ("/resume", "weekly", "0.9"),
+        ("/resume/demo", "weekly", "0.9"),
         ("/roadmap", "weekly", "0.9"),
         ("/career-map", "weekly", "0.8"),
         ("/interview/new", "weekly", "0.8"),
         ("/coding/problems", "weekly", "0.8"),
         ("/book-call", "weekly", "0.8"),
-        ("/pricing", "monthly", "0.7"),
         ("/privacy", "monthly", "0.3"),
         ("/terms", "monthly", "0.3"),
         ("/sitemap", "weekly", "0.5"),
@@ -100,7 +97,7 @@ def sitemap_xml():
     for path, freq, prio in static_urls:
         loc = f"{base}{path}"
         seen.add(loc)
-        entries.append((loc, lastmod, freq, prio))
+        entries.append((loc, freq, prio))
 
     for track in get_all_tracks():
         slug = track.get("slug", "").strip()
@@ -109,11 +106,11 @@ def sitemap_xml():
         loc = f"{base}/roadmap/{slug}"
         if loc not in seen:
             seen.add(loc)
-            entries.append((loc, lastmod, "weekly", "0.9"))
+            entries.append((loc, "weekly", "0.9"))
 
     url_blocks = "\n".join(
-        f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{lm}</lastmod>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
-        for loc, lm, freq, prio in entries
+        f"  <url>\n    <loc>{loc}</loc>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
+        for loc, freq, prio in entries
     )
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -665,14 +662,15 @@ def coding_page(request: Request, background_tasks: BackgroundTasks, problem: st
     return templates.TemplateResponse(request=request, name="coding.html", context=coding_context_payload(request, selected_id, **extra))
 
 
-@router.get("/coding/problems", response_class=HTMLResponse)
+@router.api_route("/coding/problems", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All", plan: str = ""):
     import datetime
     import random
     from collections import Counter
     from services.coding.coding_platform import get_user_problem_statuses
 
-    background_tasks.add_task(log_event, "page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
+    if request.method == "GET":
+        background_tasks.add_task(log_event, "page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
     company = (company or "").strip()
     topic = (topic or "").strip()
     all_problems = get_all_problems()

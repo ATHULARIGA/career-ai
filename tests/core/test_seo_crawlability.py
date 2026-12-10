@@ -13,7 +13,7 @@ def test_unknown_route_returns_real_404():
 
 def test_head_requests_on_public_pages_return_200():
     client = TestClient(app)
-    for path in ("/", "/resume", "/roadmap"):
+    for path in ("/", "/resume", "/resume/demo", "/coding/problems", "/roadmap"):
         res = client.head(path, follow_redirects=False)
         assert res.status_code == 200, f"HEAD {path} returned {res.status_code}"
 
@@ -32,12 +32,23 @@ def test_robots_txt_allows_ai_crawlers_and_blocks_private_paths():
     assert "Sitemap: http" in body
 
 
-def test_sitemap_xml_has_lastmod_and_tracks():
+def test_sitemap_lists_the_public_acquisition_pages():
     client = TestClient(app)
     res = client.get("/sitemap.xml")
     assert res.status_code == 200
-    assert "<lastmod>" in res.text
-    assert "/roadmap/python-developer" in res.text
+    for path in ("/resume/demo", "/coding/problems", "/roadmap", "/roadmap/python-developer"):
+        assert f"{path}</loc>" in res.text
+    assert "/pricing</loc>" not in res.text
+    assert "<lastmod>" not in res.text
+    assert 'href="/resume/demo"' in client.get("/sitemap").text
+
+
+def test_campaign_parameters_do_not_change_the_sample_canonical():
+    client = TestClient(app)
+    res = client.get("/resume/demo?utm_source=linkedin&utm_campaign=resume_readiness")
+    assert res.status_code == 200
+    from core.config import PUBLIC_BASE_URL
+    assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}/resume/demo">' in res.text
 
 
 def test_auth_pages_have_noindex_header():

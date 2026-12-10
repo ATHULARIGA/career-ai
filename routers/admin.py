@@ -2,6 +2,8 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 from core import *
+from core.config import PUBLIC_BASE_URL
+from services.analytics.acquisition import campaign_funnel
 
 router = APIRouter()
 
@@ -288,6 +290,21 @@ def admin_traffic_page(request: Request, q: str = ""):
             "traffic": traffic_data,
             "search_query": q,
             "active_admin_page": "traffic",
+        },
+    )
+
+
+@router.get("/admin/acquisition", response_class=HTMLResponse)
+def admin_acquisition_page(request: Request):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_acquisition.html",
+        context={
+            **admin_context_payload(request, minimal=True),
+            "active_admin_page": "acquisition",
+            "campaigns": campaign_funnel(PUBLIC_BASE_URL),
         },
     )
 

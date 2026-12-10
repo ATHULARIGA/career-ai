@@ -1,0 +1,36 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<section class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2 class="adm-section-title">Campaign acquisition</h2>
+      <p>Share a channel’s link to the sample résumé report. Each row shows visits, new accounts, and how many of those accounts completed their first résumé review.</p>
+      <p>Visits count signed-out browser sessions. Sign-ups are credited to the first tracked link opened in that session. Totals start when tracking is deployed.</p>
+    </div>
+  </div>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th scope="col">Channel</th>
+          <th scope="col">Tracked link</th>
+          <th scope="col">Visits</th>
+          <th scope="col">Sign-ups</th>
+          <th scope="col">First completed reviews</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for campaign in campaigns %}
+        <tr>
+          <th scope="row">{{ campaign.label }}</th>
+          <td><a href="{{ campaign.url }}">Sample report link for {{ campaign.label }}</a></td>
+          <td>{{ campaign.visits }}</td>
+          <td>{{ campaign.signups }}</td>
+          <td>{{ campaign.completed }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

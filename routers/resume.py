@@ -253,8 +253,9 @@ async def upload(
         version_history = _record_resume_run_history(request, user_email, report, target_role)
         current_scores = report.get("scores", {})
         log_event(
-            "resume_review_completed",
+            "resume_review_failed" if report.get("error") else "resume_review_completed",
             "resume_review",
+            user_id=str(request.session.get("user_id") or "anonymous"),
             cohort=seniority or "unknown",
             region=region,
             role=target_role or "",

@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}Resume ATS Audit Report | ResuMate{% endblock %}
-{% block meta_desc %}Comprehensive AI analysis of dimensional ATS score, keyword coverage, recruiter simulation, and tailored gap fixes.{% endblock %}
+{% block title %}{{ "Sample Résumé Review and ATS Scorecard" if is_sample_report else "Resume ATS Audit Report" }} | ResuMate{% endblock %}
+{% block meta_desc %}{% if is_sample_report %}Explore a sample ATS résumé report with keyword coverage, recruiter feedback, and suggested improvements before reviewing your own résumé.{% else %}Comprehensive AI analysis of dimensional ATS score, keyword coverage, recruiter simulation, and tailored gap fixes.{% endif %}{% endblock %}
 
 {% block extra_head %}
 <style>
