@@ -151,7 +151,11 @@
       <a href="/coding/problems">Coding Practice</a>
       <a href="/roadmap">Career Roadmaps</a>
       <a href="/book-call">Mentorship</a>
-      {% if request.session.get("user_id") %}
+      {% set admin_session = request.session.get("admin") %}
+      {% if admin_session %}
+      <a href="/admin">Admin Dashboard</a>
+      <a href="/admin-logout">Sign out</a>
+      {% elif request.session.get("user_id") %}
       {% if not google_account %}
       <span class="nav-user">Hi, {{ request.session.get("user_name", "User") }}</span>
       {% endif %}
@@ -160,6 +164,9 @@
       {% if not google_account %}<a href="/account">Account</a>{% endif %}
       {% endif %}
       {% if not google_account %}<a href="/logout">Logout</a>{% endif %}
+      {% if request.session.get("staff_password_verified") or request.session.get("user_id") == -1 %}
+      <a href="/admin-login">Admin Sign In</a>
+      {% endif %}
       {% endif %}
     </div>
 
@@ -167,7 +174,7 @@
       <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
         Dark
       </button>
-      {% if not request.session.get("user_id") %}
+      {% if not request.session.get("user_id") and not admin_session %}
       <a href="/login" class="nav-pill-btn">Log in / Sign up</a>
       {% endif %}
       {% if google_account %}

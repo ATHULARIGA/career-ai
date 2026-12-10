@@ -336,6 +336,8 @@ def admin_traffic_export(request: Request, format: str = "csv"):
 
 @router.api_route("/admin-login", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def admin_login_page(request: Request):
+    if is_admin_session(request):
+        return RedirectResponse("/admin", status_code=303)
     log_event("admin_login_page_view", "admin")
     return templates.TemplateResponse(request=request, name="admin_login.html", context={"request": request})
 
@@ -365,16 +367,21 @@ def admin_login(
     import hmac
 
     admin_username, admin_password, admin_email = get_admin_settings()
+    identity = username.strip().lower().encode("utf-8")
+    matches_env_user = any(
+        hmac.compare_digest(identity, candidate.lower().encode("utf-8"))
+        for candidate in (admin_username, admin_email)
+        if candidate
+    )
     if (
-        admin_username
-        and admin_password
-        and hmac.compare_digest(username.encode("utf-8"), admin_username.encode("utf-8"))
+        admin_password
+        and matches_env_user
         and hmac.compare_digest(password.encode("utf-8"), admin_password.encode("utf-8"))
     ):
         request.session.clear()
         request.session["admin"] = True
         request.session["admin_source"] = "env"
-        request.session["admin_user"] = admin_username
+        request.session["admin_user"] = admin_username or admin_email
         request.session["user_role"] = "admin"
         request.session["user_plan"] = "premium"
         record_auth_success(request, "admin_login", identity=username)
