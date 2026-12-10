@@ -15,6 +15,7 @@ from fastapi.responses import (
 )
 
 from core import *
+from services.analytics.acquisition import record_campaign_signup
 
 _log = logging.getLogger(__name__)
 
@@ -145,7 +146,7 @@ def _fetch_google_userinfo(access_token: str) -> tuple[Optional[dict], Optional[
     return resp.json(), None
 
 
-def _sync_google_user(email: str, full_name: str) -> tuple[int, str, str, str]:
+def _sync_google_user(email: str, full_name: str) -> tuple[int, str, str, str, bool]:
     conn = db.get_conn()
     cur = conn.cursor()
     try:
@@ -160,7 +161,7 @@ def _sync_google_user(email: str, full_name: str) -> tuple[int, str, str, str]:
             if has_auth_provider:
                 db.execute(cur, "UPDATE users SET auth_provider='google' WHERE id=?", (user_id,))
                 conn.commit()
-            return user_id, full_name, role, plan
+            return user_id, full_name, role, plan, False
 
         dummy_hash = hash_password(f"oauth:google:{secrets.token_hex(16)}")
         now = int(time.time())
@@ -179,7 +180,7 @@ def _sync_google_user(email: str, full_name: str) -> tuple[int, str, str, str]:
         conn.commit()
         db.execute(cur, "SELECT id FROM users WHERE email=?", (email,))
         created_row = cur.fetchone()
-        return int((created_row or [0])[0] or 0), full_name, "user", "free"
+        return int((created_row or [0])[0] or 0), full_name, "user", "free", True
     finally:
         conn.close()
 
@@ -236,12 +237,14 @@ def google_auth_callback(request: Request):
         full_name = email.split("@")[0].capitalize()
 
     try:
-        user_id, full_name, role, plan = _sync_google_user(email, full_name)
+        user_id, full_name, role, plan, created = _sync_google_user(email, full_name)
     except Exception:
         _log.error("Google user database sync failed: %s", traceback.format_exc())
         return _login_error_redirect("Account creation failed. Please try again.")
 
     # Never elevate to admin via Google OAuth; /admin requires explicit /admin-login.
+    if created:
+        record_campaign_signup(request, user_id)
     destination = _post_login_destination(request, "/?auth=success")
     request.session.clear()
     request.session["user_id"] = int(user_id)
@@ -319,6 +322,7 @@ def signup(
         return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": "Signup failed. Please try again or contact support."})
     conn.close()
 
+    record_campaign_signup(request, user_id)
     destination = _post_login_destination(request, "/")
     request.session.clear()
     request.session["user_id"] = int(user_id)

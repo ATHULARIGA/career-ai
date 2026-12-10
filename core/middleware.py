@@ -7,12 +7,14 @@ from fastapi import Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.routing import Match
 
 from core.config import APP_ENV, REQUESTS_PER_MINUTE, logger
 from core.security import _same_origin, get_client_geo, get_client_ip, is_admin_session
 from services.analytics.admin_analytics import record_visitor_traffic
+from services.analytics.acquisition import CAMPAIGN_PATH, record_campaign_visit
 
 PUBLIC_PATHS = {
     "/",
@@ -221,6 +223,8 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
         latency_ms = round((time.time() - started) * 1000.0, 1)
 
         _apply_security_headers(request, response, req_id, path)
+        if response.status_code == 200 and path.rstrip("/") == CAMPAIGN_PATH and "utm_source" in request.query_params:
+            await run_in_threadpool(record_campaign_visit, request)
         _attach_traffic_background(response, request, ip, path, response.status_code)
         logger.info("request_id=%s method=%s path=%s status=%s latency_ms=%s", req_id, request.method, path, response.status_code, latency_ms)
         return response
