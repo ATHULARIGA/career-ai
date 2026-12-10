@@ -49,6 +49,9 @@ router = APIRouter()
 
 @router.post("/interview/from-resume", response_class=HTMLResponse)
 def interview_from_resume(request: Request, questions_json: str = Form("[]")):
+    if not (request.session.get("user_email") or "").strip():
+        request.session["interview_after_login"] = ""
+        return RedirectResponse("/login", status_code=303)
     try:
         parsed = json.loads(questions_json or "[]")
         if not isinstance(parsed, list):
@@ -226,7 +229,7 @@ async def interview_start(request: Request):
     # Gap 1: auth check — user must own this session
     session_email = (request.session.get("user_email") or "").strip().lower()
     if not session_email:
-        return JSONResponse({"error": "not authenticated"}, status_code=403)
+        return JSONResponse({"error": "Sign in to resume your interview."}, status_code=401)
 
     try:
         body = await request.json()
@@ -391,7 +394,7 @@ async def interview_chat_json(request: Request):
     # Gap 1: auth check
     session_email = (request.session.get("user_email") or "").strip().lower()
     if not session_email:
-        return JSONResponse({"error": "not authenticated"}, status_code=403)
+        return JSONResponse({"error": "Sign in to resume your interview."}, status_code=401)
 
     current_phase = request.session.get("chat_phase", "warmup")
     config = request.session.get("interview_config", {})
@@ -632,7 +635,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     # Gap 1: auth check
     session_email = (request.session.get("user_email") or "").strip().lower()
     if not session_email:
-        return JSONResponse({"error": "not authenticated"}, status_code=403)
+        return JSONResponse({"error": "Sign in to resume your interview."}, status_code=401)
 
     config = request.session.get("interview_config", {})
     role = str(config.get("role", "Engineer"))
@@ -919,6 +922,9 @@ def generate(
     selected_resume: str = Form(""),
     db_conn = Depends(db.get_db_dep),
 ):
+    if not (request.session.get("user_email") or "").strip():
+        request.session["interview_after_login"] = ""
+        return RedirectResponse("/login", status_code=303)
     start = time.time()
     is_premium = is_premium_user(request)
     max_rounds = max(3, min(8, int(max_rounds)))

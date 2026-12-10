@@ -20,6 +20,16 @@ _log = logging.getLogger(__name__)
 router = APIRouter()
 
 
+def _post_login_destination(request: Request, default: str = "/") -> str:
+    """Resume only the interview route recorded by the server before sign-in."""
+    interview_id = request.session.pop("interview_after_login", None)
+    if interview_id is None:
+        return default
+    if not interview_id:
+        return "/interview"
+    return "/interview?" + urllib.parse.urlencode({"session_id": interview_id})
+
+
 def _safe_public_base_url(request: Request) -> str:
     """Resolve a validated base URL for redirects/links, rejecting untrusted Host headers."""
     from core.config import PUBLIC_BASE_URL, TRUSTED_HOSTS
@@ -215,6 +225,7 @@ def google_auth_callback(request: Request):
         return _login_error_redirect("Account creation failed. Please try again.")
 
     # Never elevate to admin via Google OAuth; /admin requires explicit /admin-login.
+    destination = _post_login_destination(request, "/?auth=success")
     request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
@@ -222,7 +233,7 @@ def google_auth_callback(request: Request):
     request.session["user_role"] = "user" if role == "admin" else role
     request.session["user_plan"] = plan
 
-    return RedirectResponse("/?auth=success", status_code=303)
+    return RedirectResponse(destination, status_code=303)
 
 @router.post("/signup", response_class=HTMLResponse)
 def signup(
@@ -287,13 +298,14 @@ def signup(
         return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": "Signup failed. Please try again or contact support."})
     conn.close()
 
+    destination = _post_login_destination(request, "/")
     request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
     request.session["user_email"] = email
     request.session["user_role"] = "user"
     request.session["user_plan"] = "free"
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse(destination, status_code=303)
 
 
 @router.post("/login", response_class=HTMLResponse)
@@ -325,6 +337,7 @@ def login(
     ):
         # Log admin in as a regular non-admin session for site access.
         # Admin panel access exclusively requires /admin-login.
+        destination = _post_login_destination(request, "/")
         request.session.clear()
         request.session["user_id"] = -1
         request.session["user_name"] = "Admin"
@@ -333,7 +346,7 @@ def login(
         request.session["user_plan"] = "premium"
         record_auth_success(request, "login", identity=email)
         log_audit("admin", "admin_site_login", "Admin logged into site via /login")
-        return RedirectResponse("/", status_code=303)
+        return RedirectResponse(destination, status_code=303)
 
     conn = db.get_conn()
     try:
@@ -355,6 +368,7 @@ def login(
     record_auth_success(request, "login", identity=email)
 
     db_role = (row[4] or "user").strip().lower()
+    destination = _post_login_destination(request, "/")
     request.session.clear()
     request.session["user_id"] = int(row[0])
     request.session["user_name"] = row[1]
@@ -363,7 +377,7 @@ def login(
     request.session["user_role"] = "user" if db_role == "admin" else db_role
     request.session["user_plan"] = (row[5] or "free")
     request.session["login_ts"] = int(time.time())
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse(destination, status_code=303)
 
 
 @router.get("/logout")

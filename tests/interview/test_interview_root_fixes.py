@@ -223,6 +223,7 @@ const context = vm.createContext({
     resumed: true, phase: 'done', history: [{speaker:'interviewer', text: 'Thank you.'}],
   })}),
   addMessage() {}, clearTranscriptRetryBanner() {}, hideLoader() {}, showLoader() {}, updatePhaseLabel() {},
+  handleInterviewAuth() { return false; },
   showTranscriptRetryBanner(message) { throw Error(message); },
   showVerdict() { throw Error('No stored verdict is available'); },
   interviewerSpeaks() { throw Error('The interview is already over'); },
@@ -265,3 +266,56 @@ def test_probe_keeps_topic_open_once_and_survives_reload(interview_client, monke
     assert "How did you measure that 30%?" in graded[1]["question"]
     assert "I cut latency by 30%." in graded[1]["user_answer"]
     assert "I compared p95." in graded[1]["user_answer"]
+
+
+def test_signed_out_interview_requires_login_and_restores_owned_session(interview_client):
+    sid = create_interview(interview_client)
+    opener = start(interview_client, sid)["reply"]
+    resume_path = f"/interview?session_id={sid}"
+    guest = TestClient(app, follow_redirects=False)
+    for path in ("/interview/start", "/interview/chat-json", "/interview/finish"):
+        assert guest.post(path, json={"interview_id": sid}).status_code == 401
+
+    for path, form in (("/generate", {"topic": "Python"}),
+                       ("/interview/from-resume", {"questions_json": '["Question?"]'})):
+        response = guest.post(path, data=form)
+        assert response.status_code == 303 and response.headers["location"] == "/login"
+
+    response = guest.get(resume_path)
+    assert response.status_code == 303 and response.headers["location"] == "/login"
+    assert "Sign in to continue to your mock interview." in guest.get("/login").text
+
+    login = guest.post("/login", data={
+        "email": "interview-regression@example.test", "password": "InterviewTest123!",
+    })
+    assert login.status_code == 303 and login.headers["location"] == resume_path
+    assert f'data-interview-id="{sid}"' in guest.get(resume_path).text
+    assert start(guest, sid)["history"][0]["text"] == opener
+
+    other = TestClient(app, follow_redirects=False)
+    other.get(resume_path)
+    signup = other.post("/signup", data={
+        "full_name": "Other Candidate", "email": "other-interview@example.test",
+        "password": "InterviewTest123!", "confirm_password": "InterviewTest123!",
+    })
+    assert signup.headers["location"] == resume_path
+    unavailable = other.get(resume_path)
+    assert unavailable.status_code == 404
+    assert "This interview is unavailable for this account." in unavailable.text
+    assert 'id="ivChat-container"' not in unavailable.text
+
+
+def test_admin_panel_session_does_not_add_admin_to_public_header(interview_client, monkeypatch):
+    monkeypatch.setenv("ADMIN_USERNAME", "test-panel-admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "TestPanel123!")
+    panel = TestClient(app, follow_redirects=False)
+    login = panel.post("/admin-login", data={"username": "test-panel-admin", "password": "TestPanel123!"})
+    assert login.headers["location"] == "/admin"
+    landing = panel.get("/")
+    assert landing.status_code == 200
+    assert 'href="/admin">Admin</a>' not in landing.text
+    assert panel.get("/admin").status_code == 200
+
+    sid = create_interview(interview_client)
+    assert panel.get(f"/interview?session_id={sid}").headers["location"] == "/login"
+    assert "Sign in to continue to your mock interview." in panel.get("/login").text

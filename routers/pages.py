@@ -353,12 +353,14 @@ def signup_page(request: Request):
 
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    if is_admin_session(request):
+    if "interview_after_login" not in request.session and is_admin_session(request):
         return RedirectResponse("/admin", status_code=303)
     if request.session.get("user_id"):
         return RedirectResponse("/", status_code=303)
     error = request.query_params.get("error", "")
     message = request.query_params.get("message", "")
+    if not message and "interview_after_login" in request.session:
+        message = "Sign in to continue to your mock interview."
     return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "error": error, "message": message})
 
 
@@ -509,34 +511,37 @@ def resume(request: Request):
 @router.get("/interview", response_class=HTMLResponse)
 def interview(request: Request, db_conn = Depends(db.get_db_dep)):
     log_event("page_view", "interview_page", metadata={"path": "/interview"})
-    payload = interview_context_payload(request)
-    if request.query_params.get("practice") == "1":
-        # A shared setup must not resume or clear the recipient's active interview.
-        payload.update(questions=[], interview_id="", config={}, shared_practice=True)
-        return templates.TemplateResponse(request=request, name="interview.html", context=payload)
+    shared_practice = request.query_params.get("practice") == "1"
     req_sid = (request.query_params.get("session_id") or "").strip()
     user_email = (request.session.get("user_email") or "").strip().lower()
     session_id_val = req_sid or request.session.get("interview_id")
+    if session_id_val and not shared_practice and not user_email:
+        request.session["interview_after_login"] = str(session_id_val)[:128]
+        return RedirectResponse("/login", status_code=303, headers={"Cache-Control": "no-store"})
+
+    payload = interview_context_payload(request)
+    if shared_practice:
+        # A shared setup must not resume or clear the recipient's active interview.
+        payload.update(questions=[], interview_id="", config={}, shared_practice=True)
+        return templates.TemplateResponse(request=request, name="interview.html", context=payload)
     if session_id_val:
         import json
         cur = db_conn.cursor()
-        if req_sid:
-            if not user_email:
-                row = None
-            else:
-                db.execute(
-                    cur,
-                    "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json FROM interview_sessions WHERE session_id=? AND user_email=?",
-                    (session_id_val, user_email),
-                )
-                row = cur.fetchone()
-        else:
-            db.execute(
-                cur,
-                "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json FROM interview_sessions WHERE session_id=?",
-                (session_id_val,),
+        db.execute(
+            cur,
+            "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json "
+            "FROM interview_sessions WHERE session_id=? AND user_email=?",
+            (session_id_val, user_email),
+        )
+        row = cur.fetchone()
+        if not row:
+            payload.update(questions=[], interview_id="", config={}, interview_unavailable=True)
+            return templates.TemplateResponse(
+                request=request, name="interview.html", context=payload, status_code=404,
+                headers={"Cache-Control": "no-store"},
             )
-            row = cur.fetchone()
+        if req_sid and req_sid != request.session.get("interview_id"):
+            payload.update(questions=["Loaded"], config={}, finished=False, final_score=None, hiring_result=None)
         if row:
             payload["interview_id"] = session_id_val
             try:

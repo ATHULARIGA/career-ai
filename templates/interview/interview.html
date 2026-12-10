@@ -1634,6 +1634,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     <!-- ── Setup Form ─────────────────────────────── -->
     <div class="iv-setup rr-form" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
 
+    {% if interview_unavailable %}
+    <p class="iv-lock" role="alert">This interview is unavailable for this account. You can start a new interview below.</p>
+    {% endif %}
     {% if premium_notice %}
     <p class="iv-lock" role="alert">{{ premium_notice }}</p>
     {% endif %}
@@ -2109,7 +2112,7 @@ function setComposerEnabled(enabled) {
   if (sendBtn) sendBtn.disabled = !enabled;
 }
 
-function showTranscriptRetryBanner(msg) {
+function showTranscriptRetryBanner(msg, signIn = false) {
   const chatEl = document.getElementById('ivChat') || document.querySelector('.iv-messages');
   if (!chatEl) return;
   let banner = document.getElementById('ivRetryBanner');
@@ -2122,13 +2125,24 @@ function showTranscriptRetryBanner(msg) {
     txt.textContent = msg || 'Unable to load interview transcript. Please retry.';
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = 'Retry';
+    btn.textContent = signIn ? 'Sign in' : 'Retry';
     btn.style.cssText = 'padding:6px 12px;border-radius:6px;border:1px solid #ef4444;background:#ef4444;color:#fff;cursor:pointer;font-weight:600;';
-    btn.onclick = function() { startConversation(); };
+    btn.onclick = signIn ? () => location.reload() : startConversation;
     banner.appendChild(txt);
     banner.appendChild(btn);
     document.getElementById('ivInputBar').before(banner);
   }
+}
+
+function handleInterviewAuth(status) {
+  if (status !== 401) return false;
+  transcriptLoaded = false;
+  setInputEnabled(false);
+  const endBtn = document.getElementById('ivEndBtn');
+  if (endBtn) endBtn.disabled = true;
+  clearTranscriptRetryBanner();
+  showTranscriptRetryBanner('Your sign-in expired. Sign in again to resume your saved interview.', true);
+  return true;
 }
 
 function clearTranscriptRetryBanner() {
@@ -2151,6 +2165,7 @@ async function startConversation() {
     });
     const data = await res.json();
     hideLoader();
+    if (handleInterviewAuth(res.status)) return;
     if (!res.ok || (data && data.error)) {
       showTranscriptRetryBanner((data && data.error) || 'Unable to load interview transcript. Please retry.');
       return;
@@ -2256,6 +2271,7 @@ async function sendMessage() {
     });
     const data = await res.json();
     removeTypingIndicator();
+    if (handleInterviewAuth(res.status)) return;
 
     if (!res.ok || (data && data.error) || !data || !data.reply) {
       setInputEnabled(!scoringInProgress);
@@ -2358,6 +2374,7 @@ async function triggerFinish() {
     });
     const data = await res.json();
     hideLoader();
+    if (handleInterviewAuth(res.status)) return;
     if (!res.ok || (data && data.error)) {
       if (endBtn) endBtn.style.display = '';
       showFinishRetryBanner((data && data.error) || 'Temporary error scoring your session. Please retry.');
