@@ -986,7 +986,7 @@ def view_dashboard_demo(request: Request):
             "region": "US",
             "has_job_description": True,
         },
-    })
+    }, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"} if not request.session.get("user_email") else None)
 
 
 @router.get("/resume/{report_id}", response_class=HTMLResponse)
