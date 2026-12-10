@@ -268,6 +268,7 @@ suggestions.{% endblock %}
 {% endblock %}
 
 {% block content %}
+{% set can_review = request.session.get("user_email") %}
 <section class="rr-page">
     <div class="rr-container">
         <div class="rr-header">
@@ -289,17 +290,11 @@ suggestions.{% endblock %}
         </p>
         {% endif %}
 
-        {% if not request.session.get("user_email") %}
-        <section class="rr-form">
-            <h2>See what a résumé review covers</h2>
-            <p>Explore a sample scorecard with keyword coverage, role fit, and examples of stronger résumé bullets.</p>
-            <div class="rr-actions">
-                <a href="/resume/demo" class="rr-submit">View sample report →</a>
-                <a href="/login" class="btn-secondary">Sign in to review your résumé</a>
-            </div>
-        </section>
-        {% else %}
+        {% if can_review %}
         <form id="resumeReviewForm" action="/upload" method="post" enctype="multipart/form-data" class="rr-form">
+        {% else %}
+        <div class="rr-form">
+        {% endif %}
             <!-- Hidden inputs tracking resume source -->
             <input type="hidden" name="source_type" id="sourceTypeInput"
                 value="{% if saved_resumes %}saved{% else %}latex{% endif %}">
@@ -470,7 +465,7 @@ suggestions.{% endblock %}
                     </div>
                     <div class="rr-field" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
                         <label class="rr-save-check">
-                            <input type="checkbox" name="save_resume_latex" id="saveResumeLatex" checked>
+                            <input type="checkbox" name="save_resume_latex" id="saveResumeLatex" {% if can_review %}checked{% else %}disabled{% endif %}>
                             Save this resume to my account for next time
                         </label>
                     </div>
@@ -492,7 +487,7 @@ suggestions.{% endblock %}
                     </div>
                     <div class="rr-field" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
                         <label class="rr-save-check">
-                            <input type="checkbox" name="save_resume_file" id="saveResumeFile" checked>
+                            <input type="checkbox" name="save_resume_file" id="saveResumeFile" {% if can_review %}checked{% else %}disabled{% endif %}>
                             Save this resume to my account for next time
                         </label>
                     </div>
@@ -561,21 +556,29 @@ suggestions.{% endblock %}
                 </div>
             </details>
 
+            {% if can_review %}
             <div class="rr-actions">
                 <button type="submit" class="rr-submit" id="submitReviewBtn">Run Role Review &rarr;</button>
             </div>
         </form>
-        {% endif %}
+            {% else %}
+            <div class="rr-actions" style="display:flex; flex-wrap:wrap; gap:10px;">
+                <a href="/resume/demo" class="btn-secondary" style="text-decoration:none;">View sample report</a>
+                <a href="/login" class="rr-submit" style="text-decoration:none;">Sign in to run review &rarr;</a>
+            </div>
+        </div>
+            {% endif %}
     </div>
 </section>
 
-{% if request.session.get("user_email") %}
+{% if can_review %}
 <div id="globalLoader" class="app-loader" hidden>
     <div class="app-loader-card">
         <span class="app-loader-spinner" aria-hidden="true"></span>
         <span class="app-loader-text">Analyzing resume against job requirements...</span>
     </div>
 </div>
+{% endif %}
 
 <script>
     // Switch input tabs (saved, latex, file)
@@ -919,5 +922,4 @@ suggestions.{% endblock %}
         });
     })();
 </script>
-{% endif %}
 {% endblock %}
