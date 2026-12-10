@@ -65,6 +65,7 @@ def test_google_callback_registers_new_user_and_logs_in():
         "email": test_email,
         "name": "Google Test Candidate",
         "sub": "google-1234567890",
+        "picture": "https://lh3.googleusercontent.com/a/sample-profile=s96-c",
     }
 
     with patch.dict(os.environ, {
@@ -85,6 +86,8 @@ def test_google_callback_registers_new_user_and_logs_in():
         landing = client.get(cb_resp.headers["location"]).text
         assert 'aria-label="Google account for Google Test Candidate"' in landing
         assert f'<small>{test_email}</small>' in landing
+        assert 'class="nav-google-photo"' in landing
+        assert 'src="https://lh3.googleusercontent.com/a/sample-profile=s96-c"' in landing
         signed_out = client.get("/logout").text
         assert 'class="nav-google-account"' not in signed_out
         assert test_email not in signed_out
@@ -125,6 +128,7 @@ def test_google_callback_logs_in_existing_user():
     mock_userinfo_resp.json.return_value = {
         "email": existing_email,
         "name": "Existing User From Google",
+        "picture": "https://lh3.googleusercontent.com.example.test/a/invalid-profile",
     }
 
     with patch.dict(os.environ, {
@@ -137,6 +141,10 @@ def test_google_callback_logs_in_existing_user():
 
         cb_resp = client.get(f"/auth/google/callback?code=mock_code&state={state}", follow_redirects=False)
         assert cb_resp.status_code in (302, 303)
+
+        landing = client.get(cb_resp.headers["location"]).text
+        assert 'class="nav-google-initial"' in landing
+        assert 'class="nav-google-photo"' not in landing
 
         # Confirm no duplicate created and existing plan kept
         conn = db.get_conn()
