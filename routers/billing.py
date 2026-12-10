@@ -44,6 +44,26 @@ def _razorpay_config() -> tuple[str, str, str, int, int]:
     return key_id, key_secret, webhook_secret, amount_paise, premium_days
 
 
+def _razorpay_key_prefix(key_id: str) -> str:
+    if key_id.startswith("rzp_live_") and len(key_id) > len("rzp_live_"):
+        return "rzp_live_"
+    if key_id.startswith("rzp_test_") and len(key_id) > len("rzp_test_"):
+        return "rzp_test_"
+    return "unrecognized" if key_id else "missing"
+
+
+def razorpay_checkout_enabled(key_id: str, key_secret: str) -> bool:
+    prefix = _razorpay_key_prefix(key_id)
+    production = "production" in (os.getenv("VERCEL_ENV"), os.getenv("VERCEL_TARGET_ENV"))
+    return bool(key_secret) and (prefix == "rzp_live_" or (prefix == "rzp_test_" and not production))
+
+
+def _require_checkout_config(key_id: str, key_secret: str) -> None:
+    if not razorpay_checkout_enabled(key_id, key_secret):
+        logger.warning("Razorpay configuration rejected (key_prefix=%s)", _razorpay_key_prefix(key_id))
+        raise HTTPException(status_code=503, detail="Razorpay checkout is temporarily unavailable.")
+
+
 def ensure_payment_tables() -> None:
     """Initializes payment_orders table idempotently."""
     global _payment_table_initialized
@@ -160,8 +180,7 @@ def create_razorpay_order(request: Request):
         raise HTTPException(status_code=400, detail="Your account is already on Premium.")
 
     key_id, key_secret, _wh, amount_paise, _days = _razorpay_config()
-    if not key_id or not key_secret:
-        raise HTTPException(status_code=503, detail="Razorpay is not configured.")
+    _require_checkout_config(key_id, key_secret)
 
     user_id = int(request.session.get("user_id") or 0)
     user_email = (request.session.get("user_email") or "").strip().lower()
@@ -203,6 +222,7 @@ def create_razorpay_order(request: Request):
     finally:
         conn.close()
 
+    logger.info("Razorpay order created (key_prefix=%s)", _razorpay_key_prefix(key_id))
     return JSONResponse(
         {
             "key_id": key_id,
@@ -222,8 +242,7 @@ def verify_razorpay_payment(request: Request, payload: Optional[dict] = None):
         raise HTTPException(status_code=401, detail="Authentication required.")
 
     key_id, key_secret, _wh, _amt, premium_days = _razorpay_config()
-    if not key_id or not key_secret:
-        raise HTTPException(status_code=503, detail="Razorpay is not configured.")
+    _require_checkout_config(key_id, key_secret)
     try:
         checkout = RazorpayVerifyRequest(**(payload or {}))
     except ValidationError as exc:
@@ -277,7 +296,8 @@ def verify_razorpay_payment(request: Request, payload: Optional[dict] = None):
 @router.post("/billing/razorpay/webhook")
 async def razorpay_webhook(request: Request):
     """Handles Razorpay server-to-server payment webhooks (idempotent)."""
-    _key_id, _key_secret, webhook_secret, _amt, premium_days = _razorpay_config()
+    key_id, key_secret, webhook_secret, _amt, premium_days = _razorpay_config()
+    _require_checkout_config(key_id, key_secret)
     if not webhook_secret:
         raise HTTPException(status_code=503, detail="Razorpay webhook secret not configured.")
 
