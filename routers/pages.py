@@ -453,9 +453,9 @@ def pricing_page(request: Request):
         latest_request = cur.fetchone()
     finally:
         conn.close()
-    from routers.billing import _razorpay_config
+    from routers.billing import _razorpay_config, razorpay_checkout_enabled
     rzp_key_id, rzp_key_secret, _wh, rzp_amount_paise, rzp_days = _razorpay_config()
-    razorpay_enabled = bool(rzp_key_id and rzp_key_secret)
+    razorpay_enabled = razorpay_checkout_enabled(rzp_key_id, rzp_key_secret)
     return templates.TemplateResponse(
         request=request,
         name="pricing.html",

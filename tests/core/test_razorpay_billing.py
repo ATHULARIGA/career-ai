@@ -77,6 +77,16 @@ def test_razorpay_order_verify_and_webhook(monkeypatch):
 
     gateway = Mock()
     monkeypatch.setattr(billing.razorpay, "Client", Mock(return_value=gateway))
+    with monkeypatch.context() as production:
+        production.setenv("VERCEL_ENV", "production")
+        assert 'id="rzpPayBtn"' not in client.get("/pricing").text
+        assert client.post("/billing/razorpay/order").status_code == 503
+        assert client.post("/billing/razorpay/verify", json={}).status_code == 503
+        assert client.post("/billing/razorpay/webhook", json={}).status_code == 503
+        gateway.order.create.assert_not_called()
+        production.setenv("RAZORPAY_KEY_ID", "rzp_live_123456")
+        assert 'id="rzpPayBtn"' in client.get("/pricing").text
+
     gateway.order.create.side_effect = RuntimeError("Order provider unavailable")
     assert client.post("/billing/razorpay/order").status_code == 500
     gateway.order.create.side_effect = None
