@@ -1635,7 +1635,17 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     <div class="iv-setup rr-form" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
 
     {% if interview_unavailable %}
-    <p class="iv-lock" role="alert">This interview is unavailable for this account. You can start a new interview below.</p>
+    <div class="iv-share-note">
+      <p role="alert">This interview is unavailable for this account. If you saved it under a different account, sign in there and reopen the link.</p>
+      {% if saved_interviews %}
+      <strong>Your recent interviews</strong>
+      <ul>
+        {% for saved in saved_interviews %}
+        <li><a href="{{ saved.url }}">{{ 'View results' if saved.finished else 'Resume' }} · {{ saved.topic or 'Mock interview' }}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
     {% endif %}
     {% if premium_notice %}
     <p class="iv-lock" role="alert">{{ premium_notice }}</p>

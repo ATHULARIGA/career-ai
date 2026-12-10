@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import (
     HTMLResponse,
@@ -353,13 +355,15 @@ def signup_page(request: Request):
 
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    if "interview_after_login" not in request.session and is_admin_session(request):
+    interview_id = interview_sign_in_id(request)
+    if not interview_id and "interview_after_login" not in request.session and is_admin_session(request):
         return RedirectResponse("/admin", status_code=303)
     if request.session.get("user_id"):
-        return RedirectResponse("/", status_code=303)
+        destination = "/interview?" + urlencode({"session_id": interview_id}) if interview_id else "/"
+        return RedirectResponse(destination, status_code=303)
     error = request.query_params.get("error", "")
     message = request.query_params.get("message", "")
-    if not message and "interview_after_login" in request.session:
+    if not message and (interview_id or "interview_after_login" in request.session):
         message = "Sign in to continue to your mock interview."
     return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "error": error, "message": message})
 
@@ -517,7 +521,8 @@ def interview(request: Request, db_conn = Depends(db.get_db_dep)):
     session_id_val = req_sid or request.session.get("interview_id")
     if session_id_val and not shared_practice and not user_email:
         request.session["interview_after_login"] = str(session_id_val)[:128]
-        return RedirectResponse("/login", status_code=303, headers={"Cache-Control": "no-store"})
+        login_url = "/login?" + urlencode({"resume_interview": request.session["interview_after_login"]})
+        return RedirectResponse(login_url, status_code=303, headers={"Cache-Control": "no-store"})
 
     payload = interview_context_payload(request)
     if shared_practice:
@@ -535,7 +540,18 @@ def interview(request: Request, db_conn = Depends(db.get_db_dep)):
         )
         row = cur.fetchone()
         if not row:
-            payload.update(questions=[], interview_id="", config={}, interview_unavailable=True)
+            db.execute(
+                cur,
+                "SELECT session_id, topic, finished FROM interview_sessions "
+                "WHERE user_email=? ORDER BY created_at DESC, session_id DESC LIMIT 5",
+                (user_email,),
+            )
+            saved_interviews = [
+                {"url": "/interview?" + urlencode({"session_id": sid}), "topic": topic, "finished": bool(finished)}
+                for sid, topic, finished in cur.fetchall()
+            ]
+            payload.update(questions=[], interview_id="", config={}, interview_unavailable=True,
+                           saved_interviews=saved_interviews)
             return templates.TemplateResponse(
                 request=request, name="interview.html", context=payload, status_code=404,
                 headers={"Cache-Control": "no-store"},

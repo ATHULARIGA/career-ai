@@ -282,13 +282,20 @@ def test_signed_out_interview_requires_login_and_restores_owned_session(intervie
         assert response.status_code == 303 and response.headers["location"] == "/login"
 
     response = guest.get(resume_path)
-    assert response.status_code == 303 and response.headers["location"] == "/login"
-    assert "Sign in to continue to your mock interview." in guest.get("/login").text
+    login_path = f"/login?resume_interview={sid}"
+    assert response.status_code == 303 and response.headers["location"] == login_path
 
-    login = guest.post("/login", data={
+    # Simulate the return cookie being lost between opening the interview and signing in.
+    guest.cookies.clear()
+    login_page = guest.get(login_path)
+    assert "Sign in to continue to your mock interview." in login_page.text
+    assert f'action="{login_path}"' in login_page.text
+    assert f'href="/auth/google?resume_interview={sid}"' in login_page.text
+    login = guest.post(login_path, data={
         "email": "interview-regression@example.test", "password": "InterviewTest123!",
     })
     assert login.status_code == 303 and login.headers["location"] == resume_path
+    assert guest.get(login_path).headers["location"] == resume_path
     assert f'data-interview-id="{sid}"' in guest.get(resume_path).text
     assert start(guest, sid)["history"][0]["text"] == opener
 
@@ -299,8 +306,11 @@ def test_signed_out_interview_requires_login_and_restores_owned_session(intervie
         "password": "InterviewTest123!", "confirm_password": "InterviewTest123!",
     })
     assert signup.headers["location"] == resume_path
+    own_sid = create_interview(other)
     unavailable = other.get(resume_path)
     assert unavailable.status_code == 404
+    assert f'href="/interview?session_id={own_sid}"' in unavailable.text
+    assert f'href="{resume_path}"' not in unavailable.text
     assert "This interview is unavailable for this account." in unavailable.text
     assert 'id="ivChat-container"' not in unavailable.text
 
@@ -317,5 +327,6 @@ def test_admin_panel_session_does_not_add_admin_to_public_header(interview_clien
     assert panel.get("/admin").status_code == 200
 
     sid = create_interview(interview_client)
-    assert panel.get(f"/interview?session_id={sid}").headers["location"] == "/login"
-    assert "Sign in to continue to your mock interview." in panel.get("/login").text
+    destination = panel.get(f"/interview?session_id={sid}").headers["location"]
+    assert destination == f"/login?resume_interview={sid}"
+    assert "Sign in to continue to your mock interview." in panel.get(destination).text

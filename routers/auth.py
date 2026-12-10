@@ -22,7 +22,8 @@ router = APIRouter()
 
 def _post_login_destination(request: Request, default: str = "/") -> str:
     """Resume only the interview route recorded by the server before sign-in."""
-    interview_id = request.session.pop("interview_after_login", None)
+    saved_id = request.session.pop("interview_after_login", None)
+    interview_id = interview_sign_in_id(request) or saved_id
     if interview_id is None:
         return default
     if not interview_id:
@@ -67,6 +68,9 @@ def get_google_redirect_uri(request: Request) -> str:
 
 @router.get("/auth/google", response_class=RedirectResponse)
 def google_auth_login(request: Request):
+    interview_id = interview_sign_in_id(request)
+    if interview_id:
+        request.session["interview_after_login"] = interview_id
     client_id = (os.getenv("GOOGLE_CLIENT_ID") or os.getenv("google_client_id") or "").strip().strip("'\"")
     if not client_id:
         _log.warning("Google OAuth initiated but GOOGLE_CLIENT_ID is not configured.")
