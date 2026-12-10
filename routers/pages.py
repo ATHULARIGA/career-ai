@@ -453,6 +453,9 @@ def pricing_page(request: Request):
         latest_request = cur.fetchone()
     finally:
         conn.close()
+    from routers.billing import _razorpay_config
+    rzp_key_id, rzp_key_secret, _wh, rzp_amount_paise, rzp_days = _razorpay_config()
+    razorpay_enabled = bool(rzp_key_id and rzp_key_secret)
     return templates.TemplateResponse(
         request=request,
         name="pricing.html",
@@ -461,6 +464,9 @@ def pricing_page(request: Request):
             "user_plan": current_user_plan(request),
             "latest_request": latest_request,
             "status": (request.query_params.get("status") or "").strip().lower(),
+            "razorpay_enabled": razorpay_enabled,
+            "razorpay_amount_inr": rzp_amount_paise // 100,
+            "razorpay_days": rzp_days,
         },
     )
 

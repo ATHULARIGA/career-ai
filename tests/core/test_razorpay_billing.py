@@ -1,0 +1,162 @@
+import hashlib
+import hmac
+import json
+from unittest.mock import Mock
+
+from fastapi.testclient import TestClient
+
+import db.backend as db
+import routers.billing as billing
+from core.database import _ensure_auth_tables
+from main import app
+
+
+def _seed_user(email: str = "buyer@example.com") -> int:
+    _ensure_auth_tables()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM users WHERE email=?", (email,))
+        db.execute(
+            cur,
+            "INSERT INTO users(name, email, password_hash, role, plan, created_ts) VALUES(?, ?, ?, 'user', 'free', 1)",
+            ("Buyer", email, "hash"),
+        )
+        conn.commit()
+        db.execute(cur, "SELECT id FROM users WHERE email=?", (email,))
+        return int(cur.fetchone()[0])
+    finally:
+        conn.close()
+
+
+def _login_client(client: TestClient, user_id: int, email: str) -> None:
+    # Sign session cookie by hitting a tiny test helper or setting via /signup + login;
+    # here we sign in through /signup or use app's SessionMiddleware via /login? Let's use /signup directly.
+    pass
+
+
+def test_razorpay_order_verify_and_webhook(monkeypatch):
+    monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_123456")
+    monkeypatch.setenv("RAZORPAY_KEY_SECRET", "rzp_secret_abcdef")
+    monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "whsec_test_999")
+    monkeypatch.setenv("RAZORPAY_PREMIUM_AMOUNT_PAISE", "49900")
+    monkeypatch.setenv("RAZORPAY_PREMIUM_DAYS", "30")
+
+    client = TestClient(app, follow_redirects=False)
+
+    assert client.post("/billing/razorpay/order").status_code == 401
+    assert client.post("/billing/razorpay/verify").status_code == 401
+
+    # Sign up a real user so session cookie is valid
+    email = "rzp_user@example.com"
+    _ensure_auth_tables()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM users WHERE email=?", (email,))
+        conn.commit()
+    finally:
+        conn.close()
+
+    signup_res = client.post(
+        "/signup",
+        data={
+            "full_name": "Razor User",
+            "email": email,
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+    )
+    assert signup_res.status_code in (302, 303)
+
+    # 2. Pricing page shows Razorpay Checkout when configured
+    pricing_html = client.get("/pricing").text
+    assert "Pay ₹499 with Razorpay" in pricing_html
+    assert "payment.failed" in pricing_html
+    assert "rzp_secret_abcdef" not in pricing_html
+
+    gateway = Mock()
+    monkeypatch.setattr(billing.razorpay, "Client", Mock(return_value=gateway))
+    gateway.order.create.side_effect = RuntimeError("Order provider unavailable")
+    assert client.post("/billing/razorpay/order").status_code == 500
+    gateway.order.create.side_effect = None
+    gateway.order.create.return_value = {"id": "order_test_001", "amount": 49900, "currency": "INR"}
+
+    order_res = client.post("/billing/razorpay/order")
+    assert order_res.status_code == 200
+    assert order_res.json()["order_id"] == "order_test_001"
+    assert order_res.json()["key_id"] == "rzp_test_123456"
+    assert "rzp_secret_abcdef" not in order_res.text
+    assert client.post("/billing/razorpay/verify", json={}).status_code == 400
+
+    # 4. Reject invalid payment signature
+    bad_verify = client.post(
+        "/billing/razorpay/verify",
+        json={
+            "razorpay_order_id": "order_test_001",
+            "razorpay_payment_id": "pay_test_001",
+            "razorpay_signature": "deadbeef" * 8,
+        },
+    )
+    assert bad_verify.status_code == 400
+    gateway.payment.fetch.assert_not_called()
+
+    # 5. Accept valid HMAC signature and upgrade user to premium
+    valid_sig = hmac.new(
+        b"rzp_secret_abcdef",
+        b"order_test_001|pay_test_001",
+        hashlib.sha256,
+    ).hexdigest()
+    checkout = {
+        "razorpay_order_id": "order_test_001",
+        "razorpay_payment_id": "pay_test_001",
+        "razorpay_signature": valid_sig,
+    }
+    payment = {"order_id": "order_test_001", "amount": 49900, "currency": "INR", "status": "authorized"}
+    gateway.payment.fetch.return_value = payment
+    assert client.post("/billing/razorpay/verify", json=checkout).status_code == 409
+    assert "Current plan: Premium Active" not in client.get("/pricing").text
+    payment["status"] = "captured"
+    ok_verify = client.post("/billing/razorpay/verify", json=checkout)
+    assert ok_verify.status_code == 200
+    assert ok_verify.json()["plan"] == "premium"
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT plan, premium_expires_ts FROM users WHERE email=?", (email,))
+        row = cur.fetchone()
+        assert row is not None and row[0] == "premium" and int(row[1]) > 0
+    finally:
+        conn.close()
+
+    # 6. Webhook rejects invalid signature and handles valid payment.captured idempotently
+    wh_payload = json.dumps(
+        {
+            "event": "payment.captured",
+            "payload": {
+                "payment": {
+                    "entity": {
+                        "id": "pay_test_001",
+                        **payment,
+                    }
+                }
+            },
+        }
+    ).encode("utf-8")
+
+    bad_wh = client.post(
+        "/billing/razorpay/webhook",
+        content=wh_payload,
+        headers={"X-Razorpay-Signature": "invalid"},
+    )
+    assert bad_wh.status_code == 400
+
+    good_wh_sig = hmac.new(b"whsec_test_999", wh_payload, hashlib.sha256).hexdigest()
+    good_wh = client.post(
+        "/billing/razorpay/webhook",
+        content=wh_payload,
+        headers={"X-Razorpay-Signature": good_wh_sig},
+    )
+    assert good_wh.status_code == 200
+    assert good_wh.json()["status"] == "ok"

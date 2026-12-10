@@ -58,6 +58,7 @@ PUBLIC_PATHS = {
     "/admin/demo",
 }
 PUBLIC_PREFIXES = ("/static", "/roadmap", "/resume", "/coding", "/book-call", "/schedule", "/admin/demo", "/.well-known", "/auth", "/interview", "/api/interview", "/api/v1/health", "/api/v1/interview")
+_BILLING_API_PATHS = {"/billing/razorpay/order", "/billing/razorpay/verify", "/billing/razorpay/webhook"}
 
 _rate_hits = defaultdict(deque)
 
@@ -67,7 +68,7 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
         path = request.url.path or "/"
         normalized_path = path.rstrip("/") or "/"
 
-        if normalized_path in PUBLIC_PATHS or any(path.startswith(prefix) for prefix in PUBLIC_PREFIXES):
+        if normalized_path in (PUBLIC_PATHS | _BILLING_API_PATHS) or any(path.startswith(prefix) for prefix in PUBLIC_PREFIXES):
             return await call_next(request)
 
         # Allow demo / audit preview for admin or resume demo routes
@@ -105,13 +106,14 @@ _CSP_STRICT_SCRIPT = (
 )
 _CSP_APP_SCRIPT = (
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com "
-    "https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms; "
+    "https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms https://checkout.razorpay.com; "
 )
 _CSP_COMMON_TAIL = (
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
     "img-src 'self' data: https: blob: https://*.clarity.ms; "
     "connect-src 'self' https: https://*.clarity.ms; "
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
     "worker-src 'self' blob:; "
     "object-src 'none'; "
     "frame-ancestors 'none'; "
@@ -210,7 +212,7 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
             return PlainTextResponse("Too Many Requests", status_code=429, headers={"X-Request-ID": req_id})
 
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-            csrf_exempt = path.startswith(("/healthz",))
+            csrf_exempt = path.startswith("/healthz") or path.rstrip("/") == "/billing/razorpay/webhook"
             if not csrf_exempt and not _same_origin(request):
                 return PlainTextResponse("CSRF validation failed", status_code=403, headers={"X-Request-ID": req_id})
 
