@@ -71,7 +71,16 @@ def test_ai_review_and_api_run_sync():
     from main import app
 
     client = TestClient(app)
-    rev = client.post("/coding/api/ai-review", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"})
+    from uuid import uuid4
+
+    payload = {"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"}
+    assert client.post("/coding/api/ai-review", data=payload).status_code == 401
+    signup = client.post("/signup", data={
+        "full_name": "Coding Test", "email": f"coding-{uuid4().hex}@example.test",
+        "password": "TestPass123!", "confirm_password": "TestPass123!",
+    }, follow_redirects=False)
+    assert signup.status_code == 303
+    rev = client.post("/coding/api/ai-review", data=payload)
     assert rev.status_code == 200
     assert rev.json()["ok"] is True
     assert "time_complexity" in rev.json()["review"]

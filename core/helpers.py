@@ -372,6 +372,7 @@ def interview_context_payload(request: Request, **extra):
 
     from core.database import get_user_cheatsheets
     from services.interview.cheatsheet_generator import (
+        bundled_cheatsheet_names,
         extract_technologies_from_resume,
         get_cheatsheet_for_technology,
     )
@@ -397,7 +398,14 @@ def interview_context_payload(request: Request, **extra):
     custom_tech_names = [c["tech_name"] for c in saved_custom if isinstance(c, dict) and c.get("tech_name")]
 
     initial_tech = resume_techs[0] if resume_techs else "FastAPI"
-    initial_cheatsheet = get_cheatsheet_for_technology(initial_tech, resume_text=resume_text, target_role=target_role)
+    if not user_email:
+        resume_techs = bundled_cheatsheet_names()
+        initial_tech = "FastAPI"
+        custom_tech_names = []
+    initial_cheatsheet = get_cheatsheet_for_technology(
+        initial_tech, resume_text=resume_text if user_email else "",
+        target_role=target_role if user_email else "", allow_ai=bool(user_email),
+    )
 
     revised_map = {c["tech_name"]: c.get("revised_indices", []) for c in saved_custom if isinstance(c, dict)}
     if initial_tech in revised_map:

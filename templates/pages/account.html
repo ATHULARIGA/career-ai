@@ -7,9 +7,9 @@
     <div class="rr-header acc-header">
       <p class="rr-eyebrow">Account</p>
       <h1>Account Settings</h1>
-      <p>Signed in as <strong>{{ user_email }}</strong> &middot; Plan: <strong class="acc-plan-text">{{ user_plan or "free" }}</strong></p>
+      <p>Signed in as <strong>{{ user_email }}</strong> &middot; Plan: <strong class="acc-plan-text">{{ 'Premium' if user_plan == 'premium' else 'Standard' }}</strong></p>
       <div class="rr-chip-row">
-        <span class="rr-chip">Plan: {{ (user_plan or 'free')|upper }}</span>
+        <span class="rr-chip">Plan: {{ 'Premium' if user_plan == 'premium' else 'Standard' }}</span>
         {% if (user_plan or "free") != "premium" %}
         <a href="/pricing" class="rr-chip acc-chip-upgrade">Upgrade to Premium &rarr;</a>
         {% else %}

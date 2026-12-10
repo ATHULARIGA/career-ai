@@ -1624,7 +1624,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       <button type="button" class="iv-tab-nav-btn" id="tabBtnCheatsheet" role="tab" aria-selected="false" aria-controls="viewCheatsheet" tabindex="-1" onclick="switchMainTab('cheatsheet')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         <span>Technology Cheat Sheets</span>
-        <span class="iv-tab-badge">Tailored for Resume</span>
+        <span class="iv-tab-badge">{{ "Tailored for Resume" if request.session.get("user_email") else "Curated Library" }}</span>
       </button>
     </div>
 
@@ -1731,13 +1731,17 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
             </select>
           </div>
           {% if (user_plan or "free") != "premium" %}
-          <p class="iv-lock iv-field-full">Free plan: up to 3 rounds. Pressure Test mode requires Premium. <a href="/pricing">Upgrade &rarr;</a></p>
+          <p class="iv-lock iv-field-full">Premium includes extended interviews and Pressure Test. <a href="/pricing">Upgrade &rarr;</a></p>
           {% endif %}
         </div>
       </details>
       <div class="iv-actions">
         <button type="button" class="cs-action-btn" id="ivShare" aria-controls="ivSharePanel" aria-expanded="false">Share setup</button>
+        {% if request.session.get("user_email") %}
         <button type="submit" class="iv-start-btn">Start Interview &rarr;</button>
+        {% else %}
+        <a href="/login" class="iv-start-btn">Sign in to start &rarr;</a>
+        {% endif %}
       </div>
       <div class="iv-field-full" id="ivSharePanel" hidden>
         <div class="iv-field">
@@ -1813,6 +1817,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   <div id="viewCheatsheet" class="iv-view-pane" role="tabpanel" aria-labelledby="tabBtnCheatsheet" tabindex="0" hidden style="display: none;">
     <div class="cs-wrap">
       
+      {% if request.session.get("user_email") %}
       <!-- Resume Tailoring Selector -->
       <div class="cs-resume-bar">
         <div class="cs-resume-meta">
@@ -1844,12 +1849,13 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       <!-- Hidden File Input for Resume Upload -->
       <input type="file" id="sharedResumeFileInput" accept=".pdf,.txt,.tex,.md" style="display: none;" onchange="handleResumeFileSelected(this)" aria-hidden="true">
 
+      {% endif %}
       <!-- Technology Selector Row -->
       <div class="cs-tech-nav" id="csTechNav" role="group" aria-label="Available Technologies" style="display: none;">
         {% for t in (resume_technologies or ['FastAPI', 'Python', 'PostgreSQL', 'Docker', 'React']) %}
-        <button type="button" class="cs-tech-pill {% if loop.first %}active{% endif %}" onclick="selectTechnology(this.dataset.tech, this)" aria-pressed="{% if loop.first %}true{% else %}false{% endif %}" data-tech="{{ t }}">
+        <button type="button" class="cs-tech-pill {% if t == active_technology %}active{% endif %}" onclick="selectTechnology(this.dataset.tech, this)" aria-pressed="{% if t == active_technology %}true{% else %}false{% endif %}" data-tech="{{ t }}">
           <span>{{ t }}</span>
-          <span class="cs-tech-tag">Resume</span>
+          {% if request.session.get("user_email") %}<span class="cs-tech-tag">Resume</span>{% endif %}
         </button>
         {% endfor %}
 
@@ -1863,12 +1869,15 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         </div>
         {% endfor %}
 
+        {% if request.session.get("user_email") %}
         <button type="button" class="cs-add-tech-btn" onclick="toggleAddTechBar(true)" aria-label="Add Technology">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           <span>Add Technology</span>
         </button>
+        {% endif %}
       </div>
 
+      {% if request.session.get("user_email") %}
       <!-- Add Tech Inline Input -->
       <div id="csAddTechBar" class="cs-add-tech-bar" style="display: none;">
         <form id="csAddTechForm" onsubmit="addCustomTechnology(event)" class="cs-add-tech-form">
@@ -1880,6 +1889,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         <div id="csAddStatus" class="cs-add-status" style="display: none;"></div>
       </div>
 
+      {% endif %}
       <!-- Cheatsheet Header & Controls -->
       <div class="cs-header-card">
         <div class="cs-header-top">
@@ -1892,7 +1902,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
               </button>
             </div>
             <p class="cs-subtitle" id="csSubText">
-              {% if target_role %}Tailored for {{ target_role }} interviews. {% endif %}Tap a card to open it: interview answer, example, use case, and tip.
+              {% if target_role and request.session.get("user_email") %}Tailored for {{ target_role }} interviews. {% endif %}Tap a card to open it: interview answer, example, use case, and tip.
             </p>
             <div class="cs-trust-row" id="csTrustRow"></div>
             <div class="cs-template-banner" id="csTemplateBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; border:1px solid var(--cs-line); background:var(--cs-card-subtle); align-items:center; justify-content:space-between; gap:10px;">
@@ -3421,7 +3431,7 @@ function toggleTechNav(forceShow) {
   }
 }
 
-let currentSelectedResumeId = '{{ selected_resume_id or "latest" }}';
+let currentSelectedResumeId = {{ ((selected_resume_id or "latest") if request.session.get("user_email") else "")|tojson }};
 
 function renderCheatsheetError(tech, errorMsg) {
   const grid = document.getElementById('csGrid');

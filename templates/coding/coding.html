@@ -767,7 +767,11 @@
           <div id="lc-editorial-tab" class="cp-tab-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
               <strong style="font-size:0.95rem;">AI Code Review &amp; Optimal Approach</strong>
+              {% if request.session.get("user_email") %}
               <button type="button" id="lcAiReviewBtn" class="rr-submit" style="padding:6px 14px; font-size:0.82rem;" onclick="requestAiCodeReview()">Analyze My Code</button>
+              {% else %}
+              <a href="/login" class="btn-secondary">Sign in for code review</a>
+              {% endif %}
             </div>
             <div id="lcAiReviewBox" style="margin-bottom:12px;"></div>
 
