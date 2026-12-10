@@ -19,13 +19,13 @@
       <input type="text" name="website" class="al-honeypot" autocomplete="off" tabindex="-1" aria-hidden="true">
 
       <div class="al-field">
-        <label for="username">Administrator Username</label>
-        <input id="username" type="text" name="username" placeholder="admin" required autofocus aria-label="Administrator Username">
+        <label for="username">Administrator username or email</label>
+        <input id="username" type="text" name="username" autocomplete="username" required autofocus>
       </div>
 
       <div class="al-field">
         <label for="password">Password</label>
-        <input id="password" type="password" name="password" placeholder="••••••••" required aria-label="Password">
+        <input id="password" type="password" name="password" autocomplete="current-password" required>
       </div>
 
       <button type="submit" class="al-submit" aria-label="Authenticate to Console">

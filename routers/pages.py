@@ -1221,9 +1221,7 @@ def delete_booking(booking_id: int, request: Request):
 
 @router.get("/admin-logout")
 def admin_logout(request: Request):
-    request.session.pop("admin", None)
-    request.session.pop("admin_user", None)
-    request.session.pop("user_plan", None)
+    request.session.clear()
     log_audit("admin", "admin_logout", "Session closed")
     return RedirectResponse("/admin-login", status_code=303)
 

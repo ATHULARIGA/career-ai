@@ -400,6 +400,8 @@ def login(
     request.session["user_email"] = row[2]
     # Admin panel access exclusively requires /admin-login (never auto-elevate via /login).
     request.session["user_role"] = "user" if db_role == "admin" else db_role
+    if db_role == "admin":
+        request.session["staff_password_verified"] = True
     request.session["user_plan"] = (row[5] or "free")
     request.session["login_ts"] = int(time.time())
     return RedirectResponse(destination, status_code=303)
