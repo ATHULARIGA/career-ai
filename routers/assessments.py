@@ -12,7 +12,7 @@ from core.config import templates
 from core.security import is_premium_user
 from db.backend import get_db_dep
 from db.repositories.assessments import ensure_assessment_schema, rows, write
-from services.interview.assessments import generate_deck, report_pdf, summarize
+from services.interview.assessments import generate_deck, optional_probe, pending_probe, report_pdf, summarize
 from services.interview.interview_feedback import analyze_answer
 from services.resume.resume_parser import extract_text
 
@@ -188,31 +188,46 @@ def take(request: Request, tid: str, pdf: bool = False, conn=Depends(get_db_dep)
         return Response(report_pdf(a["title"], t, questions, a["settings"]["target"]), media_type="application/pdf",
                         headers={**PRIVATE, "Content-Disposition": 'attachment; filename="interview-report.pdf"'})
     return page(request, "report" if t["closed"] else "take", a=a, t=t, questions=questions,
-                owner=uid == a["owner_id"], seconds=t["deadline"] - int(time.time()))
+                probing=pending_probe(t["answers"]), owner=uid == a["owner_id"], seconds=t["deadline"] - int(time.time()))
 
 
 @router.post("/attempt/{tid}/answer")
-def answer(request: Request, tid: str, position: int = Form(...), answer: str = Form(..., max_length=6000),
+def answer(request: Request, tid: str, position: int = Form(...), answer: str = Form("", max_length=6000),
+           follow_up: bool = Form(False), skip: bool = Form(False),
            conn=Depends(get_db_dep)):
     received = int(time.time())
     a, t, snapshot = access(conn, tid, account(request))
-    if (t["submitted"] is not None or received >= t["deadline"]
-            or position != len(t["answers"]) or position >= a["settings"]["count"]):
+    answers = t["answers"]
+    if (follow_up != pending_probe(answers) or (skip and not follow_up)
+            or t["submitted"] is not None or received >= t["deadline"]
+            or position != len(answers) - int(follow_up) or position >= a["settings"]["count"]):
         raise HTTPException(409, "Attempt changed or time expired. Reload to see the saved state.")
-    if not answer.strip():
+    if not skip and not answer.strip():
         raise HTTPException(422, "Enter an answer")
     q = rows(conn, """SELECT question,reference_text FROM interview_assessment_questions
                        WHERE assessment_id=? AND position=?""", a["id"], position)[0]
     conn.rollback()  # Release the read transaction while evaluating the response.
-    try:
-        evaluation = analyze_answer(q["question"], answer.strip(), q["reference_text"])
-        entry = {k: evaluation[k] for k in ("overall", "rubric", "strengths", "improvements")}
-    except Exception:
-        raise HTTPException(503, "Scoring unavailable. Go back and retry the answer.")
-    entry["answer"] = answer.strip()
+    entry = answers[-1] if follow_up else {"answer": answer.strip()}
+    if follow_up:
+        entry["follow_up_answer"] = "" if skip else answer.strip()
+    if not skip:
+        evidence = entry["answer"]
+        if follow_up:
+            evidence += "\nAdditional detail from candidate: " + entry["follow_up_answer"]
+        try:
+            evaluation = analyze_answer(q["question"], evidence, q["reference_text"])
+            entry.update({k: evaluation[k] for k in ("overall", "rubric", "strengths", "improvements")})
+        except Exception:
+            raise HTTPException(503, "Scoring unavailable. Go back and retry the answer.")
+    if not follow_up:
+        if t["deadline"] - int(time.time()) > 30:
+            probe = optional_probe(q["question"], entry["answer"], a["settings"]["persona"])
+            if probe:
+                entry["follow_up"] = probe
+        answers.append(entry)
     changed = write(conn, """UPDATE interview_assessment_attempts SET answers=?
         WHERE id=? AND submitted IS NULL AND answers=? AND deadline>?""",
-        json.dumps(t["answers"] + [entry]), tid, snapshot, received)
+        json.dumps(answers), tid, snapshot, received)
     if not changed:
         conn.rollback()
         raise HTTPException(409, "Time expired or another tab updated this attempt. Reload to review.")
@@ -224,7 +239,7 @@ def answer(request: Request, tid: str, position: int = Form(...), answer: str = 
 def submit(request: Request, tid: str, conn=Depends(get_db_dep)):
     a, t, snapshot = access(conn, tid, account(request))
     if not t["closed"]:
-        if len(t["answers"]) != a["settings"]["count"]:
+        if pending_probe(t["answers"]) or len(t["answers"]) != a["settings"]["count"]:
             raise HTTPException(409, "Answer all questions first")
         now = int(time.time())
         write(conn, """UPDATE interview_assessment_attempts SET submitted=?

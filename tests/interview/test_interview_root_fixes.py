@@ -238,3 +238,30 @@ const context = vm.createContext({
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """
     subprocess.run([node, "-e", script, str(template)], check=True, timeout=15)
+
+
+def test_probe_keeps_topic_open_once_and_survives_reload(interview_client, monkeypatch):
+    sid = create_interview(interview_client)
+    start(interview_client, sid)
+    model = Mock(side_effect=["How did you reduce latency?", "FOLLOW_UP: How did you measure that 30%?",
+                              "How do you handle outages?", "How do you test changes?", "Any questions?"])
+    monkeypatch.setattr(interview, "generate_interviewer_response", model)
+    send(interview_client, sid, "I work on APIs.")
+    payload = dict(interview_id=sid, message="I cut latency by 30%.", client_turn_id="latency")
+    reply = interview_client.post("/interview/chat-json", json=payload).json()
+    assert reply["reply"] == "How did you measure that 30%?"
+    assert model.call_args.kwargs["config"]["allow_probe"]
+    assert start(interview_client, sid)["phase"] == "interview"
+    retry = interview_client.post("/interview/chat-json", json=payload).json()
+    assert retry["deduplicated"] and retry["topics_covered"] == reply["topics_covered"] == 1
+    assert send(interview_client, sid, "I compared p95.")["topics_covered"] == 1
+    assert not model.call_args.kwargs["config"]["allow_probe"]
+    assert send(interview_client, sid, "I roll back.")["phase"] == "interview"
+    assert send(interview_client, sid, "I run integration tests.")["phase"] == "closing"
+    finished = interview_client.post("/interview/finish", json={"interview_id": sid})
+    assert finished.status_code == 200
+    graded = finished.json()["qa_history"]
+    assert len(graded) == 4
+    assert "How did you measure that 30%?" in graded[1]["question"]
+    assert "I cut latency by 30%." in graded[1]["user_answer"]
+    assert "I compared p95." in graded[1]["user_answer"]

@@ -85,13 +85,25 @@
 {% set pos=t.answers|length %}
 <section><div class="row"><strong>{{ pos }} of {{ s.count }} saved</strong><time id="timer" data-seconds="{{ seconds }}">{{ seconds }}s remaining</time></div>
 <progress max="{{ s.count }}" value="{{ pos }}"></progress>
-{% if pos < s.count %}
-<p class="eyebrow">Question {{ pos+1 }}</p><p class="question">{{ questions[pos].question }}</p>
+{% set interviewer = {'Neutral':'Alex','Friendly':'Jordan','Pressure Test':'Morgan'}[s.persona] %}
+{% if probing %}
+{% set last=t.answers[-1] %}
+<details><summary>Review question {{ pos }} and your answer</summary><p>{{ questions[pos-1].question }}</p><pre>{{ last.answer }}</pre></details>
+<p class="eyebrow">{{ interviewer }} · Follow-up on question {{ pos }}</p>
+<p class="question">{{ last.follow_up }}</p>
+<p class="muted">Your answer is saved. You can add detail to the same answer or move on. The timer is still running.</p>
+<form method="post" action="{{ base }}/attempt/{{ t.id }}/answer">
+<input type="hidden" name="position" value="{{ pos-1 }}"><input type="hidden" name="follow_up" value="true">
+<label>Additional detail<textarea name="answer" required maxlength="6000" rows="4"></textarea></label>
+<button class="primary">Send reply →</button>
+<button name="skip" value="true" formnovalidate>Keep original answer</button></form>
+{% elif pos < s.count %}
+<p class="eyebrow">{{ interviewer }} · Question {{ pos+1 }}</p><p class="question">{{ questions[pos].question }}</p>
 <form method="post" action="{{ base }}/attempt/{{ t.id }}/answer">
 <input type="hidden" name="position" value="{{ pos }}">
 <label>Your answer<textarea name="answer" required maxlength="6000" rows="8" placeholder="Explain your approach and any assumptions."></textarea></label>
 <p class="muted">Saved answers are final. The timer continues if you leave this page.</p>
-<button class="primary">Save answer →</button></form>
+<button class="primary">Send answer →</button></form>
 {% else %}
 <h2>All answers saved</h2><p>Submit to share your responses with the organizer and see your report.</p>
 <form method="post" action="{{ base }}/attempt/{{ t.id }}/submit"><button class="primary">Submit assessment</button></form>
@@ -106,6 +118,7 @@
 {% for q in questions %}<section><p class="eyebrow">Question {{ loop.index }}</p><p class="question">{{ q.question }}</p>
 {% if loop.index0 < t.answers|length %}{% set r=t.answers[loop.index0] %}
 <span class="caption">Candidate response</span><pre>{{ r.answer }}</pre>
+{% if r.follow_up %}<span class="caption">Follow-up</span><p>{{ r.follow_up }}</p><pre>{{ r.follow_up_answer or 'No additional response' }}</pre>{% endif %}
 <div class="metrics"><strong>{{ r.overall }}/10 overall</strong><span>Correctness {{ r.rubric.correctness }}/10</span><span>Communication {{ r.rubric.communication }}/10</span></div>
 <div class="grid"><div class="feedback"><strong>Strengths</strong><p>{{ r.strengths|join(' ') }}</p></div><div class="feedback"><strong>To improve</strong><p>{{ r.improvements|join(' ') }}</p></div></div>
 {% else %}Unanswered · 0/10{% endif %}</section>{% endfor %}
@@ -143,15 +156,20 @@ if (clockEl) {
 for (const form of document.querySelectorAll('.ia form')) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const button = form.querySelector('button');
-    if (button.disabled) return;
+    if (form.querySelector('button:disabled')) return;
+    const button = event.submitter || form.querySelector('button');
+    const payload = new FormData(form);
+    if (button.name === 'skip') {
+      payload.set('skip', 'true');
+      payload.delete('answer');
+    }
     const original = button.textContent;
     const error = document.getElementById('iaError');
     button.disabled = true;
     button.textContent = form.id === 'createAssessment' ? 'Generating questions…' : 'Saving…';
     error.textContent = '';
     try {
-      const res = await fetch(form.action, {method:'POST',body:new FormData(form)});
+      const res = await fetch(form.action, {method:'POST',body:payload});
       if (res.redirected) { location.replace(res.url); return; }
       const body = await res.json().catch(() => null);
       if (Array.isArray(body?.detail)) {

@@ -2599,8 +2599,8 @@ function startSilenceTimer() {
   silenceTimer = setTimeout(() => {
     if (currentPhase === 'warmup' || currentPhase === 'interview') {
       if (PERSONA === 'Pressure Test') {
-        silenceEl.textContent = '\u23F1 Take your time \u2014 but we are about halfway through our session.';
-        interviewerSpeaks('Take your time. We are about halfway through our session.');
+        silenceEl.textContent = 'Start with your key assumption.';
+        interviewerSpeaks('Start with your key assumption.');
       } else if (PERSONA === 'Friendly') {
         silenceEl.textContent = 'No rush — what\'s your initial instinct on this?';
         interviewerSpeaks('No rush — what\'s your initial instinct on this?');

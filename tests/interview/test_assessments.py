@@ -148,3 +148,34 @@ def test_serverless_first_visit_without_assessment_migration(tmp_path, monkeypat
         for table in ("interview_assessments", "interview_assessment_questions", "interview_assessment_attempts"):
             assert db.list_columns(conn, table)
     assert client.get(BASE).status_code == 200
+
+
+def test_optional_probe_is_persisted_and_scored_once_per_question(setup, monkeypatch):
+    owner, candidate, _, url, clock = setup
+    path = begin(candidate, url).headers["location"]
+    probe = "Why did you choose a left join?"
+    monkeypatch.setattr(routes, "optional_probe", lambda *args: probe)
+    original = routes.analyze_answer
+    calls = []
+
+    def score(*args):
+        calls.append(args)
+        return original(*args)
+
+    monkeypatch.setattr(routes, "analyze_answer", score)
+    for pos in range(2):
+        payload = dict(position=pos, answer="I used a left join here.")
+        assert candidate.post(path+"/answer", data=payload).status_code == 303
+        assert probe in candidate.get(path).text
+        assert candidate.post(path+"/answer", data=payload).status_code == 409
+        assert candidate.post(path+"/submit").status_code == 409
+        detail = dict(position=pos, follow_up=True, answer="Keep unmatched rows.") if not pos else dict(position=pos, follow_up=True, skip=True)
+        assert candidate.post(path+"/answer", data=detail).status_code == 303
+        assert candidate.post(path+"/answer", data=detail).status_code == 409
+    assert len(calls) == 3
+    assert calls[1][0] == "Explain joins?" and calls[1][2] == "Private guide"
+    assert "Keep unmatched rows." in calls[1][1] and "left join" in calls[1][1]
+    assert candidate.post(path+"/submit").status_code == 303
+    report = owner.get(path).text
+    assert probe in report and "Keep unmatched rows." in report and "80.0%" in report
+    assert "Keep unmatched rows." in PdfReader(io.BytesIO(owner.get(path+"?pdf=true").content)).pages[0].extract_text()
