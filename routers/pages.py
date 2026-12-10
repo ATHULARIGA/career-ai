@@ -510,6 +510,10 @@ def resume(request: Request):
 def interview(request: Request, db_conn = Depends(db.get_db_dep)):
     log_event("page_view", "interview_page", metadata={"path": "/interview"})
     payload = interview_context_payload(request)
+    if request.query_params.get("practice") == "1":
+        # A shared setup must not resume or clear the recipient's active interview.
+        payload.update(questions=[], interview_id="", config={}, shared_practice=True)
+        return templates.TemplateResponse(request=request, name="interview.html", context=payload)
     req_sid = (request.query_params.get("session_id") or "").strip()
     user_email = (request.session.get("user_email") or "").strip().lower()
     session_id_val = req_sid or request.session.get("interview_id")

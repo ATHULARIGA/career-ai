@@ -71,18 +71,40 @@
   box-shadow: none !important;
 }
 /* ── Layout Pivot for Chat Session ────────────────────── */
+body:has(#ivPageWrap.chat-session-active) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 380px;
+}
+body:has(#ivPageWrap.chat-session-active) > .app-footer {
+  display: none;
+}
 .rr-page.chat-session-active {
+  height: 100%;
   padding: 0 !important;
 }
 .rr-page.chat-session-active .rr-container {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   max-width: 820px !important; /* Framing for chat bubbles */
-  padding: 0 10px !important;
+  padding: 0 12px env(safe-area-inset-bottom, 0px) !important;
 }
 .rr-page.chat-session-active .rr-header {
   display: none !important;
 }
-.rr-page.chat-session-active .iv-chat-wrap {
-  margin-top: 2px !important;
+.chat-session-active .iv-tab-nav {
+  flex: none;
+  margin-bottom: 0;
+}
+.chat-session-active #viewSimulator {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 /* ── Setup Form ────────────────────────────────────────── */
@@ -98,10 +120,30 @@
   background: #2b2a29 !important;
   border-color: #3c3a38 !important;
 }
-.iv-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.iv-field { display: flex; flex-direction: column; gap: 6px; }
-.iv-field-full { grid-column: span 2; }
-.iv-actions { grid-column: span 2; text-align: right; margin-top: 12px; }
+.iv-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.iv-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.iv-field-full, .iv-customize, .iv-actions { grid-column: 1 / -1; }
+.iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.iv-organizer { display:flex; align-items:center; gap:14px; padding-top:20px; margin-top:20px; border-top:1px solid var(--ui-border); }
+.iv-organizer svg { flex:none; color:var(--ui-text); }
+.iv-organizer p { margin:3px 0 0; font-size:.9rem; color:var(--ui-text-muted); }
+.iv-organizer a { margin-left:auto; text-decoration:none; white-space:nowrap; text-align:center; }
+@media(max-width:600px) {
+  .iv-organizer { flex-wrap:wrap; }
+  .iv-organizer div { flex:1 1 75%; }
+  .iv-organizer a, #ivShare { width:100%; justify-content:center; }
+}
+.iv-share-note { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--ui-text); }
+#ivShareLink { width: 100%; box-sizing: border-box; }
+.iv-customize {
+  border-block: 1px solid var(--ui-border);
+  color: var(--ui-text);
+}
+.iv-customize > summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.iv-customize > .iv-form-grid { padding: 4px 0 16px; }
+.iv-customize .iv-lock { margin: 0; font-size: 0.875rem; }
+.iv-resume-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.iv-resume-controls select { flex: 1 1 12rem; width: 100%; min-width: 0; }
 .iv-field label { font-size: 1.0rem; font-weight: 700; color: #0f172a; }
 .theme-dark .iv-field label {
   color: #d5d3d1 !important;
@@ -161,10 +203,10 @@
 .iv-chat-wrap { display: none; flex-direction: column; flex: 1; min-height: 0; }
 .iv-chat-wrap.is-active { display: flex; }
 .iv-status-bar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 18px; background: var(--iv-bg-subtle);
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 14px; background: var(--iv-bg-subtle);
   border: 1px solid var(--iv-border); border-radius: 10px;
-  margin: 16px 0 12px; font-size: 1.0rem; color: #334155;
+  margin: 12px 0 4px; font-size: 1.0rem; color: #334155;
   box-shadow: 0 1px 2px rgba(0,0,0,0.02);
 }
 .iv-phase-label {
@@ -176,16 +218,40 @@
 .iv-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #15803d; display: inline-block; margin-right: 7px; animation: pulse 1.5s infinite; }
 @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.4; } }
 
+.iv-transcript {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 .iv-messages {
-  max-height: 60vh;
-  max-height: 60dvh;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 12px 2px;
   display: flex; flex-direction: column; gap: 12px;
-  scroll-behavior: smooth;
 }
-.iv-messages::-webkit-scrollbar { width: 4px; }
-.iv-messages::-webkit-scrollbar-thumb { background: var(--iv-border-strong); border-radius: 4px; }
+.iv-messages::-webkit-scrollbar { width: 8px; }
+.iv-messages::-webkit-scrollbar-thumb { background: var(--ui-border-strong); border-radius: 4px; }
+.iv-jump-latest {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
+  width: max-content;
+  margin-inline: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 20px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.iv-jump-latest:hover { background: var(--ui-surface-subtle); }
 
 /* ── Chat Bubbles ───────────────────────────────────────── */
 .iv-bubble { display: flex; flex: none; gap: 12px; max-width: 80%; margin-bottom: 4px; }
@@ -249,14 +315,15 @@
 
 /* ── Input Bar ─────────────────────────────────────────── */
 .iv-input-bar {
-  display: flex; gap: 10px; align-items: flex-end;
-  padding: 12px 0 20px; border-top: 1px solid var(--iv-border); margin-top: 8px;
+  display: flex; flex: none; gap: 10px; align-items: flex-end;
+  padding: 10px 0 12px; border-top: 1px solid var(--iv-border); margin-top: 4px;
 }
 .iv-input-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.iv-input-main .iv-stt-live:empty { display: none; }
 .iv-input-bar textarea {
-  width: 100%; resize: none; border: 1.5px solid #64748b; border-radius: 8px;
+  box-sizing: border-box; width: 100%; resize: none; border: 1.5px solid #64748b; border-radius: 8px;
   padding: 11px 14px; font-size: 1.0rem; font-family: inherit;
-  min-height: 44px; max-height: 160px; overflow-y: auto;
+  min-height: 44px; max-height: clamp(60px, 25dvh, 160px); overflow-y: auto;
   background: var(--iv-surface); color: var(--text, #111827);
   line-height: 1.5;
 }
@@ -334,19 +401,24 @@
 @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 
 .iv-verdict-card {
-  border: 1px solid var(--iv-border-strong); border-radius: 12px; padding: 32px 36px;
-  background: var(--iv-surface); text-align: center; margin-bottom: 24px;
+  border: 1px solid var(--ui-border); border-radius: 12px; padding: 24px 28px;
+  background: var(--ui-surface); margin-bottom: 24px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.03);
 }
-.iv-verdict-title { font-size: 1.0rem; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
-.iv-verdict-decision { font-size: 2.1rem; font-weight: 800; color: var(--text, #111827); margin: 6px 0; letter-spacing: -0.02em; }
-.iv-verdict-score { font-size: 1.0rem; color: #334155; margin-bottom: 16px; }
-
-.iv-verdict-meta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
-.iv-verdict-badge {
-  background: var(--iv-bg-subtle); border: 1px solid var(--iv-border); border-radius: 6px;
-  padding: 6px 14px; font-size: 1.0rem; color: #1e293b; font-weight: 600;
+.iv-verdict-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 12px; }
+.iv-verdict-overview { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
+.iv-verdict-overview p { margin: 0; }
+.iv-verdict-score strong { font-size: 1.75rem; line-height: 1.2; }
+.iv-verdict-decision, .iv-verdict-summary { color: var(--ui-text-muted); }
+.iv-next-practice {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--ui-border-strong);
+  border-radius: 4px;
+  background: var(--ui-surface-subtle);
 }
+.iv-next-practice h3 { margin: 0 0 4px; font-size: 1rem; }
+.iv-next-practice p { margin: 0; }
 .iv-verdict-heading {
   font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 24px 0 12px;
 }
@@ -357,21 +429,16 @@
 .iv-panel-notes { text-align: left; margin-top: 16px; padding-left: 20px; }
 .iv-panel-notes li { font-size: 1.0rem; color: #1e293b; line-height: 1.6; }
 .iv-curiosity { margin-top: 12px; font-size: 1.0rem; color: #1e293b; background: var(--iv-bg-subtle); padding: 12px; border-radius: 6px; }
-.theme-dark .iv-verdict-title,
-.theme-dark .iv-verdict-score,
+.iv-partial-notice {
+  padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 6px;
+  background: var(--ui-surface-subtle); color: var(--ui-text);
+}
 .theme-dark .iv-silence { color: #93908d; }
-.theme-dark .iv-verdict-decision { color: #f5f4f2; }
 .theme-dark .iv-verdict-card {
   background: #2b2a29;
   border-color: #3c3a38;
   border-radius: 6px;
   box-shadow: none;
-}
-.theme-dark .iv-verdict-badge {
-  background: #252423;
-  border-color: #3c3a38;
-  color: #d5d3d1;
-  border-radius: 4px;
 }
 .theme-dark .iv-verdict-heading,
 .theme-dark .iv-panel-notes li,
@@ -393,16 +460,7 @@
 }
 .theme-dark .iv-qa-col p,
 .theme-dark .iv-qa-col li { color: #d5d3d1; }
-.theme-dark .col-you h4,
-.theme-dark .col-ideal h4,
-.theme-dark .col-feedback h4 { color: #93908d; }
-.theme-dark .col-ideal,
-.theme-dark .col-feedback { background: transparent; }
-.theme-dark .iv-partial-notice {
-  background: #252423 !important;
-  border-color: #3c3a38 !important;
-  color: #d5d3d1 !important;
-}
+.theme-dark .iv-qa-col h3 { color: #d5d3d1; }
 .theme-dark .iv-rubric-pill {
   background: #252423 !important;
   border-color: #3c3a38 !important;
@@ -421,29 +479,37 @@
 /* ── QA List ────────────────────────────────────────────── */
 .iv-qa-list { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
 .iv-qa-item {
-  border: 1px solid var(--iv-border); border-radius: 10px; overflow: hidden;
-  background: var(--iv-surface);
+  border: 1px solid var(--ui-border); border-radius: 10px; overflow: hidden;
+  background: var(--ui-surface);
 }
 .iv-qa-header {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 16px; background: var(--iv-bg-subtle); border-bottom: 1px solid var(--iv-border);
-  font-weight: 600; font-size: 1.0rem; color: var(--text, #111827);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 12px 16px; background: var(--ui-surface-subtle); list-style: none;
+  font-weight: 600; font-size: 1rem; cursor: pointer;
 }
+.iv-qa-header::-webkit-details-marker { display: none; }
+.iv-qa-header::before {
+  content: ''; display: block; width: 7px; height: 7px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.iv-qa-header:focus-visible { outline-offset: -3px; }
+.iv-qa-item[open] > .iv-qa-header { border-bottom: 1px solid var(--ui-border); }
+.iv-qa-item[open] > .iv-qa-header::before { transform: rotate(45deg); }
+.iv-qa-question {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.iv-qa-item[open] .iv-qa-question { display: block; }
 .iv-qa-score {
-  background: var(--iv-accent); color: var(--iv-surface); font-weight: 700;
-  padding: 4px 10px; border-radius: 4px; font-size: 1.0rem;
+  background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-border); font-weight: 700;
+  padding: 3px 8px; border-radius: 4px; font-size: 0.875rem; white-space: nowrap;
 }
-.iv-qa-body { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; }
-.iv-qa-col { padding: 14px; }
-.iv-qa-col + .iv-qa-col { border-left: 1px solid var(--iv-border); }
-.iv-qa-col h4 { font-size: 1.0rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin: 0 0 6px; }
+.iv-qa-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.iv-qa-col { padding: 14px; overflow-wrap: anywhere; }
+.iv-qa-col + .iv-qa-col { border-inline-start: 1px solid var(--ui-border); }
+.iv-qa-col h3 { font-size: 1rem; color: var(--ui-text); margin: 0 0 6px; }
 .iv-qa-col p { font-size: 1.0rem; color: #1e293b; line-height: 1.5; margin: 0; }
-
-.col-you h4,
-.col-ideal h4,
-.col-feedback h4 { color: #475569; }
-.col-ideal { background: transparent; }
-.col-feedback { background: transparent; }
 
 .iv-new-btn {
   display: inline-block; background: var(--iv-accent); color: var(--iv-surface); text-decoration: none;
@@ -576,6 +642,30 @@
   border: 1px solid rgba(255, 75, 75, 0.35);
   border-radius: 4px;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+
+@media (max-width: 720px) {
+  .iv-qa-body { grid-template-columns: 1fr; }
+  .iv-qa-col + .iv-qa-col { border-inline-start: 0; border-top: 1px solid var(--ui-border); }
+}
+
+@media (max-width: 540px) {
+  .iv-tab-nav { gap: 4px; }
+  .iv-tab-nav-btn {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 6px;
+    font-size: 0.8rem;
+  }
+  .iv-tab-badge,
+  .iv-status-copy { display: none; }
+  .iv-setup, .iv-verdict-card { padding: 16px; }
+  .iv-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .iv-start-btn { width: 100%; }
+  .iv-status-bar { padding-inline: 10px; }
+  .iv-status-actions { flex: 1; justify-content: space-between; }
+  .iv-bubble { max-width: 94%; }
+  .iv-input-bar { gap: 8px; }
 }
 
 /* ── Cheatsheet Container & Variables ───────────────────── */
@@ -1521,14 +1611,8 @@
 <section class="rr-page" id="ivPageWrap">
   <div class="rr-container">
     <div class="rr-header" id="ivHeader">
-      <p class="rr-eyebrow">Mock Interview 2.0</p>
-      <h1>Conversational AI Simulator</h1>
-      <p>Practice back-and-forth dialogue with realistic interviewer personas, feedback loops, and deferred scoring.</p>
-      <div class="rr-chip-row">
-          <span class="rr-chip">Dynamic state simulator</span>
-          <span class="rr-chip">Voice + silence analytics</span>
-          <span class="rr-chip">Stress test personas</span>
-      </div>
+      <h1>AI Mock Interview</h1>
+      <p>Practice an interview by voice or text and get feedback on your answers.</p>
     </div>
 
     <!-- ── Main Navigation Tabs ─────────────────── -->
@@ -1550,88 +1634,115 @@
     <!-- ── Setup Form ─────────────────────────────── -->
     <div class="iv-setup rr-form" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
 
-    {% if (user_plan or "free") != "premium" %}
-    <p class="iv-lock">Free plan: up to 3 rounds. Pressure Test mode requires Premium. <a href="/pricing">Upgrade &rarr;</a></p>
-    {% endif %}
     {% if premium_notice %}
-    <p class="iv-lock">{{ premium_notice }}</p>
+    <p class="iv-lock" role="alert">{{ premium_notice }}</p>
     {% endif %}
     <form id="ivSetupForm" action="/generate" method="post" class="iv-form-grid">
-      <div class="iv-field iv-field-full">
-        <label for="iv-selected-resume">Target Resume</label>
-        <div style="display: flex; gap: 8px; align-items: center; width: 100%;">
-          <select name="selected_resume" id="iv-selected-resume" aria-label="Target Resume" onchange="onSetupResumeChange(this)" style="flex: 1;">
-            {% for r in (selectable_resumes or []) %}
-            <option value="{{ r.id }}" {% if r.id == selected_resume_id %}selected{% endif %} data-role="{{ r.target_role }}">
-              {{ r.title }}
-            </option>
-            {% endfor %}
-            <option value="__upload__">+ Upload New Resume...</option>
-          </select>
-          <button type="button" class="cs-action-btn" onclick="triggerResumeUpload('iv-selected-resume')" aria-label="+ Upload Resume">
-            + Upload Resume
-          </button>
-        </div>
+      {% if shared_practice %}
+      <div class="iv-field-full iv-share-note">
+        <strong>Shared interview setup</strong>
+        <p id="ivPracticeNotice" role="status">Review the settings and start your own private interview.</p>
+        {% if not request.session.get('user_email') %}
+        <a href="/login" target="_blank" rel="noopener">Sign in</a> in a new tab, then refresh this page to start.
+        {% endif %}
       </div>
+      {% endif %}
+      {% set topic_rounds = {'Python': 'technical', 'SQL': 'technical', 'React': 'technical', 'System Design': 'system_design', 'Behavioral': 'behavioral'} %}
+      {% set setup_topic = (config.topic if config else '') or (default_setup.topic if default_setup else '') %}
       <div class="iv-field">
         <label for="iv-topic">Topic</label>
         <select name="topic" id="iv-topic" aria-label="Interview Topic">
-          <option value="Python">Python</option>
-          <option value="SQL">SQL</option>
-          <option value="React">React</option>
-          <option value="System Design">System Design</option>
-          <option value="Behavioral">Behavioral</option>
+          {% for topic, round_type in topic_rounds.items() %}
+          <option value="{{ topic }}" data-round-type="{{ round_type }}" {% if setup_topic == topic %}selected{% endif %}>{{ topic }}</option>
+          {% endfor %}
         </select>
-      </div>
-      <div class="iv-field">
-        <label for="iv-role">Target Role</label>
-        <input name="role" id="iv-role" type="text" placeholder="e.g. Backend Engineer" aria-label="Target Role" value="{{ (config.role if config else '') or (default_setup.role if default_setup else '') }}">
-      </div>
-      <div class="iv-field">
-        <label for="iv-company">Company Style</label>
-        <input name="company" id="iv-company" type="text" placeholder="e.g. Stripe, FAANG" aria-label="Company Style" value="{{ (config.company if config else '') or (default_setup.company if default_setup else '') }}">
       </div>
       <div class="iv-field">
         <label for="iv-round-type">Round Type</label>
         <select name="round_type" id="iv-round-type" aria-label="Round Type">
-          <option value="technical">Technical</option>
-          <option value="behavioral">Behavioral</option>
-          <option value="system_design">System Design</option>
-          <option value="mixed">Mixed</option>
+          {% set setup_round = (config.round_type if config else '') or topic_rounds.get(setup_topic, 'technical') %}
+          {% for value, label in [('technical', 'Technical'), ('behavioral', 'Behavioral'), ('system_design', 'System Design'), ('mixed', 'Mixed')] %}
+          <option value="{{ value }}" {% if setup_round == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
         </select>
       </div>
-      <div class="iv-field">
-        <label for="iv-max-rounds">Rounds</label>
-        <select name="max_rounds" id="iv-max-rounds" aria-label="Maximum Rounds">
-          {% set selected_rounds = (config.max_rounds | int) if (config and config.max_rounds) else (5 if (user_plan or "free") == "premium" else 3) %}
-          <option value="3" {% if selected_rounds == 3 %}selected{% endif %}>3</option>
-          <option value="5" {% if selected_rounds == 5 %}selected{% endif %}>5{% if (user_plan or "free") != "premium" %} (Premium){% endif %}</option>
-          {% if (user_plan or "free") == "premium" %}
-          <option value="7" {% if selected_rounds == 7 %}selected{% endif %}>7</option>
-          <option value="8" {% if selected_rounds == 8 %}selected{% endif %}>8</option>
+      <details class="iv-customize" {% if premium_notice %}open{% endif %}>
+        <summary>Customize interview</summary>
+        <div class="iv-form-grid">
+          <div class="iv-field iv-field-full">
+            <label for="iv-selected-resume">Target Resume</label>
+            <div class="iv-resume-controls">
+              <select name="selected_resume" id="iv-selected-resume" aria-label="Target Resume" onchange="onSetupResumeChange(this)">
+                {% for r in (selectable_resumes or []) %}
+                <option value="{{ r.id }}" {% if r.id == selected_resume_id %}selected{% endif %} data-role="{{ r.target_role }}">{{ r.title }}</option>
+                {% endfor %}
+                <option value="__upload__">+ Upload New Resume...</option>
+              </select>
+              <button type="button" class="cs-action-btn" onclick="triggerResumeUpload('iv-selected-resume')" aria-label="+ Upload Resume">+ Upload Resume</button>
+            </div>
+          </div>
+          <div class="iv-field">
+            <label for="iv-role">Target Role</label>
+            <input name="role" id="iv-role" type="text" placeholder="e.g. Backend Engineer" aria-label="Target Role" value="{{ (config.role if config else '') or (default_setup.role if default_setup else '') }}">
+          </div>
+          <div class="iv-field">
+            <label for="iv-company">Company Style</label>
+            <input name="company" id="iv-company" type="text" placeholder="e.g. Stripe, FAANG" aria-label="Company Style" value="{{ (config.company if config else '') or (default_setup.company if default_setup else '') }}">
+          </div>
+          <div class="iv-field">
+            <label for="iv-difficulty">Difficulty</label>
+            <select name="difficulty" id="iv-difficulty" aria-label="Interview Difficulty">
+              <option value="beginner">Beginner</option>
+              <option value="intermediate" selected>Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+          <div class="iv-field">
+            <label for="iv-max-rounds">Rounds</label>
+            <select name="max_rounds" id="iv-max-rounds" aria-label="Maximum Rounds" data-limit="{{ 8 if user_plan == 'premium' else 3 }}">
+              {% set selected_rounds = (config.max_rounds | int) if (config and config.max_rounds) else (5 if (user_plan or "free") == "premium" else 3) %}
+              <option value="3" {% if selected_rounds == 3 %}selected{% endif %}>3</option>
+              <option value="5" {% if selected_rounds == 5 %}selected{% endif %}>5{% if (user_plan or "free") != "premium" %} (Premium){% endif %}</option>
+              {% if (user_plan or "free") == "premium" %}
+              <option value="7" {% if selected_rounds == 7 %}selected{% endif %}>7</option>
+              <option value="8" {% if selected_rounds == 8 %}selected{% endif %}>8</option>
+              {% endif %}
+            </select>
+          </div>
+          <div class="iv-field iv-field-full">
+            <label for="iv-persona">Persona</label>
+            <select name="persona" id="iv-persona" aria-label="Interviewer Persona">
+              <option value="Friendly">Friendly</option>
+              <option value="Neutral" selected>Neutral</option>
+              <option value="Pressure Test" {% if (user_plan or "free") != "premium" %}disabled{% endif %}>Pressure Test (Premium)</option>
+            </select>
+          </div>
+          {% if (user_plan or "free") != "premium" %}
+          <p class="iv-lock iv-field-full">Free plan: up to 3 rounds. Pressure Test mode requires Premium. <a href="/pricing">Upgrade &rarr;</a></p>
           {% endif %}
-        </select>
-      </div>
-      <div class="iv-field">
-        <label for="iv-persona">Persona</label>
-        <select name="persona" id="iv-persona" aria-label="Interviewer Persona">
-          <option value="Friendly">Friendly</option>
-          <option value="Neutral" selected>Neutral</option>
-          <option value="Pressure Test" {% if (user_plan or "free") != "premium" %}disabled{% endif %}>Pressure Test (Premium)</option>
-        </select>
-      </div>
-      <div class="iv-field iv-field-full">
-        <label for="iv-difficulty">Difficulty</label>
-        <select name="difficulty" id="iv-difficulty" aria-label="Interview Difficulty">
-          <option value="beginner">Beginner</option>
-          <option value="intermediate" selected>Intermediate</option>
-          <option value="advanced">Advanced</option>
-        </select>
-      </div>
+        </div>
+      </details>
       <div class="iv-actions">
+        <button type="button" class="cs-action-btn" id="ivShare" aria-controls="ivSharePanel" aria-expanded="false">Share setup</button>
         <button type="submit" class="iv-start-btn">Start Interview &rarr;</button>
       </div>
+      <div class="iv-field-full" id="ivSharePanel" hidden>
+        <div class="iv-field">
+          <label for="ivShareLink">Practice link</label>
+          <p class="iv-share-note">Shares topic, round type, difficulty, rounds and persona. Each person gets their own questions and private results.</p>
+          <div class="iv-resume-controls">
+            <input type="text" readonly id="ivShareLink" style="flex:1 1 14rem;min-width:0">
+            <button type="button" class="cs-action-btn" id="ivCopyLink">Copy link</button>
+          </div>
+          <span role="status" id="ivCopyStatus"></span>
+        </div>
+      </div>
     </form>
+    <div class="iv-organizer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="var(--ui-surface)"/><path d="m8 14 3 3 5-6"/></svg>
+      <div><strong>Interview assessments</strong><p>Invite candidates to a timed interview and review their results.</p></div>
+      <a class="cs-action-btn" href="/interview/assessments">Create assessment →</a>
+    </div>
   </div>
 
   <!-- ── Chat Interface ─────────────────────────── -->
@@ -1639,7 +1750,7 @@
   <div class="iv-chat-wrap is-active" id="ivChat">
     <div id="ivChat-container" class="iv-hidden" data-persona="{{ config.persona if config else 'Neutral' }}" data-interview-id="{{ interview_id or '' }}"></div>
     <div class="iv-status-bar">
-      <span><span class="iv-status-dot"></span> Interview in progress</span>
+      <span class="iv-status-copy"><span class="iv-status-dot"></span> Interview in progress</span>
       <div class="iv-status-actions">
         <span id="ivPhaseLabel" class="iv-phase-label"></span>
         <button class="iv-end-btn" id="ivEndBtn" onclick="endInterview()" aria-label="End Interview">End Interview</button>
@@ -1648,7 +1759,10 @@
 
     <div class="iv-silence" id="ivSilence">Take your time…</div>
 
-    <div class="iv-messages" id="ivMessages" role="region" aria-label="Interview transcript" tabindex="0"></div>
+    <div class="iv-transcript">
+      <div class="iv-messages" id="ivMessages" role="region" aria-label="Interview transcript" tabindex="0"></div>
+      <button type="button" class="iv-jump-latest" id="ivJumpLatest" aria-controls="ivMessages" hidden>Jump to latest <span aria-hidden="true">↓</span></button>
+    </div>
 
     <div class="iv-input-bar" id="ivInputBar">
       <div class="iv-input-main">
@@ -1892,6 +2006,57 @@ document.addEventListener('DOMContentLoaded', () => {
   // Setup form loader
   const setupForm = document.getElementById('ivSetupForm');
   if (setupForm) {
+    const topic = document.getElementById('iv-topic');
+    const roundType = document.getElementById('iv-round-type');
+    // Only share fixed-choice fields. Role and company may come from a resume.
+    const fields = ['topic', 'round_type', 'difficulty', 'max_rounds', 'persona']
+      .map(name => setupForm.elements.namedItem(name));
+    const notice = document.getElementById('ivPracticeNotice');
+    if (notice) {
+      const params = new URLSearchParams(location.search);
+      const adjusted = [];
+      for (const field of fields) {
+        const value = params.get(field.name);
+        if ([...field.options].some(option => !option.disabled && option.value === value)
+            && (!field.dataset.limit || Number(value) <= Number(field.dataset.limit))) {
+          field.value = value;
+        } else {
+          adjusted.push(field.labels[0].textContent);
+        }
+      }
+      setupForm.querySelector('details').open = true;
+      if (adjusted.length) notice.textContent = 'Unavailable settings were replaced with your defaults: ' + adjusted.join(', ') + '.';
+    }
+    const share = document.getElementById('ivShare');
+    const panel = document.getElementById('ivSharePanel');
+    const link = document.getElementById('ivShareLink');
+    const status = document.getElementById('ivCopyStatus');
+    function updateLink() {
+      const url = new URL('/interview?practice=1', location.origin);
+      for (const field of fields) url.searchParams.set(field.name, field.value);
+      link.value = url.href;
+      status.textContent = '';
+    }
+    share.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      share.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) updateLink();
+    });
+    setupForm.addEventListener('change', updateLink);
+    document.getElementById('ivCopyLink').addEventListener('click', async () => {
+      updateLink();
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = 'Practice link copied.';
+      } catch {
+        link.focus();
+        link.select();
+        status.textContent = 'Link selected. Copy it using your device’s copy command.';
+      }
+    });
+    topic.addEventListener('change', () => {
+      roundType.value = topic.selectedOptions[0].dataset.roundType;
+    });
     setupForm.addEventListener('submit', () => {
       showLoader('Generating your interview session…');
     });
@@ -1901,6 +2066,7 @@ document.addEventListener('DOMContentLoaded', () => {
   {% if questions %}
   const wrap = document.getElementById('ivPageWrap');
   if (wrap) wrap.classList.add('chat-session-active');
+  initTranscriptScrolling();
   initVoice();
   startConversation();
   {% endif %}
@@ -1961,7 +2127,7 @@ function showTranscriptRetryBanner(msg) {
     btn.onclick = function() { startConversation(); };
     banner.appendChild(txt);
     banner.appendChild(btn);
-    chatEl.appendChild(banner);
+    document.getElementById('ivInputBar').before(banner);
   }
 }
 
@@ -2003,10 +2169,14 @@ async function startConversation() {
         }
       });
       conversationHistory = data.history.slice();
+      updatePhaseLabel();
+      if (currentPhase === 'done') {
+        await triggerFinish();
+        return;
+      }
       if (data.reply) interviewerSpeaks(data.reply);
       transcriptLoaded = true;
       setComposerEnabled(true);
-      updatePhaseLabel();
       startSilenceTimer();
     } else if (data.reply) {
       currentPhase = data.phase || 'warmup';
@@ -2037,7 +2207,7 @@ function showSendError(msg) {
     errEl.id = 'ivSendError';
     errEl.setAttribute('role', 'alert');
     errEl.style.cssText = 'margin:6px 0;padding:8px 12px;border-radius:6px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;font-size:0.88rem;';
-    host.insertBefore(errEl, host.firstChild);
+    host.before(errEl);
   }
   errEl.textContent = msg;
 }
@@ -2051,7 +2221,7 @@ let pendingTurnId = null;
 let pendingTurnText = '';
 
 async function sendMessage() {
-  if (!transcriptLoaded) return;
+  if (!transcriptLoaded || currentPhase === 'done' || scoringInProgress) return;
   const input = document.getElementById('ivInput');
   const text = (input.value || '').trim();
   if (!text) return;
@@ -2086,9 +2256,9 @@ async function sendMessage() {
     });
     const data = await res.json();
     removeTypingIndicator();
-    setInputEnabled(true);
 
     if (!res.ok || (data && data.error) || !data || !data.reply) {
+      setInputEnabled(!scoringInProgress);
       showSendError((data && data.error) || 'Failed to save your reply. Your draft is preserved — please try again.');
       return;
     }
@@ -2111,12 +2281,13 @@ async function sendMessage() {
 
     if (data.phase === 'done') {
       setTimeout(triggerFinish, 2000);
-    } else {
+    } else if (!scoringInProgress) {
+      setInputEnabled(true);
       startSilenceTimer();
     }
   } catch(e) {
     removeTypingIndicator();
-    setInputEnabled(true);
+    setInputEnabled(!scoringInProgress && currentPhase !== 'done');
     showSendError('Network error while saving your reply. Your draft is preserved — please try again.');
   }
 }
@@ -2154,13 +2325,17 @@ function showFinishRetryBanner(msg) {
     btn.onclick = function() { triggerFinish(); };
     banner.appendChild(txt);
     banner.appendChild(btn);
-    chatEl.appendChild(banner);
+    document.getElementById('ivInputBar').before(banner);
   }
   const txtEl = document.getElementById('ivFinishRetryText');
   if (txtEl) txtEl.textContent = msg || 'Temporary error scoring your session. Please retry.';
 }
 
+let scoringInProgress = false;
+
 async function triggerFinish() {
+  if (scoringInProgress || document.getElementById('ivVerdict').style.display === 'block') return;
+  scoringInProgress = true;
   clearSilenceTimer();
   const prevBanner = document.getElementById('ivFinishRetryBanner');
   if (prevBanner) prevBanner.remove();
@@ -2193,6 +2368,8 @@ async function triggerFinish() {
     hideLoader();
     if (endBtn) endBtn.style.display = '';
     showFinishRetryBanner('Network error while scoring your session. Please retry.');
+  } finally {
+    scoringInProgress = false;
   }
 }
 
@@ -2210,15 +2387,20 @@ function showVerdict(data) {
   const decision = hr.decision || 'Unknown';
   const confidence = hr.confidence || '';
   const summary = hr.summary || '';
-  const panelNotes = hr.panel_notes || [];
-  const curiosity = (hr.curiosity_score || {});
-  const qScore = data.questions_score || {};
+  const panelNotes = Array.isArray(hr.panel_notes) ? hr.panel_notes.filter(note => typeof note === 'string') : [];
+  const curiosity = hr.curiosity_score || {};
+  const rounds = Array.isArray(data.qa_history) ? data.qa_history : [];
+  const priorityRound = rounds
+    .filter(item => !item.grading_unavailable && Number.isFinite(item.score) && item.improvements?.[0])
+    .sort((first, second) => first.score - second.score)[0];
+  const improvementPrefix = 'Key improvement area: ';
+  const savedImprovement = panelNotes.find(note => note.startsWith(improvementPrefix));
+  const nextPractice = priorityRound?.improvements[0] || savedImprovement?.slice(improvementPrefix.length);
+  const supportingNotes = panelNotes.filter(note =>
+    !note.startsWith('Average rubric score across session:') && note !== `${improvementPrefix}${nextPractice}`);
 
-  // Gap 5: show partial result notice if scoring was cut short
-  const partialNotice = data.partial
-    ? `<div class="iv-partial-notice" style="background-color:var(--iv-bg-subtle); border:1px solid var(--iv-border); border-radius:8px; padding:12px 16px; font-size:1.0rem; color:var(--ui-text, #1e293b); margin-top:12px; text-align:left;">
-        Scoring timed out. Some rounds show a default baseline score — the full session transcript is preserved.
-       </div>` : '';
+  const partialNotice = data.partial || rounds.some(item => item.grading_unavailable)
+    ? `<p class="iv-partial-notice">Scoring was incomplete. The session score uses the answers that were graded.</p>` : '';
 
   const safeDecision = escapeHtml(decision);
   const safeConfidence = escapeHtml(confidence);
@@ -2227,23 +2409,20 @@ function showVerdict(data) {
   const safeCuriosityNotes = escapeHtml(curiosity.notes || '');
 
   document.getElementById('ivVerdictCard').innerHTML = `
-    <div class="iv-verdict-title">Hiring Decision Simulator</div>
-    <div class="iv-verdict-decision">${safeDecision}</div>
-    <div class="iv-verdict-score">Session Score: <strong>${safeScore}/10</strong> &middot; Confidence: ${safeConfidence}</div>
-    <p style="color:var(--ui-text, #1e293b); font-size:1.0rem; margin:10px 0 0">${safeSummary}</p>
-    ${panelNotes.length ? `<ul class="iv-panel-notes">${panelNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
-    ${curiosity.notes ? `<div class="iv-curiosity">Candidate inquiry evaluation: <strong>${escapeHtml(curiosity.score || 0)}/10</strong> — ${safeCuriosityNotes}</div>` : ''}
-    <div class="iv-verdict-meta">
-      <span class="iv-verdict-badge">Score: ${safeScore}/10</span>
-      <span class="iv-verdict-badge">${safeDecision}</span>
-      <span class="iv-verdict-badge">${safeConfidence} confidence</span>
+    <h2 class="iv-verdict-title">Interview results</h2>
+    <div class="iv-verdict-overview">
+      <p class="iv-verdict-score">Session score <strong>${safeScore}/10</strong></p>
+      <p class="iv-verdict-decision">${safeDecision}${confidence ? ` &middot; ${safeConfidence} confidence` : ''}</p>
     </div>
     ${partialNotice}
+    ${nextPractice ? `<section class="iv-next-practice"><h3>Focus for next time</h3><p>${escapeHtml(nextPractice)}</p></section>` : ''}
+    ${summary ? `<p class="iv-verdict-summary">${safeSummary}</p>` : ''}
+    ${supportingNotes.length ? `<ul class="iv-panel-notes">${supportingNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
+    ${curiosity.notes ? `<div class="iv-curiosity">Candidate inquiry evaluation: <strong>${escapeHtml(curiosity.score || 0)}/10</strong> — ${safeCuriosityNotes}</div>` : ''}
   `;
 
   const qaList = document.getElementById('ivQaList');
-  qaList.innerHTML = '';
-  (data.qa_history || []).forEach((item, i) => {
+  qaList.innerHTML = rounds.map((item, i) => {
     const rubric = item.rubric || {};
     const rubricHtml = Object.keys(rubric).length
       ? `<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">${Object.entries(rubric).map(([k, v]) =>
@@ -2252,24 +2431,25 @@ function showVerdict(data) {
 
     const strengths = (item.strengths || []).map(s => `<li style="font-size:1.0rem; margin-bottom:4px;">+ ${escapeHtml(s)}</li>`).join('');
     const improvements = (item.improvements || []).map(s => `<li style="font-size:1.0rem; margin-bottom:4px;">&rarr; ${escapeHtml(s)}</li>`).join('');
-    const qTitle = item.question ? (item.question.substring(0, 70) + (item.question.length > 70 ? '…' : '')) : 'Opening';
+    const question = item.question || 'Opening';
+    const roundScore = item.grading_unavailable ? 'Not graded' : `${(Number(item.score) || 0).toFixed(1)}/10`;
 
-    qaList.innerHTML += `
-      <div class="iv-qa-item">
-        <div class="iv-qa-header">
-          <span>Round ${i+1}: ${escapeHtml(qTitle)}</span>
-          <span class="iv-qa-score">${escapeHtml((Number(item.score)||0).toFixed(1))}/10</span>
-        </div>
+    return `
+      <details class="iv-qa-item">
+        <summary class="iv-qa-header">
+          <span class="iv-qa-question">Round ${i + 1}: ${escapeHtml(question)}</span>
+          <span class="iv-qa-score">${escapeHtml(roundScore)}</span>
+        </summary>
         <div class="iv-qa-body">
-          <div class="iv-qa-col col-you"><h4>Your Answer</h4><p>${escapeHtml(item.user_answer || '')}</p>${rubricHtml}</div>
-          <div class="iv-qa-col col-ideal"><h4>Ideal Answer</h4><p>${escapeHtml(item.ideal_answer || 'N/A')}</p></div>
-          <div class="iv-qa-col col-feedback"><h4>Feedback</h4>
+          <div class="iv-qa-col"><h3>Your answer</h3><p>${escapeHtml(item.user_answer || '')}</p>${rubricHtml}</div>
+          <div class="iv-qa-col"><h3>Sample answer</h3><p>${escapeHtml(item.ideal_answer || 'N/A')}</p></div>
+          <div class="iv-qa-col"><h3>Feedback</h3>
             ${strengths ? `<ul style="list-style:none; margin:0 0 8px; padding-left:0; font-size:1.0rem;">${strengths}</ul>` : ''}
             ${improvements ? `<ul style="list-style:none; margin:0; padding-left:0; font-size:1.0rem;">${improvements}</ul>` : ''}
           </div>
         </div>
-      </div>`;
-  });
+      </details>`;
+  }).join('');
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2419,8 +2599,8 @@ function startSilenceTimer() {
   silenceTimer = setTimeout(() => {
     if (currentPhase === 'warmup' || currentPhase === 'interview') {
       if (PERSONA === 'Pressure Test') {
-        silenceEl.textContent = '\u23F1 Take your time \u2014 but we are about halfway through our session.';
-        interviewerSpeaks('Take your time. We are about halfway through our session.');
+        silenceEl.textContent = 'Start with your key assumption.';
+        interviewerSpeaks('Start with your key assumption.');
       } else if (PERSONA === 'Friendly') {
         silenceEl.textContent = 'No rush — what\'s your initial instinct on this?';
         interviewerSpeaks('No rush — what\'s your initial instinct on this?');
@@ -2444,6 +2624,34 @@ function resetSilenceTimer() {
 }
 
 // ── UI helpers ─────────────────────────────────────────────────
+let followTranscript = true;
+
+function initTranscriptScrolling() {
+  const transcript = document.getElementById('ivMessages');
+  const jump = document.getElementById('ivJumpLatest');
+  transcript.addEventListener('scroll', () => {
+    if (!transcript.clientHeight) return;
+    const distance = transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop;
+    followTranscript = distance <= 40;
+    jump.hidden = followTranscript;
+  });
+  jump.addEventListener('click', () => {
+    followTranscript = true;
+    transcript.focus({ preventScroll: true });
+    keepTranscriptAtLatest(transcript);
+  });
+  new ResizeObserver(() => keepTranscriptAtLatest(transcript)).observe(transcript);
+}
+
+function keepTranscriptAtLatest(transcript) {
+  if (!transcript.clientHeight) return;
+  if (transcript.scrollHeight <= transcript.clientHeight) followTranscript = true;
+  if (followTranscript) {
+    transcript.scrollTop = transcript.scrollHeight;
+    document.getElementById('ivJumpLatest').hidden = true;
+  }
+}
+
 function addMessage(speaker, text) {
   const container = document.getElementById('ivMessages');
   const avatarLetter = speaker === 'interviewer' ? 'AI' : 'Me';
@@ -2465,7 +2673,7 @@ function addMessage(speaker, text) {
       ${replayBtn}
     </div>`;
   container.appendChild(div);
-  container.scrollTop = container.scrollHeight;
+  keepTranscriptAtLatest(container);
 }
 
 function addTypingIndicator() {
@@ -2476,7 +2684,7 @@ function addTypingIndicator() {
   div.innerHTML = `<div class="iv-avatar">AI</div>
     <div class="iv-typing"><span></span><span></span><span></span></div>`;
   container.appendChild(div);
-  container.scrollTop = container.scrollHeight;
+  keepTranscriptAtLatest(container);
 }
 
 function removeTypingIndicator() {
@@ -2594,7 +2802,7 @@ function switchMainTab(tab) {
     viewCs.hidden = true;
     viewCs.style.display = 'none';
     viewSim.hidden = false;
-    viewSim.style.display = 'block';
+    viewSim.style.display = '';
     if (window.location.hash === '#cheatsheet') {
       history.pushState(null, null, ' ');
     }

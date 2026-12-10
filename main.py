@@ -1,11 +1,12 @@
 from core import app
-from routers import admin, auth, coding, interview, pages, resume
+from routers import admin, assessments, auth, coding, interview, pages, resume
 from routers.api.v1 import api_v1_router
 
 app.include_router(api_v1_router)
 app.include_router(auth.router)
 app.include_router(resume.router)
 app.include_router(interview.router)
+app.include_router(assessments.router)
 app.include_router(coding.router)
 app.include_router(admin.router)
 app.include_router(pages.router)

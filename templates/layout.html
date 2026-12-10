@@ -91,7 +91,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/static/styles.min.css?v=89">
   <link rel="stylesheet" href="/theme-tokens.css?domain=animejs.com">
+  {% if not request.url.path.startswith('/interview/assessments') %}
   <script defer src="/static/clarity.js"></script>
+  {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 
