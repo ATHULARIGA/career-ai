@@ -62,6 +62,25 @@
       });
     }
 
+    // Feature sections start visible, including without JavaScript or with reduced motion.
+    if ("IntersectionObserver" in window && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      const sections = document.querySelectorAll("[data-motion-section]");
+      if (sections.length) {
+        const observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
+            entry.target.classList.add("motion-arrived");
+            observer.unobserve(entry.target);
+          }
+        }, { threshold: 0.5 });
+        for (const section of sections) {
+          // Let the page entrance handle sections already mostly in view.
+          const bounds = section.getBoundingClientRect();
+          if (bounds.top + bounds.height / 2 >= window.innerHeight) observer.observe(section);
+        }
+      }
+    }
+
     const items = document.querySelectorAll(".reveal-on-scroll");
     if (items.length > 0) {
       if (!("IntersectionObserver" in window)) {

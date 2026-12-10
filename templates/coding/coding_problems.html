@@ -1141,7 +1141,7 @@
         {% endif %}
 
         {% if progress %}
-        <div class="rr-form cp-side-card">
+        <div class="rr-form cp-side-card" data-motion-section>
           <div style="display:flex; justify-content:space-between; align-items:baseline;">
             <p class="cp-daily-eyebrow" style="margin:0;">Progress:</p>
             <strong style="font-size:0.95rem;">{{ progress.solved }}/{{ progress.total }} ({{ progress.pct }}%)</strong>
@@ -1157,7 +1157,7 @@
         </div>
         {% endif %}
 
-        <div class="rr-form cp-side-card">
+        <div class="rr-form cp-side-card" data-motion-section>
           <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Timed Coding Challenges</p>
           <p class="cp-progress-meta" style="margin:0 0 10px;">Solve a timed set &amp; get an end-of-challenge report.</p>
           <form method="post" action="/coding/challenge/start" style="display:flex; flex-direction:column; gap:8px; margin:0;">
@@ -1170,7 +1170,7 @@
           </form>
         </div>
 
-        <div class="rr-form cp-side-card">
+        <div class="rr-form cp-side-card" data-motion-section>
           <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Shareable Coding Rounds</p>
           <p class="cp-progress-meta" style="margin:0 0 10px;">Schedule a test with custom or bank questions &amp; get emailed results.</p>
           <a href="/coding/rounds/new" class="btn-secondary cp-header-btn" style="display:block; text-align:center;">Schedule Coding Round &rarr;</a>

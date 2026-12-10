@@ -1629,7 +1629,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     </div>
 
     <!-- ── View Pane 1: Simulator (Setup, Chat, Verdict) ─────────────────── -->
-    <div id="viewSimulator" class="iv-view-pane active" role="tabpanel" aria-labelledby="tabBtnSimulator" tabindex="0">
+    <div id="viewSimulator" class="iv-view-pane active" role="tabpanel" aria-labelledby="tabBtnSimulator" tabindex="0" data-motion-panel>
 
     <!-- ── Setup Form ─────────────────────────────── -->
     <div class="iv-setup rr-form" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
@@ -1814,7 +1814,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   </div> <!-- #viewSimulator -->
 
   <!-- ── View Pane 2: Technology Cheat Sheets ─────────────── -->
-  <div id="viewCheatsheet" class="iv-view-pane" role="tabpanel" aria-labelledby="tabBtnCheatsheet" tabindex="0" hidden style="display: none;">
+  <div id="viewCheatsheet" class="iv-view-pane" role="tabpanel" aria-labelledby="tabBtnCheatsheet" tabindex="0" hidden data-motion-panel style="display: none;">
     <div class="cs-wrap">
       
       {% if request.session.get("user_email") %}

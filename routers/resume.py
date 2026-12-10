@@ -969,8 +969,8 @@ def view_dashboard_demo(request: Request):
     return templates.TemplateResponse(request=request, name="dashboard.html", context={
         "request": request,
         "report": demo_report,
+        "is_sample_report": True,
         "resume_versions": version_history,
-        "user_plan": "premium",
         "progress": {
             "resume_runs_7d": 4,
             "resume_avg_7d": 8.7,

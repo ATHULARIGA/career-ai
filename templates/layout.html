@@ -91,6 +91,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/static/styles.min.css?v=89">
   <link rel="stylesheet" href="/theme-tokens.css?domain=animejs.com">
+  <link rel="stylesheet" href="/static/page-motion.css?v=1">
   {% if not request.url.path.startswith('/interview/assessments') %}
   <script defer src="/static/clarity.js"></script>
   {% endif %}
@@ -197,7 +198,7 @@
     </div>
   </nav>
 
-  <main id="main-content">
+  <main id="main-content"{% if request.url.path != "/" and not request.url.path.startswith("/admin") %} data-feature-motion{% endif %}>
     {% block content %}
     {% endblock %}
   </main>
@@ -217,7 +218,7 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=2" defer></script>
+  <script src="/static/app.js?v=4" defer></script>
 </body>
 
 </html>

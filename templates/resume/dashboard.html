@@ -2,12 +2,33 @@
 {% block title %}Resume ATS Audit Report | ResuMate{% endblock %}
 {% block meta_desc %}Comprehensive AI analysis of dimensional ATS score, keyword coverage, recruiter simulation, and tailored gap fixes.{% endblock %}
 
+{% block extra_head %}
+<style>
+.rd-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.rd-actions > a, .rd-actions button { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+    .rd-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+    .rd-actions > a, .rd-actions button {
+        min-width: 0;
+        box-sizing: border-box;
+        justify-content: center;
+        text-align: center;
+    }
+    .rd-actions > form > button { width: 100%; height: 100%; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <section class="rd-page">
     <div class="rd-container">
         <header class="rd-header">
             <div>
-                <p class="rd-eyebrow">Advanced Resume Review</p>
+                <p class="rd-eyebrow">{{ "Sample Resume Review" if is_sample_report else "Advanced Resume Review" }}</p>
                 <h1>Candidate report</h1>
                 <p class="rd-meta">
                     {% if analysis_inputs.target_role %}
@@ -20,6 +41,14 @@
                 </p>
             </div>
             <div class="rd-actions">
+                {% if is_sample_report %}
+                <a href="/resume/demo/fix" class="btn-secondary">View Sample LaTeX</a>
+                {% if request.session.get("user_email") %}
+                <a href="/resume" class="btn-primary">Review Your Resume</a>
+                {% else %}
+                <a href="/login?message=Sign+in+to+review+your+resume." class="btn-primary">Sign In to Review Your Resume</a>
+                {% endif %}
+                {% else %}
                 <a href="/resume" class="btn-secondary">New Review</a>
                 {% if (user_plan or "free") == "premium" %}
                 <a href="/resume/export?format=json" class="btn-secondary">Export JSON</a>
@@ -38,6 +67,7 @@
                 <button type="button" class="btn-primary" onclick="openFixModal()">Tailor LaTeX Resume</button>
                 {% endif %}
                 <a href="/interview/new" class="btn-primary">Mock Interview</a>
+                {% endif %}
             </div>
         </header>
 
@@ -62,7 +92,7 @@
             <button type="button" class="rd-tab-btn" data-target="tab-multirole">Compare Roles</button>
         </nav>
 
-        <div id="tab-overview" class="rd-tab-content rd-active-section">
+        <div id="tab-overview" data-motion-panel class="rd-tab-content rd-active-section">
             <section class="rd-score-grid rd-score-grid-4">
                 <div class="rd-stat">
                     <p>Overall Score</p>
@@ -169,7 +199,7 @@
             </section>
         </div>
 
-        <div id="tab-deepdive" class="rd-tab-content">
+        <div id="tab-deepdive" data-motion-panel class="rd-tab-content">
             <div class="rd-grid-2">
                 <section class="rd-panel">
                     <h2>Evidence-based findings</h2>
@@ -243,7 +273,7 @@
             </div>
         </div>
 
-        <div id="tab-nextsteps" class="rd-tab-content">
+        <div id="tab-nextsteps" data-motion-panel class="rd-tab-content">
             <div class="rd-grid-2">
                 <section class="rd-panel">
                     <h2>Interview handoff</h2>
@@ -253,10 +283,14 @@
                         <li>{{ q }}</li>
                         {% endfor %}
                     </ol>
+                    {% if request.session.get("user_email") %}
                     <form action="/interview/from-resume" method="post">
                         <input type="hidden" name="questions_json" value='{{ (report.interview_questions or [])|tojson }}'>
                         <button type="submit" class="btn-primary rd-inline-button">Start interview with these questions</button>
                     </form>
+                    {% else %}
+                    <a href="/login?message=Sign+in+to+start+a+mock+interview." class="btn-primary rd-inline-button">Sign In to Start a Mock Interview</a>
+                    {% endif %}
                     {% else %}
                     <p class="rd-empty">No interview questions generated.</p>
                     {% endif %}
@@ -275,7 +309,7 @@
             </div>
         </div>
 
-        <div id="tab-history" class="rd-tab-content">
+        <div id="tab-history" data-motion-panel class="rd-tab-content">
             {% if progress %}
             <section class="rd-panel rd-panel-mb">
                 <h2>Progress Snapshot (Last 7 days)</h2>
@@ -323,14 +357,14 @@
                     <div class="rd-link">
                         <div class="rd-run-header">
                             <p class="rd-link-url">{{ v.target_role or "General role" }}</p>
-                            {% if prev_v %}
-                            <a href="/resume/compare?current_id={{ v.id }}&previous_id={{ prev_v.id }}" class="rd-run-chip-compare">Compare delta</a>
+                            {% if prev_v or is_sample_report %}
+                            <a href="{{ '/resume/compare/demo' if is_sample_report else '/resume/compare?current_id=' ~ v.id ~ '&previous_id=' ~ prev_v.id }}" class="rd-run-chip-compare">{{ "View Sample Comparison" if is_sample_report else "Compare delta" }}</a>
                             {% endif %}
                         </div>
                         <p class="rd-link-status">Overall {{ v.overall }} &middot; ATS {{ v.ats }} &middot; Coverage {{ v.keyword_coverage }}%</p>
                         <p class="rd-muted">{{ v.status or "Reviewed" }} &middot; {{ v.timestamp | format_ts }}</p>
                         <div class="rd-run-footer">
-                            <a href="/resume/{{ v.id }}/cover_letter" class="rd-run-chip-cover">Generate Cover Letter</a>
+                            <a href="{{ '/resume/demo/cover-letter' if is_sample_report else '/resume/' ~ v.id ~ '/cover_letter' }}" class="rd-run-chip-cover">{{ "View Sample Cover Letter" if is_sample_report else "Generate Cover Letter" }}</a>
                         </div>
                     </div>
                     {% endfor %}
@@ -339,9 +373,17 @@
             {% endif %}
         </div>
 
-        <div id="tab-multirole" class="rd-tab-content">
+        <div id="tab-multirole" data-motion-panel class="rd-tab-content">
             <section class="rd-panel rd-panel-mb">
                 <h2>Test Fit for Another Role</h2>
+                {% if is_sample_report %}
+                <p class="rd-subtitle">Run a review on your own resume to compare its fit across roles.</p>
+                {% if request.session.get("user_email") %}
+                <a href="/resume" class="btn-primary">Review Your Resume</a>
+                {% else %}
+                <a href="/login?message=Sign+in+to+review+your+resume." class="btn-primary">Sign In to Review Your Resume</a>
+                {% endif %}
+                {% else %}
                 <p class="rd-subtitle">Compare your current resume against different Job Descriptions (Max 5 items).</p>
 
                 {% if report.multi_fit_error %}
@@ -374,6 +416,7 @@
                         <button type="submit" class="rd-fit-btn">Check Fit</button>
                     </div>
                 </form>
+                {% endif %}
             </section>
 
             <section class="rd-panel">
@@ -408,9 +451,11 @@
                                 <td class="rd-td-match">{{ f.match or 0 }}%</td>
                                 <td class="rd-td">{{ f.summary or "N/A" }}</td>
                                 <td class="rd-td">
+                                    {% if not is_sample_report %}
                                     <form method="post" action="/resume/{{ report.id or 0 }}/test_fit/remove/{{ loop.index0 }}" style="display:inline;">
                                         <button type="submit" class="rd-remove-link" style="background:none;border:0;padding:0;cursor:pointer;" aria-label="Remove {{ f.role }}">Remove</button>
                                     </form>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}
@@ -426,6 +471,7 @@
 </section>
 
 <!-- Fix My Resume Modal -->
+{% if not is_sample_report %}
 <div id="fixResumeModal" class="rd-modal" role="dialog" aria-modal="true" aria-labelledby="fixModalTitle">
   <div class="rd-modal-card">
     <button type="button" onclick="closeFixModal()" class="rd-modal-close" aria-label="Close modal">&times;</button>
@@ -446,6 +492,7 @@
     </form>
   </div>
 </div>
+{% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
