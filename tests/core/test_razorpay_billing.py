@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 import db.backend as db
 import routers.billing as billing
+from core.app import init_all_tables
 from core.database import _ensure_auth_tables
 from main import app
 
@@ -35,7 +36,9 @@ def _login_client(client: TestClient, user_id: int, email: str) -> None:
     pass
 
 
-def test_razorpay_order_verify_and_webhook(monkeypatch):
+def test_razorpay_order_verify_and_webhook(monkeypatch, tmp_path):
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "billing.db"))
+    init_all_tables()
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_123456")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "rzp_secret_abcdef")
     monkeypatch.setenv("RAZORPAY_WEBHOOK_SECRET", "whsec_test_999")
@@ -98,6 +101,41 @@ def test_razorpay_order_verify_and_webhook(monkeypatch):
     assert order_res.json()["key_id"] == "rzp_test_123456"
     assert "rzp_secret_abcdef" not in order_res.text
     assert client.post("/billing/razorpay/verify", json={}).status_code == 400
+
+    # The Admin form changes the displayed price and future orders only.
+    price_path = "/admin/premium/price"
+    admin = TestClient(app, follow_redirects=False)
+    for non_admin in (admin, client):
+        response = non_admin.post(price_path, data={"amount_inr": "1"})
+        assert response.headers["location"] == "/admin-login"
+    monkeypatch.setenv("ADMIN_USERNAME", "billing-admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "BillingConsole123!")
+    login = admin.post("/admin-login", data={"username": "billing-admin", "password": "BillingConsole123!"})
+    assert login.headers["location"] == "/admin"
+    assert 'value="499"' in admin.get("/admin/premium").text
+    assert admin.post(price_path, data={"amount_inr": "1"}, headers={"Origin": "https://example.com"}).status_code == 403
+    for invalid in ("0.99", "-5", "12.345", "21474836.48"):
+        response = admin.post(price_path, data={"amount_inr": invalid})
+        assert response.headers["location"] == "/admin/premium?status=invalid-price"
+    assert "Pay ₹499 with Razorpay" in client.get("/pricing").text
+
+    saved = admin.post(price_path, data={"amount_inr": "299.50"})
+    assert saved.headers["location"] == "/admin/premium?status=price-saved"
+    assert "Premium price updated to ₹299.50." in admin.get(saved.headers["location"]).text
+    pricing_html = client.get("/pricing").text
+    assert "Pay ₹299.50 with Razorpay" in pricing_html
+    assert 'data-amount-paise="29950"' in pricing_html
+
+    gateway.order.create.reset_mock()
+    stale_order = client.post("/billing/razorpay/order", json={"expected_amount": 49900}, headers={"Accept": "application/json"})
+    assert stale_order.status_code == 409
+    assert "Refresh this page" in stale_order.json()["error"]
+    gateway.order.create.assert_not_called()
+    gateway.order.create.return_value = {"id": "order_test_new_price", "amount": 29950, "currency": "INR"}
+    new_order = client.post("/billing/razorpay/order", json={"expected_amount": 29950})
+    assert new_order.status_code == 200
+    assert new_order.json()["amount"] == 29950
+    assert gateway.order.create.call_args.args[0]["amount"] == 29950
 
     # 4. Reject invalid payment signature
     bad_verify = client.post(

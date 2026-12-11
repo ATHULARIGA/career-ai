@@ -1,3 +1,5 @@
+import re
+from decimal import Decimal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
@@ -11,6 +13,15 @@ from fastapi.responses import (
 
 from core import *
 from core.config import PUBLIC_BASE_URL
+from routers.billing import (
+    MAX_PREMIUM_PRICE_PAISE,
+    PREMIUM_PRICE_SETTING,
+    _razorpay_config,
+    format_premium_price_inr,
+    get_premium_price_paise,
+    razorpay_checkout_enabled,
+)
+from services.analytics.admin_analytics import set_setting
 
 router = APIRouter()
 CURATED_CODING_PROBLEMS = {problem["id"]: problem for problem in DEFAULT_PROBLEMS}
@@ -454,9 +465,9 @@ def pricing_page(request: Request):
         latest_request = cur.fetchone()
     finally:
         conn.close()
-    from routers.billing import _razorpay_config, razorpay_checkout_enabled
-    rzp_key_id, rzp_key_secret, _wh, rzp_amount_paise, rzp_days = _razorpay_config()
+    rzp_key_id, rzp_key_secret, _wh, rzp_days = _razorpay_config()
     razorpay_enabled = razorpay_checkout_enabled(rzp_key_id, rzp_key_secret)
+    rzp_amount_paise = get_premium_price_paise()
     return templates.TemplateResponse(
         request=request,
         name="pricing.html",
@@ -466,9 +477,11 @@ def pricing_page(request: Request):
             "latest_request": latest_request,
             "status": (request.query_params.get("status") or "").strip().lower(),
             "razorpay_enabled": razorpay_enabled,
-            "razorpay_amount_inr": rzp_amount_paise // 100,
+            "razorpay_amount_paise": rzp_amount_paise,
+            "razorpay_amount_inr": format_premium_price_inr(rzp_amount_paise),
             "razorpay_days": rzp_days,
         },
+        headers={"Cache-Control": "no-store"},
     )
 
 
@@ -998,10 +1011,29 @@ def admin_premium_page(request: Request):
             **admin_context_payload(request, include_coding_problems=True),
             "request": request,
             "premium_requests": premium_requests,
+            "premium_price_inr": format_premium_price_inr(get_premium_price_paise()),
             "active_admin_page": "premium",
             "status": (request.query_params.get("status") or "").strip().lower(),
         },
     )
+
+
+@router.post("/admin/premium/price")
+def admin_update_premium_price(request: Request, amount_inr: str = Form("")):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+
+    amount_inr = amount_inr.strip()
+    if not re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,2})?", amount_inr):
+        return RedirectResponse("/admin/premium?status=invalid-price", status_code=303)
+    amount_paise = int(Decimal(amount_inr) * 100)
+    if not 100 <= amount_paise <= MAX_PREMIUM_PRICE_PAISE:
+        return RedirectResponse("/admin/premium?status=invalid-price", status_code=303)
+
+    set_setting(PREMIUM_PRICE_SETTING, str(amount_paise))
+    actor = request.session.get("admin_user") or request.session.get("user_email") or "admin"
+    log_audit(actor, "premium_price_updated", f"amount_paise={amount_paise}")
+    return RedirectResponse("/admin/premium?status=price-saved", status_code=303)
 
 
 @router.post("/admin/premium/{premium_request_id}/approve")

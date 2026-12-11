@@ -18,12 +18,18 @@ from pydantic import BaseModel, Field, ValidationError
 
 import db.backend as db
 from core.security import is_admin_session, is_premium_user
-from services.analytics.admin_analytics import log_audit
+from services.analytics.admin_analytics import get_setting, log_audit
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _payment_table_initialized = False
+PREMIUM_PRICE_SETTING = "premium_price_paise"
+MAX_PREMIUM_PRICE_PAISE = 2_147_483_647  # payment_orders.amount_paise is a PostgreSQL INTEGER.
+
+
+class RazorpayOrderRequest(BaseModel):
+    expected_amount: int = Field(..., strict=True, ge=100)
 
 
 class RazorpayVerifyRequest(BaseModel):
@@ -34,14 +40,25 @@ class RazorpayVerifyRequest(BaseModel):
     razorpay_signature: str = Field(..., pattern=r"^[a-fA-F0-9]{64}$")
 
 
-def _razorpay_config() -> tuple[str, str, str, int, int]:
+def get_premium_price_paise() -> int:
+    saved_price = get_setting(PREMIUM_PRICE_SETTING)
+    if saved_price:
+        return int(saved_price)
+    return max(100, int(os.getenv("RAZORPAY_PREMIUM_AMOUNT_PAISE") or 49900))
+
+
+def format_premium_price_inr(amount_paise: int) -> str:
+    rupees, paise = divmod(amount_paise, 100)
+    return f"{rupees}.{paise:02d}" if paise else str(rupees)
+
+
+def _razorpay_config() -> tuple[str, str, str, int]:
     """Reads live Razorpay config (supports test monkeypatching via env)."""
     key_id = (os.getenv("RAZORPAY_KEY_ID") or "").strip().strip("'\"")
     key_secret = (os.getenv("RAZORPAY_KEY_SECRET") or "").strip().strip("'\"")
     webhook_secret = (os.getenv("RAZORPAY_WEBHOOK_SECRET") or "").strip().strip("'\"")
-    amount_paise = max(100, int(os.getenv("RAZORPAY_PREMIUM_AMOUNT_PAISE") or 49900))
     premium_days = max(0, int(os.getenv("RAZORPAY_PREMIUM_DAYS") or 30))
-    return key_id, key_secret, webhook_secret, amount_paise, premium_days
+    return key_id, key_secret, webhook_secret, premium_days
 
 
 def _razorpay_key_prefix(key_id: str) -> str:
@@ -172,15 +189,18 @@ def _verify_webhook_signature(raw_body: bytes, signature: str, webhook_secret: s
 
 
 @router.post("/billing/razorpay/order")
-def create_razorpay_order(request: Request):
+def create_razorpay_order(request: Request, quote: Optional[RazorpayOrderRequest] = None):
     """Creates a Razorpay order for the authenticated user."""
     if not request.session.get("user_id") or is_admin_session(request):
         raise HTTPException(status_code=401, detail="Authentication required.")
     if is_premium_user(request):
         raise HTTPException(status_code=400, detail="Your account is already on Premium.")
 
-    key_id, key_secret, _wh, amount_paise, _days = _razorpay_config()
+    key_id, key_secret, _wh, _days = _razorpay_config()
     _require_checkout_config(key_id, key_secret)
+    amount_paise = get_premium_price_paise()
+    if quote is not None and quote.expected_amount != amount_paise:
+        raise HTTPException(status_code=409, detail="The Premium price changed. Refresh this page before continuing.")
 
     user_id = int(request.session.get("user_id") or 0)
     user_email = (request.session.get("user_email") or "").strip().lower()
@@ -194,6 +214,13 @@ def create_razorpay_order(request: Request):
             {"amount": amount_paise, "currency": "INR", "receipt": receipt},
             timeout=10.0,
         )
+    except razorpay.errors.BadRequestError as exc:
+        description = " ".join(str(exc).replace(key_secret, "[redacted]").replace(key_id, "[redacted]").split())
+        logger.warning(
+            "Razorpay rejected the order (amount_paise=%s, key_prefix=%s): %s",
+            amount_paise, _razorpay_key_prefix(key_id), description[:200],
+        )
+        raise HTTPException(status_code=500, detail="Could not create Razorpay order.") from exc
     except Exception as exc:
         logger.warning("Razorpay order creation failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=500, detail="Could not create Razorpay order.") from exc
@@ -241,7 +268,7 @@ def verify_razorpay_payment(request: Request, payload: Optional[dict] = None):
     if not request.session.get("user_id") or is_admin_session(request):
         raise HTTPException(status_code=401, detail="Authentication required.")
 
-    key_id, key_secret, _wh, _amt, premium_days = _razorpay_config()
+    key_id, key_secret, _wh, premium_days = _razorpay_config()
     _require_checkout_config(key_id, key_secret)
     try:
         checkout = RazorpayVerifyRequest(**(payload or {}))
@@ -296,7 +323,7 @@ def verify_razorpay_payment(request: Request, payload: Optional[dict] = None):
 @router.post("/billing/razorpay/webhook")
 async def razorpay_webhook(request: Request):
     """Handles Razorpay server-to-server payment webhooks (idempotent)."""
-    key_id, key_secret, webhook_secret, _amt, premium_days = _razorpay_config()
+    key_id, key_secret, webhook_secret, premium_days = _razorpay_config()
     _require_checkout_config(key_id, key_secret)
     if not webhook_secret:
         raise HTTPException(status_code=503, detail="Razorpay webhook secret not configured.")
