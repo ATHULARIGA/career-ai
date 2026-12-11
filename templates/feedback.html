@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block title %}Help Improve ResuMate{% endblock %}
+{% block meta_desc %}Share a suggestion or report a confusing experience to help improve ResuMate.{% endblock %}
+{% block content %}
+<section class="al-page" style="max-width:760px;margin:0 auto;padding:64px 20px;">
+  <div class="al-card">
+    <p class="al-eyebrow">YOUR FEEDBACK SHAPES RESUMATE</p>
+    <h1>Help us improve ResuMate</h1>
+    <p>Have an idea or found something confusing? Tell us what would make your career workflow better.</p>
+    {% if submitted %}
+    <p role="status" style="color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:8px;">Thanks — your feedback was received.</p>
+    {% elif request.query_params.get("status") == "invalid" %}
+    <p role="alert" style="color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:8px;">Please enter at least 10 characters.</p>
+    {% endif %}
+    <form method="post" action="/feedback" style="display:grid;gap:16px;margin-top:24px;">
+      <div>
+        <label for="feedback-category">What is this about?</label>
+        <select id="feedback-category" name="category" class="al-input" required>
+          <option>Resume Review</option><option>Mock Interview</option><option>Coding</option>
+          <option>Career Roadmaps</option><option>Payments</option><option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="feedback-rating">How would you rate your experience?</label>
+        <select id="feedback-rating" name="rating" class="al-input">
+          <option value="0">Prefer not to rate</option><option value="5">5 — Excellent</option>
+          <option value="4">4 — Good</option><option value="3">3 — Okay</option>
+          <option value="2">2 — Needs improvement</option><option value="1">1 — Poor</option>
+        </select>
+      </div>
+      <div>
+        <label for="feedback-message">Suggestion or problem</label>
+        <textarea id="feedback-message" name="message" class="al-input" rows="6" minlength="10" maxlength="2000" required placeholder="What happened, and what would you change?"></textarea>
+      </div>
+      <div>
+        <label for="feedback-page">Page or feature (optional)</label>
+        <input id="feedback-page" name="page_url" class="al-input" maxlength="500" placeholder="e.g. /pricing or Resume Review">
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="follow_up" value="1"> You may email me about this suggestion</label>
+      <button type="submit" class="al-submit">Send feedback</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

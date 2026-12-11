@@ -1,0 +1,64 @@
+{% extends "admin_base.html" %}
+{% block admin_content %}
+<section class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2>Product Feedback</h2>
+      <p>Suggestions and issues submitted by users.</p>
+    </div>
+  </div>
+
+  <div class="adm-flex-row-6" style="margin-bottom:16px;">
+    <a class="adm-filter-pill{% if not status_filter %} active{% endif %}" href="/admin/feedback">All</a>
+    {% for state, label in [('new', 'New'), ('in_review', 'In review'), ('planned', 'Planned'), ('completed', 'Completed')] %}
+    <a class="adm-filter-pill{% if status_filter == state %} active{% endif %}" href="/admin/feedback?status={{ state }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="adm-table-container">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Submitted</th>
+          <th>Account</th>
+          <th>Category</th>
+          <th>Rating</th>
+          <th>Suggestion</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in feedback_items %}
+        <tr>
+          <td>{{ f[9] }}</td>
+          <td>
+            {{ f[1] or 'Anonymous' }}
+            {% if f[6] %}<div class="adm-user-id">Follow-up requested</div>{% endif %}
+          </td>
+          <td>{{ f[2] }}</td>
+          <td>{{ f[3] if f[3] else '—' }}/5</td>
+          <td>
+            <div>{{ f[4] }}</div>
+            {% if f[5] %}<small>{{ f[5] }}</small>{% endif %}
+          </td>
+          <td>
+            <form method="post" action="/admin/feedback/{{ f[0] }}/triage" class="adm-flex-col-8">
+              <select name="status" class="adm-input adm-badge-sm-status">
+                <option value="new" {% if f[7] == 'new' %}selected{% endif %}>New</option>
+                <option value="in_review" {% if f[7] == 'in_review' %}selected{% endif %}>In review</option>
+                <option value="planned" {% if f[7] == 'planned' %}selected{% endif %}>Planned</option>
+                <option value="completed" {% if f[7] == 'completed' %}selected{% endif %}>Completed</option>
+              </select>
+              <input name="admin_note" class="adm-input adm-input-sm" placeholder="Internal note" value="{{ f[8] or '' }}">
+              <button class="adm-btn adm-btn-xs" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="adm-table-empty">No product feedback yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

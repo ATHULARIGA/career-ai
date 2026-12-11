@@ -27,6 +27,41 @@ from services.analytics.admin_analytics import set_setting
 
 router = APIRouter()
 CURATED_CODING_PROBLEMS = {problem["id"]: problem for problem in DEFAULT_PROBLEMS}
+_product_feedback_initialized = False
+
+
+def ensure_product_feedback_table() -> None:
+    global _product_feedback_initialized
+    if _product_feedback_initialized and not db.is_testing():
+        return
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        id_col = db.id_pk_col()
+        db.execute(
+            cur,
+            f"""
+            CREATE TABLE IF NOT EXISTS product_feedback(
+                id {id_col},
+                user_id INTEGER,
+                user_email TEXT,
+                category TEXT NOT NULL,
+                rating INTEGER NOT NULL DEFAULT 0,
+                message TEXT NOT NULL,
+                page_url TEXT,
+                follow_up INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'new',
+                admin_note TEXT,
+                created_ts INTEGER NOT NULL,
+                updated_ts INTEGER NOT NULL
+            )
+            """,
+        )
+        db.execute(cur, "CREATE INDEX IF NOT EXISTS idx_product_feedback_status ON product_feedback(status, created_ts DESC)")
+        conn.commit()
+        _product_feedback_initialized = True
+    finally:
+        conn.close()
 
 @router.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
@@ -347,6 +382,61 @@ def privacy(request: Request):
 @router.get("/terms", response_class=HTMLResponse)
 def terms(request: Request):
     return templates.TemplateResponse(request=request, name="terms.html", context={"request": request})
+
+
+@router.get("/feedback", response_class=HTMLResponse)
+def feedback_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="feedback.html",
+        context={"request": request, "submitted": request.query_params.get("status") == "submitted"},
+    )
+
+
+@router.post("/feedback")
+def submit_product_feedback(
+    request: Request,
+    category: str = Form("Other"),
+    rating: str = Form("0"),
+    message: str = Form(""),
+    page_url: str = Form(""),
+    follow_up: str = Form(""),
+):
+    message = (message or "").strip()
+    allowed_categories = {"Resume Review", "Mock Interview", "Coding", "Career Roadmaps", "Payments", "Other"}
+    category = category.strip() if category.strip() in allowed_categories else "Other"
+    try:
+        rating_value = max(0, min(5, int(rating or 0)))
+    except ValueError:
+        rating_value = 0
+    if len(message) < 10:
+        return RedirectResponse("/feedback?status=invalid", status_code=303)
+    ensure_product_feedback_table()
+    now_ts = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "INSERT INTO product_feedback(user_id,user_email,category,rating,message,page_url,follow_up,status,created_ts,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (
+                request.session.get("user_id"),
+                (request.session.get("user_email") or "").strip().lower(),
+                category,
+                rating_value,
+                message[:2000],
+                page_url.strip()[:500],
+                1 if follow_up == "1" else 0,
+                "new",
+                now_ts,
+                now_ts,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    log_audit(request.session.get("user_email") or "anonymous", "product_feedback_submitted", f"category={category}")
+    return RedirectResponse("/feedback?status=submitted", status_code=303)
 
 
 
@@ -966,6 +1056,69 @@ def admin_safety_page(request: Request):
             "active_admin_page": "safety",
         },
     )
+
+
+@router.get("/admin/feedback", response_class=HTMLResponse)
+def admin_product_feedback_page(request: Request, status: str = ""):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+    ensure_product_feedback_table()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        if status in {"new", "in_review", "planned", "completed"}:
+            db.execute(
+                cur,
+                "SELECT id,user_email,category,rating,message,page_url,follow_up,status,admin_note,created_ts FROM product_feedback WHERE status=? ORDER BY created_ts DESC LIMIT 250",
+                (status,),
+            )
+        else:
+            db.execute(
+                cur,
+                "SELECT id,user_email,category,rating,message,page_url,follow_up,status,admin_note,created_ts FROM product_feedback ORDER BY created_ts DESC LIMIT 250",
+            )
+        feedback_items = cur.fetchall()
+    finally:
+        conn.close()
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_feedback.html",
+        context={
+            **admin_context_payload(request, include_coding_problems=True),
+            "request": request,
+            "feedback_items": feedback_items,
+            "status_filter": status,
+            "active_admin_page": "feedback",
+        },
+    )
+
+
+@router.post("/admin/feedback/{feedback_id}/triage")
+def admin_product_feedback_triage(
+    feedback_id: int,
+    request: Request,
+    status: str = Form("new"),
+    admin_note: str = Form(""),
+):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+    if status not in {"new", "in_review", "planned", "completed"}:
+        return RedirectResponse("/admin/feedback?status=invalid", status_code=303)
+    ensure_product_feedback_table()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "UPDATE product_feedback SET status=?, admin_note=?, updated_ts=? WHERE id=?",
+            (status, admin_note.strip()[:1000], int(time.time()), feedback_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    actor = request.session.get("admin_user") or request.session.get("user_email") or "admin"
+    log_audit(actor, "product_feedback_triaged", f"id={feedback_id},status={status}")
+    return RedirectResponse("/admin/feedback", status_code=303)
 
 
 @router.get("/admin/bookings", response_class=HTMLResponse)
