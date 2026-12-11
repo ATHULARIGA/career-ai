@@ -1,4 +1,5 @@
 import re
+import db.backend as db
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -20,6 +21,7 @@ from routers.billing import (
     format_premium_price_inr,
     get_premium_price_paise,
     razorpay_checkout_enabled,
+    ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting
 
@@ -986,6 +988,7 @@ def admin_bookings_page(request: Request):
 def admin_premium_page(request: Request):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login", status_code=303)
+    ensure_payment_tables()
     conn = db.get_conn()
     try:
         cur = conn.cursor()
@@ -1001,6 +1004,11 @@ def admin_premium_page(request: Request):
             """,
         )
         premium_requests = cur.fetchall()
+        db.execute(
+            cur,
+            "SELECT order_id,user_email,amount_paise,status,payment_id,created_ts,paid_ts,refund_id,refunded_ts FROM payment_orders ORDER BY created_ts DESC LIMIT 250",
+        )
+        payment_orders = cur.fetchall()
     finally:
         conn.close()
     log_audit("admin", "admin_premium_view", "Viewed premium approvals page")
@@ -1011,6 +1019,7 @@ def admin_premium_page(request: Request):
             **admin_context_payload(request, include_coding_problems=True),
             "request": request,
             "premium_requests": premium_requests,
+            "payment_orders": payment_orders,
             "premium_price_inr": format_premium_price_inr(get_premium_price_paise()),
             "active_admin_page": "premium",
             "status": (request.query_params.get("status") or "").strip().lower(),
@@ -1034,6 +1043,53 @@ def admin_update_premium_price(request: Request, amount_inr: str = Form("")):
     actor = request.session.get("admin_user") or request.session.get("user_email") or "admin"
     log_audit(actor, "premium_price_updated", f"amount_paise={amount_paise}")
     return RedirectResponse("/admin/premium?status=price-saved", status_code=303)
+
+
+@router.post("/admin/premium/revoke")
+def admin_revoke_premium(
+    request: Request,
+    user_identifier: str = Form(""),
+    confirm: str = Form(""),
+):
+    """Revoke one user's Premium entitlement without deleting billing history."""
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+    identifier = (user_identifier or "").strip()
+    if not identifier or confirm != "1":
+        return RedirectResponse("/admin/premium?status=invalid-revoke", status_code=303)
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        if identifier.isdigit():
+            db.execute(cur, "SELECT id,full_name,email,role,plan FROM users WHERE id=?", (int(identifier),))
+        else:
+            db.execute(
+                cur,
+                "SELECT id,full_name,email,role,plan FROM users WHERE LOWER(email)=LOWER(?) OR LOWER(full_name)=LOWER(?)",
+                (identifier, identifier),
+            )
+        matches = cur.fetchall()
+        if not matches:
+            return RedirectResponse("/admin/premium?status=revoke-not-found", status_code=303)
+        if len(matches) > 1:
+            return RedirectResponse("/admin/premium?status=revoke-ambiguous", status_code=303)
+        user_id, full_name, email, role, plan = matches[0]
+        if role == "admin":
+            return RedirectResponse("/admin/premium?status=revoke-admin", status_code=303)
+        if plan != "premium":
+            return RedirectResponse("/admin/premium?status=not-premium", status_code=303)
+        db.execute(
+            cur,
+            "UPDATE users SET plan='free', premium_since=0, premium_expires_ts=0 WHERE id=? AND plan='premium'",
+            (user_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    actor = request.session.get("admin_user") or request.session.get("user_email") or "admin"
+    log_audit(actor, "premium_subscription_revoked", f"user_id={user_id},email={email}")
+    return RedirectResponse("/admin/premium?status=subscription-revoked", status_code=303)
 
 
 @router.post("/admin/premium/{premium_request_id}/approve")

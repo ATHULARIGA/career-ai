@@ -25,6 +25,76 @@
   </form>
 </section>
 
+<section class="adm-card" aria-labelledby="revoke-premium-heading">
+  <div class="adm-card-head">
+    <div>
+      <h2 id="revoke-premium-heading">Revoke Premium Subscription</h2>
+      <p>Use the user’s exact name, email, or numeric user ID. Payment history is retained.</p>
+    </div>
+  </div>
+  {% if status == "subscription-revoked" %}
+  <p class="adm-alert-success" role="status">Premium subscription revoked.</p>
+  {% elif status == "revoke-not-found" %}
+  <p class="adm-alert-error" role="alert">No matching user was found.</p>
+  {% elif status == "revoke-ambiguous" %}
+  <p class="adm-alert-error" role="alert">More than one user matched. Use the numeric user ID or email.</p>
+  {% elif status == "not-premium" %}
+  <p class="adm-alert-warning" role="status">That user does not have an active Premium subscription.</p>
+  {% elif status == "revoke-admin" %}
+  <p class="adm-alert-error" role="alert">Administrator subscriptions cannot be revoked here.</p>
+  {% elif status == "invalid-revoke" %}
+  <p class="adm-alert-error" role="alert">Enter a user identifier and confirm the revocation.</p>
+  {% endif %}
+  <form method="post" action="/admin/premium/revoke" class="adm-flex-col-8"
+        onsubmit="return confirm('Revoke Premium for this user? This removes access immediately and keeps payment history.');">
+    <div>
+      <label for="premium-user-identifier" class="adm-form-label">Name, email, or user ID</label>
+      <input id="premium-user-identifier" name="user_identifier" type="text" class="adm-input adm-input-sm"
+             placeholder="e.g. user@example.com or 42" required>
+    </div>
+    <label class="adm-form-label" style="display:flex;align-items:center;gap:8px;">
+      <input type="checkbox" name="confirm" value="1" required>
+      I understand this revokes Premium access immediately.
+    </label>
+    <div><button type="submit" class="adm-btn adm-btn-danger">Revoke Premium</button></div>
+  </form>
+</section>
+
+<section class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2>Razorpay Payments</h2>
+      <p>Captured orders, duplicate-safe retries, and refund reconciliation.</p>
+    </div>
+  </div>
+  <div class="adm-table-container">
+    <table class="adm-table">
+      <thead>
+        <tr><th>Account</th><th>Order</th><th>Amount</th><th>Status</th><th>Payment</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        {% for p in payment_orders %}
+        <tr>
+          <td><strong class="adm-user-name">{{ p[1] }}</strong></td>
+          <td><code>{{ p[0] }}</code></td>
+          <td>₹{{ "%.2f"|format((p[2] or 0) / 100) }}</td>
+          <td>
+            {% if p[3] == "paid" %}<span class="badge-ok">Captured</span>
+            {% elif p[3] == "refunded" %}<span class="badge-fail">Refunded</span>
+            {% elif p[3] == "created" %}<span class="badge-pending">Pending</span>
+            {% else %}<span class="badge-fail">{{ p[3]|capitalize }}</span>{% endif %}
+          </td>
+          <td><code>{{ p[4] or "—" }}</code></td>
+          <td>{{ p[5] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="adm-table-empty">No Razorpay orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section class="adm-card">
   <div class="adm-card-head">
     <div>

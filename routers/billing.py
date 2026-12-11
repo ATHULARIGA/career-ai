@@ -82,7 +82,7 @@ def _require_checkout_config(key_id: str, key_secret: str) -> None:
 
 
 def ensure_payment_tables() -> None:
-    """Initializes payment_orders table idempotently."""
+    """Initializes payment tables and applies idempotent billing migrations."""
     global _payment_table_initialized
     if _payment_table_initialized and not db.is_testing():
         return
@@ -102,6 +102,21 @@ def ensure_payment_tables() -> None:
                 payment_id TEXT DEFAULT '',
                 created_ts INTEGER NOT NULL,
                 paid_ts INTEGER DEFAULT 0
+            )
+            """,
+        )
+        columns = db.list_columns(conn, "payment_orders")
+        if "refund_id" not in columns:
+            db.execute(cur, "ALTER TABLE payment_orders ADD COLUMN refund_id TEXT DEFAULT ''")
+        if "refunded_ts" not in columns:
+            db.execute(cur, "ALTER TABLE payment_orders ADD COLUMN refunded_ts INTEGER DEFAULT 0")
+        db.execute(
+            cur,
+            """
+            CREATE TABLE IF NOT EXISTS razorpay_webhook_events (
+                event_id TEXT PRIMARY KEY,
+                event_name TEXT NOT NULL,
+                received_ts INTEGER NOT NULL
             )
             """,
         )
@@ -136,6 +151,8 @@ def _activate_premium_for_order(
             return False, ""
         user_email = row[0]
 
+        if row[1] == "refunded":
+            return False, user_email
         if row[1] == "paid":
             return row[4] == payment_id, user_email
 
@@ -167,6 +184,42 @@ def _activate_premium_for_order(
         conn.close()
 
     log_audit(user_email, "razorpay_premium_activated", f"order={order_id},payment={payment_id}")
+    return True, user_email
+
+
+def _record_refund(payment_id: str, refund_id: str) -> tuple[bool, str]:
+    """Record a refund and revoke Premium only when no paid order remains."""
+    ensure_payment_tables()
+    conn = db.get_conn()
+    user_email = ""
+    revoked = False
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT order_id,user_email,status FROM payment_orders WHERE payment_id=?", (payment_id,))
+        row = cur.fetchone()
+        if not row:
+            return False, ""
+        order_id, user_email, status = row
+        if status == "refunded":
+            return True, user_email
+        now_ts = int(time.time())
+        db.execute(
+            cur,
+            "UPDATE payment_orders SET status='refunded', refund_id=?, refunded_ts=? WHERE order_id=?",
+            (refund_id, now_ts, order_id),
+        )
+        db.execute(cur, "SELECT COUNT(*) FROM payment_orders WHERE user_email=? AND status='paid'", (user_email,))
+        if int(cur.fetchone()[0] or 0) == 0:
+            db.execute(
+                cur,
+                "UPDATE users SET plan='free', premium_since=0, premium_expires_ts=0 WHERE email=? AND plan='premium'",
+                (user_email,),
+            )
+            revoked = cur.rowcount > 0
+        conn.commit()
+    finally:
+        conn.close()
+    log_audit(user_email, "razorpay_payment_refunded", f"payment={payment_id},refund={refund_id},premium_revoked={revoked}")
     return True, user_email
 
 
@@ -208,6 +261,29 @@ def create_razorpay_order(request: Request, quote: Optional[RazorpayOrderRequest
     if not user_email:
         raise HTTPException(status_code=401, detail="User email is required.")
 
+    # Reuse a recent unpaid order for this account to make double-clicks and retries safe.
+    ensure_payment_tables()
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "SELECT order_id,amount_paise,currency FROM payment_orders WHERE user_email=? AND amount_paise=? AND status='created' AND created_ts>=? ORDER BY created_ts DESC LIMIT 1",
+            (user_email, amount_paise, int(time.time()) - 900),
+        )
+        existing = cur.fetchone()
+    finally:
+        conn.close()
+    if existing:
+        return JSONResponse({
+            "key_id": key_id,
+            "order_id": existing[0],
+            "amount": existing[1],
+            "currency": existing[2],
+            "user_email": user_email,
+            "user_name": user_name,
+        })
+
     receipt = f"rcpt_{uuid4().hex}"
     try:
         order_data = razorpay.Client(auth=(key_id, key_secret)).order.create(
@@ -233,7 +309,6 @@ def create_razorpay_order(request: Request, quote: Optional[RazorpayOrderRequest
     ):
         raise HTTPException(status_code=500, detail="Invalid order response from Razorpay.")
 
-    ensure_payment_tables()
     conn = db.get_conn()
     try:
         cur = conn.cursor()
@@ -339,12 +414,39 @@ async def razorpay_webhook(request: Request):
         raise HTTPException(status_code=400, detail="Invalid webhook JSON.") from exc
 
     event_name = str(event.get("event") or "")
-    if event_name not in ("payment.captured", "order.paid"):
+    event_id = (request.headers.get("x-razorpay-event-id") or event.get("id") or "").strip()
+    if event_name not in ("payment.captured", "order.paid", "payment.refunded", "refund.processed"):
         return JSONResponse({"status": "ignored", "event": event_name})
+
+    ensure_payment_tables()
+    if event_id:
+        conn = db.get_conn()
+        try:
+            cur = conn.cursor()
+            db.execute(cur, "SELECT 1 FROM razorpay_webhook_events WHERE event_id=?", (event_id,))
+            if cur.fetchone():
+                return JSONResponse({"status": "duplicate", "event": event_name})
+            db.execute(
+                cur,
+                "INSERT INTO razorpay_webhook_events(event_id,event_name,received_ts) VALUES(?,?,?)",
+                (event_id, event_name, int(time.time())),
+            )
+            conn.commit()
+        finally:
+            conn.close()
 
     payload_obj = event.get("payload") or {}
     payment_entity = (payload_obj.get("payment") or {}).get("entity") or {}
     order_entity = (payload_obj.get("order") or {}).get("entity") or {}
+
+    if event_name in ("payment.refunded", "refund.processed"):
+        refund_entity = (payload_obj.get("refund") or {}).get("entity") or {}
+        payment_id = str(payment_entity.get("id") or refund_entity.get("payment_id") or "").strip()
+        refund_id = str(refund_entity.get("id") or "").strip()
+        if not payment_id or not refund_id:
+            return JSONResponse({"status": "ignored", "reason": "missing_refund_identifiers"})
+        ok, refunded_email = _record_refund(payment_id, refund_id)
+        return JSONResponse({"status": "ok" if ok else "ignored", "user_email": refunded_email})
 
     order_id = str(payment_entity.get("order_id") or order_entity.get("id") or "").strip()
     payment_id = str(payment_entity.get("id") or "").strip()
