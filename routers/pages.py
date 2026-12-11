@@ -1,4 +1,5 @@
 import re
+import db.backend as db
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -20,6 +21,7 @@ from routers.billing import (
     format_premium_price_inr,
     get_premium_price_paise,
     razorpay_checkout_enabled,
+    ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting
 
@@ -986,6 +988,7 @@ def admin_bookings_page(request: Request):
 def admin_premium_page(request: Request):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login", status_code=303)
+    ensure_payment_tables()
     conn = db.get_conn()
     try:
         cur = conn.cursor()
@@ -1001,6 +1004,11 @@ def admin_premium_page(request: Request):
             """,
         )
         premium_requests = cur.fetchall()
+        db.execute(
+            cur,
+            "SELECT order_id,user_email,amount_paise,status,payment_id,created_ts,paid_ts,refund_id,refunded_ts FROM payment_orders ORDER BY created_ts DESC LIMIT 250",
+        )
+        payment_orders = cur.fetchall()
     finally:
         conn.close()
     log_audit("admin", "admin_premium_view", "Viewed premium approvals page")
@@ -1011,6 +1019,7 @@ def admin_premium_page(request: Request):
             **admin_context_payload(request, include_coding_problems=True),
             "request": request,
             "premium_requests": premium_requests,
+            "payment_orders": payment_orders,
             "premium_price_inr": format_premium_price_inr(get_premium_price_paise()),
             "active_admin_page": "premium",
             "status": (request.query_params.get("status") or "").strip().lower(),

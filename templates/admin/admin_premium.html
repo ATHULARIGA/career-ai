@@ -28,6 +28,41 @@
 <section class="adm-card">
   <div class="adm-card-head">
     <div>
+      <h2>Razorpay Payments</h2>
+      <p>Captured orders, duplicate-safe retries, and refund reconciliation.</p>
+    </div>
+  </div>
+  <div class="adm-table-container">
+    <table class="adm-table">
+      <thead>
+        <tr><th>Account</th><th>Order</th><th>Amount</th><th>Status</th><th>Payment</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        {% for p in payment_orders %}
+        <tr>
+          <td><strong class="adm-user-name">{{ p[1] }}</strong></td>
+          <td><code>{{ p[0] }}</code></td>
+          <td>₹{{ "%.2f"|format((p[2] or 0) / 100) }}</td>
+          <td>
+            {% if p[3] == "paid" %}<span class="badge-ok">Captured</span>
+            {% elif p[3] == "refunded" %}<span class="badge-fail">Refunded</span>
+            {% elif p[3] == "created" %}<span class="badge-pending">Pending</span>
+            {% else %}<span class="badge-fail">{{ p[3]|capitalize }}</span>{% endif %}
+          </td>
+          <td><code>{{ p[4] or "—" }}</code></td>
+          <td>{{ p[5] }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="adm-table-empty">No Razorpay orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="adm-card">
+  <div class="adm-card-head">
+    <div>
       <h2>Premium Verification Queue</h2>
       <p>Manual UPI payment verification and entitlement activation.</p>
     </div>
