@@ -28,6 +28,7 @@ PUBLIC_PATHS = {
     "/reset-password",
     "/privacy",
     "/terms",
+    "/feedback",
     "/pricing",
     "/career-map",
     "/roadmap",
