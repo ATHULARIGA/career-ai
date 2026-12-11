@@ -1045,6 +1045,53 @@ def admin_update_premium_price(request: Request, amount_inr: str = Form("")):
     return RedirectResponse("/admin/premium?status=price-saved", status_code=303)
 
 
+@router.post("/admin/premium/revoke")
+def admin_revoke_premium(
+    request: Request,
+    user_identifier: str = Form(""),
+    confirm: str = Form(""),
+):
+    """Revoke one user's Premium entitlement without deleting billing history."""
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+    identifier = (user_identifier or "").strip()
+    if not identifier or confirm != "1":
+        return RedirectResponse("/admin/premium?status=invalid-revoke", status_code=303)
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        if identifier.isdigit():
+            db.execute(cur, "SELECT id,full_name,email,role,plan FROM users WHERE id=?", (int(identifier),))
+        else:
+            db.execute(
+                cur,
+                "SELECT id,full_name,email,role,plan FROM users WHERE LOWER(email)=LOWER(?) OR LOWER(full_name)=LOWER(?)",
+                (identifier, identifier),
+            )
+        matches = cur.fetchall()
+        if not matches:
+            return RedirectResponse("/admin/premium?status=revoke-not-found", status_code=303)
+        if len(matches) > 1:
+            return RedirectResponse("/admin/premium?status=revoke-ambiguous", status_code=303)
+        user_id, full_name, email, role, plan = matches[0]
+        if role == "admin":
+            return RedirectResponse("/admin/premium?status=revoke-admin", status_code=303)
+        if plan != "premium":
+            return RedirectResponse("/admin/premium?status=not-premium", status_code=303)
+        db.execute(
+            cur,
+            "UPDATE users SET plan='free', premium_since=0, premium_expires_ts=0 WHERE id=? AND plan='premium'",
+            (user_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    actor = request.session.get("admin_user") or request.session.get("user_email") or "admin"
+    log_audit(actor, "premium_subscription_revoked", f"user_id={user_id},email={email}")
+    return RedirectResponse("/admin/premium?status=subscription-revoked", status_code=303)
+
+
 @router.post("/admin/premium/{premium_request_id}/approve")
 def admin_approve_premium(premium_request_id: int, request: Request):
     if not is_admin_session(request):
