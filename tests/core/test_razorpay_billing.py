@@ -127,7 +127,9 @@ def test_razorpay_order_verify_and_webhook(monkeypatch, tmp_path):
     assert 'data-amount-paise="29950"' in pricing_html
 
     gateway.order.create.reset_mock()
-    assert client.post("/billing/razorpay/order", json={"expected_amount": 49900}).status_code == 409
+    stale_order = client.post("/billing/razorpay/order", json={"expected_amount": 49900}, headers={"Accept": "application/json"})
+    assert stale_order.status_code == 409
+    assert "Refresh this page" in stale_order.json()["error"]
     gateway.order.create.assert_not_called()
     gateway.order.create.return_value = {"id": "order_test_new_price", "amount": 29950, "currency": "INR"}
     new_order = client.post("/billing/razorpay/order", json={"expected_amount": 29950})

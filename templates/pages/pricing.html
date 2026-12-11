@@ -77,12 +77,12 @@
             try {
               const res = await fetch("/billing/razorpay/verify", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Accept": "application/json", "Content-Type": "application/json" },
                 body: JSON.stringify(pendingVerification),
               });
               const data = await res.json();
               if (!res.ok || data.status !== "ok") {
-                throw new Error(data.detail || "Payment could not be verified. Please retry verification.");
+                throw new Error(data.detail || data.error || "Payment could not be verified. Please retry verification.");
               }
               window.location.href = "/pricing?status=payment-success";
             } catch (err) {
@@ -102,7 +102,7 @@
               if (typeof window.Razorpay !== "function") throw new Error("Razorpay Checkout failed to load. Please try again.");
               const orderRes = await fetch("/billing/razorpay/order", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Accept": "application/json", "Content-Type": "application/json" },
                 body: JSON.stringify({ expected_amount: Number(btn.dataset.amountPaise) }),
               });
               const orderData = await orderRes.json();

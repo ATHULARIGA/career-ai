@@ -214,6 +214,13 @@ def create_razorpay_order(request: Request, quote: Optional[RazorpayOrderRequest
             {"amount": amount_paise, "currency": "INR", "receipt": receipt},
             timeout=10.0,
         )
+    except razorpay.errors.BadRequestError as exc:
+        description = " ".join(str(exc).replace(key_secret, "[redacted]").replace(key_id, "[redacted]").split())
+        logger.warning(
+            "Razorpay rejected the order (amount_paise=%s, key_prefix=%s): %s",
+            amount_paise, _razorpay_key_prefix(key_id), description[:200],
+        )
+        raise HTTPException(status_code=500, detail="Could not create Razorpay order.") from exc
     except Exception as exc:
         logger.warning("Razorpay order creation failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=500, detail="Could not create Razorpay order.") from exc
