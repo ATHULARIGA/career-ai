@@ -1,4 +1,6 @@
 {% extends "layout.html" %}
+{% block title %}{{ problem.title }} Coding Editor | ResuMate{% endblock %}
+{% block canonical %}{{ PUBLIC_BASE_URL }}/coding{% if not problem.custom %}/problems/{{ problem.id }}{% endif %}{% endblock %}
 
 {% block extra_head %}
 <style>

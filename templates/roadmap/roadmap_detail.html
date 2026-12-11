@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ track.seo_title }}{% endblock %}
 {% block meta_desc %}{{ track.meta_desc }}{% endblock %}
-{% block canonical %}https://career-ai-psi-dun.vercel.app/roadmap/{{ track.slug }}{% endblock %}
+{% block canonical %}{{ PUBLIC_BASE_URL }}/roadmap/{{ track.slug }}{% endblock %}
 {% block og_title %}{{ track.seo_title }}{% endblock %}
 {% block og_desc %}{{ track.meta_desc }}{% endblock %}
 
@@ -14,22 +14,22 @@
   "@graph": [
     {
       "@type": "TechArticle",
-      "headline": "{{ track.h1_title }}",
-      "description": "{{ track.meta_desc }}",
+      "headline": {{ track.h1_title | tojson }},
+      "description": {{ track.meta_desc | tojson }},
       "author": {
         "@type": "Organization",
         "name": "ResuMate",
-        "url": "https://career-ai-psi-dun.vercel.app/"
+        "url": "{{ PUBLIC_BASE_URL }}/"
       },
       "publisher": {
         "@type": "Organization",
         "name": "ResuMate",
         "logo": {
           "@type": "ImageObject",
-          "url": "https://career-ai-psi-dun.vercel.app/static/hero-bg.png"
+          "url": "{{ PUBLIC_BASE_URL }}/static/hero-bg.png"
         }
       },
-      "mainEntityOfPage": "https://career-ai-psi-dun.vercel.app/roadmap/{{ track.slug }}"
+      "mainEntityOfPage": "{{ self.canonical() }}"
     },
     {
       "@type": "FAQPage",
@@ -37,10 +37,10 @@
         {% for faq in track.faqs %}
         {
           "@type": "Question",
-          "name": "{{ faq.q }}",
+          "name": {{ faq.q | tojson }},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "{{ faq.a }}"
+            "text": {{ faq.a | tojson }}
           }
         }{% if not loop.last %},{% endif %}
         {% endfor %}

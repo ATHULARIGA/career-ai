@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{% block title %}{{ problem.title }} Coding Interview Problem | ResuMate{% endblock %}
+{% block meta_desc %}{{ problem.description | truncate(155, false, '…', 0) }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.problem-detail { max-width: 880px; }
+.problem-detail .rr-form { margin-bottom: 20px; }
+.problem-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.problem-detail .rr-submit { display: inline-block; text-decoration: none; }
+.problem-detail li + li { margin-top: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rr-page">
+  <div class="rr-container problem-detail">
+    <header class="rr-header">
+      <a href="/coding/problems">All coding problems</a>
+      <h1>{{ problem.title }}</h1>
+      <div class="rr-chip-row">
+        <span class="rr-chip">{{ problem.difficulty }}</span>
+        {% for tag in problem.tags %}<span class="rr-chip">{{ tag }}</span>{% endfor %}
+      </div>
+    </header>
+    <section class="rr-form" aria-labelledby="problem-statement">
+      <h2 id="problem-statement">Problem statement</h2>
+      <p>{{ problem.description }}</p>
+      {% if problem.examples %}
+      <h2>Examples</h2>
+      {% for example in problem.examples %}
+      <h3>Example {{ loop.index }}</h3>
+      <p>Input</p>
+      <pre>{{ example.input | replace('\\n', '\n') }}</pre>
+      <p>Expected output</p>
+      <pre>{{ example.output | replace('\\n', '\n') }}</pre>
+      {% if example.explanation %}<p>{{ example.explanation }}</p>{% endif %}
+      {% endfor %}
+      {% endif %}
+      {% set constraints = problem.constraints | reject('equalto', 'Standard competitive constraints apply') | list %}
+      {% if constraints %}
+      <h2>Constraints</h2>
+      <ul>
+        {% for constraint in constraints %}<li><code>{{ constraint }}</code></li>{% endfor %}
+      </ul>
+      {% endif %}
+      <a class="rr-submit" href="/coding?problem={{ problem.id }}">Open coding editor <span aria-hidden="true">&rarr;</span></a>
+    </section>
+    {% if related_problems %}
+    <section class="rr-form" aria-labelledby="related-problems">
+      <h2 id="related-problems">Related practice problems</h2>
+      <ul>
+        {% for related in related_problems %}
+        <li><a href="/coding/problems/{{ related.id }}">{{ related.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

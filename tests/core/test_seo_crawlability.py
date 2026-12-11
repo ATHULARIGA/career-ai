@@ -1,8 +1,14 @@
 """SEO crawlability tests for 404 handling, HEAD support, robots.txt, sitemap.xml, and noindex."""
 
+import json
+import re
+import xml.etree.ElementTree as ET
+
 from starlette.testclient import TestClient
 
+from core.config import PUBLIC_BASE_URL
 from main import app
+from services.coding.coding_platform import DEFAULT_PROBLEMS
 
 
 def test_unknown_route_returns_real_404():
@@ -36,9 +42,10 @@ def test_sitemap_lists_the_public_acquisition_pages():
     client = TestClient(app)
     res = client.get("/sitemap.xml")
     assert res.status_code == 200
-    for path in ("/resume/demo", "/coding/problems", "/roadmap", "/roadmap/python-developer"):
+    for path in ("/resume/demo", "/coding/problems", "/roadmap", "/roadmap/python-developer", "/interview"):
         assert f"{path}</loc>" in res.text
     assert "/pricing</loc>" not in res.text
+    assert "/interview/new</loc>" not in res.text
     assert "<lastmod>" not in res.text
     assert 'href="/resume/demo"' in client.get("/sitemap").text
 
@@ -47,8 +54,52 @@ def test_campaign_parameters_do_not_change_the_sample_canonical():
     client = TestClient(app)
     res = client.get("/resume/demo?utm_source=linkedin&utm_campaign=resume_readiness")
     assert res.status_code == 200
-    from core.config import PUBLIC_BASE_URL
     assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}/resume/demo">' in res.text
+    assert f'<meta property="og:url" content="{PUBLIC_BASE_URL}/resume/demo">' in res.text
+    assert "<h1>Sample ATS Resume Report</h1>" in res.text
+    assert "ATS resume checklist" in res.text
+    assert 'id="interviewProgressChart"' not in res.text
+
+
+def test_curated_problem_urls_are_in_sitemap_and_guest_accessible():
+    client = TestClient(app)
+    sitemap = ET.fromstring(client.get("/sitemap.xml").text)
+    sitemap_urls = {url.text for url in sitemap.findall(".//{*}loc")}
+    problem_urls = {url for url in sitemap_urls if url.startswith(f"{PUBLIC_BASE_URL}/coding/problems/")}
+    assert problem_urls == {f"{PUBLIC_BASE_URL}/coding/problems/{p['id']}" for p in DEFAULT_PROBLEMS}
+
+    path = "/coding/problems/two-sum-indices"
+    catalog = client.get("/coding/problems").text
+    assert f'href="{path}">Two Sum Indices</a>' in catalog
+    page = client.get(f"{path}?utm_source=linkedin")
+    assert page.status_code == 200
+    assert "x-robots-tag" not in page.headers
+    assert "<h1>Two Sum Indices</h1>" in page.text
+    assert "<pre>2 7 11 15\n9</pre>" in page.text
+    assert 'href="/coding?problem=two-sum-indices"' in page.text
+    assert f'<meta property="og:url" content="{PUBLIC_BASE_URL}{path}">' in page.text
+    assert client.head(path).status_code == 200
+
+    editor = client.get("/coding?problem=two-sum-indices")
+    assert editor.status_code == 200
+    assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}{path}">' in editor.text
+
+
+def test_unknown_details_return_404_and_roadmap_schema_is_valid():
+    client = TestClient(app)
+    for path in ("/coding/problems/custom-123", "/roadmap/missing-track"):
+        assert client.get(path, follow_redirects=False).status_code == 404
+
+    path = "/roadmap/python-developer"
+    assert client.head(path).status_code == 200
+    page = client.get(path)
+    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page.text, re.S):
+        data = json.loads(block)
+        for entity in data.get("@graph", []):
+            if entity["@type"] == "TechArticle":
+                assert entity["mainEntityOfPage"] == f"{PUBLIC_BASE_URL}{path}"
+                return
+    raise AssertionError("Missing roadmap TechArticle structured data")
 
 
 def test_auth_pages_have_noindex_header():
