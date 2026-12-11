@@ -8,7 +8,8 @@
   <title>{% block title %}ResuMate | AI Resume Optimizer, Mock Interviews & Career Roadmap{% endblock %}</title>
   <meta name="description" content="{% block meta_desc %}AI-powered career suite for ATS resume optimization, realistic mock interviews, system design prep, coding practice, and personalized career roadmaps.{% endblock %}">
   <meta name="keywords" content="AI Career Coach, Resume Analyzer, ATS Optimizer, Mock Interview Simulator, Career Roadmap, Coding Interview Practice, System Design Prep">
-  <link rel="canonical" href="{% block canonical %}{{ PUBLIC_BASE_URL }}{{ request.url.path }}{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}{% endblock %}">
+  <link rel="sitemap" type="application/xml" href="{{ PUBLIC_BASE_URL }}/sitemap.xml">
   
   <meta property="og:type" content="website">
   <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
@@ -16,11 +17,13 @@
   <meta property="og:url" content="{{ self.canonical() }}">
   <meta property="og:site_name" content="ResuMate">
   <meta property="og:image" content="{{ PUBLIC_BASE_URL }}/static/hero-bg.png">
+  <meta property="og:image:alt" content="ResuMate AI career tools for resumes, interviews, coding, and roadmaps">
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ self.title() }}">
   <meta name="twitter:description" content="{{ self.meta_desc() }}">
   <meta name="twitter:image" content="{{ PUBLIC_BASE_URL }}/static/hero-bg.png">
+  <meta name="twitter:image:alt" content="ResuMate AI career tools for resumes, interviews, coding, and roadmaps">
 
   <meta name="google-site-verification" content="google0159a71a230a2359">
   {% if google_site_verification %}

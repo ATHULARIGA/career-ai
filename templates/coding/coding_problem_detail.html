@@ -1,6 +1,20 @@
 {% extends "layout.html" %}
 {% block title %}{{ problem.title }} Coding Interview Problem | ResuMate{% endblock %}
 {% block meta_desc %}{{ problem.description | truncate(155, false, '…', 0) }}{% endblock %}
+{% block extra_schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": {{ problem.title | tojson }},
+  "description": {{ problem.description | tojson }},
+  "keywords": {{ problem.tags | join(', ') | tojson }},
+  "author": {"@type": "Organization", "name": "ResuMate", "url": "{{ PUBLIC_BASE_URL }}/"},
+  "publisher": {"@type": "Organization", "name": "ResuMate"},
+  "mainEntityOfPage": {{ self.canonical() | tojson }}
+}
+</script>
+{% endblock %}
 
 {% block extra_head %}
 <style>

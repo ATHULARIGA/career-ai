@@ -61,6 +61,16 @@ def test_campaign_parameters_do_not_change_the_sample_canonical():
     assert 'id="interviewProgressChart"' not in res.text
 
 
+def test_public_metadata_normalizes_trailing_slashes_and_links_sitemap():
+    client = TestClient(app)
+    res = client.get("/roadmap/python-developer/")
+    assert res.status_code == 200
+    assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}/roadmap/python-developer">' in res.text
+    assert f'<link rel="sitemap" type="application/xml" href="{PUBLIC_BASE_URL}/sitemap.xml">' in res.text
+    assert 'property="og:image:alt"' in res.text
+    assert 'name="twitter:image:alt"' in res.text
+
+
 def test_curated_problem_urls_are_in_sitemap_and_guest_accessible():
     client = TestClient(app)
     sitemap = ET.fromstring(client.get("/sitemap.xml").text)
@@ -100,6 +110,13 @@ def test_unknown_details_return_404_and_roadmap_schema_is_valid():
                 assert entity["mainEntityOfPage"] == f"{PUBLIC_BASE_URL}{path}"
                 return
     raise AssertionError("Missing roadmap TechArticle structured data")
+
+
+def test_coding_problem_has_tech_article_schema():
+    client = TestClient(app)
+    page = client.get("/coding/problems/two-sum-indices")
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page.text, re.S)
+    assert any(json.loads(block).get("@type") == "TechArticle" for block in blocks)
 
 
 def test_auth_pages_have_noindex_header():
