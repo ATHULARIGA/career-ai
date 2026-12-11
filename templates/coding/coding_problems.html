@@ -656,6 +656,10 @@
 .theme-dark .cp-problem-name {
   color: #f5f4f2;
 }
+.cp-problem-name a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
 .cp-problem-row p,
 .cp-problem-desc {
   margin: 0 0 12px;
@@ -1056,7 +1060,7 @@
           {% if not is_visible %}hidden style="display:none;"{% endif %}
         >
           <div class="cp-problem-body">
-            <h2 class="cp-problem-name">{{ p.title }}</h2>
+            <h2 class="cp-problem-name">{% if not p.custom %}<a href="/coding/problems/{{ p.id }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h2>
             <p class="cp-problem-desc">
               {{ p.description[:170] }}{% if p.description|length > 170 %}...{% endif %}
             </p>

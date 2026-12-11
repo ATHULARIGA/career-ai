@@ -1,6 +1,6 @@
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -13,6 +13,7 @@ from core import *
 from core.config import PUBLIC_BASE_URL
 
 router = APIRouter()
+CURATED_CODING_PROBLEMS = {problem["id"]: problem for problem in DEFAULT_PROBLEMS}
 
 @router.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
@@ -85,7 +86,7 @@ def sitemap_xml():
         ("/resume/demo", "weekly", "0.9"),
         ("/roadmap", "weekly", "0.9"),
         ("/career-map", "weekly", "0.8"),
-        ("/interview/new", "weekly", "0.8"),
+        ("/interview", "weekly", "0.8"),
         ("/coding/problems", "weekly", "0.8"),
         ("/book-call", "weekly", "0.8"),
         ("/privacy", "monthly", "0.3"),
@@ -107,6 +108,9 @@ def sitemap_xml():
         if loc not in seen:
             seen.add(loc)
             entries.append((loc, "weekly", "0.9"))
+
+    for problem_id in CURATED_CODING_PROBLEMS:
+        entries.append((f"{base}/coding/problems/{problem_id}", "monthly", "0.7"))
 
     url_blocks = "\n".join(
         f"  <url>\n    <loc>{loc}</loc>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
@@ -135,12 +139,12 @@ def roadmap_index(request: Request):
     )
 
 
-@router.get("/roadmap/{slug}", response_class=HTMLResponse)
+@router.api_route("/roadmap/{slug}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def roadmap_detail(request: Request, slug: str):
     from services.roadmap.roadmap_tracks import get_track_by_slug
     track = get_track_by_slug(slug)
     if not track:
-        return RedirectResponse("/roadmap", status_code=303)
+        raise HTTPException(status_code=404)
     return templates.TemplateResponse(
         request=request,
         name="roadmap_detail.html",
@@ -660,6 +664,24 @@ def coding_page(request: Request, background_tasks: BackgroundTasks, problem: st
                 extra["judge_job"] = job
 
     return templates.TemplateResponse(request=request, name="coding.html", context=coding_context_payload(request, selected_id, **extra))
+
+
+@router.api_route("/coding/problems/{problem_id}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def coding_problem_detail(request: Request, problem_id: str):
+    problem = CURATED_CODING_PROBLEMS.get(problem_id)
+    if problem is None:
+        raise HTTPException(status_code=404)
+
+    tags = set(problem["tags"])
+    related = [
+        candidate for candidate in CURATED_CODING_PROBLEMS.values()
+        if candidate["id"] != problem_id and tags.intersection(candidate["tags"])
+    ][:3]
+    return templates.TemplateResponse(
+        request=request,
+        name="coding_problem_detail.html",
+        context={"problem": problem, "related_problems": related},
+    )
 
 
 @router.api_route("/coding/problems", methods=["GET", "HEAD"], response_class=HTMLResponse)
