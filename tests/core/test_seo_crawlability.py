@@ -131,9 +131,16 @@ def test_schema_and_llms_full_txt():
     home = client.get("/")
     assert home.status_code == 200
     assert '"@type": "FAQPage"' in home.text
+    assert '"@type": "WebSite"' in home.text
+    assert 'name="application-name" content="ResuMate"' in home.text
+    assert 'href="/resume/demo"' in home.text
+    assert 'href="/roadmap/python-developer"' in home.text
+    assert 'href="/coding/problems/two-sum-indices"' in home.text
 
     roadmap = client.get("/roadmap")
     assert roadmap.status_code == 200
+    assert 'href="/roadmap/react-frontend-engineer"' in roadmap.text
+    assert 'href="/coding/problems"' in roadmap.text
     assert '"@type": "BreadcrumbList"' in roadmap.text
 
     llms_full = client.get("/llms-full.txt")

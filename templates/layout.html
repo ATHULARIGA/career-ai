@@ -7,11 +7,13 @@
   
   <title>{% block title %}ResuMate | AI Resume Optimizer, Mock Interviews & Career Roadmap{% endblock %}</title>
   <meta name="description" content="{% block meta_desc %}AI-powered career suite for ATS resume optimization, realistic mock interviews, system design prep, coding practice, and personalized career roadmaps.{% endblock %}">
+  <meta name="application-name" content="ResuMate">
   <meta name="keywords" content="AI Career Coach, Resume Analyzer, ATS Optimizer, Mock Interview Simulator, Career Roadmap, Coding Interview Practice, System Design Prep">
   <link rel="canonical" href="{% block canonical %}{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}{% endblock %}">
   <link rel="sitemap" type="application/xml" href="{{ PUBLIC_BASE_URL }}/sitemap.xml">
   
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_IN">
   <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
   <meta property="og:description" content="{% block og_desc %}{{ self.meta_desc() }}{% endblock %}">
   <meta property="og:url" content="{{ self.canonical() }}">
@@ -39,9 +41,20 @@
         "@type": "Organization",
         "@id": "{{ PUBLIC_BASE_URL }}/#organization",
         "name": "ResuMate",
+        "alternateName": "ResuMate AI",
         "url": "{{ PUBLIC_BASE_URL }}/",
         "logo": "{{ PUBLIC_BASE_URL }}/static/hero-bg.webp",
         "description": "AI-powered career coaching, ATS resume optimization, mock interviews, and career roadmap intelligence platform."
+      },
+      {
+        "@type": "WebSite",
+        "@id": "{{ PUBLIC_BASE_URL }}/#website",
+        "name": "ResuMate",
+        "alternateName": "ResuMate AI Career Platform",
+        "url": "{{ PUBLIC_BASE_URL }}/",
+        "publisher": {
+          "@id": "{{ PUBLIC_BASE_URL }}/#organization"
+        }
       },
       {
         "@type": "SoftwareApplication",
