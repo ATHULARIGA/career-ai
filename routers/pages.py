@@ -868,6 +868,10 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
         ("easy-starter", "Easy Starter", "Build core fluency step by step", lambda p: str(p.get("difficulty", "")).lower() == "easy"),
         ("graphs-dp", "Graphs & DP", "Master recursion, BFS/DFS & DP", lambda p: any(t in ("DP", "Graph", "DFS", "BFS") for t in p.get("tags", []))),
         ("arrays-window", "Arrays & Window", "Two pointers, sliding window & maps", lambda p: any(t in ("Array", "Two Pointers", "Sliding Window", "Hash Map") for t in p.get("tags", []))),
+        ("dsa-8-week", "8-Week DSA Playlist", "Arrays to graphs, recursion, DP & timed mocks", lambda p: any(
+            t in ("Array", "String", "Hash Map", "Two Pointers", "Sorting", "Binary Search", "Linked List", "Stack", "Queue", "Tree", "Binary Tree", "BST", "Graph", "DFS", "BFS", "Recursion", "DP")
+            for t in p.get("tags", [])
+        )),
     ]
     study_plans = []
     problem_plans: dict[str, list[str]] = {}
