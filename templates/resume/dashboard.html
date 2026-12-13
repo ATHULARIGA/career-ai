@@ -20,6 +20,16 @@
     }
     .rd-actions > form > button { width: 100%; height: 100%; }
 }
+.rd-priority-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.rd-priority-card { border:1px solid var(--ui-border); border-radius:10px; padding:14px; background:var(--ui-surface-subtle); }
+.rd-priority-card h3 { margin:0 0 8px; font-size:1rem; }
+.rd-priority-card ul { margin:0 0 10px; padding-left:18px; }
+.rd-score-breakdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.rd-score-breakdown > div { border:1px solid var(--ui-border); border-radius:9px; padding:11px; }
+.rd-score-breakdown strong { display:block; font-size:1.25rem; margin-top:4px; }
+.rd-copy-btn { border:1px solid var(--ui-border); background:transparent; color:var(--ui-text); border-radius:6px; padding:4px 8px; cursor:pointer; font-size:.76rem; }
+.rd-copy-btn:hover { border-color:var(--ui-primary); }
+@media (max-width:800px) { .rd-priority-grid, .rd-score-breakdown { grid-template-columns:1fr; } }
 </style>
 {% endblock %}
 
@@ -121,6 +131,46 @@
                     <p class="rd-score-card-title">Job Match</p>
                     <h3 class="rd-score-card-value">{{ match_percent }}%</h3>
                     <span>Requirements Met</span>
+                </div>
+            </section>
+
+            <section class="rd-panel rd-panel-mt" aria-labelledby="resume-priority-heading">
+                <h2 id="resume-priority-heading">Your action plan</h2>
+                <div class="rd-priority-grid">
+                    <div class="rd-priority-card">
+                        <h3>Fix now</h3>
+                        <ul>
+                        {% set urgent = report.critical_changes_required if report.critical_changes_required else (report.keyword_gaps or []) %}
+                        {% for item in urgent[:3] %}
+                            <li>{{ item if item is string else (item.keyword or item.issue or "Priority gap") }}</li>
+                        {% else %}<li>No urgent gaps detected.</li>{% endfor %}
+                        </ul>
+                        {% if not is_sample_report %}<button type="button" class="btn-primary" onclick="openFixModal()">Rewrite now</button>{% endif %}
+                    </div>
+                    <div class="rd-priority-card">
+                        <h3>Improve next</h3>
+                        <ul>
+                        {% for item in (report.quantification_suggestions or [])[:3] %}<li>{{ item.metric_hint or "Add measurable impact" }}</li>{% else %}<li>Add metrics and role keywords to your strongest bullets.</li>{% endfor %}
+                        </ul>
+                        <button type="button" class="btn-secondary" onclick="document.querySelector('[data-target=tab-deepdive]').click()">View suggestions</button>
+                    </div>
+                    <div class="rd-priority-card">
+                        <h3>Already strong</h3>
+                        <ul>
+                        {% set strengths = (report.recruiter_simulation or {}).get('strengths', []) if report.recruiter_simulation is mapping else [] %}
+                        {% for item in strengths[:3] %}<li>{{ item }}</li>{% else %}<li>Review the scorecard to identify your strongest evidence.</li>{% endfor %}
+                        </ul>
+                        <button type="button" class="btn-secondary" onclick="document.querySelector('[data-target=tab-overview]').click()">Review scorecard</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="rd-panel rd-panel-mt" aria-labelledby="score-breakdown-heading">
+                <h2 id="score-breakdown-heading">Score breakdown</h2>
+                <div class="rd-score-breakdown">
+                {% for key, value in scores.items() if key not in ['Overall', 'Status'] %}
+                    <div><span>{{ key }}</span><strong>{{ value }}{% if key == 'ATS' %}/10{% elif key != 'Keyword Coverage' and key != 'Job Match' %}/10{% else %}%{% endif %}</strong></div>
+                {% endfor %}
                 </div>
             </section>
 
@@ -262,8 +312,8 @@
                     {% if report.targeted_rewrites %}
                         {% for item in report.targeted_rewrites %}
                         <div class="rd-item">
-                            <p><strong>Before</strong> {{ item.before }}</p>
-                            <p><strong>After</strong> {{ item.after }}</p>
+                            <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson }})">Copy</button></p>
+                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button></p>
                             <p class="rd-muted">{{ item.why }}</p>
                             {% if item.matched_keywords %}
                             <p class="rd-hint">Matched: {{ item.matched_keywords|join(", ") }}</p>
@@ -280,8 +330,8 @@
                     {% if report.quantification_suggestions %}
                         {% for item in report.quantification_suggestions %}
                         <div class="rd-item">
-                            <p><strong>Before</strong> {{ item.before }}</p>
-                            <p><strong>After</strong> {{ item.after }}</p>
+                            <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson }})">Copy</button></p>
+                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button></p>
                             <p class="rd-hint">Metric idea: {{ item.metric_hint }}</p>
                         </div>
                         {% endfor %}
@@ -293,6 +343,15 @@
         </div>
 
         <div id="tab-nextsteps" data-motion-panel class="rd-tab-content">
+            <section class="rd-panel rd-panel-mb">
+                <h2>Finish your review</h2>
+                <p class="rd-subtitle">Turn this scorecard into your next application-ready version.</p>
+                <div class="rd-actions">
+                    {% if not is_sample_report %}<button type="button" class="btn-primary" onclick="openFixModal()">Improve another section</button>{% endif %}
+                    <a href="/resume" class="btn-secondary">Run another review</a>
+                    <a href="/interview/new" class="btn-secondary">Prepare for interview</a>
+                </div>
+            </section>
             <div class="rd-grid-2">
                 <section class="rd-panel">
                     <h2>Interview handoff</h2>
@@ -588,6 +647,14 @@
         if (label) label.textContent = input.files[0] ? input.files[0].name : 'Drop your PDF here or click to browse';
         var dropzone = document.getElementById('fixDropZone');
         if (dropzone) dropzone.classList.add('rd-dropzone-active');
+    }
+    function copyResumeText(button, text) {
+        if (!navigator.clipboard) return;
+        navigator.clipboard.writeText(text || '').then(function() {
+            var old = button.textContent;
+            button.textContent = 'Copied';
+            window.setTimeout(function() { button.textContent = old; }, 1200);
+        });
     }
     function handleDrop(e) {
         e.preventDefault();

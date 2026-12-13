@@ -264,6 +264,22 @@ suggestions.{% endblock %}
         padding-top: 14px;
         border-top: 1px solid var(--ui-border);
     }
+
+    .rr-flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
+    .rr-flow-step { border:1px solid var(--ui-border); border-radius:10px; padding:11px 12px; background:var(--ui-surface-subtle); }
+    .rr-flow-step strong { display:block; font-size:.84rem; }
+    .rr-flow-step span { display:block; color:var(--ui-text-muted); font-size:.76rem; margin-top:3px; line-height:1.35; }
+    .rr-dropzone { display:flex; align-items:center; gap:12px; border:1.5px dashed var(--ui-border-strong); border-radius:12px; padding:18px; cursor:pointer; background:var(--ui-surface-subtle); transition:.15s ease; }
+    .rr-dropzone:hover, .rr-dropzone-active { border-color:var(--ui-primary); background:rgba(59,130,246,.08); }
+    .rr-dropzone-label { font-weight:700; }
+    .rr-dropzone-hint { display:block; color:var(--ui-text-muted); font-size:.8rem; margin-top:3px; }
+    .rr-file-hidden { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+    .rr-loader-steps { display:grid; gap:7px; margin-top:10px; font-size:.82rem; color:var(--ui-text-muted); }
+    .rr-loader-step { display:flex; align-items:center; gap:7px; }
+    .rr-loader-step::before { content:'○'; color:var(--ui-text-muted); }
+    .rr-loader-step.active { color:var(--ui-text); font-weight:700; }
+    .rr-loader-step.active::before { content:'●'; color:var(--ui-primary); }
+    @media (max-width:700px) { .rr-flow { grid-template-columns:repeat(2,minmax(0,1fr)); } .rr-dropzone { align-items:flex-start; } }
 </style>
 {% endblock %}
 
@@ -277,6 +293,13 @@ suggestions.{% endblock %}
             <p>
                 Pick or upload your resume, enter your target role, and get instant ATS scoring and rewrite suggestions.
             </p>
+        </div>
+
+        <div class="rr-flow" aria-label="Resume review steps">
+            <div class="rr-flow-step"><strong>1. Add resume</strong><span>Upload PDF/LaTeX or use a saved/sample resume.</span></div>
+            <div class="rr-flow-step"><strong>2. Set target</strong><span>Add a role and optional job description.</span></div>
+            <div class="rr-flow-step"><strong>3. Get scorecard</strong><span>See ATS, keywords, strengths, and gaps.</span></div>
+            <div class="rr-flow-step"><strong>4. Improve</strong><span>Rewrite bullets and compare versions.</span></div>
         </div>
 
         {% if quota_error %}
@@ -476,8 +499,10 @@ suggestions.{% endblock %}
             <div id="panelFile" data-motion-panel class="rr-source-panel">
                 <div class="rr-field rr-file-field">
                     <label for="file">Resume File (.pdf or .tex)</label>
-                    <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf,text/plain">
-                    <p>Single or multi-page PDF (.pdf) or raw LaTeX document (.tex) supported.</p>
+                    <label for="file" id="resumeDropZone" class="rr-dropzone" ondragover="event.preventDefault();this.classList.add('rr-dropzone-active')" ondragleave="this.classList.remove('rr-dropzone-active')" ondrop="handleResumeDrop(event)">
+                        <span aria-hidden="true" style="font-size:1.4rem;">↑</span><span><span id="resumeFileLabel" class="rr-dropzone-label">Drop your resume here or click to browse</span><span class="rr-dropzone-hint">PDF or LaTeX · Max 10MB</span></span>
+                        <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf,text/plain" class="rr-file-hidden" onchange="onResumeFileSelected(this)">
+                    </label>
                 </div>
                 <div class="rr-grid-2" style="margin-top: 10px;">
                     <div class="rr-field">
@@ -575,7 +600,13 @@ suggestions.{% endblock %}
 <div id="globalLoader" class="app-loader" hidden>
     <div class="app-loader-card">
         <span class="app-loader-spinner" aria-hidden="true"></span>
-        <span class="app-loader-text">Analyzing resume against job requirements...</span>
+        <span class="app-loader-text" id="resumeLoaderText">Analyzing resume against job requirements...</span>
+        <div class="rr-loader-steps" aria-live="polite">
+            <span class="rr-loader-step active">Reading resume structure</span>
+            <span class="rr-loader-step">Checking ATS readability</span>
+            <span class="rr-loader-step">Finding keyword gaps</span>
+            <span class="rr-loader-step">Preparing rewrite suggestions</span>
+        </div>
     </div>
 </div>
 {% endif %}
@@ -822,6 +853,24 @@ suggestions.{% endblock %}
         }
     }
 
+    function onResumeFileSelected(input) {
+        const file = input && input.files ? input.files[0] : null;
+        const label = document.getElementById('resumeFileLabel');
+        if (!file) return;
+        if (file.size > 10 * 1024 * 1024) { alert('Please choose a file smaller than 10MB.'); input.value = ''; return; }
+        const allowed = ['application/pdf', 'text/plain', 'application/x-tex'];
+        const extOk = /\.(pdf|tex)$/i.test(file.name);
+        if (!extOk && !allowed.includes(file.type)) { alert('Please upload a PDF or LaTeX file.'); input.value = ''; return; }
+        if (label) label.textContent = file.name;
+        const zone = document.getElementById('resumeDropZone');
+        if (zone) zone.classList.add('rr-dropzone-active');
+    }
+    function handleResumeDrop(e) {
+        e.preventDefault();
+        const input = document.getElementById('file');
+        if (input && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; onResumeFileSelected(input); }
+    }
+
     // Delete a saved resume
     async function deleteSavedResume(e, id, title) {
         e.stopPropagation();
@@ -919,6 +968,16 @@ suggestions.{% endblock %}
             hSave.value = save;
 
             loader.hidden = false;
+            const steps = loader.querySelectorAll('.rr-loader-step');
+            let step = 0;
+            window.setInterval(function() {
+                if (step >= steps.length - 1) return;
+                steps[step].classList.remove('active');
+                step += 1;
+                steps[step].classList.add('active');
+                const text = document.getElementById('resumeLoaderText');
+                if (text) text.textContent = steps[step].textContent + '...';
+            }, 1200);
         });
     })();
 </script>
