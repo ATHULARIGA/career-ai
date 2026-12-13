@@ -616,12 +616,23 @@ function updatePaperPreviewFromLatex() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function refreshResumePreview() {
   updatePaperPreviewFromLatex();
   const editor = document.getElementById("latexEditor");
   if (editor) {
     editor.addEventListener("input", updatePaperPreviewFromLatex);
   }
-});
+}
+
+// This template can be injected after DOMContentLoaded by the app shell. Run
+// immediately when ready, and again after load, so every source section is
+// reflected even on cached navigations.
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", refreshResumePreview);
+} else {
+  refreshResumePreview();
+}
+window.addEventListener("load", refreshResumePreview, { once: true });
+setTimeout(refreshResumePreview, 250);
 </script>
 {% endblock %}
