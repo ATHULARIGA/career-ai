@@ -649,6 +649,14 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     target_role = report.get("target_role", "")
     jd_text = report.get("jd_text", "")
     error = report.get("fixed_resume_error", "")
+    showing_original = False
+
+    # No tailoring changes means there is nothing to synthesize: show the exact
+    # original LaTeX the user uploaded instead of a rewritten approximation.
+    original_latex = (report.get("original_latex") or "").strip()
+    if not diff_changes and original_latex:
+        latex_code = original_latex
+        showing_original = True
 
     # Never display a known demo/placeholder resume as if it belonged to the user.
     if any(marker in latex_code.lower() for marker in ("email@example.com", "linkedin.com/in/profile", "github.com/profile")):
@@ -706,6 +714,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
          "jd_text": jd_text,
          "warning": warning,
          "error": error,
+         "showing_original": showing_original,
          "user_plan": current_user_plan(request)
     })
 

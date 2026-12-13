@@ -36,6 +36,10 @@
   <div class="rf-banner" role="status">{{ warning }}</div>
   {% endif %}
 
+  {% if showing_original %}
+  <div class="rf-banner" role="status">No changes were needed for this job description, so you are viewing your original resume.</div>
+  {% endif %}
+
   {% if latex_code %}
   <!-- Tab navigation & Action Bar -->
   <div class="rf-tabs-bar">
