@@ -790,7 +790,7 @@ def coding_problem_detail(request: Request, problem_id: str):
 
 
 @router.api_route("/coding/problems", methods=["GET", "HEAD"], response_class=HTMLResponse)
-def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All", plan: str = ""):
+def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: str = "", difficulty: str = "All", company: str = "", status: str = "All", topic: str = "", frequency: str = "All", plan: str = "", week: str = ""):
     import datetime
     import random
     from collections import Counter
@@ -863,6 +863,17 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
             problem_freq[pid] = ("low", 35)
 
     plan = (plan or "").strip().lower()
+    week = (week or "").strip().lower()
+    playlist_stages = [
+        {"slug": "w1-2", "label": "Weeks 1–2", "topics": ["Array", "String", "Hash Map"], "goal": "Lookup, counting and traversal patterns."},
+        {"slug": "w3", "label": "Week 3", "topics": ["Two Pointers", "Sorting", "Binary Search"], "goal": "Choose the right ordering or search invariant."},
+        {"slug": "w4", "label": "Week 4", "topics": ["Linked List", "Stack", "Queue"], "goal": "Trace pointer and push/pop state before coding."},
+        {"slug": "w5", "label": "Week 5", "topics": ["Tree", "Binary Tree", "BST"], "goal": "Compare recursive and iterative traversals."},
+        {"slug": "w6", "label": "Week 6", "topics": ["Graph", "BFS", "DFS"], "goal": "Identify nodes, edges, visited state and the goal."},
+        {"slug": "w7", "label": "Week 7", "topics": ["Recursion", "DP"], "goal": "Define the state, base case and transition."},
+        {"slug": "w8", "label": "Week 8 mocks", "topics": [], "goal": "Practise under interview conditions and review every miss."},
+    ]
+    playlist_stage = next((stage for stage in playlist_stages if stage["slug"] == week), None)
     _plan_specs = [
         ("top-interview", "Top Interview", "Must-know high-frequency questions", lambda p: p["id"] in _HIGH_FREQ_IDS),
         ("easy-starter", "Easy Starter", "Build core fluency step by step", lambda p: str(p.get("difficulty", "")).lower() == "easy"),
@@ -903,6 +914,8 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
         pid = p["id"]
         if plan and plan not in problem_plans.get(pid, []):
             continue
+        if playlist_stage and not any(str(tag).lower() in {str(t).lower() for t in playlist_stage["topics"]} for tag in p.get("tags", [])):
+            continue
         if company and company not in problem_companies.get(pid, []):
             continue
         if qv and not (
@@ -941,6 +954,8 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
             "frequency_filter": frequency,
             "topic_filter": topic,
             "plan_filter": plan,
+            "week_filter": week,
+            "playlist_stages": playlist_stages,
             "study_plans": study_plans,
             "problem_plans": problem_plans,
             "topic_counts": topic_counts,

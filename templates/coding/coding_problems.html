@@ -931,14 +931,10 @@
           </ol>
           <div class="cp-topic-bar" role="group" aria-label="Select a playlist week" style="margin: 12px 0 0;">
             <span style="align-self: center; color: var(--ui-text-muted); font-size: 0.86rem;">Practise:</span>
-            <button type="button" class="cp-topic-pill cp-week-pill active" data-week="" onclick="selectPlaylistWeek('')">All weeks</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w1-2" onclick="selectPlaylistWeek('w1-2')">Weeks 1–2</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w3" onclick="selectPlaylistWeek('w3')">Week 3</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w4" onclick="selectPlaylistWeek('w4')">Week 4</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w5" onclick="selectPlaylistWeek('w5')">Week 5</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w6" onclick="selectPlaylistWeek('w6')">Week 6</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w7" onclick="selectPlaylistWeek('w7')">Week 7</button>
-            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w8" onclick="selectPlaylistWeek('w8')">Week 8 mocks</button>
+            <button type="button" class="cp-topic-pill cp-week-pill {% if not week_filter %}active{% endif %}" data-week="" onclick="selectPlaylistWeek('')">All weeks</button>
+            {% for stage in playlist_stages %}
+            <button type="button" class="cp-topic-pill cp-week-pill {% if week_filter == stage.slug %}active{% endif %}" data-week="{{ stage.slug }}" data-week-tags="{{ stage.topics|join('|')|lower|e }}" title="{{ stage.goal }}" onclick="selectPlaylistWeek('{{ stage.slug }}')">{{ stage.label }}</button>
+            {% endfor %}
           </div>
           <a class="btn-secondary" href="/coding/rounds/new" style="display: inline-block; margin-top: 10px;">Schedule a timed mock &rarr;</a>
           <h3 style="font-size: 0.98rem; margin: 16px 0 6px;">How to master each week</h3>
@@ -974,7 +970,7 @@
           <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" style="margin-bottom: 12px;" onsubmit="event.preventDefault(); applyProblemFilters();">
             <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
             <input type="hidden" id="cp-plan" name="plan" value="{{ plan_filter or '' }}">
-            <input type="hidden" id="cp-week" name="week" value="">
+            <input type="hidden" id="cp-week" name="week" value="{{ week_filter or '' }}">
             <input type="hidden" id="cp-sort" value="default">
 
             <div class="cp-search-pill-wrap">
@@ -1394,15 +1390,11 @@ function applyProblemFilters() {
   const topic = ((document.getElementById('cp-topic') || {}).value || '').trim().toLowerCase();
   const plan = ((document.getElementById('cp-plan') || {}).value || '').trim().toLowerCase();
   const week = ((document.getElementById('cp-week') || {}).value || '').trim().toLowerCase();
-  const weekTags = {
-    'w1-2': ['array', 'string', 'hash map'],
-    'w3': ['two pointers', 'sorting', 'binary search'],
-    'w4': ['linked list', 'stack', 'queue'],
-    'w5': ['tree', 'binary tree', 'bst'],
-    'w6': ['graph', 'bfs', 'dfs'],
-    'w7': ['recursion', 'dp'],
-    'w8': []
-  };
+  const weekTags = {};
+  document.querySelectorAll('.cp-week-pill[data-week]').forEach((button) => {
+    const slug = button.dataset.week || '';
+    if (slug) weekTags[slug] = (button.dataset.weekTags || '').split('|').filter(Boolean);
+  });
   const bookmarks = getBookmarks();
 
   const stack = document.getElementById('cpProblemsStack');
