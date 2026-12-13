@@ -35,16 +35,13 @@ def _traffic_metric_filter() -> tuple[str, list[str]]:
     ]
 
     clauses = ["(path IS NULL OR path NOT LIKE '/admin%')"]
-    params: list[str] = []
     if excluded_users:
-        placeholders = ", ".join("?" for _ in excluded_users)
-        clauses.append(f"LOWER(COALESCE(user_id, 'anonymous')) NOT IN ({placeholders})")
-        params.extend(sorted(excluded_users))
+        values = ", ".join("'" + value.replace("'", "''") + "'" for value in sorted(excluded_users))
+        clauses.append(f"LOWER(COALESCE(user_id, 'anonymous')) NOT IN ({values})")
     if excluded_ips:
-        placeholders = ", ".join("?" for _ in excluded_ips)
-        clauses.append(f"COALESCE(ip, '') NOT IN ({placeholders})")
-        params.extend(excluded_ips)
-    return " AND ".join(clauses), params
+        values = ", ".join("'" + value.replace("'", "''") + "'" for value in excluded_ips)
+        clauses.append(f"COALESCE(ip, '') NOT IN ({values})")
+    return " AND ".join(clauses), []
 
 
 def _is_serverless() -> bool:
