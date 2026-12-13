@@ -7067,6 +7067,37 @@ textarea:focus {
   align-items: center;
   gap: 6px;
 }
+
+/* Highlight tailored content directly in the generated resume preview. */
+.rf-preview-changes {
+  margin: 18px 0 24px;
+  padding: 14px 16px;
+  border: 1px solid #fbbf24;
+  border-left: 4px solid #f59e0b;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #78350f;
+}
+.rf-preview-changes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+.rf-preview-changes-head span:last-child { margin-left: auto; font-size: 0.8rem; opacity: 0.8; }
+.rf-change-dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; display: inline-block; }
+.rf-preview-changes ul { margin: 10px 0 0; padding-left: 20px; }
+.rf-preview-changes li { margin: 6px 0; line-height: 1.45; }
+.rf-change-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; margin-right: 8px; opacity: 0.75; }
+.rf-paper-ul li.rf-change-highlight {
+  background: #fef3c7;
+  border-left: 3px solid #f59e0b;
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-left: -13px;
+}
+.theme-dark .rf-preview-changes { background: rgba(245, 158, 11, 0.12); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
+.theme-dark .rf-paper-ul li.rf-change-highlight { background: rgba(245, 158, 11, 0.18); border-left-color: #fbbf24; }
 .rf-diff-orig .rf-diff-label { color: #7f1d1d !important; }
 .theme-dark .rf-diff-orig .rf-diff-label { color: #fca5a5 !important; }
 .rf-diff-tailored .rf-diff-label { color: #064e3b !important; }

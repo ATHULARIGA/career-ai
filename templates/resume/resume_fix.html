@@ -148,6 +148,21 @@
         <strong>Frameworks &amp; Tools:</strong> FastAPI, React, Docker, PostgreSQL, Git, AWS
       </p>
 
+      {% if diff_changes %}
+      <aside class="rf-preview-changes" id="previewChangeSummary" aria-label="Changes made in this resume fix">
+        <div class="rf-preview-changes-head">
+          <span class="rf-change-dot" aria-hidden="true"></span>
+          <strong>Changes highlighted</strong>
+          <span>{{ diff_changes|length }} tailored update{{ 's' if diff_changes|length != 1 else '' }}</span>
+        </div>
+        <ul>
+          {% for change in diff_changes %}
+          <li><span class="rf-change-label">{{ change.section or "Resume" }}</span>{{ change.tailored }}</li>
+          {% endfor %}
+        </ul>
+      </aside>
+      {% endif %}
+
       <div class="rf-paper-section-title">Experience &amp; Tailored Impact</div>
       <div id="previewExperience">
         {% if diff_changes %}
@@ -643,6 +658,21 @@ function updatePaperPreviewFromLatex() {
       return `<section class="rf-dynamic-paper-section"><div class="rf-paper-section-title">${escHtml(s.title)}</div>${rendered}</section>`;
     }).join('');
   }
+
+  // Tie visible preview bullets back to the persisted diff when the tailored
+  // text is present verbatim in the generated LaTeX.
+  const changes = {{ (diff_changes or [])|tojson }};
+  const previewItems = [...document.querySelectorAll('#previewExperience li, #previewProjects li, #previewEducation li')];
+  previewItems.forEach(item => item.classList.remove('rf-change-highlight'));
+  changes.forEach(change => {
+    const target = String(change.tailored || '').trim().toLowerCase();
+    if (!target) return;
+    const match = previewItems.find(item => {
+      const text = (item.textContent || '').trim().toLowerCase();
+      return text.includes(target.slice(0, Math.min(90, target.length))) || target.includes(text.slice(0, Math.min(90, text.length)));
+    });
+    if (match) match.classList.add('rf-change-highlight');
+  });
 }
 
 function refreshResumePreview() {
