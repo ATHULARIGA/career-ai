@@ -655,6 +655,13 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     # original LaTeX the user uploaded instead of a rewritten approximation.
     original_latex = (report.get("original_latex") or "").strip()
     if not diff_changes and original_latex:
+        try:
+            from services.resume.scoring import latex_preserves_resume_identity
+            if report.get("resume_text") and not latex_preserves_resume_identity(original_latex, report.get("resume_text", "")):
+                original_latex = ""
+        except Exception:
+            pass
+    if not diff_changes and original_latex:
         latex_code = original_latex
         showing_original = True
 
