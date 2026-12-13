@@ -15,6 +15,38 @@ _ADMIN_SCHEMA_KEYS: set[str] = set()
 _ADMIN_SCHEMA_LOCK = threading.Lock()
 
 
+def _traffic_metric_filter() -> tuple[str, list[str]]:
+    """Return the SQL filter used for visitor KPIs, excluding internal traffic.
+
+    Raw requests remain in ``visitor_traffic`` and therefore in the access log and
+    exports.  Only aggregate visitor metrics omit admin routes, admin sessions,
+    and explicitly configured test identities/IPs.
+    """
+    excluded_users = {"admin"}
+    excluded_users.update(
+        value.strip().lower()
+        for value in os.getenv("TRAFFIC_EXCLUDED_USER_IDS", "").split(",")
+        if value.strip()
+    )
+    excluded_ips = [
+        value.strip()
+        for value in os.getenv("TRAFFIC_EXCLUDED_IPS", "").split(",")
+        if value.strip()
+    ]
+
+    clauses = ["(path IS NULL OR path NOT LIKE '/admin%')"]
+    params: list[str] = []
+    if excluded_users:
+        placeholders = ", ".join("?" for _ in excluded_users)
+        clauses.append(f"LOWER(COALESCE(user_id, 'anonymous')) NOT IN ({placeholders})")
+        params.extend(sorted(excluded_users))
+    if excluded_ips:
+        placeholders = ", ".join("?" for _ in excluded_ips)
+        clauses.append(f"COALESCE(ip, '') NOT IN ({placeholders})")
+        params.extend(excluded_ips)
+    return " AND ".join(clauses), params
+
+
 def _is_serverless() -> bool:
     return bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
 
@@ -1045,6 +1077,7 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         day_ago = now - 86400
         week_ago = now - 7 * 86400
         month_ago = now - 30 * 86400
+        metric_filter, metric_params = _traffic_metric_filter()
 
         # 1. Consolidated count metrics in a single round-trip query
         db.execute(
@@ -1058,8 +1091,9 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
                 COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
                 COUNT(DISTINCT CASE WHEN country NOT IN ('Unknown', '') THEN country ELSE NULL END)
             FROM visitor_traffic
-            """,
-            (day_ago, week_ago, month_ago),
+            WHERE {metric_filter}
+            """.replace("{metric_filter}", metric_filter),
+            (day_ago, week_ago, month_ago, *metric_params),
         )
         row = cur.fetchone() or (0, 0, 0, 0, 0, 0)
         total_hits = int(row[0] or 0)
@@ -1075,11 +1109,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             """
             SELECT country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
             FROM visitor_traffic
-            WHERE country NOT IN ('Unknown', '')
+            WHERE {metric_filter} AND country NOT IN ('Unknown', '')
             GROUP BY country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
-            """,
+            """.replace("{metric_filter}", metric_filter),
+            metric_params,
         )
         top_countries = [
             {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
@@ -1092,11 +1127,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             """
             SELECT city, country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
             FROM visitor_traffic
-            WHERE city NOT IN ('Unknown', '')
+            WHERE {metric_filter} AND city NOT IN ('Unknown', '')
             GROUP BY city, country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
-            """,
+            """.replace("{metric_filter}", metric_filter),
+            metric_params,
         )
         top_cities = [
             {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
@@ -1109,10 +1145,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             """
             SELECT path, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
             FROM visitor_traffic
+            WHERE {metric_filter}
             GROUP BY path
             ORDER BY hits DESC, unique_ips DESC
             LIMIT 10
-            """,
+            """.replace("{metric_filter}", metric_filter),
+            metric_params,
         )
         top_paths = [
             {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
