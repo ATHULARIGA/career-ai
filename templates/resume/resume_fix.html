@@ -395,9 +395,12 @@ function escHtml(str) {
 // Helper to strip LaTeX markup and safely format bold/italic/links
 function cleanLatexText(str) {
   if (!str) return '';
+  // Some saved sources contain doubled backslashes. Normalize those before
+  // escaping so formatting commands are rendered instead of leaking as text.
+  str = String(str)
+      .replace(/\\{1,2}textbf\s*\{/g, '\\textbf{')
+      .replace(/\\{1,2}textit\s*\{/g, '\\textit{');
   return escHtml(str)
-      .replace(/\\\\textbf/g, '\\textbf')
-      .replace(/\\\\textit/g, '\\textit')
     .replace(/%.*$/gm, '')
     .replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>')
     .replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>')
@@ -408,6 +411,7 @@ function cleanLatexText(str) {
     .replace(/\\&amp;/g, '&amp;')
     .replace(/\\&/g, '&amp;')
     .replace(/\\%/g, '%')
+    .replace(/~/g, ' ')
     .replace(/\\small/g, '')
     .replace(/\\\\\[[^\]]*\]/g, '')
     .replace(/\[\d+[^\]]*\]/g, '')
@@ -422,11 +426,20 @@ function parseLatexSectionList(sectionText) {
   const lines = sectionText.split('\n');
   let html = '';
   let inList = false;
+  let pendingItem = '';
+
+  const flushItem = () => {
+    if (!pendingItem) return;
+    if (!inList) { html += '<ul class="rf-paper-ul">'; inList = true; }
+    html += `<li>${cleanLatexText(pendingItem)}</li>`;
+    pendingItem = '';
+  };
 
   for (let l of lines) {
     l = l.trim();
     if (!l) continue;
     if (l.includes('\\noindent\\textbf{')) {
+      flushItem();
       if (inList) { html += '</ul></div>'; inList = false; }
       html += '<div class="rf-paper-block">';
       const parts = l.split('\\hfill');
@@ -434,15 +447,20 @@ function parseLatexSectionList(sectionText) {
       const dateText = parts.length > 1 ? cleanLatexText(parts[1]) : '';
       html += `<div class="rf-paper-row"><span class="rf-paper-bold">${headerText}</span><span class="rf-paper-sub">${dateText}</span></div>`;
     } else if (l.includes('\\noindent\\textit{')) {
+      flushItem();
       if (inList) { html += '</ul>'; inList = false; }
       const subText = cleanLatexText(l);
       html += `<div class="rf-paper-sub-item">${subText}</div>`;
     } else if (l.startsWith('\\item') || l.startsWith('\\resumeItem')) {
-      if (!inList) { html += '<ul class="rf-paper-ul">'; inList = true; }
-      const cleanedItem = l.replace(/^\\(?:item|resumeItem)\s*\{?/, '').replace(/\}$/, '');
-      html += `<li>${cleanLatexText(cleanedItem)}</li>`;
+      flushItem();
+      pendingItem = l.replace(/^\\(?:item|resumeItem)\s*\{?/, '').replace(/\}$/, '');
+    } else if (pendingItem && !l.startsWith('\\')) {
+      // LaTeX commonly wraps one bullet across several source lines. Keep
+      // appending until the next item/heading so no content is lost.
+      pendingItem += ' ' + l;
     }
   }
+  flushItem();
   if (inList) html += '</ul></div>';
   return html;
 }
