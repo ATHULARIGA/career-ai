@@ -881,12 +881,21 @@
 .cp-stage-card { border: 1px solid rgba(148,163,184,0.3); border-radius: 10px; padding: 10px; }
 .cp-stage-card strong { display: block; font-size: 0.82rem; }
 .cp-stage-card small { display: block; color: var(--ui-text-muted); margin-top: 3px; }
+.cp-stage-card p { margin: 7px 0 0; color: var(--ui-text-muted); font-size: 0.75rem; line-height: 1.35; }
+.cp-stage-card.is-mock { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.06); }
+.cp-stage-card .cp-stage-action { margin-top: 8px; width: 100%; }
 .cp-stage-progress { height: 5px; border-radius: 99px; background: rgba(148,163,184,0.2); margin: 8px 0; overflow: hidden; }
 .cp-stage-progress span { display: block; height: 100%; background: #22c55e; }
+.cp-next-action { margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(59,130,246,0.35); border-radius: 10px; background: rgba(59,130,246,0.07); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cp-next-action strong { display: block; }
+.cp-next-action small { color: var(--ui-text-muted); }
+.cp-beginner-note { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 0.8rem; }
 @media (max-width: 760px) {
   .cp-stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cp-topic-bar[aria-label="Select a playlist week"] { overflow-x: auto; flex-wrap: nowrap; justify-content: flex-start; padding-bottom: 5px; }
   .cp-topic-bar[aria-label="Select a playlist week"] .cp-week-pill { flex: 0 0 auto; }
+  .cp-problems-card .cp-toolbar-row { position: sticky; top: 0; z-index: 20; padding: 8px 0; background: var(--ui-surface, #fff); }
+  .theme-dark .cp-problems-card .cp-toolbar-row { background: #252423; }
 }
 </style>
 {% endblock %}
@@ -931,6 +940,10 @@
           <h2 id="dsa-playlist-heading" style="font-size: 1.05rem; margin: 0 0 6px;">8-week DSA sequence</h2>
           <p style="margin: 0 0 10px; color: var(--ui-text-muted);"><strong>How it works:</strong> choose a stage, solve the recommended problems, review your misses, then move to the next stage.</p>
           <button type="button" class="rr-submit" onclick="selectPlaylistWeek('w1-2')">Start Week 1 &rarr;</button>
+          <div id="cpNextAction" class="cp-next-action" aria-live="polite">
+            <div><strong>Recommended next step</strong><small>Select a week to get your next problem.</small></div>
+            <button type="button" class="rr-submit" id="cpNextActionBtn" style="padding:7px 12px;">Choose a week &rarr;</button>
+          </div>
           <p style="margin: 0 0 8px; color: var(--ui-text-muted);">Follow the reel’s suggested order. Finish each stage before moving to the next:</p>
           <ol style="margin: 0; padding-left: 20px; color: var(--ui-text-muted);">
             <li><strong>Weeks 1–2:</strong> Arrays, strings and hashing — build fluency with lookup, counting and traversal patterns.</li>
@@ -950,11 +963,20 @@
           </div>
           <div class="cp-stage-grid" aria-label="Playlist progress">
             {% for stage in playlist_stage_progress %}
-            <div class="cp-stage-card">
+            <div class="cp-stage-card {% if stage.slug == 'w8' %}is-mock{% endif %}">
               <strong>{{ stage.label }}</strong>
+              {% if stage.slug == 'w8' %}
+              <small>Timed mock stage</small>
+              {% else %}
               <small>{{ stage.solved }}/{{ stage.total }} solved · {{ stage.pct }}%</small>
               <div class="cp-stage-progress" role="progressbar" aria-valuenow="{{ stage.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ stage.label }} progress"><span style="width: {{ stage.pct }}%;"></span></div>
-              <button type="button" class="cp-topic-pill" onclick="selectPlaylistWeek('{{ stage.slug }}')">Open</button>
+              {% endif %}
+              <p>{{ stage.criteria }}</p>
+              {% if stage.slug == 'w8' %}
+              <a class="rr-submit cp-stage-action" href="/coding/rounds/new">Start mock &rarr;</a>
+              {% else %}
+              <button type="button" class="cp-topic-pill cp-stage-action" onclick="selectPlaylistWeek('{{ stage.slug }}')">Open stage</button>
+              {% endif %}
             </div>
             {% endfor %}
           </div>
@@ -1085,6 +1107,7 @@
             <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or (frequency_filter and frequency_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
 
             <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+              <button type="button" id="cpBeginnerToggle" class="cp-topic-pill" onclick="toggleBeginnerMode()" aria-pressed="false">Beginner mode</button>
               <span class="cp-count-text" id="cpCountText" aria-live="polite" style="font-size:0.84rem;">
                 {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
               </span>
@@ -1166,6 +1189,7 @@
       <div id="cpPaginationBar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.2);">
         <div style="display:flex; align-items:center; gap:6px;">
           <select id="cpPageSize" aria-label="Problems per page" class="cp-challenge-select" style="padding:5px 10px; font-size:0.82rem;" onchange="cpCurrentPage = 1; renderCpPagination();">
+            <option value="3">3 / page</option>
             <option value="25" selected>25 / page</option>
             <option value="50">50 / page</option>
             <option value="9999">All</option>
@@ -1383,6 +1407,60 @@ function selectPlaylistWeek(week) {
   applyProblemFilters();
 }
 
+let cpBeginnerMode = false;
+
+function toggleBeginnerMode() {
+  cpBeginnerMode = !cpBeginnerMode;
+  const btn = document.getElementById('cpBeginnerToggle');
+  const pageSize = document.getElementById('cpPageSize');
+  if (btn) {
+    btn.setAttribute('aria-pressed', cpBeginnerMode ? 'true' : 'false');
+    btn.textContent = cpBeginnerMode ? 'Beginner mode on' : 'Beginner mode';
+    btn.classList.toggle('active', cpBeginnerMode);
+  }
+  if (pageSize) pageSize.value = cpBeginnerMode ? '3' : '25';
+  cpCurrentPage = 1;
+  applyProblemFilters();
+}
+
+function updateNextAction(rows, week) {
+  const panel = document.getElementById('cpNextAction');
+  const btn = document.getElementById('cpNextActionBtn');
+  if (!panel || !btn) return;
+  const label = panel.querySelector('strong');
+  const hint = panel.querySelector('small');
+  const stageButton = week ? document.querySelector(`.cp-week-pill[data-week="${week}"]`) : null;
+  const stageLabel = stageButton ? stageButton.textContent.trim() : '';
+  if (week === 'w8') {
+    if (label) label.textContent = 'Ready for a timed mock?';
+    if (hint) hint.textContent = 'Test your interview pace, then review every miss.';
+    btn.textContent = 'Start mock →';
+    btn.onclick = () => { window.location.href = '/coding/rounds/new'; };
+    return;
+  }
+  if (!week) {
+    if (label) label.textContent = 'Recommended next step';
+    if (hint) hint.textContent = 'Select a week to get one focused next problem.';
+    btn.textContent = 'Start Week 1 →';
+    btn.onclick = () => selectPlaylistWeek('w1-2');
+    return;
+  }
+  const next = rows.find((row) => row.dataset.matched === '1' && row.dataset.status !== 'solved');
+  if (!next) {
+    if (label) label.textContent = `${stageLabel} complete`;
+    if (hint) hint.textContent = 'Great work. Review your misses or move to the next stage.';
+    btn.textContent = 'Choose next stage →';
+    btn.onclick = () => selectPlaylistWeek('');
+    return;
+  }
+  const title = next.querySelector('.cp-problem-name')?.textContent.trim() || 'next problem';
+  const href = next.querySelector('.cp-solve-btn')?.getAttribute('href') || '#';
+  if (label) label.textContent = `Next for ${stageLabel}: ${title}`;
+  if (hint) hint.textContent = 'Solve this one, then review the explanation before continuing.';
+  btn.textContent = 'Solve now →';
+  btn.onclick = () => { window.location.href = href; };
+}
+
 function resetProblemFilters() {
   const qEl = document.getElementById('cp-search');
   const diffEl = document.getElementById('cp-diff');
@@ -1493,9 +1571,11 @@ function applyProblemFilters() {
   const hasPopoverFilter = Boolean(diff !== 'all' || comp || status !== 'all' || freq !== 'all');
   if (filterDot) filterDot.style.display = hasPopoverFilter ? 'block' : 'none';
   if (clearBtn) {
-    const hasFilters = Boolean(q || hasPopoverFilter || topic || plan || sortMode !== 'default');
+    const hasFilters = Boolean(q || hasPopoverFilter || topic || plan || week || sortMode !== 'default');
     clearBtn.style.display = hasFilters ? '' : 'none';
   }
+
+  updateNextAction(rows, week);
 
   const params = new URLSearchParams();
   if (q) params.set('q', (document.getElementById('cp-search') || {}).value.trim());

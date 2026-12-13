@@ -865,13 +865,13 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
     plan = (plan or "").strip().lower()
     week = (week or "").strip().lower()
     playlist_stages = [
-        {"slug": "w1-2", "label": "Weeks 1–2", "topics": ["Array", "String", "Hash Map"], "goal": "Lookup, counting and traversal patterns."},
-        {"slug": "w3", "label": "Week 3", "topics": ["Two Pointers", "Sorting", "Binary Search"], "goal": "Choose the right ordering or search invariant."},
-        {"slug": "w4", "label": "Week 4", "topics": ["Linked List", "Stack", "Queue"], "goal": "Trace pointer and push/pop state before coding."},
-        {"slug": "w5", "label": "Week 5", "topics": ["Tree", "Binary Tree", "BST"], "goal": "Compare recursive and iterative traversals."},
-        {"slug": "w6", "label": "Week 6", "topics": ["Graph", "BFS", "DFS"], "goal": "Identify nodes, edges, visited state and the goal."},
-        {"slug": "w7", "label": "Week 7", "topics": ["Recursion", "DP"], "goal": "Define the state, base case and transition."},
-        {"slug": "w8", "label": "Week 8 mocks", "topics": [], "goal": "Practise under interview conditions and review every miss."},
+        {"slug": "w1-2", "label": "Weeks 1–2", "topics": ["Array", "String", "Hash Map"], "goal": "Lookup, counting and traversal patterns.", "criteria": "Solve 5 representative problems and explain the complexity aloud."},
+        {"slug": "w3", "label": "Week 3", "topics": ["Two Pointers", "Sorting", "Binary Search"], "goal": "Choose the right ordering or search invariant.", "criteria": "Solve 5 problems and identify the invariant before coding."},
+        {"slug": "w4", "label": "Week 4", "topics": ["Linked List", "Stack", "Queue"], "goal": "Trace pointer and push/pop state before coding.", "criteria": "Solve 4 problems and trace one solution on paper."},
+        {"slug": "w5", "label": "Week 5", "topics": ["Tree", "Binary Tree", "BST"], "goal": "Compare recursive and iterative traversals.", "criteria": "Solve 4 traversal problems and compare both approaches."},
+        {"slug": "w6", "label": "Week 6", "topics": ["Graph", "BFS", "DFS"], "goal": "Identify nodes, edges, visited state and the goal.", "criteria": "Solve 5 graph problems and explain visited-state handling."},
+        {"slug": "w7", "label": "Week 7", "topics": ["Recursion", "DP"], "goal": "Define the state, base case and transition.", "criteria": "Solve 5 recursion/DP problems and write the transition first."},
+        {"slug": "w8", "label": "Week 8 mocks", "topics": [], "goal": "Practise under interview conditions and review every miss.", "criteria": "Complete one timed mock, review every miss, then repeat it."},
     ]
     playlist_stage = next((stage for stage in playlist_stages if stage["slug"] == week), None)
     playlist_stage_progress = []
