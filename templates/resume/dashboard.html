@@ -33,6 +33,8 @@
 .rd-score-help summary { cursor:pointer; font-weight:700; color:var(--ui-primary); }
 .rd-score-help p { margin:8px 0 0; color:var(--ui-text-muted); line-height:1.5; }
 .rd-action-note { color:var(--ui-text-muted); font-size:.88rem; margin:0 0 10px; }
+.rd-apply-btn { margin-left:6px; }
+.rd-suggestion-editor { width:100%; min-height:72px; margin-top:8px; padding:9px; border:1px solid var(--ui-border); border-radius:7px; background:var(--ui-surface); color:var(--ui-text); resize:vertical; box-sizing:border-box; }
 @media (max-width:800px) { .rd-priority-grid, .rd-score-breakdown { grid-template-columns:1fr; } }
 </style>
 {% endblock %}
@@ -180,6 +182,9 @@
                     <summary>How these scores are calculated</summary>
                     <p>ATS readability measures structure and parsing. Keyword coverage compares your resume with the target role or job description. Job match reflects how many important requirements have clear evidence in your resume.</p>
                 </details>
+                {% if resume_versions and resume_versions|length > 1 %}
+                <p class="rd-action-note" style="margin-top:12px;"><a href="#tab-history" onclick="document.querySelector('[data-target=tab-history]').click()">Compare this review with your previous version →</a></p>
+                {% endif %}
             </section>
 
             {% if is_sample_report %}
@@ -209,7 +214,7 @@
                 <p class="rd-critical-desc">Address these items immediately to improve your {{ report.job_match_percent }}% job match.</p>
                 <ul class="rd-critical-list">
                     {% for change in report.critical_changes_required %}
-                    <li class="rd-critical-item"><strong>{{ change }}</strong></li>
+                    <li class="rd-critical-item"><strong>{{ change }}</strong> <button type="button" class="rd-copy-btn rd-apply-btn" onclick="jumpToRewrite({{ loop.index0 }})">Fix this</button></li>
                     {% endfor %}
                 </ul>
             </section>
@@ -217,7 +222,7 @@
 
             <div class="rd-grid-2 rd-grid-mt">
                 {% set rec = report.recruiter_simulation if report.recruiter_simulation is mapping else {} %}
-                <section class="rd-panel">
+                <section class="rd-panel" id="rewrite-mode">
                     <h2>Recruiter simulation</h2>
                     <p><strong>First impression:</strong> {{ rec.get("first_impression") or "N/A" }}</p>
                     <p><strong>Likely outcome:</strong> {{ rec.get("likely_outcome") or "N/A" }}</p>
@@ -320,9 +325,10 @@
                     <p class="rd-action-note">Copy the improved version into your resume, then rerun the review to measure the change.</p>
                     {% if report.targeted_rewrites %}
                         {% for item in report.targeted_rewrites %}
-                        <div class="rd-item">
+                        <div class="rd-item" id="rewrite-item-{{ loop.index0 }}">
                             <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson }})">Copy</button></p>
-                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button></p>
+                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button><button type="button" class="rd-copy-btn rd-apply-btn" onclick="applyResumeSuggestion(this, {{ (item.after or '')|tojson }})">Use as draft</button></p>
+                            <textarea class="rd-suggestion-editor" hidden aria-label="Editable rewrite draft"></textarea>
                             <p class="rd-muted">{{ item.why }}</p>
                             {% if item.matched_keywords %}
                             <p class="rd-hint">Matched: {{ item.matched_keywords|join(", ") }}</p>
@@ -341,7 +347,8 @@
                         {% for item in report.quantification_suggestions %}
                         <div class="rd-item">
                             <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson }})">Copy</button></p>
-                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button></p>
+                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button><button type="button" class="rd-copy-btn rd-apply-btn" onclick="applyResumeSuggestion(this, {{ (item.after or '')|tojson }})">Use as draft</button></p>
+                            <textarea class="rd-suggestion-editor" hidden aria-label="Editable quantification draft"></textarea>
                             <p class="rd-hint">Metric idea: {{ item.metric_hint }}</p>
                         </div>
                         {% endfor %}
@@ -674,6 +681,24 @@
             button.textContent = 'Copied';
             window.setTimeout(function() { button.textContent = old; }, 1200);
         });
+    }
+    function applyResumeSuggestion(button, text) {
+        var item = button && button.closest ? button.closest('.rd-item') : null;
+        var editor = item ? item.querySelector('.rd-suggestion-editor') : null;
+        if (!editor) return;
+        editor.value = text || '';
+        editor.hidden = false;
+        editor.focus();
+        button.textContent = 'Draft ready';
+        window.setTimeout(function() { button.textContent = 'Use as draft'; }, 1400);
+    }
+    function jumpToRewrite(index) {
+        var deepDive = document.querySelector('[data-target="tab-deepdive"]');
+        if (deepDive) deepDive.click();
+        window.setTimeout(function() {
+            var target = document.getElementById('rewrite-item-' + index) || document.getElementById('rewrite-mode');
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 60);
     }
     function handleDrop(e) {
         e.preventDefault();

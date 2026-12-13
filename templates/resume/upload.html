@@ -283,6 +283,9 @@ suggestions.{% endblock %}
     .rr-sample-cta:hover { text-decoration:underline; }
     .rr-form-message { margin:12px 0 0; padding:10px 12px; border:1px solid #ef4444; border-radius:8px; color:#fecaca; background:rgba(127,29,29,.25); }
     .rr-draft-status { color:var(--ui-text-muted,#cbd5e1); font-size:.82rem; margin-left:8px; }
+    .rr-plan-note { margin:10px 0 0; color:var(--ui-text-muted); font-size:.86rem; }
+    .rr-progress { height:6px; border-radius:99px; background:var(--ui-border); overflow:hidden; margin-top:12px; }
+    .rr-progress-bar { height:100%; width:8%; background:var(--ui-primary); transition:width .35s ease; }
     @media (max-width:700px) { .rr-flow { grid-template-columns:repeat(2,minmax(0,1fr)); } .rr-dropzone { align-items:flex-start; } }
 </style>
 {% endblock %}
@@ -591,6 +594,9 @@ suggestions.{% endblock %}
             <div class="rr-actions">
                 <button type="submit" class="rr-submit" id="submitReviewBtn">Run Role Review &rarr;</button>
             </div>
+            {% if user_plan != 'premium' %}
+            <p class="rr-plan-note">Free plan: {% if resume_quota and resume_quota.remaining is defined %}{{ resume_quota.remaining }} review{{ '' if resume_quota.remaining == 1 else 's' }} remaining today.{% else %}Your daily review allowance applies.{% endif %} Premium unlocks higher limits and exports. <a href="/pricing">See plans</a></p>
+            {% endif %}
             <p id="resumeFormMessage" class="rr-form-message" role="alert" hidden></p>
         </form>
             {% else %}
@@ -608,6 +614,7 @@ suggestions.{% endblock %}
     <div class="app-loader-card">
         <span class="app-loader-spinner" aria-hidden="true"></span>
         <span class="app-loader-text" id="resumeLoaderText">Analyzing resume against job requirements...</span>
+        <div class="rr-progress" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div id="resumeProgressBar" class="rr-progress-bar"></div></div>
         <div class="rr-loader-steps" aria-live="polite">
             <span class="rr-loader-step active">Reading resume structure</span>
             <span class="rr-loader-step">Checking ATS readability</span>
@@ -1006,7 +1013,10 @@ suggestions.{% endblock %}
 
             loader.hidden = false;
             const steps = loader.querySelectorAll('.rr-loader-step');
+            const progressBar = document.getElementById('resumeProgressBar');
+            const progressTrack = loader.querySelector('.rr-progress');
             let step = 0;
+            if (progressBar) progressBar.style.width = '8%';
             window.setInterval(function() {
                 if (step >= steps.length - 1) return;
                 steps[step].classList.remove('active');
@@ -1014,6 +1024,9 @@ suggestions.{% endblock %}
                 steps[step].classList.add('active');
                 const text = document.getElementById('resumeLoaderText');
                 if (text) text.textContent = steps[step].textContent + '...';
+                const percent = Math.min(92, 8 + (step * 28));
+                if (progressBar) progressBar.style.width = percent + '%';
+                if (progressTrack) progressTrack.setAttribute('aria-valuenow', percent);
             }, 1200);
         });
     })();
