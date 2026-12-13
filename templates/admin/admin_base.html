@@ -42,6 +42,11 @@
         <p>Operational health, user conversion metrics, and system controls.</p>
       </div>
       <div class="adm-actions">
+        <form class="adm-global-search" method="get" action="{{ admin_path }}/users" role="search">
+          <label class="sr-only" for="admin-global-search">Search users</label>
+          <input id="admin-global-search" name="q" type="search" placeholder="Search users…" autocomplete="off">
+          <kbd>⌘K</kbd>
+        </form>
         <a class="adm-btn" href="/admin/export?format=json">
           <span>Export JSON</span>
         </a>
@@ -55,7 +60,10 @@
     </header>
 
     <div class="adm-workspace">
-      <nav class="adm-feature-nav" aria-label="Admin features">
+      <button class="adm-nav-toggle" type="button" aria-expanded="true" aria-controls="admin-feature-nav">
+        <span aria-hidden="true">☰</span> Navigation
+      </button>
+      <nav id="admin-feature-nav" class="adm-feature-nav" aria-label="Admin features">
         {% for group, title, links in navigation %}
         <section class="adm-nav-group" aria-labelledby="adm-group-{{ group }}">
           <h2 id="adm-group-{{ group }}">{{ title }}</h2>
@@ -86,4 +94,21 @@
 
   </div>
 </section>
+<script>
+  (() => {
+    const nav = document.getElementById('admin-feature-nav');
+    const toggle = document.querySelector('.adm-nav-toggle');
+    if (nav && toggle) toggle.addEventListener('click', () => {
+      const collapsed = nav.classList.toggle('is-collapsed');
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+    });
+    const search = document.getElementById('admin-global-search');
+    document.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        search?.focus();
+      }
+    });
+  })();
+</script>
 {% endblock %}

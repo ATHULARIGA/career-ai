@@ -1,6 +1,24 @@
 {% extends "admin_base.html" %}
 {% block admin_content %}
 
+<section class="adm-alert-grid" aria-label="Action center">
+  <a class="adm-alert-card adm-alert-card-warning" href="/admin/feedback">
+    <span class="adm-alert-icon" aria-hidden="true">!</span>
+    <span><strong>Feedback queue</strong><small>{{ admin.feedback_queue|length }} recent items to review</small></span>
+    <span aria-hidden="true">→</span>
+  </a>
+  <a class="adm-alert-card adm-alert-card-neutral" href="/admin/safety">
+    <span class="adm-alert-icon" aria-hidden="true">✓</span>
+    <span><strong>Safety events</strong><small>{{ admin.safety_events|length }} recent events recorded</small></span>
+    <span aria-hidden="true">→</span>
+  </a>
+  <a class="adm-alert-card {% if admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="/admin/experiments">
+    <span class="adm-alert-icon" aria-hidden="true">◌</span>
+    <span><strong>Model reliability</strong><small>{{ admin.model_health.fallback_rate }}% fallback rate · {{ admin.model_health.success_rate }}% success</small></span>
+    <span aria-hidden="true">→</span>
+  </a>
+</section>
+
 <!-- 1. Executive Platform Metrics -->
 <section class="adm-section">
   <div class="adm-section-head">
