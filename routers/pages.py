@@ -874,6 +874,11 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
         {"slug": "w8", "label": "Week 8 mocks", "topics": [], "goal": "Practise under interview conditions and review every miss."},
     ]
     playlist_stage = next((stage for stage in playlist_stages if stage["slug"] == week), None)
+    playlist_stage_progress = []
+    for stage in playlist_stages:
+        stage_pids = [p["id"] for p in all_problems if any(str(tag).lower() in {str(t).lower() for t in stage["topics"]} for tag in p.get("tags", []))]
+        solved = sum(1 for pid in stage_pids if statuses.get(pid) == "solved")
+        playlist_stage_progress.append({**stage, "total": len(stage_pids), "solved": solved, "pct": round((solved / len(stage_pids)) * 100) if stage_pids else 0})
     _plan_specs = [
         ("top-interview", "Top Interview", "Must-know high-frequency questions", lambda p: p["id"] in _HIGH_FREQ_IDS),
         ("easy-starter", "Easy Starter", "Build core fluency step by step", lambda p: str(p.get("difficulty", "")).lower() == "easy"),
@@ -956,6 +961,7 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
             "plan_filter": plan,
             "week_filter": week,
             "playlist_stages": playlist_stages,
+            "playlist_stage_progress": playlist_stage_progress,
             "study_plans": study_plans,
             "problem_plans": problem_plans,
             "topic_counts": topic_counts,
