@@ -283,6 +283,7 @@ function switchRfTab(tabName, btn) {
   const target = document.getElementById('tab-' + tabName);
   if (target) target.classList.add('active');
   if (btn) btn.classList.add('active');
+  if (tabName === 'preview') updatePaperPreviewFromLatex();
 }
 
 // Submit live edited LaTeX to Overleaf Direct POST API
@@ -351,6 +352,7 @@ async function saveLatexChanges() {
     });
     const data = await res.json();
     if (data.status === "success") {
+      updatePaperPreviewFromLatex();
       showToast("Changes saved successfully!");
     } else {
       showToast(data.message || "Failed to save changes.");
