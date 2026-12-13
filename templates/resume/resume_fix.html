@@ -456,7 +456,7 @@ function updatePaperPreviewFromLatex() {
   cleanCode = cleanCode.replace(/\\\\\[[^\]]*\]/g, '\\\\').replace(/\[\d+[a-zA-Z.]+\]/g, '');
 
   // 1. Name
-  const nameMatch = cleanCode.match(/\\fontsize\{[^}]+\}\{[^}]+\}[^}]*\\bfseries[^}]*([A-Z][A-Z\s]{3,})\}/) ||
+  const nameMatch = cleanCode.match(/\\fontsize\{[^}]+\}\{[^}]+\}[\s\S]{0,100}?\\bfseries(?:\\[a-zA-Z]+\{[^}]*\})*([A-Z][A-Z\s]{3,})\}/) ||
                     cleanCode.match(/\\LARGE\s*\\textbf\{([^}]+)\}/i) ||
                     cleanCode.match(/\\textbf\{\\Huge\s*\\scshape\s*([^}]+)\}/i) ||
                     cleanCode.match(/\\textbf\{([A-Z]{2,}(?:\s+[A-Z]{2,})+)\}/);
