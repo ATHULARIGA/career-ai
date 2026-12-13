@@ -1214,6 +1214,27 @@ def build_fallback_modern_latex(resume_text: str, target_role: str = "") -> str:
 """
 
 
+def latex_preserves_resume_identity(latex_code: str, resume_text: str) -> bool:
+    """Guard against an AI/template response replacing the candidate with demo content."""
+    source = (resume_text or "").strip()
+    output = (latex_code or "").lower()
+    if not source or not output:
+        return False
+
+    email = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", source)
+    if email and email.group(0).lower() not in output:
+        return False
+
+    # The first short, non-contact line is the strongest available identity signal for
+    # PDF/text resumes. Require its meaningful tokens in the generated header.
+    for line in source.splitlines()[:8]:
+        candidate = re.sub(r"[^A-Za-z ]", " ", line).strip()
+        words = [w.lower() for w in candidate.split() if len(w) > 1]
+        if 2 <= len(words) <= 6 and "resume" not in words and "curriculum" not in words:
+            return all(word in output for word in words[:3])
+    return True
+
+
 def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str = "", user_email: str = "") -> dict:
     """
     Tailors the candidate's authentic resume into ATS LaTeX format with SURGICALLY MINIMAL,
@@ -1235,6 +1256,11 @@ def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str 
     candidate_latex = (report.get("original_latex") or report.get("latex_code") or "").strip()
     if not candidate_latex and (resume_text.strip().startswith(r"\documentclass") or r"\begin{document}" in resume_text):
         candidate_latex = resume_text.strip()
+    # A previous buggy run could have persisted generated/demo LaTeX as
+    # ``original_latex``. If it does not contain the candidate identity, discard it
+    # and rebuild from the uploaded resume text instead.
+    if candidate_latex and not latex_preserves_resume_identity(candidate_latex, resume_text):
+        candidate_latex = ""
 
     if candidate_latex:
         system = """You are an Elite Technical Recruiter and LaTeX ATS Resume Specialist.
@@ -1424,6 +1450,9 @@ Candidate's Original Resume Text:
                 # Verify that output is not a stripped skeleton (must have header, document, and no X% placeholder spam)
                 if latex_code and r"\begin{document}" in latex_code and r"\end{document}" in latex_code:
                     if "X%" not in latex_code and "[Metric]" not in latex_code:
+                        if not latex_preserves_resume_identity(latex_code, resume_text):
+                            safe_log(f"Rejected tailored LaTeX from {model}: candidate identity was not preserved")
+                            continue
                         safe_log(f"Tailored LaTeX generated successfully using {model}")
                         return {
                             "latex_code": latex_code,

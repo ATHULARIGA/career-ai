@@ -425,8 +425,6 @@ def fix_resume_endpoint(request: Request, report_id: int, custom_jd: str = Form(
         generate_tailored_latex_resume,
     )
     jd_text = report.get("jd_text", "")
-    if not report.get("original_latex") and report.get("latex_code"):
-        report["original_latex"] = report.get("latex_code")
     tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
     fixed_md = generate_resume_rewrite(resume_text, report)
     
@@ -652,17 +650,28 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     jd_text = report.get("jd_text", "")
     error = report.get("fixed_resume_error", "")
 
-    # Automatically generate tailored resume if missing or if only legacy 1-change fallback exists
-    if (not diff_changes or len(diff_changes) <= 1) and report.get("resume_text"):
+    # Regenerate when the stored output is missing, legacy, or does not preserve the
+    # candidate identity from the uploaded resume. Never treat generated LaTeX as the
+    # user's original source.
+    if report.get("resume_text"):
         try:
             from services.resume.scoring import (
                 generate_resume_rewrite,
                 generate_tailored_latex_resume,
+                latex_preserves_resume_identity,
             )
             resume_text = report.get("resume_text", "")
-            if not report.get("original_latex") and report.get("latex_code"):
-                report["original_latex"] = report.get("latex_code")
-            tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
+            needs_generation = (
+                not latex_code
+                or not latex_preserves_resume_identity(latex_code, resume_text)
+                or not diff_changes
+                or len(diff_changes) <= 1
+            )
+            tailored_result = (
+                generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
+                if needs_generation
+                else {"latex_code": latex_code, "diff_changes": diff_changes, "changes_summary": changes_summary}
+            )
             fixed_md = generate_resume_rewrite(resume_text, report)
 
             report["latex_code"] = tailored_result.get("latex_code", "")
