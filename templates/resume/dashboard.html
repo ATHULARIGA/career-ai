@@ -29,6 +29,10 @@
 .rd-score-breakdown strong { display:block; font-size:1.25rem; margin-top:4px; }
 .rd-copy-btn { border:1px solid var(--ui-border); background:transparent; color:var(--ui-text); border-radius:6px; padding:4px 8px; cursor:pointer; font-size:.76rem; }
 .rd-copy-btn:hover { border-color:var(--ui-primary); }
+.rd-score-help { margin-top:12px; border-top:1px solid var(--ui-border); padding-top:10px; }
+.rd-score-help summary { cursor:pointer; font-weight:700; color:var(--ui-primary); }
+.rd-score-help p { margin:8px 0 0; color:var(--ui-text-muted); line-height:1.5; }
+.rd-action-note { color:var(--ui-text-muted); font-size:.88rem; margin:0 0 10px; }
 @media (max-width:800px) { .rd-priority-grid, .rd-score-breakdown { grid-template-columns:1fr; } }
 </style>
 {% endblock %}
@@ -172,6 +176,10 @@
                     <div><span>{{ key }}</span><strong>{{ value }}{% if key == 'ATS' %}/10{% elif key != 'Keyword Coverage' and key != 'Job Match' %}/10{% else %}%{% endif %}</strong></div>
                 {% endfor %}
                 </div>
+                <details class="rd-score-help">
+                    <summary>How these scores are calculated</summary>
+                    <p>ATS readability measures structure and parsing. Keyword coverage compares your resume with the target role or job description. Job match reflects how many important requirements have clear evidence in your resume.</p>
+                </details>
             </section>
 
             {% if is_sample_report %}
@@ -309,6 +317,7 @@
             <div class="rd-grid-2">
                 <section class="rd-panel">
                     <h2>Rewrite mode</h2>
+                    <p class="rd-action-note">Copy the improved version into your resume, then rerun the review to measure the change.</p>
                     {% if report.targeted_rewrites %}
                         {% for item in report.targeted_rewrites %}
                         <div class="rd-item">
@@ -327,6 +336,7 @@
 
                 <section class="rd-panel">
                     <h2>Quantification assistant</h2>
+                    <p class="rd-action-note">Use the metric idea as a prompt; only add numbers you can verify.</p>
                     {% if report.quantification_suggestions %}
                         {% for item in report.quantification_suggestions %}
                         <div class="rd-item">
@@ -563,6 +573,7 @@
         <span class="rd-dropzone-hint">PDF only &middot; Max 10MB</span>
         <input type="file" name="file" id="fixFileInput" accept=".pdf" required class="rd-dropzone-input" onchange="onFileSelected(this)" aria-label="Upload PDF Resume">
       </label>
+      <p id="fixFormMessage" class="rd-action-note" role="alert" hidden></p>
       <div class="rd-modal-actions">
         <button type="submit" id="fixSubmitBtn" class="rd-modal-submit-btn">Generate Optimized Resume</button>
         <button type="button" onclick="closeFixModal()" class="rd-modal-cancel-btn">Cancel</button>
@@ -644,7 +655,15 @@
     }
     function onFileSelected(input) {
         var label = document.getElementById('fixFileLabel');
-        if (label) label.textContent = input.files[0] ? input.files[0].name : 'Drop your PDF here or click to browse';
+        var message = document.getElementById('fixFormMessage');
+        var file = input && input.files ? input.files[0] : null;
+        if (file && (file.size > 10 * 1024 * 1024 || !/\.pdf$/i.test(file.name))) {
+            if (message) { message.textContent = file.size > 10 * 1024 * 1024 ? 'Please choose a PDF smaller than 10MB.' : 'Please upload a PDF resume.'; message.hidden = false; }
+            input.value = '';
+            return;
+        }
+        if (message) { message.textContent = ''; message.hidden = true; }
+        if (label) label.textContent = file ? file.name : 'Drop your PDF here or click to browse';
         var dropzone = document.getElementById('fixDropZone');
         if (dropzone) dropzone.classList.add('rd-dropzone-active');
     }
