@@ -460,6 +460,10 @@ function parseLatexSectionList(sectionText) {
     } else if (l.startsWith('\\item') || l.startsWith('\\resumeItem')) {
       flushItem();
       pendingItem = l.replace(/^\\(?:item|resumeItem)\s*\{?/, '').replace(/\}$/, '');
+    } else if (!pendingItem && l.includes('\\textbf{')) {
+      // Education and certification headings are often split across lines
+      // after a standalone \\noindent command. Treat them as content too.
+      pendingItem = l.replace(/^\\noindent\s*/, '');
     } else if (pendingItem && !/^\\(?:item|resumeItem|noindent|section|begin|end|resumeSubheading|resumeSubList|resumeSubHeading|projectHeading)/i.test(l)) {
       // LaTeX commonly wraps one bullet across several source lines. Keep
       // appending until the next item/heading so no content is lost.
@@ -585,13 +589,13 @@ function updatePaperPreviewFromLatex() {
 
   // 7. Education & Achievements
   const eduMatch = cleanCode.match(/\\section\*?\{Education\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  const achMatch = cleanCode.match(/\\section\*?\{Certifications\s*&\s*Achievements\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
+  const achMatch = cleanCode.match(/\\section\*?\{Certifications\s*\\?&\s*(?:Achievements|Hackathons)\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   let eduHtml = '';
   if (eduMatch) {
     eduHtml += parseLatexSectionList(eduMatch[1]);
   }
   if (achMatch) {
-    eduHtml += '<div class="rf-paper-section-sub">Certifications &amp; Achievements</div>' + parseLatexSectionList(achMatch[1]);
+    eduHtml += '<div class="rf-paper-section-sub">Certifications &amp; Hackathons</div>' + parseLatexSectionList(achMatch[1]);
   }
   if (eduHtml) {
     const block = document.getElementById("previewEducationBlock");
