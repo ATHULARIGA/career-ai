@@ -929,6 +929,17 @@
             <li><strong>Week 7:</strong> Recursion and basic dynamic programming — define the state, base case and transition before implementation.</li>
             <li><strong>Week 8:</strong> Timed mock tests — practise solving under interview conditions and review every miss afterward.</li>
           </ol>
+          <div class="cp-topic-bar" role="group" aria-label="Select a playlist week" style="margin: 12px 0 0;">
+            <span style="align-self: center; color: var(--ui-text-muted); font-size: 0.86rem;">Practise:</span>
+            <button type="button" class="cp-topic-pill cp-week-pill active" data-week="" onclick="selectPlaylistWeek('')">All weeks</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w1-2" onclick="selectPlaylistWeek('w1-2')">Weeks 1–2</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w3" onclick="selectPlaylistWeek('w3')">Week 3</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w4" onclick="selectPlaylistWeek('w4')">Week 4</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w5" onclick="selectPlaylistWeek('w5')">Week 5</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w6" onclick="selectPlaylistWeek('w6')">Week 6</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w7" onclick="selectPlaylistWeek('w7')">Week 7</button>
+            <button type="button" class="cp-topic-pill cp-week-pill" data-week="w8" onclick="selectPlaylistWeek('w8')">Week 8 mocks</button>
+          </div>
           <a class="btn-secondary" href="/coding/rounds/new" style="display: inline-block; margin-top: 10px;">Schedule a timed mock &rarr;</a>
           <h3 style="font-size: 0.98rem; margin: 16px 0 6px;">How to master each week</h3>
           <ol style="margin: 0; padding-left: 20px; color: var(--ui-text-muted);">
@@ -963,6 +974,7 @@
           <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" style="margin-bottom: 12px;" onsubmit="event.preventDefault(); applyProblemFilters();">
             <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
             <input type="hidden" id="cp-plan" name="plan" value="{{ plan_filter or '' }}">
+            <input type="hidden" id="cp-week" name="week" value="">
             <input type="hidden" id="cp-sort" value="default">
 
             <div class="cp-search-pill-wrap">
@@ -1335,6 +1347,16 @@ function selectTopicFilter(topic) {
   applyProblemFilters();
 }
 
+function selectPlaylistWeek(week) {
+  const weekInput = document.getElementById('cp-week');
+  if (!weekInput) return;
+  weekInput.value = week || '';
+  document.querySelectorAll('.cp-week-pill').forEach((btn) => {
+    btn.classList.toggle('active', (btn.dataset.week || '') === (week || ''));
+  });
+  applyProblemFilters();
+}
+
 function resetProblemFilters() {
   const qEl = document.getElementById('cp-search');
   const diffEl = document.getElementById('cp-diff');
@@ -1344,6 +1366,7 @@ function resetProblemFilters() {
   const sortEl = document.getElementById('cp-sort');
   const topicEl = document.getElementById('cp-topic');
   const planEl = document.getElementById('cp-plan');
+  const weekEl = document.getElementById('cp-week');
   if (qEl) qEl.value = '';
   if (diffEl) diffEl.value = 'All';
   if (compEl) compEl.value = '';
@@ -1352,10 +1375,12 @@ function resetProblemFilters() {
   if (sortEl) sortEl.value = 'default';
   if (topicEl) topicEl.value = '';
   if (planEl) planEl.value = '';
+  if (weekEl) weekEl.value = '';
   document.querySelectorAll('#cpTopicBar .cp-topic-pill[data-topic]').forEach((btn) => {
     btn.classList.toggle('active', (btn.dataset.topic || '') === '');
   });
   document.querySelectorAll('#cpStudyPlans .cp-plan-card').forEach((c) => c.classList.remove('active'));
+  document.querySelectorAll('.cp-week-pill').forEach((btn) => btn.classList.toggle('active', (btn.dataset.week || '') === ''));
   applyProblemFilters();
 }
 
@@ -1368,6 +1393,16 @@ function applyProblemFilters() {
   const sortMode = ((document.getElementById('cp-sort') || {}).value || 'default').trim().toLowerCase();
   const topic = ((document.getElementById('cp-topic') || {}).value || '').trim().toLowerCase();
   const plan = ((document.getElementById('cp-plan') || {}).value || '').trim().toLowerCase();
+  const week = ((document.getElementById('cp-week') || {}).value || '').trim().toLowerCase();
+  const weekTags = {
+    'w1-2': ['array', 'string', 'hash map'],
+    'w3': ['two pointers', 'sorting', 'binary search'],
+    'w4': ['linked list', 'stack', 'queue'],
+    'w5': ['tree', 'binary tree', 'bst'],
+    'w6': ['graph', 'bfs', 'dfs'],
+    'w7': ['recursion', 'dp'],
+    'w8': []
+  };
   const bookmarks = getBookmarks();
 
   const stack = document.getElementById('cpProblemsStack');
@@ -1402,6 +1437,7 @@ function applyProblemFilters() {
     const matchComp = !comp || comps.includes(comp);
     const matchTopic = !topic || tags.includes(topic);
     const matchPlan = !plan || plans.includes(plan);
+    const matchWeek = !week || (weekTags[week] || []).some((tag) => tags.includes(tag));
     const matchFreq = freq === 'all' || rFreq === freq;
     const matchStatus = (
       status === 'all' ||
@@ -1411,7 +1447,7 @@ function applyProblemFilters() {
       (status === 'bookmarked' && bookmarks.has(pid))
     );
 
-    const show = matchQ && matchDiff && matchComp && matchTopic && matchPlan && matchFreq && matchStatus;
+    const show = matchQ && matchDiff && matchComp && matchTopic && matchPlan && matchWeek && matchFreq && matchStatus;
     row.dataset.matched = show ? '1' : '0';
     row.hidden = !show;
     row.style.display = show ? '' : 'none';
@@ -1447,6 +1483,7 @@ function applyProblemFilters() {
   if (freq !== 'all') params.set('frequency', (document.getElementById('cp-freq') || {}).value);
   if (topic) params.set('topic', (document.getElementById('cp-topic') || {}).value);
   if (plan) params.set('plan', (document.getElementById('cp-plan') || {}).value);
+  if (week) params.set('week', (document.getElementById('cp-week') || {}).value);
   const qs = params.toString();
   history.replaceState(null, '', qs ? `/coding/problems?${qs}` : '/coding/problems');
 }
@@ -1499,11 +1536,18 @@ function renderCpPagination() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  const initialWeek = new URLSearchParams(window.location.search).get('week') || '';
+  const weekInput = document.getElementById('cp-week');
+  if (weekInput) weekInput.value = initialWeek;
+  document.querySelectorAll('.cp-week-pill').forEach((btn) => {
+    btn.classList.toggle('active', (btn.dataset.week || '') === initialWeek);
+  });
   renderBookmarkButtons();
   document.querySelectorAll('#cpProblemsStack .cp-problem-row').forEach((r) => {
     r.dataset.matched = (!r.hidden && r.style.display !== 'none') ? '1' : '0';
   });
   renderCpPagination();
+  if (initialWeek) applyProblemFilters();
 });
 </script>
 {% endblock %}
