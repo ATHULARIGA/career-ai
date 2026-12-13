@@ -461,7 +461,7 @@
       <span class="auth-divider-line"></span>
     </div>
 
-    <form method="post" action="/signup{% if resume_interview %}?resume_interview={{ resume_interview|urlencode }}{% endif %}" autocomplete="on" id="signup-form">
+    <form method="post" action="/signup{% if resume_interview %}?resume_interview={{ resume_interview|urlencode }}{% endif %}" autocomplete="on" id="signup-form" data-busy-state>
       <input type="text" name="website" autocomplete="off" tabindex="-1" style="display:none">
 
       <div class="af-group">
