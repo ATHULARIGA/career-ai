@@ -419,6 +419,9 @@ function cleanLatexText(str) {
     .replace(/\[\d+[^\]]*\]/g, '')
     .replace(/\\vspace\{[^}]*\}/g, '')
     .replace(/\\(?:metasize|itshape|color|normalfont|raggedright|centering)(?:\{[^}]*\})?/g, ' ')
+    .replace(/\b(?:textbf|textit)\s*/g, '')
+    .replace(/\b(?:resumeSubListStart|resumeSubListEnd|resumeSubHeadingListStart|resumeSubHeadingListEnd|projectHeading)\b/g, '')
+    .replace(/\b(?:hfill|par|nobreak)\b/g, '')
     .replace(/[{}\\]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -457,7 +460,7 @@ function parseLatexSectionList(sectionText) {
     } else if (l.startsWith('\\item') || l.startsWith('\\resumeItem')) {
       flushItem();
       pendingItem = l.replace(/^\\(?:item|resumeItem)\s*\{?/, '').replace(/\}$/, '');
-    } else if (pendingItem && !/^\\(?:item|resumeItem|noindent|section|begin|end|resumeSubheading)/i.test(l)) {
+    } else if (pendingItem && !/^\\(?:item|resumeItem|noindent|section|begin|end|resumeSubheading|resumeSubList|resumeSubHeading|projectHeading)/i.test(l)) {
       // LaTeX commonly wraps one bullet across several source lines. Keep
       // appending until the next item/heading so no content is lost.
       pendingItem += ' ' + l;
