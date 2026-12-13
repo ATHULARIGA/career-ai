@@ -170,10 +170,7 @@ def _record_traffic_safely(request: Request, ip: str, path: str, status_code: in
         user_id = "anonymous"
         if "session" in request.scope:
             session = request.session
-            if session.get("admin") or session.get("user_role") == "admin":
-                user_id = "admin"
-            else:
-                user_id = str(session.get("user_id") or session.get("user_email") or "anonymous")
+            user_id = str(session.get("user_id") or session.get("user_email") or session.get("admin_user") or "anonymous")
         record_visitor_traffic(
             ip=ip,
             country=geo.get("country", "Unknown"),
