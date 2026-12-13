@@ -394,6 +394,8 @@ function escHtml(str) {
 function cleanLatexText(str) {
   if (!str) return '';
   return escHtml(str)
+      .replace(/\\\\textbf/g, '\\textbf')
+      .replace(/\\\\textit/g, '\\textit')
     .replace(/%.*$/gm, '')
     .replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>')
     .replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>')
@@ -456,7 +458,8 @@ function updatePaperPreviewFromLatex() {
   // 1. Name
   const nameMatch = cleanCode.match(/\\LARGE\s*\\textbf\{([^}]+)\}/i) ||
                     cleanCode.match(/\\textbf\{\\Huge\s*\\scshape\s*([^}]+)\}/i) ||
-                    cleanCode.match(/\\textbf\{([A-Z\s]{4,})\}/);
+                    cleanCode.match(/\\textbf\{([A-Z\s]{4,})\}/) ||
+                    cleanCode.match(/\\fontsize\{[^}]+\}\{[^}]+\}[^}]*\\bfseries[^}]*([A-Z][A-Z\s]{3,})\}/);
   if (nameMatch && nameMatch[1]) {
     const el = document.getElementById("previewName");
     if (el) el.textContent = nameMatch[1].trim();
@@ -479,6 +482,22 @@ function updatePaperPreviewFromLatex() {
     if (raw) {
       const el = document.getElementById("previewContact");
       if (el) el.textContent = raw;
+    }
+  }
+  // Many custom LaTeX templates use a tabular/header block instead of center.
+  // Extract the candidate's real email and profile URLs rather than leaving the
+  // template's placeholder contact line in the preview.
+  if (!centerMatch) {
+    const contactParts = [];
+    const email = cleanCode.match(/\\href\{mailto:([^}]+)\}/i) || cleanCode.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    if (email) contactParts.push(email[1] || email[0]);
+    const linkedin = cleanCode.match(/\\href\{https?:\/\/[^}]*linkedin\.com\/[^}]*\}\{([^}]+)\}/i);
+    const github = cleanCode.match(/\\href\{https?:\/\/[^}]*github\.com\/[^}]*\}\{([^}]+)\}/i);
+    if (linkedin) contactParts.push(linkedin[1]);
+    if (github) contactParts.push(github[1]);
+    if (contactParts.length) {
+      const el = document.getElementById("previewContact");
+      if (el) el.textContent = contactParts.join(' • ');
     }
   }
 
