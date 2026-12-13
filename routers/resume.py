@@ -664,8 +664,6 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
             needs_generation = (
                 not latex_code
                 or not latex_preserves_resume_identity(latex_code, resume_text)
-                or not diff_changes
-                or len(diff_changes) <= 1
             )
             tailored_result = (
                 generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
