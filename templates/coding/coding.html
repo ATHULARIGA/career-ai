@@ -1559,6 +1559,10 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (action === "/coding/submit") {
+      window.resumateTrack("coding_submission", {
+        problem_id: {{ selected_problem_id | tojson }},
+        language: languageSelect.value || "python"
+      });
       runInPlace("/coding/api/submit", action, triggerButton);
       return;
     }

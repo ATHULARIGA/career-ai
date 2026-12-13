@@ -245,7 +245,8 @@ def google_auth_callback(request: Request):
     # Never elevate to admin via Google OAuth; /admin requires explicit /admin-login.
     if created:
         record_campaign_signup(request, user_id)
-    destination = _post_login_destination(request, "/?auth=success")
+    signup_destination = "/?auth=signup&provider=google" if created else "/?auth=success"
+    destination = _post_login_destination(request, signup_destination)
     request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
@@ -323,7 +324,7 @@ def signup(
     conn.close()
 
     record_campaign_signup(request, user_id)
-    destination = _post_login_destination(request, "/")
+    destination = _post_login_destination(request, "/?auth=signup")
     request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
