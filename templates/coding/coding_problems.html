@@ -916,8 +916,7 @@
         </div>
         {% endif %}
 
-        {% if plan_filter == 'dsa-8-week' %}
-        <section class="rr-form" aria-labelledby="dsa-playlist-heading" style="margin: 0 0 12px;">
+        <section id="dsaPlaylistGuide" class="rr-form" aria-labelledby="dsa-playlist-heading" style="margin: 0 0 12px;{% if plan_filter != 'dsa-8-week' %} display:none;{% endif %}">
           <h2 id="dsa-playlist-heading" style="font-size: 1.05rem; margin: 0 0 6px;">8-week DSA sequence</h2>
           <p style="margin: 0 0 8px; color: var(--ui-text-muted);">Follow the reel’s suggested order. Finish each stage before moving to the next:</p>
           <ol style="margin: 0; padding-left: 20px; color: var(--ui-text-muted);">
@@ -947,7 +946,6 @@
           </ol>
           <p style="margin: 10px 0 0; color: var(--ui-text-muted);"><strong>Daily target:</strong> 45–60 minutes, five days a week: 10 minutes review, 25–35 minutes solving, and 10 minutes explaining or revising. Consistency and re-solving are what turn patterns into interview skill.</p>
         </section>
-        {% endif %}
 
         {% if topic_counts %}
         <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic" style="margin-bottom: 12px;">
@@ -1326,6 +1324,8 @@ function selectStudyPlan(slug) {
   document.querySelectorAll('#cpStudyPlans .cp-plan-card').forEach((card) => {
     card.classList.toggle('active', (card.dataset.plan || '').toLowerCase() === next.toLowerCase() && next !== '');
   });
+  const playlistGuide = document.getElementById('dsaPlaylistGuide');
+  if (playlistGuide) playlistGuide.style.display = next === 'dsa-8-week' ? '' : 'none';
   applyProblemFilters();
 }
 
