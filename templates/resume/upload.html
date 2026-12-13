@@ -291,7 +291,7 @@ suggestions.{% endblock %}
         {% endif %}
 
         {% if can_review %}
-        <form id="resumeReviewForm" action="/upload" method="post" enctype="multipart/form-data" class="rr-form">
+        <form id="resumeReviewForm" action="/upload" method="post" enctype="multipart/form-data" class="rr-form" data-busy-state>
         {% else %}
         <div class="rr-form">
         {% endif %}

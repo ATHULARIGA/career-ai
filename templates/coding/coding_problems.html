@@ -916,6 +916,14 @@
         </div>
         {% endif %}
 
+        {% if plan_filter == 'dsa-8-week' %}
+        <section class="rr-form" aria-labelledby="dsa-playlist-heading" style="margin: 0 0 12px;">
+          <h2 id="dsa-playlist-heading" style="font-size: 1.05rem; margin: 0 0 6px;">8-week DSA sequence</h2>
+          <p style="margin: 0; color: var(--ui-text-muted);">Weeks 1–2: arrays, strings and hashing · Week 3: two pointers, sorting and binary search · Week 4: linked lists, stacks and queues · Week 5: trees · Week 6: graphs with BFS/DFS · Week 7: recursion and basic dynamic programming · Week 8: timed mock tests.</p>
+          <a class="btn-secondary" href="/coding/rounds/new" style="display: inline-block; margin-top: 10px;">Schedule a timed mock &rarr;</a>
+        </section>
+        {% endif %}
+
         {% if topic_counts %}
         <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic" style="margin-bottom: 12px;">
           <button type="button" class="cp-topic-pill {% if not topic_filter %}active{% endif %}" data-topic="" onclick="selectTopicFilter('')">

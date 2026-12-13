@@ -62,6 +62,23 @@
       });
     }
 
+    // Forms opt into a deterministic pending state so async forms can opt out
+    // and restore controls when they display inline validation errors.
+    document.querySelectorAll("form[data-busy-state]").forEach(function (form) {
+      form.addEventListener("submit", function () {
+        if (form.dataset.submitting === "true") return;
+        form.dataset.submitting = "true";
+        form.setAttribute("aria-busy", "true");
+        form.querySelectorAll("button[type='submit'], input[type='submit']").forEach(function (button) {
+          button.disabled = true;
+          button.setAttribute("aria-disabled", "true");
+          if (!button.dataset.originalLabel) button.dataset.originalLabel = button.value || button.textContent || "Submit";
+          if (button.tagName === "INPUT") button.value = "Please wait…";
+          else button.textContent = "Please wait…";
+        });
+      });
+    });
+
     // Feature sections start visible, including without JavaScript or with reduced motion.
     if ("IntersectionObserver" in window && window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
       const sections = document.querySelectorAll("[data-motion-section]");
