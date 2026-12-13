@@ -62,6 +62,7 @@ Configured centrally via `Settings.from_env()` in `core/config.py`:
 | `OPENAI_API_KEY` | OpenRouter API key (secondary AI fallback) |
 | `GROQ_API_KEY` | Groq API key (tertiary AI fallback) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth2 sign-in credentials |
+| `GOOGLE_ANALYTICS_ID` | Optional GA4 measurement ID (for example `G-XXXXXXXXXX`); the app emits `sign_up`, `resume_review_complete`, `coding_submission`, `begin_checkout`, and `purchase` events |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` | Master admin credentials |
 | `DATABASE_URL` | Optional PostgreSQL connection string (defaults to local SQLite) |
 

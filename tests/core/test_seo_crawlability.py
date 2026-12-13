@@ -133,6 +133,7 @@ def test_schema_and_llms_full_txt():
     assert '"@type": "FAQPage"' in home.text
     assert '"@type": "WebSite"' in home.text
     assert 'name="application-name" content="ResuMate"' in home.text
+    assert 'resumateTrackOnce' in home.text
     assert 'href="/resume/demo"' in home.text
     assert 'href="/roadmap/python-developer"' in home.text
     assert 'href="/coding/problems/two-sum-indices"' in home.text

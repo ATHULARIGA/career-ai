@@ -24,6 +24,14 @@
 {% endblock %}
 
 {% block content %}
+{% if not is_sample_report and not report.error %}
+<script>
+  window.resumateTrackOnce('resume-review-{{ report.id or "latest" }}', 'resume_review_complete', {
+    review_id: {{ (report.id or '') | tojson }},
+    value: {{ (report.scores.get('Overall', 0) if report.scores is mapping else 0) | float }}
+  });
+</script>
+{% endif %}
 <section class="rd-page">
     <div class="rd-container">
         <header class="rd-header">

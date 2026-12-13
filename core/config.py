@@ -160,6 +160,7 @@ templates = Jinja2Templates(directory=template_dirs)
 PUBLIC_BASE_URL = (os.getenv("PUBLIC_BASE_URL") or "https://career-ai-psi-dun.vercel.app").rstrip("/")
 templates.env.globals["PUBLIC_BASE_URL"] = PUBLIC_BASE_URL
 templates.env.globals["google_site_verification"] = os.getenv("GOOGLE_SITE_VERIFICATION", "")
+templates.env.globals["google_analytics_id"] = (os.getenv("GOOGLE_ANALYTICS_ID") or "").strip()
 
 
 def _format_ts(value) -> str:

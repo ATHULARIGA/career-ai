@@ -72,6 +72,12 @@
 
 {% block content %}
 
+{% if request.query_params.get('auth') == 'signup' %}
+<script>
+  window.resumateTrackOnce('signup-{{ request.query_params.get("provider", "password") }}', 'sign_up', { method: {{ request.query_params.get("provider", "password") | tojson }} });
+</script>
+{% endif %}
+
 <!-- HERO SECTION (CLEAN ANIME.JS-INSPIRED GRID) -->
 <div class="hero hero-clean">
     <div class="hero-inner">
