@@ -27,6 +27,10 @@
   color: var(--adm-text-dim);
 }
 
+.adm-nav-group {
+  min-width: 0;
+}
+
 .adm-nav-group ul {
   display: grid;
   gap: 3px;
