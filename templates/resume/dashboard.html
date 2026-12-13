@@ -35,6 +35,8 @@
 .rd-action-note { color:var(--ui-text-muted); font-size:.88rem; margin:0 0 10px; }
 .rd-apply-btn { margin-left:6px; }
 .rd-suggestion-editor { width:100%; min-height:72px; margin-top:8px; padding:9px; border:1px solid var(--ui-border); border-radius:7px; background:var(--ui-surface); color:var(--ui-text); resize:vertical; box-sizing:border-box; }
+.rd-compare-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 0; padding:12px 14px; border:1px solid var(--ui-primary); border-radius:9px; background:rgba(59,130,246,.08); }
+@media (max-width:600px) { .rd-compare-banner { align-items:flex-start; flex-direction:column; } }
 @media (max-width:800px) { .rd-priority-grid, .rd-score-breakdown { grid-template-columns:1fr; } }
 </style>
 {% endblock %}
@@ -115,28 +117,36 @@
             <button type="button" class="rd-tab-btn" data-target="tab-history">History</button>
             <button type="button" class="rd-tab-btn" data-target="tab-multirole">Compare Roles</button>
         </nav>
+        {% if not is_sample_report and resume_versions and resume_versions|length > 1 %}
+        {% set latest_version = resume_versions[-1] %}
+        {% set previous_version = resume_versions[-2] %}
+        <div class="rd-compare-banner" role="status">
+            <span><strong>See what changed since your last review.</strong> Compare scores, keywords, and role fit side by side.</span>
+            <a class="btn-secondary" href="/resume/compare?current_id={{ latest_version.id }}&previous_id={{ previous_version.id }}">Compare versions →</a>
+        </div>
+        {% endif %}
 
         <div id="tab-overview" data-motion-panel class="rd-tab-content rd-active-section">
             <section class="rd-score-grid rd-score-grid-4">
                 <div class="rd-stat">
                     <p>Overall Score</p>
                     <h3>{{ overall }}/10</h3>
-                    <span>{{ scores.get("Status") or "Needs Review" }}</span>
+                    <span>{{ scores.get("Status") or "Needs Review" }} · 0–10 overall fit</span>
                 </div>
                 <div class="rd-stat">
                     <p>ATS Readable</p>
                     <h3>{{ ats }}/10</h3>
-                    <span>Structure &amp; Parsing</span>
+                    <span>Structure &amp; Parsing · 0–10 readability</span>
                 </div>
                 <div class="rd-stat">
                     <p>Keyword Coverage</p>
                     <h3>{{ coverage }}%</h3>
-                    <span>Lexical Alignment</span>
+                    <span>Lexical Alignment · role keywords found</span>
                 </div>
                 <div class="rd-stat rd-score-card">
                     <p class="rd-score-card-title">Job Match</p>
                     <h3 class="rd-score-card-value">{{ match_percent }}%</h3>
-                    <span>Requirements Met</span>
+                    <span>Requirements Met · evidence matched</span>
                 </div>
             </section>
 
