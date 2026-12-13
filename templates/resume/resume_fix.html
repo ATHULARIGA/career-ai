@@ -597,6 +597,15 @@ function updatePaperPreviewFromLatex() {
   if (achMatch) {
     eduHtml += '<div class="rf-paper-section-sub">Certifications &amp; Hackathons</div>' + parseLatexSectionList(achMatch[1]);
   }
+  // A few custom templates omit list wrappers around education. Keep the
+  // section visible rather than dropping it when the generic list parser has
+  // nothing to emit.
+  if (!eduHtml && (eduMatch || achMatch)) {
+    const fallback = [];
+    if (eduMatch) fallback.push(`<div class="rf-paper-block"><div class="rf-paper-row"><span class="rf-paper-bold">${cleanLatexText(eduMatch[1])}</span></div></div>`);
+    if (achMatch) fallback.push(`<div class="rf-paper-section-sub">Certifications &amp; Hackathons</div><div class="rf-paper-block"><div class="rf-paper-row"><span class="rf-paper-bold">${cleanLatexText(achMatch[1])}</span></div></div>`);
+    eduHtml = fallback.join('');
+  }
   if (eduHtml) {
     const block = document.getElementById("previewEducationBlock");
     const el = document.getElementById("previewEducation");
