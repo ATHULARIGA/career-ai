@@ -185,6 +185,8 @@
         <div class="rf-paper-section-title">Education &amp; Achievements</div>
         <div id="previewEducation"></div>
       </div>
+
+      <div id="previewDynamicSections"></div>
     </div>
   </div>
 
@@ -485,6 +487,15 @@ function updatePaperPreviewFromLatex() {
   let cleanCode = code.replace(/%.*$/gm, '');
   cleanCode = cleanCode.replace(/\\\\\[[^\]]*\]/g, '\\\\').replace(/\[\d+[a-zA-Z.]+\]/g, '');
 
+  // Discover every section in the uploaded source. This keeps custom resume
+  // templates reusable instead of assuming one fixed set of headings.
+  const discoveredSections = [];
+  const sectionRe = /\\section\*?\{([^}]+)\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/gi;
+  let sectionMatch;
+  while ((sectionMatch = sectionRe.exec(cleanCode))) {
+    discoveredSections.push({ title: sectionMatch[1].replace(/\\&/g, '&').trim(), body: sectionMatch[2] });
+  }
+
   // 1. Name
   const nameMatch = cleanCode.match(/\\fontsize\{[^}]+\}\{[^}]+\}[\s\S]{0,100}?\\bfseries(?:\\[a-zA-Z]+\{[^}]*\})*([A-Z][A-Z\s]{3,})\}/) ||
                     cleanCode.match(/\\LARGE\s*\\textbf\{([^}]+)\}/i) ||
@@ -532,7 +543,7 @@ function updatePaperPreviewFromLatex() {
   }
 
   // 3. Summary
-  const sumMatch = cleanCode.match(/\\section\*?\{Professional Summary\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
+  const sumMatch = cleanCode.match(/\\section\*?\{(?:Professional\s+)?(?:Summary|Objective)\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   if (sumMatch) {
     const sum = cleanLatexText(sumMatch[1]);
     if (sum) {
@@ -542,7 +553,7 @@ function updatePaperPreviewFromLatex() {
   }
 
   // 4. Skills
-  const skillsMatch = cleanCode.match(/\\section\*?\{Technical Skills\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
+  const skillsMatch = cleanCode.match(/\\section\*?\{(?:Technical\s+)?Skills\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   if (skillsMatch) {
     let sk = escHtml(skillsMatch[1]);
     sk = sk.replace(/\\begin\{tabular\}[^\n]*/g, '');
@@ -566,7 +577,7 @@ function updatePaperPreviewFromLatex() {
   }
 
   // 5. Work Experience
-  const expMatch = cleanCode.match(/\\section\*?\{Work Experience\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
+  const expMatch = cleanCode.match(/\\section\*?\{(?:Work\s+Experience|Professional\s+Experience|Experience|Employment|Work\s+History|Work)\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   if (expMatch) {
     const expHtml = parseLatexSectionList(expMatch[1]);
     if (expHtml) {
@@ -588,7 +599,7 @@ function updatePaperPreviewFromLatex() {
   }
 
   // 7. Education & Achievements
-  const eduMatch = cleanCode.match(/\\section\*?\{Education\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
+  const eduMatch = cleanCode.match(/\\section\*?\{(?:Education|Academic\s+Background)\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   const achMatch = cleanCode.match(/\\section\*?\{Certifications\s*\\?&\s*(?:Achievements|Hackathons)\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
   let eduHtml = '';
   if (eduMatch) {
@@ -613,6 +624,24 @@ function updatePaperPreviewFromLatex() {
       el.innerHTML = eduHtml;
       if (block) block.classList.remove("rf-drawer-hidden");
     }
+  }
+
+  // Render sections with custom names (Awards, Publications, Volunteer Work,
+  // etc.) so no uploaded resume content silently disappears.
+  const knownSection = title => {
+    const t = title.toLowerCase();
+    return t.includes('summary') || t.includes('objective') || t.includes('skill') ||
+      t.includes('experience') || t.includes('employment') || t.includes('work history') ||
+      t === 'work' || t.includes('project') || t.includes('education') ||
+      t.includes('academic') || t.includes('certification') || t.includes('achievement') ||
+      t.includes('hackathon');
+  };
+  const dynamic = document.getElementById('previewDynamicSections');
+  if (dynamic) {
+    dynamic.innerHTML = discoveredSections.filter(s => !knownSection(s.title)).map(s => {
+      const rendered = parseLatexSectionList(s.body) || `<p class="rf-preview-desc">${cleanLatexText(s.body)}</p>`;
+      return `<section class="rf-dynamic-paper-section"><div class="rf-paper-section-title">${escHtml(s.title)}</div>${rendered}</section>`;
+    }).join('');
   }
 }
 
