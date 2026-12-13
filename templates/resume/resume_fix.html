@@ -40,7 +40,7 @@
   <div class="rf-banner" role="status">No changes were needed for this job description, so you are viewing your original resume.</div>
   {% endif %}
 
-  {% if latex_code %}
+  {% if latex_code and not blocked_placeholder %}
   <!-- Tab navigation & Action Bar -->
   <div class="rf-tabs-bar">
     <nav class="rf-nav" aria-label="Resume views">

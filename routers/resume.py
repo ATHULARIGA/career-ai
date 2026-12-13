@@ -650,6 +650,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     jd_text = report.get("jd_text", "")
     error = report.get("fixed_resume_error", "")
     showing_original = False
+    blocked_placeholder = False
 
     # No tailoring changes means there is nothing to synthesize: show the exact
     # original LaTeX the user uploaded instead of a rewritten approximation.
@@ -669,6 +670,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     if any(marker in latex_code.lower() for marker in ("email@example.com", "linkedin.com/in/profile", "github.com/profile")):
         latex_code = ""
         fixed_md = ""
+        blocked_placeholder = True
         error = "The saved resume output contains placeholder content. Re-upload your actual PDF resume to rebuild it from your own data."
 
     # Regenerate when the stored output is missing, legacy, or does not preserve the
@@ -722,6 +724,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
          "warning": warning,
          "error": error,
          "showing_original": showing_original,
+         "blocked_placeholder": blocked_placeholder,
          "user_plan": current_user_plan(request)
     })
 
