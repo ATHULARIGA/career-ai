@@ -1220,6 +1220,8 @@ def latex_preserves_resume_identity(latex_code: str, resume_text: str) -> bool:
     output = (latex_code or "").lower()
     if not source or not output:
         return False
+    if any(marker in output for marker in ("email@example.com", "linkedin.com/in/profile", "github.com/profile")):
+        return False
 
     email = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", source)
     if email and email.group(0).lower() not in output:

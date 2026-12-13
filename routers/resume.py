@@ -650,10 +650,16 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     jd_text = report.get("jd_text", "")
     error = report.get("fixed_resume_error", "")
 
+    # Never display a known demo/placeholder resume as if it belonged to the user.
+    if any(marker in latex_code.lower() for marker in ("email@example.com", "linkedin.com/in/profile", "github.com/profile")):
+        latex_code = ""
+        fixed_md = ""
+        error = "The saved resume output contains placeholder content. Re-upload your actual PDF resume to rebuild it from your own data."
+
     # Regenerate when the stored output is missing, legacy, or does not preserve the
     # candidate identity from the uploaded resume. Never treat generated LaTeX as the
     # user's original source.
-    if report.get("resume_text"):
+    if report.get("resume_text") and "placeholder content" not in error:
         try:
             from services.resume.scoring import (
                 generate_resume_rewrite,
