@@ -664,9 +664,15 @@ function updatePaperPreviewFromLatex() {
   const changes = {{ (diff_changes or [])|tojson }};
   const previewItems = [...document.querySelectorAll('#previewExperience li, #previewProjects li, #previewEducation li')];
   previewItems.forEach(item => item.classList.remove('rf-change-highlight'));
+  document.querySelectorAll('#previewSummary, #previewSkills').forEach(item => item.classList.remove('rf-change-highlight-text'));
   changes.forEach(change => {
     const target = String(change.tailored || '').trim().toLowerCase();
     if (!target) return;
+    const section = String(change.section || '').toLowerCase();
+    if (section.includes('summary') || section.includes('alignment') || section.includes('objective')) {
+      const summary = document.getElementById('previewSummary');
+      if (summary) summary.classList.add('rf-change-highlight-text');
+    }
     const match = previewItems.find(item => {
       const text = (item.textContent || '').trim().toLowerCase();
       return text.includes(target.slice(0, Math.min(90, target.length))) || target.includes(text.slice(0, Math.min(90, text.length)));

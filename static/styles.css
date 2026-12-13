@@ -7096,8 +7096,15 @@ textarea:focus {
   padding: 7px 10px;
   margin-left: -13px;
 }
+.rf-change-highlight-text {
+  background: #fef3c7;
+  border-left: 3px solid #f59e0b;
+  border-radius: 4px;
+  padding: 10px 12px;
+}
 .theme-dark .rf-preview-changes { background: rgba(245, 158, 11, 0.12); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
 .theme-dark .rf-paper-ul li.rf-change-highlight { background: rgba(245, 158, 11, 0.18); border-left-color: #fbbf24; }
+.theme-dark .rf-change-highlight-text { background: rgba(245, 158, 11, 0.18); border-left-color: #fbbf24; }
 .rf-diff-orig .rf-diff-label { color: #7f1d1d !important; }
 .theme-dark .rf-diff-orig .rf-diff-label { color: #fca5a5 !important; }
 .rf-diff-tailored .rf-diff-label { color: #064e3b !important; }
