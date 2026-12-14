@@ -7092,26 +7092,30 @@ textarea:focus {
 .rf-preview-changes li { margin: 6px 0; line-height: 1.45; }
 .rf-change-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; margin-right: 8px; opacity: 0.75; }
 .rf-paper-ul li.rf-change-highlight {
-  background: #fef3c7;
-  border-left: 3px solid #f59e0b;
+  background: #cffafe;
+  border-left: 4px solid #0891b2;
+  color: #164e63;
   border-radius: 4px;
   padding: 7px 10px;
   margin-left: -13px;
 }
 .rf-preview-changes li.rf-change-highlight {
-  background: rgba(245, 158, 11, 0.16);
-  border-left: 3px solid #f59e0b;
+  background: #cffafe;
+  border-left: 4px solid #0891b2;
+  color: #164e63;
   padding-left: 10px;
 }
 .rf-change-highlight-text {
-  background: #fef3c7;
-  border-left: 3px solid #f59e0b;
+  background: #cffafe;
+  border-left: 4px solid #0891b2;
+  color: #164e63;
   border-radius: 4px;
   padding: 10px 12px;
 }
 .theme-dark .rf-preview-changes { background: rgba(245, 158, 11, 0.12); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
-.theme-dark .rf-paper-ul li.rf-change-highlight { background: rgba(245, 158, 11, 0.18); border-left-color: #fbbf24; }
-.theme-dark .rf-change-highlight-text { background: rgba(245, 158, 11, 0.18); border-left-color: #fbbf24; }
+.theme-dark .rf-paper-ul li.rf-change-highlight,
+.theme-dark .rf-preview-changes li.rf-change-highlight,
+.theme-dark .rf-change-highlight-text { background: #164e63; border-left-color: #67e8f9; color: #ecfeff; }
 .rf-diff-orig .rf-diff-label { color: #7f1d1d !important; }
 .theme-dark .rf-diff-orig .rf-diff-label { color: #fca5a5 !important; }
 .rf-diff-tailored .rf-diff-label { color: #064e3b !important; }
