@@ -131,7 +131,10 @@
 
   <!-- TAB 2: Resume Preview -->
   <div id="tab-preview" class="rf-tab-panel">
-    <div class="rf-preview-paper">
+    <div id="compiledPreviewShell" class="rf-compiled-preview" hidden>
+      <iframe id="compiledResumePdf" title="Compiled LaTeX resume preview"></iframe>
+    </div>
+    <div id="htmlPreviewFallback" class="rf-preview-paper">
       <div class="rf-paper-head">
         <h2 class="rf-paper-name" id="previewName">Candidate Name</h2>
         <p class="rf-paper-contact" id="previewContact">email@example.com &bull; linkedin.com/in/profile &bull; github.com/profile</p>
@@ -681,8 +684,27 @@ function updatePaperPreviewFromLatex() {
   });
 }
 
+async function loadCompiledResumePreview() {
+  const shell = document.getElementById('compiledPreviewShell');
+  const frame = document.getElementById('compiledResumePdf');
+  const fallback = document.getElementById('htmlPreviewFallback');
+  if (!shell || !frame || !fallback) return;
+  try {
+    const response = await fetch('/resume/{{ report_id }}/compiled.pdf', { credentials: 'same-origin' });
+    const type = response.headers.get('content-type') || '';
+    if (!response.ok || !type.includes('application/pdf')) return;
+    const blob = await response.blob();
+    frame.src = URL.createObjectURL(blob);
+    shell.hidden = false;
+    fallback.hidden = true;
+  } catch (_) {
+    // Keep the parsed preview available when the compile worker is unavailable.
+  }
+}
+
 function refreshResumePreview() {
   updatePaperPreviewFromLatex();
+  loadCompiledResumePreview();
   const editor = document.getElementById("latexEditor");
   if (editor) {
     editor.addEventListener("input", updatePaperPreviewFromLatex);

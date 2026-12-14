@@ -14,8 +14,30 @@ from fastapi.responses import (
 
 from core import *
 from services.resume.scoring import clean_scraped_jd
+from services.resume.latex_compile import LatexCompileError, compile_latex_pdf
 
 router = APIRouter()
+
+
+@router.get("/resume/{report_id}/compiled.pdf")
+def compiled_resume_pdf(request: Request, report_id: int):
+    """Compile the saved LaTeX for the signed-in owner and return the exact PDF."""
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email:
+        raise HTTPException(status_code=401, detail="Sign in to preview this resume.")
+    report = get_resume_report_by_id_for_user(report_id, user_email)
+    if not report:
+        raise HTTPException(status_code=404, detail="Resume report not found.")
+    source = (report.get("latex_code") or report.get("original_latex") or "").strip()
+    try:
+        pdf = compile_latex_pdf(source)
+    except LatexCompileError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": "inline; filename=resume-preview.pdf", "Cache-Control": "private, no-store"},
+    )
 
 def _build_quota_exceeded_response(request: Request, quota: dict, user_email: str) -> HTMLResponse:
     saved_res = get_user_saved_resumes(user_email) if user_email else []
