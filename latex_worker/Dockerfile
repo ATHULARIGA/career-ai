@@ -1,8 +1,10 @@
 FROM python:3.12-slim
 
+ARG TECTONIC_VERSION=0.17.0
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates \
-    && curl -fsSL https://github.com/tectonic-typesetting/tectonic/releases/latest/download/tectonic-x86_64-unknown-linux-gnu.tar.gz \
+    && curl -fsSL "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
        | tar -xz -C /usr/local/bin \
     && chmod +x /usr/local/bin/tectonic \
     && rm -rf /var/lib/apt/lists/*
