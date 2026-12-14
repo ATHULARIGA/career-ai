@@ -7073,24 +7073,27 @@ textarea:focus {
 /* Highlight tailored content directly in the generated resume preview. */
 .rf-preview-changes {
   margin: 18px 0 24px;
-  padding: 14px 16px;
-  border: 1px solid #fbbf24;
-  border-left: 4px solid #f59e0b;
-  border-radius: 10px;
-  background: #fffbeb;
-  color: #78350f;
+  padding: 16px 18px;
+  border: 1px solid #bae6fd;
+  border-left: 3px solid #0891b2;
+  border-radius: 12px;
+  background: #f0f9ff;
+  color: #164e63;
+  box-shadow: 0 6px 18px rgba(8, 145, 178, 0.08);
 }
 .rf-preview-changes-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 .rf-preview-changes-head span:last-child { margin-left: auto; font-size: 0.8rem; opacity: 0.8; }
-.rf-change-dot { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; display: inline-block; }
+.rf-change-dot { width: 8px; height: 8px; border-radius: 50%; background: #0891b2; display: inline-block; box-shadow: 0 0 0 4px rgba(8,145,178,.12); }
 .rf-preview-changes ul { margin: 10px 0 0; padding-left: 20px; }
-.rf-preview-changes li { margin: 6px 0; line-height: 1.45; }
+.rf-preview-changes li { margin: 8px 0 0; line-height: 1.45; }
 .rf-change-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; margin-right: 8px; opacity: 0.75; }
+.rf-change-copy { font-weight: 650; }
+.rf-change-note { display: block; margin-top: 3px; font-size: 0.78rem; opacity: 0.72; }
 .rf-paper-ul li.rf-change-highlight {
   background: #cffafe;
   border-left: 4px solid #0891b2;
@@ -7112,7 +7115,7 @@ textarea:focus {
   border-radius: 4px;
   padding: 10px 12px;
 }
-.theme-dark .rf-preview-changes { background: rgba(245, 158, 11, 0.12); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; }
+.theme-dark .rf-preview-changes { background: rgba(8, 145, 178, 0.11); border-color: rgba(103, 232, 249, 0.28); color: #cffafe; box-shadow: 0 8px 22px rgba(0,0,0,.18); }
 .theme-dark .rf-paper-ul li.rf-change-highlight,
 .theme-dark .rf-preview-changes li.rf-change-highlight,
 .theme-dark .rf-change-highlight-text { background: #164e63; border-left-color: #67e8f9; color: #ecfeff; }

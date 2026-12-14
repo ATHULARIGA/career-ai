@@ -155,12 +155,16 @@
       <aside class="rf-preview-changes" id="previewChangeSummary" aria-label="Changes made in this resume fix">
         <div class="rf-preview-changes-head">
           <span class="rf-change-dot" aria-hidden="true"></span>
-          <strong>Changes highlighted</strong>
+          <strong>What changed</strong>
           <span>{{ diff_changes|length }} tailored update{{ 's' if diff_changes|length != 1 else '' }}</span>
         </div>
         <ul>
           {% for change in diff_changes %}
-          <li><span class="rf-change-label">{{ change.section or "Resume" }}</span>{{ change.tailored }}</li>
+          <li>
+            <span class="rf-change-label">{{ change.section or "Resume" }}</span>
+            <span class="rf-change-copy">{{ change.tailored }}</span>
+            <span class="rf-change-note">Tailored to match the job description</span>
+          </li>
           {% endfor %}
         </ul>
       </aside>
