@@ -282,7 +282,8 @@ Return exactly this JSON structure:
 - critical_changes_required: exactly 3–5 items, each starting with an action verb, specific and non-generic
 - evidence: 4–8 items with DIRECT QUOTES from the resume — no paraphrasing
 - keyword_gaps: up to 7, sorted by estimated_score_gain descending
-- targeted_rewrites: up to 6, the "after" must include at least one metric placeholder if the original had none
+- targeted_rewrites: up to 6. Preserve the original scope of responsibility, facts and figures.
+- Never add placeholders, measurements or outcomes without evidence. Put ideas for what to measure only in metric_hint.
 - interview_questions: 5–7 questions a technical interviewer would ask based on THIS resume's specific claims
 - recruiter_simulation.likely_outcome: pick exactly one of the three options listed
 - DO NOT invent skills or experience not present in the resume
@@ -715,7 +716,7 @@ def score_resume_heuristically(
 
     targeted_rewrites = []
     for b in (unquantified_bullets[:3] if unquantified_bullets else bullets[:2]):
-        clean_bullet = re.sub(r'^(?:I |Responsible for |Helped (?:to )?)', '', b, flags=re.I)
+        clean_bullet = re.sub(r'^I\s+', '', b, flags=re.I)
         clean_bullet = clean_bullet[:1].upper() + clean_bullet[1:]
         targeted_rewrites.append({
             "before": b,
@@ -726,8 +727,8 @@ def score_resume_heuristically(
 
     quant_suggestions = [
         {
-            "before": b[:120] + ("..." if len(b) > 120 else ""),
-            "after": f"{b[:100].rstrip('.')} achieving measurable latency/reliability improvements.",
+            "before": b,
+            "after": b.rstrip('.') + '.',
             "metric_hint": "Attach a concrete metric: e.g. throughput (records/sec), efficiency gain (%), or execution time reduction.",
         }
         for b in unquantified_bullets[:3]

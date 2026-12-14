@@ -113,3 +113,20 @@ def test_history_bound_and_text_upload():
         save_draft(report, original.replace("Jo Test", f"Test {i}"), {})
     assert len(report["editor_versions"]) == 12
     assert original_source(report) == original
+
+
+def test_legacy_header_remains_recovered_across_saves():
+    report = {"original_latex": "FAISS email@example.com", "latex_code": "FAISS email@example.com",
+              "resume_text": "Jo Test\njo@test.invalid\nExperience\nHelped manage deployments."}
+    initial = editor_context(report)
+    assert "jo@test.invalid" in initial["draft"] and initial["from_pdf"]
+    save_draft(report, initial["draft"].replace("deployments", "releases"), {"0": "accepted"})
+    updated = editor_context(report)
+    assert updated["original"] == initial["draft"] == updated["versions"][0]["source"]
+    assert "releases" in updated["draft"]
+
+
+def test_new_claim_without_a_metric_is_flagged():
+    before = "Jo Test\njo@test.invalid\nManaged deployment logs."
+    result = analyze({}, before, before + "\nLed expansion into new international sales territories.")
+    assert any("new claim" in issue for issue in result["issues"])

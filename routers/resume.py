@@ -457,7 +457,7 @@ def fix_resume_endpoint(request: Request, report_id: int, custom_jd: str = Form(
     from services.resume.scoring import generate_tailored_latex_resume
     result = generate_tailored_latex_resume(resume_text, report, report.get("jd_text", ""), user_email=user_email)
     # Generated changes are proposals. Keep the user's draft until they accept.
-    report["latex_code"] = report.get("latex_code") or original_source(report)
+    report["latex_code"] = editor_context(report)["draft"]
     report["diff_changes"] = result.get("diff_changes", [])
     report["editor_decisions"] = {}
     report["editor_revision"] = report.get("editor_revision", 0) + 1
@@ -730,9 +730,9 @@ def download_latex_endpoint(request: Request, report_id: int):
     if not user_email:
         return RedirectResponse("/login")
     report = get_resume_report_by_id_for_user(report_id, user_email)
-    if not report or not report.get("latex_code"):
+    if not report or not editor_context(report)["draft"]:
         return RedirectResponse(f"/resume/{report_id}/fix")
-    latex_code = report.get("latex_code", "")
+    latex_code = editor_context(report)["draft"]
     raw_role = re.sub(r"[^a-zA-Z0-9_.-]+", "_", (report.get("target_role") or "resume").lower()).strip("_") or "resume"
     filename = f"{raw_role[:60]}_tailored.tex"
     return Response(

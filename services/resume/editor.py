@@ -9,8 +9,15 @@ from xml.sax.saxutils import escape
 from .scoring import build_fallback_modern_latex, extract_resume_skills, score_resume_heuristically
 
 
+def _legacy_header(source, report):
+    markers = ("email@example.com", "linkedin.com/in/profile", "github.com/profile", "candidate@example.com")
+    uploaded = (report.get("resume_text") or "").lower()
+    return bool(uploaded) and any(p in source.lower() and p not in uploaded for p in markers)
+
+
 def original_source(report):
-    return (report.get("original_latex") or
+    original = report.get("original_latex") or ""
+    return (("" if _legacy_header(original, report) else original) or
             build_fallback_modern_latex(report.get("resume_text") or "") or
             report.get("latex_code") or "")
 
@@ -37,21 +44,18 @@ def editor_context(report):
     draft = report.get("latex_code") or original
     # Some older generated drafts contain the template's placeholder header.
     # Never compile that draft when the editor is showing the recovered upload.
-    placeholders = ("email@example.com", "linkedin.com/in/profile", "github.com/profile", "candidate@example.com")
-    if any(p in draft.lower() for p in placeholders) and not report.get("editor_revision"):
+    if _legacy_header(draft, report) and not report.get("editor_revision"):
         draft = original
-        if any(p in draft.lower() for p in placeholders) and report.get("resume_text"):
-            original = draft = build_fallback_modern_latex(report["resume_text"])
     return dict(original=original, draft=draft, changes=suggestions(report),
                 decisions=report.get("editor_decisions", {}), versions=report.get("editor_versions", []),
-                revision=report.get("editor_revision", 0), from_pdf=not report.get("original_latex"))
+                revision=report.get("editor_revision", 0), from_pdf=original != report.get("original_latex"))
 
 
 def save_draft(report, source, decisions):
     """The immutable upload is available even after older snapshots roll off."""
     if not report.get("original_latex") and not report.get("resume_text"):
         report["original_latex"] = report.get("latex_code") or source
-    previous = report.get("latex_code") or original_source(report)
+    previous = editor_context(report)["draft"]
     previous_decisions = report.get("editor_decisions", {})
     if previous == source and decisions == previous_decisions:
         return
