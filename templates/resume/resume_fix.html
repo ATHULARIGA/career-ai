@@ -682,9 +682,13 @@ function updatePaperPreviewFromLatex() {
   document.querySelectorAll('#previewSummary, #previewSkills').forEach(item => item.classList.remove('rf-change-highlight-text'));
   changes.forEach(change => {
     const section = String(change.section || '').toLowerCase();
-    if (section.includes('summary') || section.includes('alignment') || section.includes('objective')) {
+    if (section.includes('summary') || section.includes('alignment') || section.includes('objective') || section.includes('skill')) {
       const summary = document.getElementById('previewSummary');
       if (summary) summary.classList.add('rf-change-highlight-text');
+      if (section.includes('skill')) {
+        const skills = document.getElementById('previewSkills');
+        if (skills) skills.classList.add('rf-change-highlight-text');
+      }
     }
     const target = String(change.tailored || '').trim().toLowerCase();
     if (!target) return;
@@ -692,7 +696,15 @@ function updatePaperPreviewFromLatex() {
       const text = (item.textContent || '').trim().toLowerCase();
       return text.includes(target.slice(0, Math.min(90, target.length))) || target.includes(text.slice(0, Math.min(90, text.length)));
     });
-    if (match) match.classList.add('rf-change-highlight');
+    if (match) {
+      match.classList.add('rf-change-highlight');
+    } else {
+      // Some changes are recommendations (for example, adding AWS) and are
+      // intentionally not inserted into the source until the user saves it.
+      // Highlight the persisted change card so the update is still visible.
+      const changeCard = document.querySelectorAll('#previewChangeSummary li')[changes.indexOf(change)] || null;
+      if (changeCard) changeCard.classList.add('rf-change-highlight');
+    }
   });
 }
 

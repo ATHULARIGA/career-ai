@@ -7098,6 +7098,11 @@ textarea:focus {
   padding: 7px 10px;
   margin-left: -13px;
 }
+.rf-preview-changes li.rf-change-highlight {
+  background: rgba(245, 158, 11, 0.16);
+  border-left: 3px solid #f59e0b;
+  padding-left: 10px;
+}
 .rf-change-highlight-text {
   background: #fef3c7;
   border-left: 3px solid #f59e0b;
