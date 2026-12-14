@@ -1,35 +1,43 @@
 /* Loaded only on the resume editor route. Keep shared chrome on the same
    neutral palette as the workspace, including the light theme. */
 html:root body {
-  --ui-bg: #f7f6f3;
-  --ui-surface: #fff;
-  --ui-surface-subtle: #f3f2ef;
-  --ui-text: #23221f;
-  --ui-text-muted: #605e58;
-  --ui-border: #dedcd6;
-  --ui-border-strong: #c5c1b9;
-  --ui-accent: #322f2b;
-  --ui-accent-soft: #eeeae1;
-  --rf-selected: #fff0d4;
-  --rf-action: #8a4706;
-  --rf-focus: #b66305;
-  --rf-canvas: #e8e6e1;
+  --ui-bg: #f8fafc;
+  --ui-surface: #ffffff;
+  --ui-surface-subtle: #f1f5f9;
+  --ui-text: #0f172a;
+  --ui-text-muted: #334155;
+  --ui-border: #e2e8f0;
+  --ui-border-strong: #cbd5e1;
+  --ui-accent: #0f172a;
+  --ui-accent-soft: #f1f5f9;
+  --rf-selected: #f1f5f9;
+  --rf-action: #0f172a;
+  --rf-focus: #0f172a;
+  --rf-canvas: #e2e8f0;
+  --rf-primary-bg: #0f172a;
+  --rf-primary-hover: #1e293b;
+  --rf-primary-border: #0f172a;
+  --rf-primary-text: #ffffff;
   color-scheme: light;
 }
 html:root.theme-dark body {
-  --ui-bg: #201f1e;
-  --ui-surface: #292826;
-  --ui-surface-subtle: #302f2d;
-  --ui-text: #faf9f6;
-  --ui-text-muted: #c8c5be;
-  --ui-border: #464440;
-  --ui-border-strong: #625f59;
-  --ui-accent: #f5f3ef;
-  --ui-accent-soft: #3b3936;
-  --rf-selected: #483520;
-  --rf-action: #ffca7b;
-  --rf-focus: #ffba58;
-  --rf-canvas: #393835;
+  --ui-bg: #1a1918;
+  --ui-surface: #252423;
+  --ui-surface-subtle: #2b2a29;
+  --ui-text: #f8fafc;
+  --ui-text-muted: #cbd5e1;
+  --ui-border: #454340;
+  --ui-border-strong: #615e5b;
+  --ui-accent: #f8fafc;
+  --ui-accent-soft: #2b2a29;
+  --rf-selected: rgba(255, 75, 75, 0.14);
+  --rf-action: var(--brand-accent, #ff4b4b);
+  --rf-focus: var(--brand-accent, #ff4b4b);
+  --rf-canvas: #141312;
+  --rf-primary-bg: var(--brand-accent, #ff4b4b);
+  --rf-primary-hover: #ff6b6b;
+  --rf-primary-border: var(--brand-accent, #ff4b4b);
+  --rf-primary-text: #1a1918;
   color-scheme: dark;
 }
 html:root body {
@@ -60,8 +68,8 @@ html:root body :is(.navbar .logo-box, .footer-logo .logo-box, .navbar .nav-googl
   color: var(--ui-bg) !important;
   border-color: var(--ui-text) !important;
 }
-::selection { background: #ffd68a; color: #241a09; }
-body { -webkit-tap-highlight-color: #edac4833; }
+::selection { background: rgba(255, 75, 75, 0.22); color: var(--ui-text); }
+body { -webkit-tap-highlight-color: rgba(255, 75, 75, 0.18); }
 html:root body :focus-visible,
 html:root .rf-wrap textarea:focus {
   outline: 2px solid var(--rf-focus) !important;
@@ -125,12 +133,12 @@ html:root .rf-wrap textarea:focus {
   color: var(--ui-text) !important;
 }
 .rf-wrap :is(.rf-split-compile, .rf-btn-primary) {
-  background: #ffbc58;
-  border-color: #e39c35;
-  color: #2c1b05 !important;
+  background: var(--rf-primary-bg);
+  border-color: var(--rf-primary-border);
+  color: var(--rf-primary-text) !important;
   padding-inline: 17px;
 }
-.rf-wrap :is(.rf-split-compile, .rf-btn-primary):hover { background: #ffca77; color: #251705 !important; }
+.rf-wrap :is(.rf-split-compile, .rf-btn-primary):hover { background: var(--rf-primary-hover); color: var(--rf-primary-text) !important; }
 .rf-wrap button:disabled { opacity: .6; cursor: progress; }
 
 /* All four views share the toolbar. Only the document area scrolls. */
@@ -258,9 +266,9 @@ body:has(.rf-expanded) { overflow: hidden; }
 .rf-paper-skill { display: grid; grid-template-columns: 24% minmax(0,1fr); gap: 10px; margin-top: 3px; }
 .rf-paper-raw { white-space: pre-wrap; }
 .rf-preview-paper .rf-change-highlight {
-  background: #fff0c7;
-  box-shadow: -3px 0 #db8a15;
-  color: #482d01;
+  background: rgba(255, 75, 75, 0.12);
+  box-shadow: -3px 0 #ff4b4b;
+  color: #0f172a;
   padding: 2px 4px;
 }
 
@@ -285,7 +293,7 @@ body:has(.rf-expanded) { overflow: hidden; }
 .rf-review-card textarea { line-height: 1.55; }
 .rf-wrap-tools, #advancedTools { flex-wrap: wrap; }
 .rf-editable { cursor: text; }
-[data-view="visual"] .rf-editable:hover { background: #fff0c7; outline: 1px solid #db8a15; }
+[data-view="visual"] .rf-editable:hover { background: rgba(15, 23, 42, 0.06); outline: 1px solid #94a3b8; }
 .rf-edit-line {
   display:block;
   width:100%;
