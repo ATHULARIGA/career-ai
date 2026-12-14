@@ -7148,7 +7148,7 @@ textarea:focus {
 @media (max-width: 900px) { .rf-split-workspace { grid-template-columns: 1fr; min-height: auto; } .rf-split-textarea, .rf-split-resume iframe { min-height: 520px; height: 520px; } }
 .theme-dark .rf-paper-ul li.rf-change-highlight,
 .theme-dark .rf-preview-changes li.rf-change-highlight,
-.theme-dark .rf-change-highlight-text { background: #164e63; border-left-color: #67e8f9; color: #ecfeff; }
+.theme-dark .rf-change-highlight-text { background: #422006; border-left-color: #f59e0b; color: #fef3c7; }
 .rf-diff-orig .rf-diff-label { color: #7f1d1d !important; }
 .theme-dark .rf-diff-orig .rf-diff-label { color: #fca5a5 !important; }
 .rf-diff-tailored .rf-diff-label { color: #064e3b !important; }
