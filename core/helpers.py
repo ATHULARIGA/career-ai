@@ -232,6 +232,14 @@ Proposed Session Plan (30-45 min):
 """.strip()
 
 
+def _format_resume_label(base_title: str, role_label: str) -> str:
+    title = (base_title or "Resume").strip()
+    role = (role_label or "").strip()
+    if not role or role.lower() in title.lower():
+        return title
+    return f"{title} ({role})"
+
+
 def get_selectable_resumes_for_user(user_email: str, request: Request = None) -> list:
     """Returns saved resumes or uploaded resume for selection (no report review runs)."""
     email = (user_email or "").strip().lower()
@@ -253,7 +261,7 @@ def get_selectable_resumes_for_user(user_email: str, request: Request = None) ->
                 seen_ids.add(u_id)
                 items.append({
                     "id": u_id,
-                    "title": f"{uploaded.get('title') or 'Uploaded Resume'} ({uploaded.get('target_role') or 'Engineer'})",
+                    "title": _format_resume_label(uploaded.get("title") or "Uploaded Resume", uploaded.get("target_role") or "Engineer"),
                     "target_role": uploaded.get("target_role") or "Software Engineer",
                     "source": "uploaded",
                     "raw_id": 0,
@@ -268,7 +276,7 @@ def get_selectable_resumes_for_user(user_email: str, request: Request = None) ->
                 seen_ids.add(s_id)
                 items.append({
                     "id": s_id,
-                    "title": f"{s.get('title') or 'Saved Resume'} ({s.get('target_role') or 'Engineer'})",
+                    "title": _format_resume_label(s.get("title") or "Saved Resume", s.get("target_role") or "Engineer"),
                     "target_role": s.get("target_role") or "",
                     "source": "saved",
                     "raw_id": s["id"],
@@ -281,7 +289,10 @@ def get_selectable_resumes_for_user(user_email: str, request: Request = None) ->
         if sample_resume:
             items.append({
                 "id": f"saved_{sample_id}",
-                "title": f"{sample_resume.get('title') or 'Sample Candidate - Data Engineer & Python Developer (LaTeX)'} ({sample_resume.get('target_role') or 'Data Engineer'})",
+                "title": _format_resume_label(
+                    sample_resume.get("title") or "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
+                    sample_resume.get("target_role") or "Data Engineer",
+                ),
                 "target_role": sample_resume.get("target_role") or "Data Engineer & Python Developer",
                 "source": "saved",
                 "raw_id": sample_id,
@@ -389,7 +400,7 @@ def interview_context_payload(request: Request, **extra):
 
     default_setup = {
         "topic": memory.get("focus_area", "") or "Python",
-        "role": target_role or memory.get("target_role", ""),
+        "role": (target_role if user_email else "") or memory.get("target_role", ""),
         "company": memory.get("target_company", ""),
     }
 

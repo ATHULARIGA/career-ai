@@ -9381,3 +9381,31 @@ html.theme-dark .theme-toggle {
 .theme-dark .rd-missing-critical-list {
   color: #fecaca !important;
 }
+
+/* Sticky footer & active nav link polish */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#main-content {
+  flex: 1 0 auto;
+}
+.navbar .nav-links a.nav-active {
+  color: #111827;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+.theme-dark .navbar .nav-links a.nav-active {
+  color: #ff4b4b !important;
+}
+@media (max-width: 768px) {
+  .app-footer-links {
+    gap: 10px 18px;
+  }
+  .app-footer-dot {
+    display: none;
+  }
+}

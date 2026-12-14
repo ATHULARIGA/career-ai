@@ -121,9 +121,10 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   border-color: #3c3a38 !important;
 }
 .iv-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.iv-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; grid-column: 1 / -1; }
 .iv-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .iv-field-full, .iv-customize, .iv-actions { grid-column: 1 / -1; }
-.iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
 .iv-organizer { display:flex; align-items:center; gap:14px; padding-top:20px; margin-top:20px; border-top:1px solid var(--ui-border); }
 .iv-organizer svg { flex:none; color:var(--ui-text); }
 .iv-organizer p { margin:3px 0 0; font-size:.9rem; color:var(--ui-text-muted); }
@@ -142,8 +143,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 .iv-customize > summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
 .iv-customize > .iv-form-grid { padding: 4px 0 16px; }
 .iv-customize .iv-lock { margin: 0; font-size: 0.875rem; }
-.iv-resume-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.iv-resume-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
 .iv-resume-controls select { flex: 1 1 12rem; width: 100%; min-width: 0; }
+.iv-resume-controls .cs-action-btn { min-height: 44px; box-sizing: border-box; }
 .iv-field label { font-size: 1.0rem; font-weight: 700; color: #0f172a; }
 .theme-dark .iv-field label {
   color: #d5d3d1 !important;
@@ -157,6 +159,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   font-size: 1.0rem; font-family: inherit; background: #ffffff; color: #0f172a;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
+.iv-field select { padding-right: 36px !important; }
 .theme-dark .iv-field select,
 .theme-dark .iv-field input {
   background: #252423 !important;
@@ -183,6 +186,12 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   font-size: 1.0rem !important;
   font-weight: 700 !important;
   cursor: pointer !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  box-sizing: border-box;
   transition: all 0.15s !important;
 }
 .theme-dark .iv-start-btn {
@@ -637,9 +646,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   letter-spacing: 0.5px;
 }
 .theme-dark .iv-tab-badge {
-  background: rgba(255, 75, 75, 0.14);
-  color: #ff4b4b;
-  border: 1px solid rgba(255, 75, 75, 0.35);
+  background: #2e2020;
+  color: #ffa3a3;
+  border: 1px solid rgba(255, 75, 75, 0.45);
   border-radius: 4px;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
@@ -647,6 +656,10 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 @media (max-width: 720px) {
   .iv-qa-body { grid-template-columns: 1fr; }
   .iv-qa-col + .iv-qa-col { border-inline-start: 0; border-top: 1px solid var(--ui-border); }
+}
+
+@media (max-width: 640px) {
+  .iv-grid-3 { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 540px) {
@@ -754,9 +767,12 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
 }
 .cs-resume-select {
-  padding: 8px 14px;
+  padding: 8px 36px 8px 14px;
   background: var(--cs-bg);
   border: 1.5px solid var(--cs-line);
   border-radius: 8px;
@@ -765,7 +781,11 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   font-family: inherit;
   font-weight: 600;
   cursor: pointer;
-  min-width: 260px;
+  flex: 1 1 220px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   transition: border-color 0.15s;
 }
 .cs-resume-select:focus {
@@ -1028,7 +1048,8 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   flex-wrap: wrap;
 }
 .cs-header-title-box {
-  flex: 1 1 300px;
+  flex: 1 1 540px;
+  min-width: 0;
 }
 .cs-title {
   margin: 0;
@@ -1118,6 +1139,8 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.15s ease;
 }
 .cs-switch-tech-btn:hover,
@@ -1159,8 +1182,8 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 /* ── Category Chips ─────────────────────────────────────── */
 .cs-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 2px 0;
 }
 .cs-ch {
@@ -1202,11 +1225,15 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   gap: 16px;
   align-items: start;
 }
+.cs-grid > details.card[open] {
+  grid-column: 1 / -1;
+}
 .card {
   background: var(--cs-card);
   border: 1.5px solid var(--cs-line);
   border-radius: 14px;
   min-width: 0;
+  max-width: 100%;
   box-shadow: 0 1px 3px rgba(0,0,0,0.02);
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
   overflow: hidden;
@@ -1221,22 +1248,30 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 }
 .card summary {
   cursor: pointer;
-  padding: 14px 18px;
+  padding: 14px 16px;
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   align-items: center;
   list-style: none;
-  font-size: 1.02rem;
+  font-size: 1.0rem;
   font-weight: 700;
   color: var(--cs-ink);
   user-select: none;
   background: var(--cs-card);
+}
+.card summary b {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 .card summary::-webkit-details-marker {
   display: none;
 }
 .card summary::after {
   content: "+";
+  flex: none;
   margin-left: auto;
   color: var(--cs-mute);
   font-size: 1.35rem;
@@ -1386,12 +1421,13 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 .cs-coverage-meta { font-size: 0.78rem; color: var(--cs-mute); font-weight: 500; }
 
 .cs-readiness-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--cs-line); background: var(--cs-card-subtle); }
-.cs-readiness-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.cs-readiness-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .cs-readiness-score { font-size: 0.95rem; font-weight: 700; color: var(--cs-ink); }
-.cs-readiness-tiers { font-size: 0.78rem; color: var(--cs-mute); font-family: ui-monospace, Menlo, monospace; }
-.cs-area-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
-.cs-area-tile { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-card); }
-.cs-area-name { font-size: 0.74rem; font-weight: 600; color: var(--cs-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-readiness-tiers { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.78rem; color: var(--cs-mute); font-family: ui-monospace, Menlo, monospace; }
+.cs-readiness-tiers span { white-space: nowrap; }
+.cs-area-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.cs-area-tile { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-card); min-width: 0; }
+.cs-area-name { font-size: 0.78rem; font-weight: 600; color: var(--cs-ink); line-height: 1.35; overflow-wrap: anywhere; }
 .cs-area-bar { height: 4px; border-radius: 2px; background: var(--cs-line); margin-top: 5px; overflow: hidden; }
 .cs-area-bar i { display: block; height: 100%; background: var(--cs-ac); transition: width 0.25s; }
 .cs-area-count { font-size: 0.68rem; color: var(--cs-mute); margin-top: 3px; }
@@ -1451,6 +1487,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 .cs-feedback-btn { font-size: 0.74rem; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--cs-line); background: transparent; color: var(--cs-mute); cursor: pointer; }
 .cs-feedback-btn:hover { border-color: var(--cs-ac); color: var(--cs-ink); }
 .cs-feedback-btn.sent { border-color: #10b981; color: #10b981; }
+.theme-dark .cs-rate-btn {
+  border-color: #615e5b;
+}
 .theme-dark .cs-feedback-btn {
   color: #b8b4b0;
   border-color: #615e5b;
@@ -1608,6 +1647,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 {% endblock %}
 
 {% block content %}
+{% set signed_in = request.session.get("user_email") %}
 <section class="rr-page" id="ivPageWrap">
   <div class="rr-container">
     <div class="rr-header" id="ivHeader">
@@ -1624,7 +1664,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       <button type="button" class="iv-tab-nav-btn" id="tabBtnCheatsheet" role="tab" aria-selected="false" aria-controls="viewCheatsheet" tabindex="-1" onclick="switchMainTab('cheatsheet')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         <span>Technology Cheat Sheets</span>
-        <span class="iv-tab-badge">{{ "Tailored for Resume" if request.session.get("user_email") else "Curated Library" }}</span>
+        <span class="iv-tab-badge">{{ "Tailored for Resume" if signed_in else "Curated Library" }}</span>
       </button>
     </div>
 
@@ -1655,7 +1695,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       <div class="iv-field-full iv-share-note">
         <strong>Shared interview setup</strong>
         <p id="ivPracticeNotice" role="status">Review the settings and start your own private interview.</p>
-        {% if not request.session.get('user_email') %}
+        {% if not signed_in %}
         <a href="/login" target="_blank" rel="noopener">Sign in</a> in a new tab, then refresh this page to start.
         {% endif %}
       </div>
@@ -1696,12 +1736,13 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
           </div>
           <div class="iv-field">
             <label for="iv-role">Target Role</label>
-            <input name="role" id="iv-role" type="text" placeholder="e.g. Backend Engineer" aria-label="Target Role" value="{{ (config.role if config else '') or (default_setup.role if default_setup else '') }}">
+            <input name="role" id="iv-role" type="text" autocomplete="off" placeholder="e.g. Backend Engineer" aria-label="Target Role" value="{{ (config.role if config else '') or (default_setup.role if default_setup else '') }}">
           </div>
           <div class="iv-field">
             <label for="iv-company">Company Style</label>
-            <input name="company" id="iv-company" type="text" placeholder="e.g. Stripe, FAANG" aria-label="Company Style" value="{{ (config.company if config else '') or (default_setup.company if default_setup else '') }}">
+            <input name="company" id="iv-company" type="text" autocomplete="off" placeholder="e.g. Stripe, FAANG" aria-label="Company Style" value="{{ (config.company if config else '') or (default_setup.company if default_setup else '') }}">
           </div>
+          <div class="iv-grid-3">
           <div class="iv-field">
             <label for="iv-difficulty">Difficulty</label>
             <select name="difficulty" id="iv-difficulty" aria-label="Interview Difficulty">
@@ -1722,7 +1763,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
               {% endif %}
             </select>
           </div>
-          <div class="iv-field iv-field-full">
+          <div class="iv-field">
             <label for="iv-persona">Persona</label>
             <select name="persona" id="iv-persona" aria-label="Interviewer Persona">
               <option value="Friendly">Friendly</option>
@@ -1730,14 +1771,18 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
               <option value="Pressure Test" {% if (user_plan or "free") != "premium" %}disabled{% endif %}>Pressure Test (Premium)</option>
             </select>
           </div>
+          </div>
           {% if (user_plan or "free") != "premium" %}
           <p class="iv-lock iv-field-full">Premium includes extended interviews and Pressure Test. <a href="/pricing">Upgrade &rarr;</a></p>
           {% endif %}
         </div>
       </details>
       <div class="iv-actions">
+        {% if request.session.get("admin") and not signed_in %}
+        <span class="iv-share-note" style="margin-right:auto; color:var(--ui-text-muted);">Admin console session active — sign in with a candidate account to save mock interviews.</span>
+        {% endif %}
         <button type="button" class="cs-action-btn" id="ivShare" aria-controls="ivSharePanel" aria-expanded="false">Share setup</button>
-        {% if request.session.get("user_email") %}
+        {% if signed_in %}
         <button type="submit" class="iv-start-btn">Start Interview &rarr;</button>
         {% else %}
         <a href="/login" class="iv-start-btn">Sign in to start &rarr;</a>
@@ -1755,11 +1800,13 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         </div>
       </div>
     </form>
+    {% if signed_in %}
     <div class="iv-organizer">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="var(--ui-surface)"/><path d="m8 14 3 3 5-6"/></svg>
       <div><strong>Interview assessments</strong><p>Invite candidates to a timed interview and review their results.</p></div>
       <a class="cs-action-btn" href="/interview/assessments">Create assessment →</a>
     </div>
+    {% endif %}
   </div>
 
   <!-- ── Chat Interface ─────────────────────────── -->
@@ -1817,7 +1864,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   <div id="viewCheatsheet" class="iv-view-pane" role="tabpanel" aria-labelledby="tabBtnCheatsheet" tabindex="0" hidden data-motion-panel style="display: none;">
     <div class="cs-wrap">
       
-      {% if request.session.get("user_email") %}
+      {% if signed_in %}
       <!-- Resume Tailoring Selector -->
       <div class="cs-resume-bar">
         <div class="cs-resume-meta">
@@ -1855,7 +1902,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         {% for t in (resume_technologies or ['FastAPI', 'Python', 'PostgreSQL', 'Docker', 'React']) %}
         <button type="button" class="cs-tech-pill {% if t == active_technology %}active{% endif %}" onclick="selectTechnology(this.dataset.tech, this)" aria-pressed="{% if t == active_technology %}true{% else %}false{% endif %}" data-tech="{{ t }}">
           <span>{{ t }}</span>
-          {% if request.session.get("user_email") %}<span class="cs-tech-tag">Resume</span>{% endif %}
+          {% if signed_in %}<span class="cs-tech-tag">Resume</span>{% endif %}
         </button>
         {% endfor %}
 
@@ -1869,7 +1916,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         </div>
         {% endfor %}
 
-        {% if request.session.get("user_email") %}
+        {% if signed_in %}
         <button type="button" class="cs-add-tech-btn" onclick="toggleAddTechBar(true)" aria-label="Add Technology">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           <span>Add Technology</span>
@@ -1877,7 +1924,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         {% endif %}
       </div>
 
-      {% if request.session.get("user_email") %}
+      {% if signed_in %}
       <!-- Add Tech Inline Input -->
       <div id="csAddTechBar" class="cs-add-tech-bar" style="display: none;">
         <form id="csAddTechForm" onsubmit="addCustomTechnology(event)" class="cs-add-tech-form">
@@ -1896,13 +1943,13 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
           <div class="cs-header-title-box">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <h2 class="cs-title" id="csTechTitle">{{ active_technology or 'FastAPI' }} interview cheatsheet</h2>
-              <button type="button" class="cs-switch-tech-btn" id="csSwitchTechBtn" onclick="toggleTechNav()" aria-label="Switch technology">
+              <button type="button" class="cs-switch-tech-btn" id="csSwitchTechBtn" onclick="toggleTechNav()" aria-label="Switch technology" aria-expanded="false">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path></svg>
                 <span>Switch Technology</span>
               </button>
             </div>
             <p class="cs-subtitle" id="csSubText">
-              {% if target_role and request.session.get("user_email") %}Tailored for {{ target_role }} interviews. {% endif %}Tap a card to open it: interview answer, example, use case, and tip.
+              {% if target_role and signed_in %}Tailored for {{ target_role }} interviews. {% endif %}Tap a card to open it: interview answer, example, use case, and tip.
             </p>
             <div class="cs-trust-row" id="csTrustRow"></div>
             <div class="cs-template-banner" id="csTemplateBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; border:1px solid var(--cs-line); background:var(--cs-card-subtle); align-items:center; justify-content:space-between; gap:10px;">
@@ -1944,15 +1991,15 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
           <span class="cs-coverage-meta" id="csCramPlanInfo"></span>
         </div>
 
-        <div class="cs-search-box">
+        <div class="cs-search-box" id="csSearchBoxWrap">
           <svg class="cs-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input id="csSearch" class="cs-search-input" type="search" placeholder="Search topics, e.g. Depends, JWT, async (press /)" aria-label="Search cheatsheet topics">
+          <input id="csSearch" class="cs-search-input" type="search" autocomplete="off" placeholder="Search topics, e.g. Depends, JWT, async (press /)" aria-label="Search cheatsheet topics">
           <kbd class="cs-search-kbd">/</kbd>
         </div>
 
         <!-- Target Job Description Bar -->
-        <div class="cs-jd-bar">
-          <input id="csJdInput" class="cs-jd-input" type="text" placeholder="Paste target job description keywords to prioritize cards (optional)" aria-label="Target job description">
+        <div class="cs-jd-bar" id="csJdBar">
+          <input id="csJdInput" class="cs-jd-input" type="text" autocomplete="off" placeholder="Paste target job description keywords to prioritize cards (optional)" aria-label="Target job description">
           <button type="button" class="cs-ctrl-btn" onclick="applyJdTargeting()">Match JD</button>
           <button type="button" class="cs-ctrl-btn" id="csJdClearBtn" style="display:none;" onclick="clearJdTargeting()">Clear JD</button>
         </div>
@@ -2883,7 +2930,9 @@ function renderDashboard() {
   }
 
   if (trustRow) {
-    const mustCount = bp.must_count || structuredCards.filter(c => c.tier === 'must').length;
+    const actualMustCount = structuredCards.filter(c => c.tier === 'must').length;
+    const mustCount = actualMustCount || bp.must_count || 0;
+    const displayTotal = total || bp.total_topics || 0;
     let badgeClass = 'cs-trust-reviewed';
     let badgeText = 'Reviewed Syllabus';
     if (isTemplate) {
@@ -2900,7 +2949,7 @@ function renderDashboard() {
       <span class="cs-trust-badge ${badgeClass}">
         ${badgeText}
       </span>
-      ${isTemplate ? '' : `<span class="cs-coverage-meta">Covers ${bp.total_topics || total} topics · ${mustCount} must-know</span>`}
+      ${isTemplate ? '' : `<span class="cs-coverage-meta">Covers ${displayTotal} topics · ${mustCount} must-know</span>`}
     `;
   }
 
@@ -2921,7 +2970,7 @@ function renderDashboard() {
   const pct = wTotal ? Math.round((wDone / wTotal) * 100) : 0;
   const tPct = (k) => tierAgg[k][1] ? Math.round((tierAgg[k][0] / tierAgg[k][1]) * 100) : 0;
   if (scoreEl) scoreEl.textContent = `Readiness: ${pct}%`;
-  if (tiersEl) tiersEl.textContent = `must ${tPct('must')}% · common ${tPct('common')}% · adv ${tPct('advanced')}%`;
+  if (tiersEl) tiersEl.innerHTML = `<span>must ${tPct('must')}%</span><span>· common ${tPct('common')}%</span><span>· adv ${tPct('advanced')}%</span>`;
 
   if (tilesEl) {
     const areas = (bp.areas && bp.areas.length) ? bp.areas : [];
@@ -2947,12 +2996,19 @@ function renderDashboard() {
 function renderTierChips() {
   const el = document.getElementById('csTierChips');
   if (!el) return;
-  const tiers = [
-    ['all', 'All Tiers'],
-    ['must', 'Must-Know'],
-    ['common', 'Common'],
-    ['advanced', 'Advanced'],
-  ];
+  const counts = { must: 0, common: 0, advanced: 0 };
+  cheatsheetCards.forEach((_, idx) => {
+    const t = getCardMeta(idx).tier || 'common';
+    if (counts[t] !== undefined) counts[t] += 1;
+  });
+  const total = cheatsheetCards.length;
+  const tiers = [['all', `All Tiers (${total})`]];
+  if (counts.must > 0) tiers.push(['must', `Must-Know (${counts.must})`]);
+  if (counts.common > 0) tiers.push(['common', `Common (${counts.common})`]);
+  if (counts.advanced > 0) tiers.push(['advanced', `Advanced (${counts.advanced})`]);
+  if (activeTier !== 'all' && !counts[activeTier]) {
+    activeTier = 'all';
+  }
   el.innerHTML = tiers.map(([val, lbl]) => `
     <button type="button" class="cs-ch ${activeTier === val ? 'on' : ''}" onclick="filterTier('${val}')">${lbl}</button>
   `).join('');
@@ -2973,9 +3029,20 @@ function setCheatsheetMode(mode) {
   const cramBar = document.getElementById('csCramBar');
   const studyWrap = document.getElementById('csStudyWrap');
   const grid = document.getElementById('csGrid');
+  const searchWrap = document.getElementById('csSearchBoxWrap');
+  const jdBar = document.getElementById('csJdBar');
+  const tierChips = document.getElementById('csTierChips');
+  const catChips = document.getElementById('csChips');
+  const isStudy = mode === 'study';
+  const isTemplate = cheatsheetSource === 'template';
+
   if (cramBar) cramBar.style.display = mode === 'cram' ? 'flex' : 'none';
-  if (studyWrap) studyWrap.style.display = mode === 'study' ? 'block' : 'none';
-  if (grid) grid.style.display = mode === 'study' ? 'none' : 'grid';
+  if (studyWrap) studyWrap.style.display = isStudy ? 'block' : 'none';
+  if (grid) grid.style.display = isStudy ? 'none' : 'grid';
+  if (searchWrap) searchWrap.style.display = isStudy ? 'none' : '';
+  if (jdBar) jdBar.style.display = isStudy ? 'none' : '';
+  if (tierChips) tierChips.style.display = (isStudy || isTemplate) ? 'none' : '';
+  if (catChips) catChips.style.display = isStudy ? 'none' : '';
 
   if (mode === 'cram') {
     activeTier = 'must';
@@ -3411,6 +3478,8 @@ function hideTechNav() {
   }
   if (toggleBtn) {
     toggleBtn.classList.remove('is-active');
+    toggleBtn.setAttribute('aria-label', 'Switch technology');
+    toggleBtn.setAttribute('aria-expanded', 'false');
     toggleBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path></svg> <span>Switch Technology</span>';
   }
 }
@@ -3425,13 +3494,15 @@ function toggleTechNav(forceShow) {
   nav.style.display = show ? 'flex' : 'none';
   if (toggleBtn) {
     toggleBtn.classList.toggle('is-active', show);
+    toggleBtn.setAttribute('aria-label', show ? 'Hide technologies' : 'Switch technology');
+    toggleBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
     toggleBtn.innerHTML = show
       ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> <span>Hide Technologies</span>'
       : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path></svg> <span>Switch Technology</span>';
   }
 }
 
-let currentSelectedResumeId = {{ ((selected_resume_id or "latest") if request.session.get("user_email") else "")|tojson }};
+let currentSelectedResumeId = {{ ((selected_resume_id or "latest") if signed_in else "")|tojson }};
 
 function renderCheatsheetError(tech, errorMsg) {
   const grid = document.getElementById('csGrid');
