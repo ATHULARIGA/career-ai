@@ -250,8 +250,8 @@
         <textarea id="latexWorkspaceEditor" class="rf-textarea rf-split-textarea" spellcheck="false" aria-label="Side-by-side LaTeX source editor">{{ latex_code }}</textarea>
       </section>
       <section class="rf-split-pane rf-split-resume">
-        <div class="rf-split-pane-head"><span>Resume preview</span><span class="rf-split-status">Compiled PDF</span></div>
-        <iframe id="splitResumePdf" title="Side-by-side compiled resume preview" loading="lazy"></iframe>
+        <div class="rf-split-pane-head"><span>Resume preview</span><span class="rf-split-head-actions"><span id="splitCompileStatus" class="rf-split-status">Ready to compile</span><button type="button" class="rf-split-compile" onclick="compileSplitWorkspace()">Compile</button></span></div>
+        <iframe id="splitResumePdf" title="Side-by-side compiled resume preview" loading="lazy" hidden></iframe>
         <div id="splitHtmlResume" class="rf-preview-paper rf-split-html-resume" hidden aria-label="Parsed resume preview"></div>
         <div id="splitResumeEmpty" class="rf-split-empty" hidden>Compile the LaTeX source to see the resume preview.</div>
       </section>
@@ -357,6 +357,23 @@ async function loadSplitResumePreview() {
     } else if (empty) {
       empty.hidden = false;
     }
+  }
+}
+
+async function compileSplitWorkspace() {
+  const workspace = document.getElementById('latexWorkspaceEditor');
+  const editor = document.getElementById('latexEditor');
+  const status = document.getElementById('splitCompileStatus');
+  if (!workspace || !editor) return;
+  editor.value = workspace.value;
+  if (status) status.textContent = 'Compiling…';
+  try {
+    await saveLatexChanges();
+    await loadSplitResumePreview();
+    if (status) status.textContent = document.getElementById('splitResumePdf')?.hidden ? 'Preview fallback' : 'Compiled PDF';
+  } catch (_) {
+    if (status) status.textContent = 'Preview fallback';
+    await loadSplitResumePreview();
   }
 }
 
