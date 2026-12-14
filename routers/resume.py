@@ -752,6 +752,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
          "request": request,
          "report_id": numeric_id,
          "fixed_md": fixed_md,
+         "resume_text": report.get("resume_text", ""),
          "latex_code": latex_code,
          "diff_changes": diff_changes,
          "changes_summary": changes_summary,

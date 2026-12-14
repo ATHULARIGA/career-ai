@@ -205,6 +205,7 @@
       </div>
 
       <div id="previewDynamicSections"></div>
+      <pre id="rawResumeFallback" class="rf-raw-resume-fallback" hidden>{{ resume_text or fixed_md or "" }}</pre>
     </div>
   </div>
 
@@ -660,6 +661,17 @@ function updatePaperPreviewFromLatex() {
       const rendered = parseLatexSectionList(s.body) || `<p class="rf-preview-desc">${cleanLatexText(s.body)}</p>`;
       return `<section class="rf-dynamic-paper-section"><div class="rf-paper-section-title">${escHtml(s.title)}</div>${rendered}</section>`;
     }).join('');
+  }
+
+  // Never display fabricated sample content when a custom template cannot be
+  // parsed. Show the complete uploaded resume text instead.
+  const parsedName = document.getElementById('previewName')?.textContent || '';
+  const parsedSections = document.querySelectorAll('#previewExperience li, #previewProjects li, #previewEducation li, #previewDynamicSections section').length;
+  const rawFallback = document.getElementById('rawResumeFallback');
+  if (rawFallback && (!parsedSections || parsedName === 'Candidate Name')) {
+    rawFallback.hidden = false;
+    const placeholder = document.getElementById('htmlPreviewFallback');
+    if (placeholder) placeholder.classList.add('rf-has-raw-fallback');
   }
 
   // Tie visible preview bullets back to the persisted diff when the tailored
