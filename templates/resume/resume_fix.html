@@ -244,7 +244,11 @@
 
   <!-- TAB 4: Side-by-side LaTeX workspace -->
   <div id="tab-workspace" class="rf-tab-panel">
-    <div class="rf-split-workspace" aria-label="LaTeX code and resume preview">
+    <div class="rf-workspace-toolbar">
+      <div><strong>Live resume workspace</strong><span>Edit LaTeX on the left, then compile to refresh the exact preview.</span></div>
+      <button type="button" class="rf-workspace-fullscreen" onclick="toggleWorkspaceFullscreen()" aria-label="Open workspace fullscreen">⛶ Fullscreen</button>
+    </div>
+    <div id="rfWorkspace" class="rf-split-workspace" aria-label="LaTeX code and resume preview">
       <section class="rf-split-pane rf-split-code">
         <div class="rf-split-pane-head"><span>LaTeX source</span><span class="rf-split-status">Live editing</span></div>
         <textarea id="latexWorkspaceEditor" class="rf-textarea rf-split-textarea" spellcheck="false" aria-label="Side-by-side LaTeX source editor">{{ latex_code }}</textarea>
@@ -375,6 +379,13 @@ async function compileSplitWorkspace() {
     if (status) status.textContent = 'Preview fallback';
     await loadSplitResumePreview();
   }
+}
+
+function toggleWorkspaceFullscreen() {
+  const workspace = document.getElementById('rfWorkspace');
+  if (!workspace) return;
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else workspace.requestFullscreen?.();
 }
 
 // Submit live edited LaTeX to Overleaf Direct POST API
