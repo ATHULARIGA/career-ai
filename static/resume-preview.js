@@ -1,12 +1,15 @@
 // Readable fallback while the PDF compiles or when the worker is unavailable.
 // Only literal formatting tags are emitted. No LaTeX is executed in the page.
-function renderResumePreview(paper, source, changes, originalText) {
+function renderResumePreview(paper, source) {
   function format(text) {
     return text
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/\\(?:fontsize|setlength)\s*\{[^}]*\}\s*\{[^}]*\}/g, '')
       .replace(/\\(?:color|hspace|vspace|begin|end|rule|label)\*?\{[^}]*\}(\[[^\]]*\])?/g, ' ')
       .replace(/\\href\{[^}]*\}/g, '')
+      .replace(/\\textasciitilde\{\}/g, '&#126;')
+      .replace(/\\textasciicircum\{\}/g, '^')
+      .replace(/\\textbackslash\{\}/g, '&#92;')
       .replace(/\\textbullet\b|\$\|\$/g, ' • ')
       .replace(/\\textemdash(\{\})?|---/g, ' — ')
       .replace(/--/g, '–')
@@ -68,13 +71,19 @@ function renderResumePreview(paper, source, changes, originalText) {
 
   const documentBody = source.split('\\begin{document}').pop().split('\\end{document}')[0]
     .replace(/(^|[^\\])%[^\n]*/gm, '$1');
-  const [header, ...sections] = documentBody.split(/\\section\*?\s*\{([^{}]+)\}/i);
-  if (!sections.length) {
+  let [header, ...sections] = documentBody.split(/\\section\*?\s*\{([^{}]+)\}/i);
+  // A PDF import may have lines between the contact header and first section.
+  const lead = header.match(/\\end\{center\}([\s\S]+)$/);
+  let intro = '';
+  if (lead) {
+    intro = renderSection(lead[1]);
+    header = header.slice(0, header.length - lead[1].length);
+  }
+  if (!sections.length && !intro) {
     paper.replaceChildren();
     const raw = document.createElement('div');
     raw.className = 'rf-paper-raw';
-    if (originalText) raw.textContent = originalText;
-    else raw.innerHTML = format(documentBody) || 'Your preview will appear here.';
+    raw.innerHTML = renderSection(documentBody);
     paper.append(raw);
     return;
   }
@@ -84,22 +93,9 @@ function renderResumePreview(paper, source, changes, originalText) {
   const name = format(lines.shift());
   let html = name ? '<h2>' + name + '</h2>' : '';
   if (lines.length) html += '<div class="rf-paper-contact">' + format(lines.join(' ')) + '</div>';
+  html += intro;
   for (let i = 0; i < sections.length; i += 2) {
     html += '<section><h3>' + format(sections[i]) + '</h3>' + renderSection(sections[i + 1]) + '</section>';
   }
   paper.innerHTML = html;
-
-  // Suggestions are listed in Changes Made. Only mark actual matching content.
-  const normalize = text => text.toLowerCase().replace(/\s+/g, ' ').trim();
-  const items = Array.from(paper.querySelectorAll('li, p, .rf-paper-skill, .rf-paper-row'));
-  for (const change of changes) {
-    const updated = normalize(String(change.tailored || ''));
-    if (!updated || updated === normalize(String(change.original || '')) || updated.startsWith('recommended additions')) continue;
-    const item = items.find(node => {
-      const text = normalize(node.textContent);
-      return text === updated || (updated.length >= 8 && text.includes(updated)) ||
-        (node.tagName === 'LI' && updated.length >= 55 && text.startsWith(updated.slice(0, 55)));
-    });
-    if (item) item.classList.add('rf-change-highlight');
-  }
 }

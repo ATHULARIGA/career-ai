@@ -156,7 +156,10 @@ def _apply_security_headers(request: Request, response, req_id: str, path: str) 
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
 
     script_src = _CSP_STRICT_SCRIPT if path == "/" else _CSP_APP_SCRIPT
-    response.headers["Content-Security-Policy"] = f"default-src 'self'; {script_src}{_CSP_COMMON_TAIL}"
+    tail = _CSP_COMMON_TAIL
+    if normalized_path.startswith("/resume/") and normalized_path.endswith(("/fix", "/fix/demo")):
+        tail = tail.replace("frame-src ", "frame-src blob: ")
+    response.headers["Content-Security-Policy"] = f"default-src 'self'; {script_src}{tail}"
 
     if request.url.scheme == "https" or APP_ENV == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"

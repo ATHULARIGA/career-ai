@@ -2,23 +2,137 @@
 {% block title %}LaTeX Resume Editor | ResuMate{% endblock %}
 {% block meta_desc %}Review your changes, edit LaTeX and preview your resume side by side.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="/static/resume-fix.css?v=2">
+<link rel="stylesheet" href="/static/resume-fix.css?v=4">
 {% endblock %}
 
 {% block content %}
-{% set has_source = latex_code and not blocked_placeholder %}
+{% set has_source = latex_code %}
 <div class="rf-wrap">
   <header class="rf-header">
     <div class="rf-heading">
       <a href="/resume/{{ report_id }}" class="rf-back" aria-label="Back to Audit" title="Back to Audit">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
       </a>
-      <h1 class="rf-title">Resume editor</h1>
+      <h1 class="rf-title">{{ "Sample editor" if is_demo else "Resume editor" }}</h1>
       {% if target_role %}<span class="rf-role">{{ target_role }}</span>{% endif %}
     </div>
     {% if has_source %}
     <div class="rf-actions-bar">
-      <!-- Direct POST to Overleaf -->
+      <span id="saveStatus" role="status"></span>
+      <button type="button" class="rf-btn" id="undoDraft" disabled>↶ Undo</button>
+      <button type="button" class="rf-btn" id="historyBtn">History</button>
+      <button type="button" class="rf-btn rf-btn-primary" id="downloadPdf">Download PDF ↓</button>
+    </div>
+    {% endif %}
+  </header>
+  {% if error %}
+  <div class="rf-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  {% if warning %}
+  <div class="rf-banner" role="status">{{ warning }}</div>
+  {% endif %}
+
+  {% if has_source %}
+  <div id="rfWorkspace" class="rf-workspace-shell" data-view="review">
+    <div class="rf-workspace-toolbar">
+      <nav class="rf-nav" aria-label="Resume views">
+        {% for key, label in [('review','Review changes'),('visual','Edit text'),('compare','Compare'),('workspace','Code + Preview'),('preview','Final preview')] %}
+        <button type="button" class="rf-nav-btn" data-view="{{ key }}" aria-pressed="{{ 'true' if key == 'review' else 'false' }}">
+          {{ label }}{% if key == 'review' %}<span class="rf-badge-count" id="pendingCount"></span>{% endif %}
+        </button>
+        {% endfor %}
+      </nav>
+      <div class="rf-tools">
+        <button type="button" class="rf-btn" id="checksBtn">Checks</button>
+        <button type="button" class="rf-btn rf-split-compile" id="compileBtn">Compile</button>
+        <button type="button" class="rf-btn rf-workspace-fullscreen" onclick="toggleWorkspaceFullscreen()" aria-label="Open workspace fullscreen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          <span>Fullscreen</span>
+        </button>
+      </div>
+    </div>
+    <div class="rf-split-workspace">
+      <section class="rf-split-pane" id="reviewPane" aria-label="Review tools">
+        <div class="rf-split-pane-head">
+          <strong id="panelName">Review changes</strong>
+          <span id="scoreEstimate" aria-live="polite" title="Estimated score out of 10, using the same local rubric for both versions"></span>
+        </div>
+        <div id="panelScroll">
+          <div id="reviewPanel">
+            <p class="rf-step">Step 3 of 5 · Review suggestions</p>
+            <h2 id="reviewTitle">Choose your changes</h2>
+            <p class="rf-muted">Only accepted edits go into your draft. Check the facts before accepting a rewrite.</p>
+            <div id="reviewCards"></div>
+            <button class="rf-btn rf-btn-primary" data-next="visual">Continue to editing →</button>
+          </div>
+          <div id="visualPanel" hidden>
+            <p class="rf-step">Step 4 of 5 · Edit and compare</p>
+            <h2>Edit your resume</h2>
+            <p class="rf-muted">Select text on the page or choose a line below. Use Code + Preview for advanced formatting.</p>
+            <div id="textFields"></div>
+            <button class="rf-btn rf-btn-primary" data-next="compare">Compare versions →</button>
+          </div>
+          <div id="checksPanel" hidden>
+            <p class="rf-step">Step 5 of 5 · Check and download</p>
+            <h2>Ready to send?</h2>
+            <p id="checkSummary" role="status"></p>
+            <ul id="checkList"></ul>
+            <p class="rf-muted">These checks flag possible omissions and new claims. Verify your experience, names and dates yourself.</p>
+            <p id="pdfNotice" role="status" hidden></p>
+            <div class="rf-tools rf-wrap-tools">
+              <button class="rf-btn" data-next="visual">Edit text</button>
+              <button class="rf-btn rf-btn-primary" id="confirmDownload">Download PDF ↓</button>
+              <a class="rf-btn rf-btn-primary" id="readyDownload" hidden download>Download PDF ↓</a>
+            </div>
+            <h3 id="matchTitle">Job keywords</h3>
+            <div id="keywordGroups"></div>
+            <p class="rf-muted">Both estimates use the same local scoring rules for impact, clarity and job fit. They can differ from the initial AI audit.</p>
+          </div>
+          <div id="historyPanel" hidden>
+            <h2>Version history</h2>
+            <p class="rf-muted">{{ "This sample keeps changes until you reload." if is_demo else "The latest drafts are saved automatically. Restoring a version keeps your current work in history." }}</p>
+            <div id="versions"></div>
+          </div>
+        </div>
+      </section>
+      <section class="rf-split-pane" id="originalPane" hidden>
+        <div class="rf-split-pane-head"><strong>Original{{ " · extracted text" if editor_data.from_pdf else "" }}</strong><span>Amber marks differences</span></div>
+        <div id="originalScroll" tabindex="0" aria-label="Original document">
+          <article id="originalPaper" class="rf-preview-paper"></article>
+        </div>
+      </section>
+      <section class="rf-split-pane rf-split-code" hidden>
+        <div class="rf-split-pane-head">
+          <strong>resume.tex</strong>
+          <div class="rf-tools">
+            <button type="button" onclick="copyLatexCode()" class="rf-btn" id="copyLatexBtn">Copy</button>
+            <button type="button" class="rf-btn" id="saveLatexBtn">Save</button>
+          </div>
+        </div>
+        <textarea id="latexEditor" class="rf-textarea" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="LaTeX source editor">{{ latex_code }}</textarea>
+      </section>
+      <section class="rf-split-pane rf-split-resume" aria-label="Resume preview">
+        <div class="rf-split-pane-head">
+          <strong id="previewTitle">Current draft</strong>
+          <div class="rf-tools">
+            <span id="splitCompileStatus" role="status">Text preview</span>
+            <button class="rf-btn" id="showChecks" type="button">Next step →</button>
+          </div>
+        </div>
+        <iframe id="compiledResumePdf" title="Resume PDF preview" hidden></iframe>
+        <div id="previewScroll" tabindex="0" aria-label="Resume document">
+          <article id="htmlPreviewFallback" class="rf-preview-paper"></article>
+        </div>
+      </section>
+    </div>
+
+    <div id="rfToast" class="rf-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <details class="rf-export-tools">
+    <summary>LaTeX export options</summary>
+    <div id="advancedTools" class="rf-tools">
       <form id="overleafForm" action="https://www.overleaf.com/docs" method="POST" target="_blank" class="rf-form-inline">
         <input type="hidden" name="snip" id="overleafSnipInput" value="">
         <button type="button" onclick="submitToOverleaf()" class="rf-btn rf-btn-overleaf">
@@ -32,110 +146,8 @@
         Download .tex
       </button>
     </div>
-    {% endif %}
-  </header>
-
-  {% if error %}
-  <div class="rf-error" role="alert">{{ error }}</div>
-  {% endif %}
-
-  {% if warning %}
-  <div class="rf-banner" role="status">{{ warning }}</div>
-  {% endif %}
-
-  {% if showing_original %}
-  <div class="rf-banner" role="status">No changes were needed for this job description, so you are viewing your original resume.</div>
-  {% endif %}
-
-  {% if has_source %}
-  <div id="rfWorkspace" class="rf-workspace-shell" data-view="workspace">
-    <div class="rf-workspace-toolbar">
-      <nav class="rf-nav" aria-label="Resume views">
-        <button type="button" class="rf-nav-btn" data-view="workspace" aria-pressed="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="16"></rect><rect x="14" y="4" width="7" height="16"></rect></svg>
-          Code + Preview
-        </button>
-        <button type="button" class="rf-nav-btn" data-view="editor" aria-pressed="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-          LaTeX Code &amp; Editor
-        </button>
-        <button type="button" class="rf-nav-btn" data-view="preview" aria-pressed="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          Resume Preview
-        </button>
-        <button type="button" class="rf-nav-btn" data-view="diff" aria-pressed="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg>
-          Changes Made
-          {% if diff_changes %}
-          <span class="rf-badge-count">{{ diff_changes|length }}</span>
-          {% endif %}
-        </button>
-      </nav>
-      <div class="rf-tools">
-        <button type="button" class="rf-btn rf-split-compile" id="compileBtn" onclick="saveLatexChanges(true)" title="Save and compile the LaTeX source">
-          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 3 21 12 6 21Z"/></svg>
-          Compile
-        </button>
-        <button type="button" class="rf-btn rf-workspace-fullscreen" onclick="toggleWorkspaceFullscreen()" aria-label="Open workspace fullscreen">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
-          <span>Fullscreen</span>
-        </button>
-      </div>
-    </div>
-    <div class="rf-split-workspace">
-      <section class="rf-split-pane rf-split-code" aria-label="LaTeX source">
-        <div class="rf-split-pane-head">
-          <strong>resume.tex</strong>
-          <div class="rf-tools">
-            <button type="button" onclick="copyLatexCode()" class="rf-btn" id="copyLatexBtn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              Copy
-            </button>
-            <button type="button" onclick="saveLatexChanges(false)" class="rf-btn" id="saveLatexBtn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-              Save
-            </button>
-          </div>
-        </div>
-        <textarea id="latexEditor" class="rf-textarea" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="LaTeX source editor">{{ latex_code }}</textarea>
-      </section>
-      <section class="rf-split-pane rf-split-resume" aria-label="Resume preview">
-        <div class="rf-split-pane-head">
-          <strong>Resume preview</strong>
-          <div class="rf-tools">
-            <span id="splitCompileStatus" role="status">Text preview</span>
-            <a class="rf-btn" id="openCompiledPdf" target="_blank" rel="noopener" hidden>Open PDF</a>
-          </div>
-        </div>
-        <iframe id="compiledResumePdf" title="Compiled LaTeX resume preview" hidden></iframe>
-        <div id="previewScroll" tabindex="0" aria-label="Resume document">
-          <article id="htmlPreviewFallback" class="rf-preview-paper"></article>
-        </div>
-      </section>
-    </div>
-
-    <section id="tab-diff" aria-label="Changes made" hidden>
-      {% if changes_summary %}<p class="rf-diff-summary">{{ changes_summary }}</p>{% endif %}
-      {% for change in diff_changes or [] %}
-      {% set suggestion = (change.tailored or '')|lower|trim %}
-      <article class="rf-diff-card">
-        <h2>{{ change.section or "Resume" }}</h2>
-        <div class="rf-diff-grid">
-          <div><strong>Original</strong><p>{{ change.original }}</p></div>
-          <div class="rf-diff-tailored">
-            <strong>{{ "Suggestion" if suggestion.startswith("recommended additions") else "Updated" }}</strong>
-            <p>{{ change.tailored }}</p>
-          </div>
-        </div>
-        {% if change.reason %}<p class="rf-diff-reason">{{ change.reason }}</p>{% endif %}
-      </article>
-      {% else %}
-      <p class="rf-diff-summary">No changes were made. The preview shows your original resume.</p>
-      {% endfor %}
-    </section>
-    <div id="rfToast" class="rf-toast" role="status" aria-live="polite"></div>
-  </div>
-
+  </details>
+  {% if not is_demo %}
   <!-- Re-tailor with Updated JD Drawer -->
   <div class="rf-jd-panel">
     <button type="button" class="rf-jd-toggle" aria-expanded="false" aria-controls="jdDrawerContent" onclick="toggleJdDrawer(this)">
@@ -157,6 +169,7 @@
     </div>
   </div>
 
+  {% endif %}
   {% else %}
   <!-- Empty State / Generate Button -->
   <div class="rf-empty-card">
@@ -195,39 +208,14 @@
 </div>
 
 {% if has_source %}
-<script src="/static/resume-preview.js?v=2"></script>
+<script type="application/json" id="resumeData">{{ editor_data|tojson }}</script>
+<script src="/static/resume-preview.js?v=3"></script>
 <script>
+const reportPath = {{ ("/resume/" ~ report_id)|tojson }};
+const demo = {{ is_demo|tojson }};
 const workspace = document.getElementById('rfWorkspace');
 const editor = document.getElementById('latexEditor');
-const preview = document.getElementById('htmlPreviewFallback');
-const previewScroll = document.getElementById('previewScroll');
-const pdfFrame = document.getElementById('compiledResumePdf');
-const pdfLink = document.getElementById('openCompiledPdf');
-const compileStatus = document.getElementById('splitCompileStatus');
-const compileBtn = document.getElementById('compileBtn');
-const saveBtn = document.getElementById('saveLatexBtn');
-const changes = {{ (diff_changes or [])|tojson }};
-const originalText = {{ (resume_text or fixed_md or "")|tojson }};
-const demo = {{ (is_demo or false)|tojson }};
-let savedSource = editor.value;
-let pdfRequest;
 let toastTimeout;
-
-function switchRfTab(view) {
-  workspace.dataset.view = view;
-  workspace.querySelectorAll('.rf-nav-btn').forEach(btn => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
-  });
-  document.getElementById('tab-diff').hidden = view !== 'diff';
-  workspace.querySelector('.rf-split-workspace').hidden = view === 'diff';
-  workspace.querySelector('.rf-split-resume').hidden = view === 'editor';
-  workspace.querySelector('.rf-split-code').hidden = view === 'preview';
-  compileBtn.hidden = view === 'diff';
-}
-
-workspace.querySelectorAll('.rf-nav-btn').forEach(btn => {
-  btn.addEventListener('click', () => switchRfTab(btn.dataset.view));
-});
 
 function syncFullscreen() {
   const active = document.fullscreenElement === workspace || workspace.classList.contains('rf-expanded');
@@ -310,91 +298,7 @@ function showToast(msg) {
   toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
-function showTextPreview() {
-  pdfFrame.hidden = true;
-  previewScroll.hidden = false;
-  compileStatus.textContent = editor.value === savedSource ? 'Text preview' : 'Unsaved edits';
-}
-
-// Use one source and one preview across all layouts. A slow compile must
-// never replace newer edits, even when the user has switched views.
-function resetPdf() {
-  pdfRequest?.abort();
-  pdfFrame.removeAttribute('src');
-  if (!pdfLink.hidden) URL.revokeObjectURL(pdfLink.href);
-  pdfLink.hidden = true;
-  pdfLink.removeAttribute('href');
-  showTextPreview();
-}
-
-async function loadCompiledResumePreview(manual) {
-  if (demo) return;
-  resetPdf();
-  const request = new AbortController();
-  pdfRequest = request;
-  compileStatus.textContent = 'Compiling…';
-  try {
-    const response = await fetch('/resume/{{ report_id }}/compiled.pdf', {signal: request.signal});
-    if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) {
-      throw new Error('PDF unavailable');
-    }
-    const blob = await response.blob();
-    if (request.signal.aborted) return;
-    pdfLink.href = URL.createObjectURL(blob);
-    pdfLink.hidden = false;
-    pdfFrame.src = pdfLink.href;
-    pdfFrame.hidden = false;
-    previewScroll.hidden = true;
-    compileStatus.textContent = 'Compiled PDF';
-  } catch (_) {
-    if (request.signal.aborted) return;
-    showTextPreview();
-    if (manual) showToast('PDF unavailable. Showing the text preview.');
-  }
-}
-
-// Some hosts disallow embedded PDF viewers. Keep the text preview and
-// provide the compiled file directly instead of leaving a blank pane.
-document.addEventListener('securitypolicyviolation', event => {
-  if (event.effectiveDirective === 'frame-src' && !pdfFrame.hidden &&
-      (event.target === pdfFrame || event.blockedURI.startsWith('blob'))) showTextPreview();
-});
-
-async function saveLatexChanges(compile) {
-  const code = editor.value;
-  if (!code.trim()) return showToast('LaTeX code is empty.');
-  if (demo) return showToast('Open your own resume to save or compile changes.');
-  if (compile && workspace.dataset.view === 'editor') switchRfTab('workspace');
-  saveBtn.disabled = compileBtn.disabled = true;
-  try {
-    if (!compile || code !== savedSource) {
-      const formData = new FormData();
-      formData.append('latex_code', code);
-      const res = await fetch('/resume/{{ report_id }}/save-latex', {method: 'POST', body: formData});
-      const data = await res.json();
-      if (!res.ok || data.status !== 'success') return showToast(data.message || 'Save failed.');
-      savedSource = code;
-      if (code !== editor.value) return showToast('Newer edits are still unsaved.');
-      if (pdfFrame.hidden) showTextPreview();
-      showToast('Changes saved.');
-    }
-    if (compile) await loadCompiledResumePreview(true);
-  } catch (_) {
-    showToast('Could not save changes. Please try again.');
-  } finally {
-    saveBtn.disabled = compileBtn.disabled = false;
-  }
-}
-
-function renderTextPreview() {
-  renderResumePreview(preview, editor.value, changes, editor.value === editor.defaultValue ? originalText : '');
-}
-editor.addEventListener('input', () => {
-  resetPdf();
-  renderTextPreview();
-});
-renderTextPreview();
-loadCompiledResumePreview(false);
 </script>
+<script src="/static/resume-editor.js?v=2"></script>
 {% endif %}
 {% endblock %}

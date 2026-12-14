@@ -54,7 +54,7 @@
     <div class="rd-container">
         <header class="rd-header">
             <div>
-                <p class="rd-eyebrow">{{ "Sample Resume Review" if is_sample_report else "Advanced Resume Review" }}</p>
+                <p class="rd-eyebrow">Step 2 of 5 · Resume analysis</p>
                 <h1>{{ "Sample ATS Resume Report" if is_sample_report else "Candidate report" }}</h1>
                 <p class="rd-meta">
                     {% if analysis_inputs.target_role %}
@@ -68,7 +68,7 @@
             </div>
             <div class="rd-actions">
                 {% if is_sample_report %}
-                <a href="/resume/demo/fix" class="btn-secondary">View Sample LaTeX</a>
+                <a href="/resume/demo/fix" class="btn-secondary">Review sample changes</a>
                 {% if request.session.get("user_email") %}
                 <a href="/resume" class="btn-primary">Review Your Resume</a>
                 {% else %}
@@ -83,12 +83,8 @@
                 <a href="/pricing?status=premium-required" class="btn-secondary">Export JSON (Premium)</a>
                 <a href="/pricing?status=premium-required" class="btn-secondary">Export TXT (Premium)</a>
                 {% endif %}
-                {% if report.latex_code or report.fixed_resume_md %}
-                <a href="/resume/{{ report.id or 0 }}/fix" class="btn-primary">Tailored LaTeX Resume</a>
-                {% elif report.resume_text %}
-                <form action="/resume/{{ report.id or 0 }}/fix" method="post" class="rd-inline-form" id="autoFixForm">
-                    <button type="submit" class="btn-primary" onclick="this.innerHTML='Generating LaTeX...'; this.disabled=true; document.getElementById('autoFixForm').submit();">Tailor LaTeX Resume</button>
-                </form>
+                {% if report.latex_code or report.resume_text %}
+                <a href="/resume/{{ report.id or 0 }}/fix" class="btn-primary">Review changes →</a>
                 {% else %}
                 <button type="button" class="btn-primary" onclick="openFixModal()">Tailor LaTeX Resume</button>
                 {% endif %}
@@ -151,32 +147,34 @@
             </section>
 
             <section class="rd-panel rd-panel-mt" aria-labelledby="resume-priority-heading">
+                {% set editor_url = '/resume/demo/fix' if is_sample_report else '/resume/' ~ (report.id or 0) ~ '/fix' %}
+                {% set critical = ((report.critical_changes_required or [])|first) or {} %}
+                {% set rewrite = (report.targeted_rewrites or [])|first %}
+                {% set gap = (report.keyword_gaps or [])|first %}
+                {% set metric = ((report.quantification_suggestions or [])|first) or {} %}
                 <h2 id="resume-priority-heading">Your action plan</h2>
                 <div class="rd-priority-grid">
                     <div class="rd-priority-card">
-                        <h3>Fix now</h3>
-                        <ul>
-                        {% set urgent = report.critical_changes_required if report.critical_changes_required else (report.keyword_gaps or []) %}
-                        {% for item in urgent[:3] %}
-                            <li>{{ item if item is string else (item.keyword or item.issue or "Priority gap") }}</li>
-                        {% else %}<li>No urgent gaps detected.</li>{% endfor %}
-                        </ul>
-                        {% if not is_sample_report %}<button type="button" class="btn-primary" onclick="openFixModal()">Rewrite now</button>{% endif %}
+                        <h3>1. Strengthen your evidence</h3>
+                        <p>{{ (critical if critical is string else critical.issue) or "Lead with a specific result to make your contribution clear." }}</p>
+                        <p class="rd-muted">{{ rewrite.before if rewrite else "Start with the strongest bullet in your most recent role." }}</p>
+                        <a class="btn-secondary" href="{{ editor_url }}">Review changes →</a>
                     </div>
                     <div class="rd-priority-card">
-                        <h3>Improve next</h3>
-                        <ul>
-                        {% for item in (report.quantification_suggestions or [])[:3] %}<li>{{ item.metric_hint or "Add measurable impact" }}</li>{% else %}<li>Add metrics and role keywords to your strongest bullets.</li>{% endfor %}
-                        </ul>
-                        <button type="button" class="btn-secondary" onclick="document.querySelector('[data-target=tab-deepdive]').click()">View suggestions</button>
+                        <h3>2. Check job keywords</h3>
+                        {% if gap %}
+                        <p><strong>{{ gap if gap is string else gap.keyword }}</strong></p>
+                        <p>{{ gap.reason or "Include this skill only if you can show how you used it." }}</p>
+                        {% else %}
+                        <p>Check that each important skill matches the job description and appears in a relevant example.</p>
+                        {% endif %}
+                        <a class="btn-secondary" href="{{ editor_url }}#checks">Compare skills →</a>
                     </div>
                     <div class="rd-priority-card">
-                        <h3>Already strong</h3>
-                        <ul>
-                        {% set strengths = (report.recruiter_simulation or {}).get('strengths', []) if report.recruiter_simulation is mapping else [] %}
-                        {% for item in strengths[:3] %}<li>{{ item }}</li>{% else %}<li>Review the scorecard to identify your strongest evidence.</li>{% endfor %}
-                        </ul>
-                        <button type="button" class="btn-secondary" onclick="document.querySelector('[data-target=tab-overview]').click()">Review scorecard</button>
+                        <h3>3. Verify impact</h3>
+                        <p>{{ metric.before or "Review your project outcomes, dates and metrics." }}</p>
+                        <p class="rd-muted">{{ metric.metric_hint or "For example, report the hours saved per week if you have records." }}</p>
+                        <a class="btn-secondary" href="{{ editor_url }}#visual">Edit text →</a>
                     </div>
                 </div>
             </section>
@@ -332,12 +330,12 @@
             <div class="rd-grid-2">
                 <section class="rd-panel">
                     <h2>Rewrite mode</h2>
-                    <p class="rd-action-note">Copy the improved version into your resume, then rerun the review to measure the change.</p>
+                    <p class="rd-action-note">Review these suggestions in the editor to apply changes and see an updated estimate.</p>
                     {% if report.targeted_rewrites %}
                         {% for item in report.targeted_rewrites %}
                         <div class="rd-item" id="rewrite-item-{{ loop.index0 }}">
-                            <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson }})">Copy</button></p>
-                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button><button type="button" class="rd-copy-btn rd-apply-btn" onclick="applyResumeSuggestion(this, {{ (item.after or '')|tojson }})">Use as draft</button></p>
+                            <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson|forceescape }})">Copy</button></p>
+                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson|forceescape }})">Copy</button><button type="button" class="rd-copy-btn rd-apply-btn" onclick="applyResumeSuggestion(this, {{ (item.after or '')|tojson|forceescape }})">Use as draft</button></p>
                             <textarea class="rd-suggestion-editor" hidden aria-label="Editable rewrite draft"></textarea>
                             <p class="rd-muted">{{ item.why }}</p>
                             {% if item.matched_keywords %}
@@ -356,8 +354,8 @@
                     {% if report.quantification_suggestions %}
                         {% for item in report.quantification_suggestions %}
                         <div class="rd-item">
-                            <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson }})">Copy</button></p>
-                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson }})">Copy</button><button type="button" class="rd-copy-btn rd-apply-btn" onclick="applyResumeSuggestion(this, {{ (item.after or '')|tojson }})">Use as draft</button></p>
+                            <p><strong>Before</strong> {{ item.before }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.before or '')|tojson|forceescape }})">Copy</button></p>
+                            <p><strong>After</strong> {{ item.after }} <button type="button" class="rd-copy-btn" onclick="copyResumeText(this, {{ (item.after or '')|tojson|forceescape }})">Copy</button><button type="button" class="rd-copy-btn rd-apply-btn" onclick="applyResumeSuggestion(this, {{ (item.after or '')|tojson|forceescape }})">Use as draft</button></p>
                             <textarea class="rd-suggestion-editor" hidden aria-label="Editable quantification draft"></textarea>
                             <p class="rd-hint">Metric idea: {{ item.metric_hint }}</p>
                         </div>
@@ -374,7 +372,7 @@
                 <h2>Finish your review</h2>
                 <p class="rd-subtitle">Turn this scorecard into your next application-ready version.</p>
                 <div class="rd-actions">
-                    {% if not is_sample_report %}<button type="button" class="btn-primary" onclick="openFixModal()">Improve another section</button>{% endif %}
+                    {% if not is_sample_report %}<a class="btn-primary" href="{{ editor_url }}#visual">Improve another section</a>{% endif %}
                     <a href="/resume" class="btn-secondary">Run another review</a>
                     <a href="/interview/new" class="btn-secondary">Prepare for interview</a>
                 </div>

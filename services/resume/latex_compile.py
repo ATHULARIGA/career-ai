@@ -8,7 +8,6 @@ is removed immediately after the PDF bytes are read.
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import tempfile
 import urllib.request
@@ -26,41 +25,40 @@ def compile_latex_pdf(source: str, timeout_seconds: int = 30) -> bytes:
     if not source or r"\begin{document}" not in source or r"\end{document}" not in source:
         raise LatexCompileError("The LaTeX source is incomplete.")
 
-    # Keep the hosted worker as a safe production default. The environment
-    # variable can still override it for staging or a private deployment.
-    configured_url = os.environ.get("LATEX_COMPILE_SERVICE_URL", "").strip().rstrip("/")
-    # Keep production pointed at the deployed worker even if an old value was
-    # saved in the hosting dashboard (for example, with /compile duplicated).
-    worker_url = configured_url or "https://resumate-latex-worker.onrender.com"
-    if worker_url.endswith("/compile"):
-        worker_url = worker_url[: -len("/compile")].rstrip("/")
-    if urlparse(worker_url).hostname not in {
-        "resumate-latex-worker.onrender.com",
-        "localhost",
-        "127.0.0.1",
-    }:
-        worker_url = "https://resumate-latex-worker.onrender.com"
-    if worker_url:
+    if len(source.encode()) > 512_000:
+        raise LatexCompileError("LaTeX source exceeds 512 KB.")
+
+    # Run locally only on explicitly provisioned hosts. Never send a resume
+    # to a default URL after an invalid configuration or missing credentials.
+    binary = os.environ.get("TECTONIC_BIN")
+    if not binary:
+        token = os.environ.get("LATEX_COMPILE_SERVICE_TOKEN", "").strip()
+        worker = os.environ.get("LATEX_COMPILE_SERVICE_URL", "").strip().rstrip("/")
+        worker = worker or "https://resumate-latex-worker.onrender.com"
+        parts = urlparse(worker)
+        local = parts.hostname in {"localhost", "127.0.0.1"}
+        if not token or not (local or (parts.scheme == "https" and parts.hostname == "resumate-latex-worker.onrender.com")):
+            raise LatexCompileError("LaTeX worker is not configured.")
         request = urllib.request.Request(
-            f"{worker_url}/compile",
-            data=json.dumps({"source": source}).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {os.environ.get('LATEX_COMPILE_SERVICE_TOKEN', '')}",
-            },
+            f"{parts.scheme}://{parts.netloc}/compile",
+            data=json.dumps({"source": source}).encode(),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
             method="POST",
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
-                if response.status != 200:
-                    raise LatexCompileError("The LaTeX compile worker rejected the source.")
-                return response.read()
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise LatexCompileError("The LaTeX compile worker is unavailable.") from exc
-
-    binary = os.environ.get("TECTONIC_BIN") or shutil.which("tectonic")
-    if not binary:
-        raise LatexCompileError("LaTeX compilation is not available on this worker.")
+                pdf = response.read(12_000_001)
+                if response.status != 200 or not pdf.startswith(b"%PDF-") or len(pdf) > 12_000_000:
+                    raise LatexCompileError("The worker did not produce a valid PDF.")
+                return pdf
+        except urllib.error.HTTPError as exc:
+            if exc.code == 422:
+                raise LatexCompileError("LaTeX compilation failed. Check the source and packages.") from exc
+            if exc.code in (401, 403):
+                raise LatexCompileError("LaTeX worker authentication failed.") from exc
+            raise LatexCompileError("The LaTeX worker is unavailable.") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise LatexCompileError("The LaTeX worker is unavailable.") from exc
 
     with tempfile.TemporaryDirectory(prefix="resumate-tex-") as temp_dir:
         workdir = Path(temp_dir)
@@ -74,13 +72,14 @@ def compile_latex_pdf(source: str, timeout_seconds: int = 30) -> bytes:
                 text=True,
                 timeout=timeout_seconds,
                 check=False,
-                env={"PATH": os.environ.get("PATH", ""), "HOME": str(workdir)},
+                env={"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("TECTONIC_HOME") or str(workdir)},
             )
+        except OSError as exc:
+            raise LatexCompileError("The configured LaTeX compiler is unavailable.") from exc
         except subprocess.TimeoutExpired as exc:
             raise LatexCompileError("LaTeX compilation timed out.") from exc
         if result.returncode != 0:
-            detail = (result.stderr or result.stdout or "Compilation failed.").strip()
-            raise LatexCompileError(detail[-1200:])
+            raise LatexCompileError("LaTeX compilation failed. Check the source and packages.")
         pdf_path = workdir / "resume.pdf"
         if not pdf_path.exists():
             raise LatexCompileError("The compiler did not produce a PDF.")

@@ -533,6 +533,34 @@ def update_resume_report_json(report_id: int, user_email: str, updated_json: dic
         conn.close()
 
 
+def update_resume_draft(report_id, email, code, decisions, revision):
+    """Serialize autosaves so a second tab cannot silently overwrite a draft."""
+    from fastapi import HTTPException
+    from services.resume.editor import save_draft
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        if not db.is_postgres():
+            cur.execute("BEGIN IMMEDIATE")
+        lock = " FOR UPDATE" if db.is_postgres() else ""
+        db.execute(cur, "SELECT report_json FROM resume_reports WHERE id=? AND user_email=?" + lock,
+                   (report_id, email))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(404, "Report not found.")
+        report = json.loads(row[0])
+        if revision is not None and str(report.get("editor_revision", 0)) != revision:
+            raise HTTPException(409, "Another tab saved a newer draft. Copy your edits before reloading.")
+        save_draft(report, code, decisions)
+        db.execute(cur, "UPDATE resume_reports SET report_json=? WHERE id=? AND user_email=?",
+                   (json.dumps(report), report_id, email))
+        conn.commit()
+        return {"status": "success", "revision": report.get("editor_revision", 0),
+                "date": report.get("editor_updated")}
+    finally:
+        conn.close()
+
+
 _cached_sample_resume_id = None
 
 

@@ -43,12 +43,11 @@ def compile_resume(payload: CompileRequest, authorization: str | None = Header(d
                 text=True,
                 timeout=30,
                 check=False,
-                env={"PATH": os.environ.get("PATH", ""), "HOME": str(root)},
+                env={"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("TECTONIC_HOME") or str(root)},
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise HTTPException(status_code=503, detail="LaTeX compiler unavailable or timed out") from exc
         if result.returncode != 0 or not (root / "resume.pdf").exists():
-            detail = (result.stderr or result.stdout or "Compilation failed").strip()
-            logger.error("LaTeX compilation failed (exit %s): %s", result.returncode, detail[-2000:])
-            raise HTTPException(status_code=422, detail=detail[-1200:])
+            logger.error("LaTeX compilation failed (exit %s)", result.returncode)
+            raise HTTPException(status_code=422, detail="Compilation failed")
         return Response((root / "resume.pdf").read_bytes(), media_type="application/pdf")
