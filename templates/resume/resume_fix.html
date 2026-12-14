@@ -252,6 +252,7 @@
       <section class="rf-split-pane rf-split-resume">
         <div class="rf-split-pane-head"><span>Resume preview</span><span class="rf-split-status">Compiled PDF</span></div>
         <iframe id="splitResumePdf" title="Side-by-side compiled resume preview" loading="lazy"></iframe>
+        <div id="splitHtmlResume" class="rf-preview-paper rf-split-html-resume" hidden aria-label="Parsed resume preview"></div>
         <div id="splitResumeEmpty" class="rf-split-empty" hidden>Compile the LaTeX source to see the resume preview.</div>
       </section>
     </div>
@@ -333,17 +334,29 @@ function switchRfTab(tabName, btn) {
 
 async function loadSplitResumePreview() {
   const frame = document.getElementById('splitResumePdf');
+  const htmlResume = document.getElementById('splitHtmlResume');
   const empty = document.getElementById('splitResumeEmpty');
   if (!frame) return;
+  if (typeof updatePaperPreviewFromLatex === 'function') updatePaperPreviewFromLatex();
   try {
     const response = await fetch('/resume/{{ report_id }}/compiled.pdf', { credentials: 'same-origin' });
     const type = response.headers.get('content-type') || '';
     if (!response.ok || !type.includes('application/pdf')) throw new Error('PDF unavailable');
     const blob = await response.blob();
     frame.src = URL.createObjectURL(blob);
+    frame.hidden = false;
+    if (htmlResume) htmlResume.hidden = true;
     if (empty) empty.hidden = true;
   } catch (_) {
-    if (empty) empty.hidden = false;
+    const source = document.getElementById('htmlPreviewFallback');
+    if (source && htmlResume) {
+      htmlResume.innerHTML = source.innerHTML;
+      htmlResume.hidden = false;
+      frame.hidden = true;
+      if (empty) empty.hidden = true;
+    } else if (empty) {
+      empty.hidden = false;
+    }
   }
 }
 
