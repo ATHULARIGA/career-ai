@@ -658,6 +658,7 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
         return templates.TemplateResponse(request=request, name="resume_fix.html", context={
             "request": request,
             "report_id": 1,
+            "is_demo": True,
             "fixed_md": "# Alex Morgan\nStaff Software Engineer",
             "latex_code": DEMO_LATEX_CODE,
             "diff_changes": DEMO_DIFF_CHANGES,
