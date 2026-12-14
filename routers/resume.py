@@ -28,11 +28,25 @@ def compiled_resume_pdf(request: Request, report_id: int):
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
         raise HTTPException(status_code=404, detail="Resume report not found.")
-    source = (report.get("latex_code") or report.get("original_latex") or "").strip()
-    try:
-        pdf = compile_latex_pdf(source)
-    except LatexCompileError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    # Prefer the tailored source, but never let an invalid generated rewrite
+    # prevent the user from seeing their complete uploaded resume. This also
+    # protects legacy reports whose generated LaTeX predates the compiler.
+    sources = []
+    for candidate in (report.get("latex_code"), report.get("original_latex")):
+        candidate = (candidate or "").strip()
+        if candidate and candidate not in sources:
+            sources.append(candidate)
+    if not sources:
+        raise HTTPException(status_code=422, detail="The saved resume has no LaTeX source.")
+    last_error = None
+    for source in sources:
+        try:
+            pdf = compile_latex_pdf(source)
+            break
+        except LatexCompileError as exc:
+            last_error = exc
+    else:
+        raise HTTPException(status_code=503, detail=str(last_error)) from last_error
     return Response(
         content=pdf,
         media_type="application/pdf",
