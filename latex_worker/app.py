@@ -2,6 +2,7 @@ import os
 import secrets
 import subprocess
 import tempfile
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
@@ -9,6 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 app = FastAPI(title="ResuMate LaTeX Compile Worker")
+logger = logging.getLogger("uvicorn.error")
 
 
 class CompileRequest(BaseModel):
@@ -46,5 +48,7 @@ def compile_resume(payload: CompileRequest, authorization: str | None = Header(d
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise HTTPException(status_code=503, detail="LaTeX compiler unavailable or timed out") from exc
         if result.returncode != 0 or not (root / "resume.pdf").exists():
-            raise HTTPException(status_code=422, detail=(result.stderr or "Compilation failed")[-1200:])
+            detail = (result.stderr or result.stdout or "Compilation failed").strip()
+            logger.error("LaTeX compilation failed (exit %s): %s", result.returncode, detail[-2000:])
+            raise HTTPException(status_code=422, detail=detail[-1200:])
         return Response((root / "resume.pdf").read_bytes(), media_type="application/pdf")
