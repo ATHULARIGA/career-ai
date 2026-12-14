@@ -14,6 +14,7 @@ import tempfile
 import urllib.request
 import urllib.error
 import json
+from urllib.parse import urlparse
 from pathlib import Path
 
 
@@ -27,14 +28,18 @@ def compile_latex_pdf(source: str, timeout_seconds: int = 30) -> bytes:
 
     # Keep the hosted worker as a safe production default. The environment
     # variable can still override it for staging or a private deployment.
-    worker_url = (
-        os.environ.get(
-            "LATEX_COMPILE_SERVICE_URL",
-            "https://resumate-latex-worker.onrender.com",
-        )
-        .strip()
-        .rstrip("/")
-    )
+    configured_url = os.environ.get("LATEX_COMPILE_SERVICE_URL", "").strip().rstrip("/")
+    # Keep production pointed at the deployed worker even if an old value was
+    # saved in the hosting dashboard (for example, with /compile duplicated).
+    worker_url = configured_url or "https://resumate-latex-worker.onrender.com"
+    if worker_url.endswith("/compile"):
+        worker_url = worker_url[: -len("/compile")].rstrip("/")
+    if urlparse(worker_url).hostname not in {
+        "resumate-latex-worker.onrender.com",
+        "localhost",
+        "127.0.0.1",
+    }:
+        worker_url = "https://resumate-latex-worker.onrender.com"
     if worker_url:
         request = urllib.request.Request(
             f"{worker_url}/compile",
