@@ -11,6 +11,9 @@ import os
 import shutil
 import subprocess
 import tempfile
+import urllib.request
+import urllib.error
+import json
 from pathlib import Path
 
 
@@ -21,6 +24,25 @@ class LatexCompileError(RuntimeError):
 def compile_latex_pdf(source: str, timeout_seconds: int = 30) -> bytes:
     if not source or r"\begin{document}" not in source or r"\end{document}" not in source:
         raise LatexCompileError("The LaTeX source is incomplete.")
+
+    worker_url = os.environ.get("LATEX_COMPILE_SERVICE_URL", "").strip().rstrip("/")
+    if worker_url:
+        request = urllib.request.Request(
+            f"{worker_url}/compile",
+            data=json.dumps({"source": source}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {os.environ.get('LATEX_COMPILE_SERVICE_TOKEN', '')}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
+                if response.status != 200:
+                    raise LatexCompileError("The LaTeX compile worker rejected the source.")
+                return response.read()
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise LatexCompileError("The LaTeX compile worker is unavailable.") from exc
 
     binary = os.environ.get("TECTONIC_BIN") or shutil.which("tectonic")
     if not binary:

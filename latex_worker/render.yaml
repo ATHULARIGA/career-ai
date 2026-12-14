@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: resumate-latex-worker
+    env: docker
+    dockerfilePath: ./latex_worker/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: LATEX_COMPILE_WORKER_TOKEN
+        generateValue: true
