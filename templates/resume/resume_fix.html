@@ -59,6 +59,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
         LaTeX Code &amp; Editor
       </button>
+      <button type="button" class="rf-nav-btn" onclick="switchRfTab('workspace', this)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="16"></rect><rect x="14" y="4" width="7" height="16"></rect></svg>
+        Code + Preview
+      </button>
     </nav>
 
     <div class="rf-actions-bar">
@@ -238,6 +242,21 @@
     </p>
   </div>
 
+  <!-- TAB 4: Side-by-side LaTeX workspace -->
+  <div id="tab-workspace" class="rf-tab-panel">
+    <div class="rf-split-workspace" aria-label="LaTeX code and resume preview">
+      <section class="rf-split-pane rf-split-code">
+        <div class="rf-split-pane-head"><span>LaTeX source</span><span class="rf-split-status">Live editing</span></div>
+        <textarea id="latexWorkspaceEditor" class="rf-textarea rf-split-textarea" spellcheck="false" aria-label="Side-by-side LaTeX source editor">{{ latex_code }}</textarea>
+      </section>
+      <section class="rf-split-pane rf-split-resume">
+        <div class="rf-split-pane-head"><span>Resume preview</span><span class="rf-split-status">Compiled PDF</span></div>
+        <iframe id="splitResumePdf" title="Side-by-side compiled resume preview" loading="lazy"></iframe>
+        <div id="splitResumeEmpty" class="rf-split-empty" hidden>Compile the LaTeX source to see the resume preview.</div>
+      </section>
+    </div>
+  </div>
+
   <!-- Re-tailor with Updated JD Drawer -->
   <div class="rf-jd-panel">
     <button type="button" class="rf-jd-toggle" onclick="toggleJdDrawer()">
@@ -309,6 +328,23 @@ function switchRfTab(tabName, btn) {
   if (target) target.classList.add('active');
   if (btn) btn.classList.add('active');
   if (tabName === 'preview') updatePaperPreviewFromLatex();
+  if (tabName === 'workspace') loadSplitResumePreview();
+}
+
+async function loadSplitResumePreview() {
+  const frame = document.getElementById('splitResumePdf');
+  const empty = document.getElementById('splitResumeEmpty');
+  if (!frame) return;
+  try {
+    const response = await fetch('/resume/{{ report_id }}/compiled.pdf', { credentials: 'same-origin' });
+    const type = response.headers.get('content-type') || '';
+    if (!response.ok || !type.includes('application/pdf')) throw new Error('PDF unavailable');
+    const blob = await response.blob();
+    frame.src = URL.createObjectURL(blob);
+    if (empty) empty.hidden = true;
+  } catch (_) {
+    if (empty) empty.hidden = false;
+  }
 }
 
 // Submit live edited LaTeX to Overleaf Direct POST API
