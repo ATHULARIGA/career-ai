@@ -48,8 +48,8 @@
 
 /* Root Role Node */
 .node-root rect {
-  fill: #3b82f6;
-  stroke: #60a5fa;
+  fill: #111827;
+  stroke: #334155;
   stroke-width: 2px;
 }
 .theme-dark .node-root rect {
@@ -122,13 +122,15 @@
 /* Glass Detail Panel */
 .skill-panel {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 56px;
+  right: 16px;
   width: 320px;
+  max-height: calc(100% - 104px);
+  overflow-y: auto;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(16px);
   border: 1px solid var(--ui-border);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 20px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
   display: none;
@@ -197,22 +199,151 @@
 
 .rm-hint {
   position: absolute;
-  bottom: 14px;
+  bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 1.0rem;
+  font-size: 0.72rem;
   font-family: "IBM Plex Mono", monospace;
   font-weight: 600;
   color: var(--ui-text-muted);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   background: rgba(0, 0, 0, 0.04);
-  padding: 5px 14px;
+  padding: 5px 12px;
   border-radius: 99px;
   pointer-events: none;
+  white-space: nowrap;
+  z-index: 10;
 }
 .theme-dark .rm-hint {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(26, 25, 24, 0.85);
+  border: 1px solid #3c3a38;
+  color: #93908d;
+}
+
+/* Canvas Top Control Bar & Legend */
+.rm-canvas-bar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  z-index: 20;
+  pointer-events: none;
+}
+.rm-legend,
+.rm-canvas-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  pointer-events: auto;
+}
+.theme-dark .rm-legend,
+.theme-dark .rm-canvas-actions {
+  background: rgba(37, 36, 35, 0.92);
+  border-color: #3c3a38;
+  border-radius: 4px;
+}
+.rm-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color: var(--ui-text-muted);
+}
+.rm-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.rm-legend-dot.root { background: #111827; }
+.theme-dark .rm-legend-dot.root { background: #ff4b4b; }
+.rm-legend-dot.cat { background: #cbd5e1; }
+.theme-dark .rm-legend-dot.cat { background: #615e5b; }
+.rm-legend-dot.leaf { background: #ffffff; border: 1px solid #cbd5e1; }
+.theme-dark .rm-legend-dot.leaf { background: #252423; border: 1px solid #615e5b; }
+
+.rm-ctrl-btn {
+  background: transparent;
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.rm-ctrl-btn:hover:not(:disabled) {
+  border-color: #ff4b4b;
+  color: #ff4b4b;
+}
+.rm-ctrl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.theme-dark .rm-ctrl-btn {
+  border-color: #3c3a38;
+  color: #d5d3d1;
+  border-radius: 3px;
+}
+
+.rm-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+.theme-dark .rm-presets-row {
+  border-top-color: #3c3a38;
+}
+.rm-presets-label {
+  font-size: 0.74rem;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ui-text-muted);
+  margin-right: 4px;
+}
+.rm-preset-chip {
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text-muted);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.rm-preset-chip:hover {
+  border-color: #ff4b4b;
+  color: var(--ui-text);
+}
+.theme-dark .rm-preset-chip {
+  background: #252423;
+  border-color: #3c3a38;
+  color: #b7b3af;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+.theme-dark .rm-preset-chip:hover {
+  border-color: #ff4b4b;
+  color: #ff4b4b;
 }
 
 .welcome-msg {
@@ -229,9 +360,9 @@
 .welcome-icon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  border-radius: 10px;
+  background: rgba(17, 24, 39, 0.08);
+  color: #111827;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -290,8 +421,8 @@
   box-shadow: none;
 }
 .welcome-pill-btn:hover {
-  border-color: #3b82f6;
-  color: #3b82f6;
+  border-color: #ff4b4b;
+  color: #ff4b4b;
   transform: translateY(-1px);
 }
 .theme-dark .welcome-pill-btn:hover {
@@ -302,6 +433,22 @@
   grid-template-columns: 1fr auto;
   align-items: flex-end;
   gap: 14px;
+}
+@media (max-width: 640px) {
+  .rr-mindmap-search-row {
+    grid-template-columns: 1fr;
+  }
+  .skill-panel {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+    max-height: 55%;
+  }
+  .rm-hint {
+    display: none;
+  }
 }
 .rr-submit-gen {
   white-space: nowrap;
@@ -376,7 +523,8 @@
       </div>
     </div>
 
-    {% if request.session.get("user_email") %}
+    {% set is_signed_in = request.session.get("user_email") or request.session.get("user_id") or request.session.get("admin") %}
+    {% if is_signed_in %}
     <!-- Search / Generation Card matching standard ResuMate forms -->
     <div class="rr-form">
       <div class="rr-grid-2 rr-mindmap-search-row">
@@ -402,6 +550,16 @@
         </button>
       </div>
 
+      <div class="rm-presets-row" aria-label="Quick role presets">
+        <span class="rm-presets-label">Quick Presets:</span>
+        <button type="button" class="rm-preset-chip" onclick="selectRole('Python Developer')">Python Developer</button>
+        <button type="button" class="rm-preset-chip" onclick="selectRole('React Frontend Engineer')">React Frontend</button>
+        <button type="button" class="rm-preset-chip" onclick="selectRole('Data Scientist')">Data Scientist</button>
+        <button type="button" class="rm-preset-chip" onclick="selectRole('DevOps Engineer')">DevOps Engineer</button>
+        <button type="button" class="rm-preset-chip" onclick="selectRole('AI & ML Engineer')">AI / ML Engineer</button>
+        <button type="button" class="rm-preset-chip" onclick="selectRole('Full Stack Developer')">Full Stack</button>
+      </div>
+
       <div id="gen-status-container" class="is-hidden">
         <span class="rm-status-badge success" id="gen-status"></span>
       </div>
@@ -409,6 +567,21 @@
 
     <!-- Interactive Canvas Viewport -->
     <div class="rm-viewport-wrap" id="viewport">
+      <div class="rm-canvas-bar">
+        <div class="rm-legend" aria-label="Graph node legend">
+          <span class="rm-legend-item"><i class="rm-legend-dot root"></i>Role</span>
+          <span class="rm-legend-item"><i class="rm-legend-dot cat"></i>Milestone</span>
+          <span class="rm-legend-item"><i class="rm-legend-dot leaf"></i>Skill</span>
+        </div>
+        <div class="rm-canvas-actions" aria-label="Canvas controls">
+          <button type="button" class="rm-ctrl-btn" id="btn-zoom-in" onclick="zoomCanvas(1.25)" disabled title="Zoom in">+</button>
+          <button type="button" class="rm-ctrl-btn" id="btn-zoom-out" onclick="zoomCanvas(0.8)" disabled title="Zoom out">−</button>
+          <button type="button" class="rm-ctrl-btn" id="btn-fit" onclick="fitCanvasView()" disabled>Fit</button>
+          <button type="button" class="rm-ctrl-btn" id="btn-expand" onclick="expandAllNodes()" disabled>Expand</button>
+          <button type="button" class="rm-ctrl-btn" id="btn-collapse" onclick="collapseAllNodes()" disabled>Collapse</button>
+          <button type="button" class="rm-ctrl-btn" id="btn-clear" onclick="resetCanvasView()" disabled>Clear</button>
+        </div>
+      </div>
       <div class="welcome-msg" id="welcome">
         <div class="welcome-icon">
           <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -456,7 +629,7 @@
   </div>
 </section>
 
-{% if request.session.get("user_email") %}
+{% if is_signed_in %}
 <!-- Global App Loader -->
 <div id="loader" class="app-loader" hidden>
   <div class="app-loader-card">
@@ -472,6 +645,60 @@
   const viewport = document.getElementById('viewport');
   const width = viewport.clientWidth || 1120;
   const height = 660;
+
+  function setCanvasControlsEnabled(enabled) {
+    ['btn-zoom-in', 'btn-zoom-out', 'btn-fit', 'btn-expand', 'btn-collapse', 'btn-clear'].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.disabled = !enabled;
+    });
+  }
+
+  window.zoomCanvas = function(factor) {
+    if (!svg || !zoom) return;
+    svg.transition().duration(180).call(zoom.scaleBy, factor);
+  };
+
+  window.fitCanvasView = function() {
+    if (rootData) fitToCanvas();
+  };
+
+  window.expandAllNodes = function() {
+    if (!rootData) return;
+    function expand(n) {
+      if (n._children) {
+        n.children = n._children;
+        n._children = null;
+      }
+      if (n.children) n.children.forEach(expand);
+    }
+    expand(rootData);
+    render(true);
+  };
+
+  window.collapseAllNodes = function() {
+    if (!rootData) return;
+    function collapse(n) {
+      if (n.depth >= 1 && n.children && n.children.length > 0) {
+        n._children = n.children;
+        n.children = null;
+      }
+      if (n.children) n.children.forEach(collapse);
+    }
+    collapse(rootData);
+    render(true);
+  };
+
+  window.resetCanvasView = function() {
+    rootData = null;
+    if (g) g.selectAll("*").remove();
+    const welcome = document.getElementById('welcome');
+    if (welcome) welcome.style.display = 'flex';
+    const panel = document.getElementById('skill-panel');
+    if (panel) panel.style.display = 'none';
+    const statusContainer = document.getElementById('gen-status-container');
+    if (statusContainer) statusContainer.style.display = 'none';
+    setCanvasControlsEnabled(false);
+  };
 
   window.selectRole = function(role) {
     const input = document.getElementById('role-query');
@@ -566,6 +793,7 @@
       }
 
       render(true);
+      setCanvasControlsEnabled(true);
       statusContainer.style.display = 'block';
       statusEl.className = 'rm-status-badge success';
       statusEl.textContent = `Roadmap generated for ${query}`;
@@ -618,6 +846,21 @@
 
     const node = g.append("g").selectAll(".node").data(nodes).enter().append("g")
       .attr("class", d => "node " + (d.depth === 0 ? "node-root" : (d.children || d._children ? "node-cat" : "node-leaf")))
+      .attr("role", "button")
+      .attr("tabindex", "0")
+      .attr("aria-label", d => d.name)
+      .on("keydown", (evt, d) => {
+        if (evt.key === "Enter" || evt.key === " ") {
+          evt.preventDefault();
+          if (d.children || d._children) {
+            if (d.children) { d._children = d.children; d.children = null; }
+            else { d.children = d._children; d._children = null; }
+            render();
+          } else {
+            openPanel(d);
+          }
+        }
+      })
       .on("click", (evt, d) => {
         if (d.children || d._children) {
           if (d.children) {
