@@ -25,7 +25,16 @@ def compile_latex_pdf(source: str, timeout_seconds: int = 30) -> bytes:
     if not source or r"\begin{document}" not in source or r"\end{document}" not in source:
         raise LatexCompileError("The LaTeX source is incomplete.")
 
-    worker_url = os.environ.get("LATEX_COMPILE_SERVICE_URL", "").strip().rstrip("/")
+    # Keep the hosted worker as a safe production default. The environment
+    # variable can still override it for staging or a private deployment.
+    worker_url = (
+        os.environ.get(
+            "LATEX_COMPILE_SERVICE_URL",
+            "https://resumate-latex-worker.onrender.com",
+        )
+        .strip()
+        .rstrip("/")
+    )
     if worker_url:
         request = urllib.request.Request(
             f"{worker_url}/compile",
