@@ -1,0 +1,253 @@
+{% extends "layout.html" %}
+{% block title %}{% if not_found %}Coding Profile Not Found | ResuMate{% else %}{{ profile.display_name }} — Verified DSA &amp; Coding Profile | ResuMate{% endif %}{% endblock %}
+{% block meta_desc %}{% if not_found %}This ResuMate coding profile is private or does not exist.{% else %}{{ profile.display_name }} has solved {{ progress.solved }} coding problems ({{ progress.by_difficulty.Easy[0] }} Easy, {{ progress.by_difficulty.Medium[0] }} Medium, {{ progress.by_difficulty.Hard[0] }} Hard) with {{ summary.accept_rate }}% acceptance and {{ readiness.score }}/100 Interview Readiness on ResuMate.{% endif %}{% endblock %}
+{% block og_title %}{% if not_found %}Coding Profile Not Found | ResuMate{% else %}{{ profile.display_name }} — ResuMate Verified DSA Achievements{% endif %}{% endblock %}
+{% block og_desc %}{% if not_found %}ResuMate Coding Practice verified achievement profile.{% else %}{{ progress.solved }} verified problems solved · {{ summary.accept_rate }}% acceptance rate · {{ readiness.score }}/100 interview readiness.{% endif %}{% endblock %}
+
+{% block content %}
+<section class="rr-page cpp-page">
+  <div class="cpp-container">
+    {% if not_found %}
+    <div class="cpp-surface-card cpp-empty-card">
+      <p class="rr-eyebrow">Verified DSA Profile</p>
+      <h1>Profile Not Available</h1>
+      <p class="cpp-muted">
+        The coding achievement profile for <code>/coding/u/{{ requested_handle }}</code> is either set to private by its owner or does not exist.
+      </p>
+      <div class="cpp-actions-row">
+        <a href="/coding/u/demo" class="rr-submit cpp-btn-link">Explore Demo Profile &rarr;</a>
+        <a href="/coding/problems" class="btn-secondary cpp-btn-link">Browse Coding Problems</a>
+      </div>
+    </div>
+    {% else %}
+
+    {% if is_demo %}
+    <div class="pr-banner pr-banner-demo" role="status">
+      <strong>Sample Candidate Profile</strong> &mdash; Previewing how recruiters see verified ResuMate DSA achievements.
+      <a href="/coding/problems#shareProfileCard">Claim &amp; share your own link &rarr;</a>
+    </div>
+    {% elif is_private_owner_preview %}
+    <div class="pr-banner pr-banner-error" role="status">
+      <strong>Private Draft Preview</strong> &mdash; Only you can view this page right now. Enable <strong>Public Sharing</strong> on <a href="/coding/problems#shareProfileCard">Coding Problems</a> before sending this link to companies.
+    </div>
+    {% endif %}
+
+    <!-- Candidate Identity Card -->
+    <header class="cpp-hero-card">
+      <div class="cpp-hero-left">
+        <div class="cpp-avatar" aria-hidden="true">{{ profile.initials }}</div>
+        <div class="cpp-hero-copy">
+          <div class="cpp-badge-row">
+            <span class="cpp-verified-pill">
+              {% if is_demo %}
+              ResuMate Sample Verified Profile
+              {% elif is_private_owner_preview %}
+              Private Owner Preview
+              {% else %}
+              ResuMate Verified DSA Profile
+              {% endif %}
+            </span>
+            <span class="cpp-handle-tag">/coding/u/{{ profile.handle }}</span>
+          </div>
+          <h1>{{ profile.display_name }}</h1>
+          <p class="cpp-headline">{{ profile.headline }}</p>
+          {% if profile.github_url or profile.linkedin_url %}
+          <div class="cpp-external-links">
+            {% if profile.github_url %}
+            <a href="{{ profile.github_url }}" target="_blank" rel="noopener noreferrer" class="cpp-ext-pill">GitHub &nearr;</a>
+            {% endif %}
+            {% if profile.linkedin_url %}
+            <a href="{{ profile.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="cpp-ext-pill">LinkedIn &nearr;</a>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="cpp-hero-actions">
+        <button type="button" id="cppCopyBtn" class="rr-submit cpp-btn-link" data-share-url="{{ share_url }}" onclick="copyProfileShareUrl(this)">Copy Profile Link</button>
+        <button type="button" class="btn-secondary cpp-btn-link" onclick="window.print()">Print / Save PDF</button>
+        {% if is_owner %}
+        <a href="/coding/problems#shareProfileCard" class="btn-secondary cpp-btn-link">Edit Share Settings</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- 4-Column Verified KPI Strip -->
+    <section class="cpp-kpi-grid" aria-label="Coding Achievement Summary">
+      <div class="cpp-kpi-card">
+        <span class="cpp-kpi-label">Problems Solved</span>
+        <strong class="cpp-kpi-val">{{ progress.solved }}<span class="cpp-kpi-den">/{{ progress.total }}</span></strong>
+        <span class="cpp-kpi-sub">{{ progress.by_difficulty.Easy[0] }} Easy &middot; {{ progress.by_difficulty.Medium[0] }} Med &middot; {{ progress.by_difficulty.Hard[0] }} Hard</span>
+      </div>
+      <div class="cpp-kpi-card">
+        <span class="cpp-kpi-label">Acceptance Rate</span>
+        <strong class="cpp-kpi-val">{{ summary.accept_rate }}%</strong>
+        <span class="cpp-kpi-sub">{{ summary.accepted }} accepted / {{ summary.total }} total runs</span>
+      </div>
+      <div class="cpp-kpi-card">
+        <span class="cpp-kpi-label">Interview Readiness</span>
+        <strong class="cpp-kpi-val">{{ readiness.score }}<span class="cpp-kpi-den">/100</span></strong>
+        <span class="cpp-kpi-sub">{{ readiness.band }} readiness band</span>
+      </div>
+      <div class="cpp-kpi-card">
+        <span class="cpp-kpi-label">Practice Consistency</span>
+        <strong class="cpp-kpi-val">{{ streak_days }}<span class="cpp-kpi-den">d streak</span></strong>
+        <span class="cpp-kpi-sub">{{ active_days }} active practice day{{ '' if active_days == 1 else 's' }}</span>
+      </div>
+    </section>
+
+    <!-- Balanced 2-Column Progress & Topic Mastery -->
+    <div class="cpp-two-col">
+      <!-- Left: Difficulty, Languages & Study Plans -->
+      <section class="cpp-surface-card" aria-labelledby="diffLanguagesHeading">
+        <h2 id="diffLanguagesHeading" class="cpp-section-title">Difficulty &amp; Language Coverage</h2>
+
+        <div class="cpp-bars-group">
+          {% for level, cls in [('Easy', 'easy'), ('Medium', 'medium'), ('Hard', 'hard')] %}
+          {% set counts = progress.by_difficulty.get(level, [0, 0]) %}
+          {% set pct = ((counts[0] / counts[1]) * 100)|round if counts[1] else 0 %}
+          <div class="cpp-bar-row">
+            <div class="cpp-bar-meta">
+              <span class="cpp-diff-label cpp-diff-{{ cls }}">{{ level }}</span>
+              <span class="cpp-bar-num"><strong>{{ counts[0] }}</strong> / {{ counts[1] }}</span>
+            </div>
+            <div class="cpp-track"><span class="cpp-fill cpp-fill-{{ cls }}" style="width: {{ pct }}%;"></span></div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="cpp-subblock">
+          {% set lang_labels = {'cpp': 'C++', 'javascript': 'JavaScript', 'python': 'Python', 'java': 'Java'} %}
+          <h3 class="cpp-sub-title">Accepted Languages</h3>
+          {% if summary.by_language %}
+          <div class="cpp-lang-row">
+            {% for lang in summary.by_language %}
+            <div class="cpp-lang-chip">
+              <strong>{{ lang_labels.get((lang.language or '')|lower, lang.language|capitalize) }}</strong>
+              <span>{{ lang.accepted }} solved &middot; {{ lang.accept_rate }}%</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="cpp-muted-sm">No code submissions recorded yet.</p>
+          {% endif %}
+        </div>
+
+        <div class="cpp-subblock">
+          <h3 class="cpp-sub-title">Curated Track Progress</h3>
+          <div class="cpp-tracks-list">
+            {% for sp in study_plans %}
+            <div class="cpp-track-item">
+              <div class="cpp-bar-meta">
+                <span>{{ sp.title }}</span>
+                <span class="cpp-bar-num">{{ sp.solved }}/{{ sp.total }} ({{ sp.pct }}%)</span>
+              </div>
+              <div class="cpp-track"><span class="cpp-fill" style="width: {{ sp.pct }}%;"></span></div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Topic Mastery -->
+      <section class="cpp-surface-card" aria-labelledby="topicMasteryHeading">
+        <h2 id="topicMasteryHeading" class="cpp-section-title">DSA Topic Mastery</h2>
+        {% if topics %}
+        <div class="cpp-topics-list">
+          {% for tp in topics[:8] %}
+          <div class="cpp-topic-row">
+            <div class="cpp-bar-meta">
+              <span class="cpp-topic-name">{{ tp.tag }}</span>
+              <span class="cpp-topic-meta">
+                <span class="cpp-level-pill cpp-level-{{ tp.level|lower }}">{{ tp.level }}</span>
+                <span>{{ tp.accepted }} solved</span>
+              </span>
+            </div>
+            <div class="cpp-track"><span class="cpp-fill cpp-fill-accent" style="width: {{ [100, tp.mastery_score|round|int]|min }}%;"></span></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="cpp-muted-sm">Topic mastery bars populate automatically once solutions are submitted in Coding Practice.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- Verified Accepted Solutions Log -->
+    <section class="cpp-surface-card" aria-labelledby="solvedLogHeading">
+      <div class="cpp-section-head">
+        <div>
+          <h2 id="solvedLogHeading" class="cpp-section-title">Verified Accepted Problems ({{ solved_items|length }})</h2>
+          <p class="cpp-muted-sm">Completed solutions validated against automated test cases on ResuMate.</p>
+        </div>
+        <a href="/coding/problems" class="btn-secondary cpp-btn-link">Browse Problem Bank &rarr;</a>
+      </div>
+
+      {% if solved_items %}
+      {% set lang_labels = {'cpp': 'C++', 'javascript': 'JavaScript', 'python': 'Python', 'java': 'Java'} %}
+      <div class="cpp-table-wrap">
+        <table class="cpp-table">
+          <thead>
+            <tr>
+              <th scope="col">Problem</th>
+              <th scope="col">Difficulty</th>
+              <th scope="col">Topics</th>
+              <th scope="col">Language</th>
+              <th scope="col">Runtime</th>
+              <th scope="col">Verified</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in solved_items %}
+            <tr>
+              <th scope="row">
+                <a href="/coding/problems/{{ item.problem_id }}" class="cpp-prob-link">{{ item.title }}</a>
+              </th>
+              <td>
+                <span class="cpp-badge-{{ item.difficulty|lower }}">{{ item.difficulty }}</span>
+              </td>
+              <td class="cpp-tags-cell">{{ item.tags|join(', ') }}</td>
+              <td>{{ lang_labels.get((item.language or '')|lower, item.language|capitalize) }}</td>
+              <td class="cpp-mono">{{ item.runtime_ms }} ms</td>
+              <td class="cpp-mono">{{ item.solved_date }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="cpp-muted-sm">No accepted problems solved yet. Solve any problem in <a href="/coding/problems">Coding Practice</a> to display verified entries here.</p>
+      {% endif %}
+    </section>
+
+    <footer class="cpp-verify-foot">
+      <span>Metrics verified from real test executions on ResuMate Coding Practice{% if profile.updated_date %} &middot; Updated {{ profile.updated_date }}{% endif %}.</span>
+      <div class="cpp-foot-links">
+        <a href="/coding/problems">Explore Coding Practice &rarr;</a>
+        {% if not is_demo %}
+        <a href="/coding/u/demo">View Sample Showcase</a>
+        {% endif %}
+      </div>
+    </footer>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+function copyProfileShareUrl(btn) {
+  if (!btn) return;
+  const url = btn.dataset.shareUrl || window.location.href;
+  const orig = btn.textContent;
+  const finish = () => {
+    btn.textContent = 'Copied Link ✓';
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(finish).catch(() => { finish(); });
+  } else {
+    finish();
+  }
+}
+</script>
+{% endblock %}

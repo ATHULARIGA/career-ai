@@ -16,6 +16,8 @@
     const btn = document.getElementById("themeToggle");
     if (btn) {
       btn.textContent = isDark ? "Light" : "Dark";
+      btn.setAttribute("aria-label", isDark ? "Light theme" : "Dark theme");
+      btn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
     }
   }
 

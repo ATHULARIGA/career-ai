@@ -493,7 +493,9 @@ def delete_account(request: Request):
     conn = db.get_conn()
     try:
         from db.repositories.assessments import ensure_assessment_schema
+        from services.coding.coding_profile import ensure_coding_profile_tables
         ensure_assessment_schema(conn)
+        ensure_coding_profile_tables(conn)
         cur = conn.cursor()
         for stmt in (
             "DELETE FROM interview_assessment_attempts WHERE candidate_id IN (SELECT id FROM users WHERE email=?)",
@@ -502,6 +504,7 @@ def delete_account(request: Request):
             "DELETE FROM interview_assessments WHERE owner_id IN (SELECT id FROM users WHERE email=?)",
             "DELETE FROM users WHERE email=?",
             "DELETE FROM resume_reports WHERE user_email=?",
+            "DELETE FROM coding_profiles WHERE user_email=?",
             "DELETE FROM coding_submissions WHERE user_email=?",
             "DELETE FROM coding_judge_jobs WHERE user_email=?",
             "DELETE FROM coding_attempt_timeline WHERE user_email=?",

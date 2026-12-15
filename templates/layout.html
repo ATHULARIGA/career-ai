@@ -127,7 +127,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="/static/styles.min.css?v=89">
+  <link rel="stylesheet" href="/static/styles.css?v=105">
   <link rel="stylesheet" href="/theme-tokens.css?domain=animejs.com">
   <link rel="stylesheet" href="/static/page-motion.css?v=1">
   {% if not request.url.path.startswith('/interview/assessments') %}
@@ -184,12 +184,16 @@
     </a>
 
     <div class="nav-links" id="navLinks">
-      <a href="/resume">Resume Review</a>
-      <a href="/interview/new">Mock Interview</a>
-      <a href="/coding/problems">Coding Practice</a>
-      <a href="/roadmap">Career Roadmaps</a>
-      <a href="/book-call">Mentorship</a>
+      {% set p = request.url.path %}
+      <a href="/resume" class="{{ 'nav-active' if p.startswith('/resume') or p == '/review' else '' }}" {{ 'aria-current="page"' if p.startswith('/resume') or p == '/review' else '' }}>Resume Review</a>
+      <a href="/interview/new" class="{{ 'nav-active' if p.startswith('/interview') else '' }}" {{ 'aria-current="page"' if p.startswith('/interview') else '' }}>Mock Interview</a>
+      <a href="/coding/problems" class="{{ 'nav-active' if p.startswith('/coding') else '' }}" {{ 'aria-current="page"' if p.startswith('/coding') else '' }}>Coding Practice</a>
+      <a href="/roadmap" class="{{ 'nav-active' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}" {{ 'aria-current="page"' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}>Career Roadmaps</a>
+      <a href="/book-call" class="{{ 'nav-active' if p.startswith('/book-call') else '' }}" {{ 'aria-current="page"' if p.startswith('/book-call') else '' }}>Mentorship</a>
       {% set admin_session = request.session.get("admin") %}
+      {% if not admin_session and request.session.get("user_role") != "admin" %}
+      <a href="/pricing" class="{{ 'nav-active' if p.startswith('/pricing') else '' }}" {{ 'aria-current="page"' if p.startswith('/pricing') else '' }}>Pricing</a>
+      {% endif %}
       {% if admin_session %}
       <a href="/admin">Admin Dashboard</a>
       <a href="/admin-logout">Sign out</a>
@@ -198,8 +202,7 @@
       <span class="nav-user">Hi, {{ request.session.get("user_name", "User") }}</span>
       {% endif %}
       {% if not request.session.get("admin") and request.session.get("user_role") != "admin" %}
-      <a href="/pricing">Pricing</a>
-      {% if not google_account %}<a href="/account">Account</a>{% endif %}
+      {% if not google_account %}<a href="/account" class="{{ 'nav-active' if p.startswith('/account') else '' }}" {{ 'aria-current="page"' if p.startswith('/account') else '' }}>Account</a>{% endif %}
       {% endif %}
       {% if not google_account %}<a href="/logout">Logout</a>{% endif %}
       {% if request.session.get("staff_password_verified") or request.session.get("user_id") == -1 %}
@@ -209,7 +212,7 @@
     </div>
 
     <div class="nav-actions">
-      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode">
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Dark theme" title="Switch to dark mode">
         Dark
       </button>
       {% if not request.session.get("user_id") and not admin_session %}
@@ -265,7 +268,7 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=4" defer></script>
+  <script src="/static/app.js?v=5" defer></script>
 </body>
 
 </html>

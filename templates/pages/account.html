@@ -1,54 +1,78 @@
 {% extends "layout.html" %}
 {% block title %}Account Settings | ResuMate{% endblock %}
-{% block meta_desc %}Manage your ResuMate career preferences, subscription plan, and view weekly learning analytics.{% endblock %}
+{% block meta_desc %}Manage your ResuMate career preferences, saved resumes, interviews, subscription plan, and weekly analytics.{% endblock %}
 {% block content %}
+{% set display_source = (user_name or user_email or 'U')|trim %}
+{% set initials = display_source[:1]|upper %}
 <section class="rr-page">
   <div class="rr-container acc-container">
-    <div class="rr-header acc-header">
-      <p class="rr-eyebrow">Account</p>
-      <h1>Account Settings</h1>
-      <p>Signed in as <strong>{{ user_email }}</strong> &middot; Plan: <strong class="acc-plan-text">{{ 'Premium' if user_plan == 'premium' else 'Standard' }}</strong></p>
-      <div class="rr-chip-row">
-        <span class="rr-chip">Plan: {{ 'Premium' if user_plan == 'premium' else 'Standard' }}</span>
-        {% if (user_plan or "free") != "premium" %}
-        <a href="/pricing" class="rr-chip acc-chip-upgrade">Upgrade to Premium &rarr;</a>
-        {% else %}
+
+    <!-- Unified Profile Header Card -->
+    <div class="acc-profile-bar" data-motion-section>
+      <div class="acc-identity">
+        <div class="acc-avatar" aria-hidden="true">{{ initials }}</div>
+        <div class="acc-profile-meta">
+          <p class="rr-eyebrow">Account Hub</p>
+          <h1 class="acc-profile-title">Account Settings</h1>
+          <p class="acc-profile-sub">
+            {% if user_name %}<strong>{{ user_name }}</strong> &middot; {% endif %}
+            {{ user_email }}
+          </p>
+        </div>
+      </div>
+      <div class="acc-profile-chips">
+        {% if (user_plan or "free") == "premium" %}
         <span class="rr-chip acc-chip-active">Premium Active</span>
+        {% else %}
+        <span class="rr-chip">Standard Plan</span>
+        <a href="/pricing" class="rr-chip acc-chip-upgrade">Upgrade to Premium &rarr;</a>
+        {% endif %}
+        {% if quota and quota.limit %}
+        <span class="rr-chip">Daily Audits: {{ quota.remaining }}/{{ quota.limit }} left</span>
+        {% elif (user_plan or "free") == "premium" %}
+        <span class="rr-chip">Unlimited Audits</span>
+        {% endif %}
+        {% if is_demo %}
+        <span class="rr-chip">Preview Mode</span>
         {% endif %}
       </div>
     </div>
+
+    <!-- Quick Section Jump Nav -->
+    <nav class="acc-quick-nav" aria-label="Account sections">
+      <a href="#account-preferences">Career Preferences</a>
+      {% if coding_profile %}
+      <a href="#shareProfileCard">Public DSA Profile</a>
+      {% endif %}
+      <a href="#account-resumes">Resumes &amp; Audits</a>
+      <a href="#account-interviews">Interviews &amp; Mentorship</a>
+      <a href="#account-security">Security</a>
+    </nav>
 
     {% if status == "memory-saved" %}
     <p class="acc-status-msg" role="status">
       Personal preferences updated successfully.
     </p>
+    {% elif is_demo %}
+    <p class="acc-status-msg" role="status">
+      {% if has_live_account %}
+      Demo preview — <a href="/account" style="color:inherit; text-decoration:underline;">return to your live account</a> to manage your real data.
+      {% else %}
+      Demo preview — <a href="/login" style="color:inherit; text-decoration:underline;">sign in with your account</a> to save preferences and track live progress.
+      {% endif %}
+    </p>
     {% endif %}
 
-    <div class="rr-form acc-section" data-motion-section>
-      <h2 class="acc-section-title">Personal Career Preferences</h2>
-      <form action="/account/memory" method="post" class="al-form">
-        <div class="rr-grid-2">
-          <div class="rr-field">
-            <label for="target_role">Target role</label>
-            <input id="target_role" name="target_role" type="text" value="{{ (memory.target_role if memory else '') }}" placeholder="Backend Engineer" aria-label="Target role">
-          </div>
-          <div class="rr-field">
-            <label for="target_company">Target company</label>
-            <input id="target_company" name="target_company" type="text" value="{{ (memory.target_company if memory else '') }}" placeholder="e.g. Google, Vercel" aria-label="Target company">
-          </div>
-        </div>
-        <div class="rr-field">
-          <label for="focus_area">Focus area</label>
-          <input id="focus_area" name="focus_area" type="text" value="{{ (memory.focus_area if memory else '') }}" placeholder="System Design, Python, Behavioral" aria-label="Focus area">
-        </div>
-        <div class="rr-actions">
-          <button type="submit" class="rr-submit">Save Preferences</button>
-        </div>
-      </form>
-    </div>
+    <!-- Top Row: 7-Day Activity & Momentum Strip -->
+    <div class="rr-form acc-momentum-card" data-motion-section>
+      <div class="acc-section-head">
+        <h2 class="acc-section-title">Progress Snapshot (Last 7 days)</h2>
+        <span class="acc-streak-pill">
+          Streak: <strong>{{ progress.current_streak_days if progress else 0 }} day{{ '' if (progress and progress.current_streak_days == 1) else 's' }}</strong>
+          &middot; Active: <strong>{{ progress.active_days_7d if progress else 0 }}/7 days</strong>
+        </span>
+      </div>
 
-    <div class="rr-form acc-section" data-motion-section>
-      <h2 class="acc-section-title">Progress Snapshot (Last 7 days)</h2>
       <div class="acc-stats-grid">
         <div class="acc-stat-box">
           <p class="acc-stat-label">Resume reviews</p>
@@ -67,27 +91,186 @@
           <p class="acc-stat-value">{{ progress.coding_accept_rate_7d if progress else 0 }}%</p>
         </div>
       </div>
+
       <div class="acc-action-card">
-        <p class="acc-action-eyebrow">Next best action</p>
-        <p class="acc-action-text">{{ progress.next_action if progress else "Run your first resume review (8 min)." }}</p>
-        <p class="acc-streak-text">
-          Streak: <strong>{{ progress.current_streak_days if progress else 0 }} day{{ '' if (progress and progress.current_streak_days == 1) else 's' }}</strong>
-          &middot; Active days (7d): <strong>{{ progress.active_days_7d if progress else 0 }}</strong>
-        </p>
+        <div style="flex: 1 1 260px;">
+          <p class="acc-action-eyebrow">Recommended Next Step</p>
+          <p class="acc-action-text">{{ progress.next_action if progress else "Run your first resume review (8 min)." }}</p>
+        </div>
+        <a href="{{ next_action_url or '/resume' }}" class="btn-secondary" style="text-decoration:none; white-space:nowrap;">{{ next_action_label or 'Run Resume Review →' }}</a>
       </div>
     </div>
 
-    <div class="rr-form acc-danger-section">
-      <h2 class="acc-danger-title">Danger Zone</h2>
-      <p class="acc-danger-desc">
-        Deleting your account permanently removes your profile and saved data.
-      </p>
-      <form action="/account/delete" method="post" onsubmit="return confirm('Delete your account and data? This cannot be undone.');">
-        <button type="submit" class="acc-delete-btn">
+    <!-- Balanced 2-Column Workspace Grid -->
+    <div class="acc-layout">
+      <!-- Left Column: Career Preferences, Public DSA Sharing & Security -->
+      <div class="acc-col">
+        <div id="account-preferences" class="rr-form acc-section" data-motion-section>
+          <div class="acc-section-head">
+            <h2 class="acc-section-title">Personal Career Preferences</h2>
+          </div>
+          <form action="/account/memory" method="post" class="al-form" onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Saving…';}">
+            <div class="rr-grid-2">
+              <div class="rr-field">
+                <label for="target_role">Target role</label>
+                <input id="target_role" name="target_role" type="text" maxlength="120" autocomplete="off" value="{{ (memory.target_role if memory else '') }}" placeholder="Backend Engineer">
+              </div>
+              <div class="rr-field">
+                <label for="target_company">Target company</label>
+                <input id="target_company" name="target_company" type="text" maxlength="120" autocomplete="organization" value="{{ (memory.target_company if memory else '') }}" placeholder="e.g. Google, Vercel">
+              </div>
+            </div>
+            <div class="rr-field">
+              <label for="focus_area">Focus area</label>
+              <input id="focus_area" name="focus_area" type="text" maxlength="120" autocomplete="off" value="{{ (memory.focus_area if memory else '') }}" placeholder="System Design, Python, Behavioral">
+            </div>
+            <div class="rr-actions">
+              <button type="submit" class="rr-submit" {% if is_demo %}disabled title="Sign in to save preferences"{% endif %}>Save Preferences</button>
+            </div>
+          </form>
+        </div>
+
+        {% if coding_profile %}
+        {% set share_next_url = '/account#shareProfileCard' %}
+        {% set share_is_demo = is_demo %}
+        {% set share_in_account = true %}
+        {% include "_share_profile_card.html" %}
+        {% endif %}
+
+        <div id="account-security" class="rr-form acc-section" data-motion-section>
+          <div class="acc-security-row">
+            <div>
+              <h2 class="acc-section-title">Security &amp; Password</h2>
+              <p class="acc-empty-note" style="margin-top:4px;">Update your login password via email recovery link.</p>
+            </div>
+            <a href="/forgot-password" class="btn-secondary" style="text-decoration:none; white-space:nowrap;">Reset Password</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Saved Resumes & Audits + Interviews & Mentorship -->
+      <div class="acc-col">
+        <div id="account-resumes" class="rr-form acc-section" data-motion-section>
+          <div class="acc-section-head">
+            <h2 class="acc-section-title">Resumes &amp; ATS Audits ({{ saved_resumes_total or 0 }})</h2>
+            <a href="/resume" class="acc-section-link">Open Resume Tool &rarr;</a>
+          </div>
+          <p class="acc-group-label">Saved Resumes</p>
+          {% if saved_resumes %}
+          <div class="acc-hub-list">
+            {% for r in saved_resumes %}
+            <a href="/resume" class="acc-hub-item">
+              <div class="acc-hub-main">
+                <p class="acc-hub-title">{{ r.title or 'Saved Resume' }}</p>
+                <p class="acc-hub-sub">{{ r.target_role or 'General Engineering' }}{% if r.resume_type %} &middot; {{ r.resume_type|upper }}{% endif %}</p>
+              </div>
+              <span class="acc-hub-pill">Saved</span>
+            </a>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="acc-empty-note">No saved resumes yet. Upload a PDF or LaTeX resume in the Resume Review tool to tailor interviews and cheat sheets.</p>
+          {% endif %}
+
+          {% if recent_runs %}
+          <div class="acc-subdivider">
+            <p class="acc-group-label" style="margin:0;">Recent ATS Audits</p>
+            <div class="acc-hub-list">
+              {% for run in recent_runs %}
+              <a href="/resume" class="acc-hub-item">
+                <div class="acc-hub-main">
+                  <p class="acc-hub-title">ATS Audit &mdash; {{ run.target_role or 'General Role' }}</p>
+                  <p class="acc-hub-sub">Overall: {{ "%.1f"|format(run.overall) }}/10 &middot; ATS: {{ "%.1f"|format(run.ats) }}/10</p>
+                </div>
+                <span class="acc-hub-pill">{{ "%.1f"|format(run.overall) }}/10</span>
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <div id="account-interviews" class="rr-form acc-section" data-motion-section>
+          <div class="acc-section-head">
+            <h2 class="acc-section-title">Mock Interviews</h2>
+            <a href="/interview/new" class="acc-section-link">New Interview &rarr;</a>
+          </div>
+          {% if recent_interviews %}
+          <div class="acc-hub-list">
+            {% for iv in recent_interviews %}
+            <a href="{{ '/interview' if is_demo else '/interview?session_id=' ~ iv.session_id }}" class="acc-hub-item">
+              <div class="acc-hub-main">
+                <p class="acc-hub-title">{{ iv.topic or 'Mock Interview' }}</p>
+                <p class="acc-hub-sub">{{ iv.difficulty|capitalize }} &middot; {{ 'Completed' if iv.finished else 'In Progress' }}</p>
+              </div>
+              <span class="acc-hub-pill">
+                {% if iv.finished %}{{ "%.1f"|format(iv.overall_score) }}/10{% else %}Resume{% endif %}
+              </span>
+            </a>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="acc-empty-note">No mock interview sessions recorded yet. Start an adaptive practice round to see scores and transcripts here.</p>
+          {% endif %}
+
+          <div class="acc-subdivider">
+            <div class="acc-section-head">
+              <h3 class="acc-section-title" style="font-size:1.02rem;">1:1 Mentorship ({{ my_bookings_total or 0 }})</h3>
+              <a href="/book-call" class="acc-section-link">Manage Bookings &rarr;</a>
+            </div>
+            {% if my_bookings %}
+            <div class="acc-hub-list">
+              {% for b in my_bookings %}
+              <a href="/book-call" class="acc-hub-item">
+                <div class="acc-hub-main">
+                  <p class="acc-hub-title">{{ b.topic }}</p>
+                  <p class="acc-hub-sub">{{ b.datetime|replace('T', ' · ') }}</p>
+                </div>
+                <span class="acc-hub-pill">{{ (b.status or 'confirmed')|capitalize }}</span>
+              </a>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p class="acc-empty-note">No upcoming 1:1 mentor sessions scheduled.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Danger Zone Bar -->
+    <div class="rr-form acc-danger-section acc-danger-bar">
+      <div class="acc-danger-copy">
+        <h2 class="acc-danger-title">Danger Zone</h2>
+        <p class="acc-danger-desc">
+          Deleting your account permanently removes your profile, saved resumes, interviews, coding profile, and progress history.
+        </p>
+      </div>
+      {% if is_demo %}
+      <div>
+        <button type="button" class="acc-delete-btn" disabled title="Disabled in demo preview" style="opacity:0.48; cursor:not-allowed;">Delete Account</button>
+      </div>
+      {% else %}
+      <form id="accDeleteForm" action="/account/delete" method="post" class="acc-danger-actions">
+        <button type="button" id="accDeleteTrigger" class="acc-delete-btn" onclick="toggleDeleteConfirm(true)">
           Delete Account
         </button>
+        <div id="accDeleteConfirm" class="acc-confirm-row" hidden>
+          <button type="submit" class="acc-delete-btn">Confirm Permanent Delete</button>
+          <button type="button" class="btn-secondary" onclick="toggleDeleteConfirm(false)">Cancel</button>
+        </div>
       </form>
+      {% endif %}
     </div>
   </div>
 </section>
+<script>
+function toggleDeleteConfirm(show) {
+  const trigger = document.getElementById('accDeleteTrigger');
+  const confirmBox = document.getElementById('accDeleteConfirm');
+  if (!trigger || !confirmBox) return;
+  trigger.hidden = !!show;
+  confirmBox.hidden = !show;
+}
+</script>
 {% endblock %}

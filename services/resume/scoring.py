@@ -282,7 +282,8 @@ Return exactly this JSON structure:
 - critical_changes_required: exactly 3–5 items, each starting with an action verb, specific and non-generic
 - evidence: 4–8 items with DIRECT QUOTES from the resume — no paraphrasing
 - keyword_gaps: up to 7, sorted by estimated_score_gain descending
-- targeted_rewrites: up to 6, the "after" must include at least one metric placeholder if the original had none
+- targeted_rewrites: up to 6. Preserve the original scope of responsibility, facts and figures.
+- Never add placeholders, measurements or outcomes without evidence. Put ideas for what to measure only in metric_hint.
 - interview_questions: 5–7 questions a technical interviewer would ask based on THIS resume's specific claims
 - recruiter_simulation.likely_outcome: pick exactly one of the three options listed
 - DO NOT invent skills or experience not present in the resume
@@ -715,18 +716,19 @@ def score_resume_heuristically(
 
     targeted_rewrites = []
     for b in (unquantified_bullets[:3] if unquantified_bullets else bullets[:2]):
-        clean_bullet = re.sub(r'^[A-Z][a-z]+\s+(?:with|on|for)\s+', '', b).lower().rstrip('.')
+        clean_bullet = re.sub(r'^I\s+', '', b, flags=re.I)
+        clean_bullet = clean_bullet[:1].upper() + clean_bullet[1:]
         targeted_rewrites.append({
             "before": b,
-            "after": f"Architected and deployed {clean_bullet}, cutting execution latency by 30% and eliminating manual intervention.",
-            "why": "Applies Google's X-Y-Z formula: Accomplished [X] as measured by [Y] by doing [Z], strengthening senior impact.",
-            "matched_keywords": [kw for kw in expected_skills[:2]],
+            "after": clean_bullet.rstrip('.') + '.',
+            "why": "Start with the work you did. Add a measurable result only if you can verify it.",
+            "matched_keywords": extract_resume_skills(b),
         })
 
     quant_suggestions = [
         {
-            "before": b[:120] + ("..." if len(b) > 120 else ""),
-            "after": f"{b[:100].rstrip('.')} achieving measurable latency/reliability improvements.",
+            "before": b,
+            "after": b.rstrip('.') + '.',
             "metric_hint": "Attach a concrete metric: e.g. throughput (records/sec), efficiency gain (%), or execution time reduction.",
         }
         for b in unquantified_bullets[:3]
@@ -1136,82 +1138,58 @@ Return JSON ONLY with EXACTLY this structure:
 
 
 def build_fallback_modern_latex(resume_text: str, target_role: str = "") -> str:
-    """Deterministic fallback producing a compact, single-page ATS LaTeX resume from the candidate's own text."""
-    raw = (resume_text or "").strip()
-    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    """Preserve all extracted lines. Never synthesize contact details or skills."""
+    special = {c: "\\" + c for c in "&%$#_{}"}
+    special.update({"\\": r"\textbackslash{}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"})
 
-    def esc(s: str) -> str:
-        replacements = [
-            ('\\', r'\textbackslash{}'),
-            ('&', r'\&'),
-            ('%', r'\%'),
-            ('$', r'\$'),
-            ('#', r'\#'),
-            ('_', r'\_'),
-            ('{', r'\{'),
-            ('}', r'\}'),
-        ]
-        out = s or ""
-        for c, r in replacements:
-            out = out.replace(c, r)
-        return out
+    def escape(value):
+        return "".join(special.get(c, c) for c in value)
 
-    email_match = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", raw)
-    candidate_email = email_match.group(0) if email_match else "candidate@example.com"
+    lines = [line.strip() for line in resume_text.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    result = [r"""\documentclass[10pt,a4paper]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage[T1]{fontenc}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\raggedright
+\begin{document}
+\begin{center}""", r"\LARGE\textbf{" + escape(lines[0]) + "}", r"\end{center}"]
+    for line in lines[1:]:
+        if re.fullmatch(r"(?:professional |technical |work |relevant |personal |career |key )?"
+                        r"(?:experience|history|summary|objective|profile|skills|projects|education|"
+                        r"employment|certifications|awards|languages|volunteering|achievements|publications|interests):?",
+                        line, re.I) or (line.isupper() and len(line) <= 45 and len(line.split()) <= 5):
+            result.append(r"\section*{" + escape(line) + "}")
+        else:
+            result.append(escape(line).replace("•", r"\textbullet{}") + r"\par")
+    result.append(r"\end{document}")
+    return "\n".join(result)
 
-    candidate_name = "Candidate Name"
-    for ln in lines[:5]:
-        cleaned_ln = re.sub(r"[|\\].*", "", ln).strip()
-        if cleaned_ln and "@" not in cleaned_ln and "http" not in cleaned_ln.lower() and len(cleaned_ln.split()) <= 5:
-            candidate_name = cleaned_ln[:60]
-            break
 
-    role_line = (target_role or "Software Engineer").strip()[:80]
-    skills = extract_resume_skills(raw)[:12] if raw else []
-    skill_line = ", ".join(esc(s) for s in skills) if skills else "Python, SQL, FastAPI, System Design"
+def latex_preserves_resume_identity(latex_code: str, resume_text: str) -> bool:
+    """Guard against an AI/template response replacing the candidate with demo content."""
+    source = (resume_text or "").strip()
+    output = (latex_code or "").lower()
+    if not source or not output:
+        return False
+    if any(marker in output for marker in ("email@example.com", "linkedin.com/in/profile", "github.com/profile")):
+        return False
 
-    bullets = []
-    for ln in lines[1:]:
-        stripped = ln.lstrip("-•*0123456789.) ").strip()
-        if len(stripped) >= 24 and "@" not in stripped:
-            bullets.append(stripped[:220])
-        if len(bullets) >= 8:
-            break
-    if not bullets:
-        bullets = [
-            f"Delivered production software and scalable backend services aligned with {role_line}.",
-            "Improved reliability, testing coverage, and automated deployment workflows.",
-        ]
+    email = re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", source)
+    if email and email.group(0).lower() not in output:
+        return False
 
-    bullet_tex = "\n".join(f"    \\item {esc(b)}" for b in bullets)
-
-    return f"""\\documentclass[a4paper,9.5pt]{{article}}
-\\usepackage[top=0.35in, bottom=0.35in, left=0.50in, right=0.50in]{{geometry}}
-\\usepackage{{enumitem, titlesec, hyperref, helvet}}
-\\renewcommand{{\\familydefault}}{{\\sfdefault}}
-\\hypersetup{{colorlinks=true, linkcolor=black, urlcolor=black}}
-\\titleformat{{\\section}}{{\\normalsize\\bfseries\\uppercase}}{{}}{{0em}}{{}}[\\titlerule]
-\\begin{{document}}
-\\pagestyle{{empty}}
-
-\\begin{{center}}
-    {{\\LARGE \\textbf{{{esc(candidate_name)}}}}}\\\\[3pt]
-    \\small {esc(role_line)} \\textbar\\ \\href{{mailto:{esc(candidate_email)}}}{{{esc(candidate_email)}}}
-\\end{{center}}
-
-\\section*{{Target Role \\& Summary}}
-\\small Targeted for \\textbf{{{esc(role_line)}}}. Highlights structured automatically from candidate-submitted resume content.
-
-\\section*{{Extracted Skills}}
-\\small {skill_line}
-
-\\section*{{Experience \\& Highlights}}
-\\begin{{itemize}}[leftmargin=1.2em, itemsep=2pt, topsep=2pt]
-{bullet_tex}
-\\end{{itemize}}
-
-\\end{{document}}
-"""
+    # The first short, non-contact line is the strongest available identity signal for
+    # PDF/text resumes. Require its meaningful tokens in the generated header.
+    for line in source.splitlines()[:8]:
+        candidate = re.sub(r"[^A-Za-z ]", " ", line).strip()
+        words = [w.lower() for w in candidate.split() if len(w) > 1]
+        if 2 <= len(words) <= 6 and "resume" not in words and "curriculum" not in words:
+            return all(word in output for word in words[:3])
+    return True
 
 
 def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str = "", user_email: str = "") -> dict:
@@ -1235,6 +1213,11 @@ def generate_tailored_latex_resume(resume_text: str, report: dict, jd_text: str 
     candidate_latex = (report.get("original_latex") or report.get("latex_code") or "").strip()
     if not candidate_latex and (resume_text.strip().startswith(r"\documentclass") or r"\begin{document}" in resume_text):
         candidate_latex = resume_text.strip()
+    # A previous buggy run could have persisted generated/demo LaTeX as
+    # ``original_latex``. If it does not contain the candidate identity, discard it
+    # and rebuild from the uploaded resume text instead.
+    if candidate_latex and not latex_preserves_resume_identity(candidate_latex, resume_text):
+        candidate_latex = ""
 
     if candidate_latex:
         system = """You are an Elite Technical Recruiter and LaTeX ATS Resume Specialist.
@@ -1424,6 +1407,9 @@ Candidate's Original Resume Text:
                 # Verify that output is not a stripped skeleton (must have header, document, and no X% placeholder spam)
                 if latex_code and r"\begin{document}" in latex_code and r"\end{document}" in latex_code:
                     if "X%" not in latex_code and "[Metric]" not in latex_code:
+                        if not latex_preserves_resume_identity(latex_code, resume_text):
+                            safe_log(f"Rejected tailored LaTeX from {model}: candidate identity was not preserved")
+                            continue
                         safe_log(f"Tailored LaTeX generated successfully using {model}")
                         return {
                             "latex_code": latex_code,

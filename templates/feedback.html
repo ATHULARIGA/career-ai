@@ -1,44 +1,57 @@
 {% extends "layout.html" %}
-{% block title %}Help Improve ResuMate{% endblock %}
-{% block meta_desc %}Share a suggestion or report a confusing experience to help improve ResuMate.{% endblock %}
+{% block title %}Share feedback | ResuMate{% endblock %}
+{% block meta_desc %}Tell ResuMate what is working, what feels confusing, and what would make your career workflow better.{% endblock %}
+{% block extra_head %}
+<style>
+  .feedback-page{position:relative;overflow:hidden;min-height:calc(100vh - 150px);padding:clamp(42px,7vw,92px) 20px 88px;background:radial-gradient(circle at 10% 0%,color-mix(in srgb,var(--brand-accent,#ff5a5f) 12%,transparent),transparent 34%),var(--ui-bg,#f8fafc)}
+  .feedback-page:before{content:"";position:absolute;width:420px;height:420px;right:-190px;top:80px;border-radius:50%;background:color-mix(in srgb,var(--brand-accent,#ff5a5f) 7%,transparent);pointer-events:none}
+  .feedback-shell{position:relative;z-index:1;width:min(1120px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(280px,.82fr) minmax(420px,1.18fr);gap:clamp(28px,6vw,76px);align-items:start}
+  .feedback-intro{padding:14px 0}.feedback-kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 22px;color:var(--brand-accent,#ff5a5f);font:700 .74rem/1.2 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase}.feedback-kicker:before{content:"";width:28px;height:2px;background:currentColor}
+  .feedback-intro h1{max-width:560px;margin:0;color:var(--ui-text,#172033);font-size:clamp(2.65rem,5vw,4.7rem);line-height:.98;letter-spacing:-.055em}.feedback-intro h1 em{color:var(--brand-accent,#ff5a5f);font-style:normal}.feedback-lede{max-width:480px;margin:24px 0 0;color:var(--ui-text-muted,#64748b);font-size:1.08rem;line-height:1.65}
+  .feedback-promises{display:grid;gap:14px;margin:42px 0 0;padding:0;list-style:none}.feedback-promises li{display:flex;gap:12px;align-items:flex-start;color:var(--ui-text-muted,#64748b);font-size:.92rem;line-height:1.45}.feedback-promise-icon{flex:0 0 27px;width:27px;height:27px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--brand-accent,#ff5a5f) 38%,var(--ui-border,#e2e8f0));border-radius:9px;color:var(--brand-accent,#ff5a5f);font-weight:800}.feedback-note{display:flex;gap:10px;align-items:center;margin-top:42px;color:var(--ui-text-muted,#64748b);font-size:.78rem}.feedback-note svg{color:var(--brand-accent,#ff5a5f)}
+  .feedback-card{border:1px solid var(--ui-border,#e2e8f0);border-radius:24px;background:color-mix(in srgb,var(--ui-surface,#fff) 96%,transparent);box-shadow:0 22px 70px rgba(15,23,42,.10);padding:clamp(24px,4vw,42px)}.feedback-card-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:30px}.feedback-card-head h2{margin:0;color:var(--ui-text,#172033);font-size:1.45rem;letter-spacing:-.03em}.feedback-card-head p{margin:7px 0 0;color:var(--ui-text-muted,#64748b);font-size:.88rem}.feedback-step{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;color:var(--brand-accent,#ff5a5f);border:1px solid color-mix(in srgb,var(--brand-accent,#ff5a5f) 42%,var(--ui-border,#e2e8f0));border-radius:12px;font:700 .78rem "IBM Plex Mono",monospace}
+  .feedback-form{display:grid;gap:25px}.feedback-field{display:grid;gap:10px}.feedback-label{color:var(--ui-text,#172033);font-size:.88rem;font-weight:750}.feedback-hint{margin:-4px 0 0;color:var(--ui-text-muted,#64748b);font-size:.76rem;line-height:1.4}.feedback-input{width:100%;box-sizing:border-box;border:1px solid var(--ui-border,#cbd5e1);border-radius:12px;padding:13px 14px;background:var(--ui-bg,#f8fafc);color:var(--ui-text,#172033);font:inherit;font-size:.92rem;transition:border-color .18s,box-shadow .18s,background .18s}.feedback-input:focus{outline:none;border-color:var(--brand-accent,#ff5a5f);background:var(--ui-surface,#fff);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand-accent,#ff5a5f) 14%,transparent)}textarea.feedback-input{min-height:136px;resize:vertical;line-height:1.55}
+  .feedback-choice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.feedback-choice-input,.feedback-rating-input{position:absolute;opacity:0;pointer-events:none}.feedback-choice{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;padding:8px 10px;box-sizing:border-box;text-align:center;border:1px solid var(--ui-border,#e2e8f0);border-radius:11px;color:var(--ui-text-muted,#64748b);background:var(--ui-bg,#f8fafc);font-size:.77rem;font-weight:700;transition:.18s ease}.feedback-choice:hover{border-color:color-mix(in srgb,var(--brand-accent,#ff5a5f) 50%,var(--ui-border,#e2e8f0));color:var(--ui-text,#172033);transform:translateY(-1px)}.feedback-choice-input:checked+.feedback-choice{border-color:var(--brand-accent,#ff5a5f);color:var(--ui-text,#172033);background:color-mix(in srgb,var(--brand-accent,#ff5a5f) 12%,var(--ui-surface,#fff));box-shadow:inset 0 0 0 1px var(--brand-accent,#ff5a5f)}.feedback-choice-input:focus-visible+.feedback-choice,.feedback-rating-input:focus-visible+.feedback-rating{outline:2px solid var(--brand-accent,#ff5a5f);outline-offset:3px}
+  .feedback-rating-row{display:flex;flex-wrap:wrap;gap:8px}.feedback-rating{cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid var(--ui-border,#e2e8f0);border-radius:999px;color:var(--ui-text-muted,#64748b);background:var(--ui-bg,#f8fafc);font-size:.76rem;font-weight:700;transition:.18s ease}.feedback-rating:hover{border-color:var(--brand-accent,#ff5a5f)}.feedback-rating-input:checked+.feedback-rating{border-color:var(--brand-accent,#ff5a5f);color:var(--ui-text,#172033);background:color-mix(in srgb,var(--brand-accent,#ff5a5f) 12%,var(--ui-surface,#fff))}.feedback-rating-star{color:var(--brand-accent,#ff5a5f);font-size:1rem}
+  .feedback-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.feedback-check{display:flex;gap:10px;align-items:flex-start;color:var(--ui-text-muted,#64748b);font-size:.8rem;line-height:1.45;cursor:pointer}.feedback-check input{width:17px;height:17px;margin:1px 0 0;accent-color:var(--brand-accent,#ff5a5f)}
+  .feedback-submit{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:13px;background:var(--brand-accent,#ff5a5f);color:#1a1918;cursor:pointer;font:800 .8rem "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;transition:transform .18s,filter .18s}.feedback-submit:hover,.feedback-submit:focus-visible{filter:brightness(.94);transform:translateY(-2px);outline:3px solid color-mix(in srgb,var(--brand-accent,#ff5a5f) 25%,transparent);outline-offset:2px}.feedback-submit svg{width:18px}.feedback-count{display:flex;justify-content:space-between;color:var(--ui-text-muted,#64748b);font-size:.72rem}
+  .feedback-success{text-align:center;padding:22px 4px 8px}.feedback-success-mark{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 18px;border-radius:18px;color:#166534;background:#dcfce7}.feedback-success h2{margin:0;color:var(--ui-text,#172033);font-size:1.5rem}.feedback-success p{margin:10px auto 24px;max-width:340px;color:var(--ui-text-muted,#64748b);font-size:.9rem;line-height:1.55}.feedback-back{display:inline-flex;align-items:center;gap:7px;color:var(--ui-text,#172033);font-size:.82rem;font-weight:750;text-decoration:none}.feedback-back:hover{color:var(--brand-accent,#ff5a5f)}
+  .feedback-alert{margin-bottom:23px;padding:13px 14px;border-radius:12px;font-size:.84rem;line-height:1.4;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca}
+  @media(max-width:780px){.feedback-page{padding:34px 15px 64px}.feedback-shell{grid-template-columns:1fr;gap:27px}.feedback-intro{padding:0 4px}.feedback-intro h1{font-size:clamp(2.7rem,13vw,4rem)}.feedback-promises{margin-top:25px;grid-template-columns:1fr 1fr;gap:12px}.feedback-note{margin-top:26px}.feedback-card{border-radius:19px;padding:22px 17px}}
+  @media(max-width:470px){.feedback-choice-grid{grid-template-columns:repeat(2,1fr)}.feedback-meta-grid{grid-template-columns:1fr}.feedback-promises{grid-template-columns:1fr}.feedback-rating{flex:1;justify-content:center}}
+  @media(prefers-reduced-motion:reduce){.feedback-choice,.feedback-submit{transition:none}}
+</style>
+{% endblock %}
 {% block content %}
-<section class="al-page" style="max-width:760px;margin:0 auto;padding:64px 20px;">
-  <div class="al-card">
-    <p class="al-eyebrow">YOUR FEEDBACK SHAPES RESUMATE</p>
-    <h1>Help us improve ResuMate</h1>
-    <p>Have an idea or found something confusing? Tell us what would make your career workflow better.</p>
-    {% if submitted %}
-    <p role="status" style="color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:8px;">Thanks — your feedback was received.</p>
-    {% elif request.query_params.get("status") == "invalid" %}
-    <p role="alert" style="color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:8px;">Please enter at least 10 characters.</p>
-    {% endif %}
-    <form method="post" action="/feedback" style="display:grid;gap:16px;margin-top:24px;">
-      <div>
-        <label for="feedback-category">What is this about?</label>
-        <select id="feedback-category" name="category" class="al-input" required>
-          <option>Resume Review</option><option>Mock Interview</option><option>Coding</option>
-          <option>Career Roadmaps</option><option>Payments</option><option>Other</option>
-        </select>
-      </div>
-      <div>
-        <label for="feedback-rating">How would you rate your experience?</label>
-        <select id="feedback-rating" name="rating" class="al-input">
-          <option value="0">Prefer not to rate</option><option value="5">5 — Excellent</option>
-          <option value="4">4 — Good</option><option value="3">3 — Okay</option>
-          <option value="2">2 — Needs improvement</option><option value="1">1 — Poor</option>
-        </select>
-      </div>
-      <div>
-        <label for="feedback-message">Suggestion or problem</label>
-        <textarea id="feedback-message" name="message" class="al-input" rows="6" minlength="10" maxlength="2000" required placeholder="What happened, and what would you change?"></textarea>
-      </div>
-      <div>
-        <label for="feedback-page">Page or feature (optional)</label>
-        <input id="feedback-page" name="page_url" class="al-input" maxlength="500" placeholder="e.g. /pricing or Resume Review">
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="follow_up" value="1"> You may email me about this suggestion</label>
-      <button type="submit" class="al-submit">Send feedback</button>
-    </form>
+<main class="feedback-page">
+  <div class="feedback-shell">
+    <section class="feedback-intro" aria-labelledby="feedback-title">
+      <p class="feedback-kicker">Your voice shapes the product</p>
+      <h1 id="feedback-title">Make ResuMate <em>better</em> for your next move.</h1>
+      <p class="feedback-lede">A quick note helps us remove friction from the moments that matter most, from improving a resume to preparing for an interview.</p>
+      <ul class="feedback-promises" aria-label="What happens to your feedback">
+        <li><span class="feedback-promise-icon">✓</span><span><strong>Be specific</strong><br>Tell us what you expected and what happened.</span></li>
+        <li><span class="feedback-promise-icon">→</span><span><strong>Keep it practical</strong><br>Share an idea, a confusing step or a bug.</span></li>
+        <li><span class="feedback-promise-icon">✦</span><span><strong>Help shape priorities</strong><br>Every note is reviewed by the ResuMate team.</span></li>
+      </ul>
+      <p class="feedback-note"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/><path d="M12 16v-4M12 8h.01"/></svg> Please do not include passwords or private documents.</p>
+    </section>
+    <section class="feedback-card" aria-labelledby="feedback-form-title">
+      {% if submitted %}
+      <div class="feedback-success" role="status"><div class="feedback-success-mark"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></div><h2>Thanks for taking the time.</h2><p>Your feedback is safely with the ResuMate team. It will help us decide what to improve next.</p><a class="feedback-back" href="/">Return to ResuMate <span aria-hidden="true">→</span></a></div>
+      {% else %}
+      <div class="feedback-card-head"><div><h2 id="feedback-form-title">Share your thoughts</h2><p>Takes about 60 seconds.</p></div><span class="feedback-step" aria-label="Step 1 of 1">01</span></div>
+      {% if request.query_params.get("status") == "invalid" %}<div class="feedback-alert" role="alert">Please add at least 10 characters so we can understand and act on your feedback.</div>{% endif %}
+      <form class="feedback-form" method="post" action="/feedback">
+        <fieldset class="feedback-field" style="border:0;padding:0;margin:0"><legend class="feedback-label">What would you like to talk about?</legend><p class="feedback-hint">Choose the area closest to your experience.</p><div class="feedback-choice-grid">{% for value in ["Resume Review", "Mock Interview", "Coding", "Career Roadmaps", "Payments", "Other"] %}<input class="feedback-choice-input" type="radio" id="feedback-{{ loop.index }}" name="category" value="{{ value }}" {% if loop.first %}checked{% endif %}><label class="feedback-choice" for="feedback-{{ loop.index }}">{{ value }}</label>{% endfor %}</div></fieldset>
+        <fieldset class="feedback-field" style="border:0;padding:0;margin:0"><legend class="feedback-label">How did it feel?</legend><div class="feedback-rating-row"><input class="feedback-rating-input" type="radio" id="rating-0" name="rating" value="0" checked><label class="feedback-rating" for="rating-0">Prefer not to rate</label>{% for value, label in [(5,"Excellent"),(4,"Good"),(3,"Okay"),(2,"Needs work"),(1,"Poor")] %}<input class="feedback-rating-input" type="radio" id="rating-{{ value }}" name="rating" value="{{ value }}"><label class="feedback-rating" for="rating-{{ value }}"><span class="feedback-rating-star" aria-hidden="true">★</span>{{ label }}</label>{% endfor %}</div></fieldset>
+        <div class="feedback-field"><label class="feedback-label" for="feedback-message">What should we know?</label><p class="feedback-hint">A useful note includes the moment that stood out and what you hoped would happen.</p><textarea id="feedback-message" name="message" class="feedback-input" rows="5" minlength="10" maxlength="2000" required placeholder="For example, I expected… but instead… A better experience would…"></textarea><div class="feedback-count"><span>Minimum 10 characters</span><span id="feedback-count-value">0 / 2000</span></div></div>
+        <div class="feedback-meta-grid"><div class="feedback-field"><label class="feedback-label" for="feedback-page">Where did this happen? <span style="font-weight:400;color:var(--ui-text-muted)">(optional)</span></label><input id="feedback-page" name="page_url" class="feedback-input" maxlength="500" placeholder="e.g. Resume Review"></div><div class="feedback-field" style="align-content:end"><label class="feedback-check"><input type="checkbox" name="follow_up" value="1"><span>You may email me if the team needs more context.</span></label></div></div>
+        <button class="feedback-submit" type="submit">Send feedback <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+      </form>
+      {% endif %}
+    </section>
   </div>
-</section>
+</main>
+<script>(function(){const message=document.getElementById('feedback-message');const count=document.getElementById('feedback-count-value');if(!message||!count)return;const update=()=>{count.textContent=message.value.length+' / 2000';};message.addEventListener('input',update);update();})();</script>
 {% endblock %}

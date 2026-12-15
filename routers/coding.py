@@ -1142,4 +1142,128 @@ def coding_round_finish(
     )
 
 
+def _coding_profile_share_url(request: Request, handle: str) -> str:
+    base = str(request.base_url).rstrip("/")
+    return f"{base}/coding/u/{handle}"
+
+
+def _safe_profile_redirect(next_url: str) -> str:
+    target = (next_url or "").strip()
+    if target.startswith("/coding/problems") or target.startswith("/account"):
+        return target
+    return "/coding/problems"
+
+
+@router.api_route("/coding/u/demo", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def coding_public_profile_demo(request: Request):
+    from services.coding.coding_profile import build_demo_coding_profile
+
+    bundle = build_demo_coding_profile()
+    return templates.TemplateResponse(
+        request=request,
+        name="public_profile.html",
+        context={
+            "request": request,
+            "is_demo": True,
+            "is_owner": False,
+            "is_private_owner_preview": False,
+            "share_url": _coding_profile_share_url(request, "demo"),
+            **bundle,
+        },
+    )
+
+
+@router.api_route("/coding/u/{handle}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def coding_public_profile(request: Request, handle: str):
+    from services.coding.coding_profile import (
+        build_coding_achievement_bundle,
+        get_coding_profile_by_handle,
+    )
+
+    profile = get_coding_profile_by_handle(handle)
+    viewer_email = (request.session.get("user_email") or "").strip().lower()
+    is_owner = bool(profile and viewer_email and profile["user_email"] == viewer_email)
+
+    if not profile or (not profile["is_public"] and not is_owner):
+        return templates.TemplateResponse(
+            request=request,
+            name="public_profile.html",
+            context={
+                "request": request,
+                "not_found": True,
+                "requested_handle": (handle or "").strip(),
+                "is_demo": False,
+                "is_owner": False,
+                "is_private_owner_preview": False,
+                "share_url": "",
+            },
+            status_code=404,
+        )
+
+    bundle = build_coding_achievement_bundle(profile)
+    is_private_owner_preview = is_owner and not profile["is_public"]
+    headers = {"Cache-Control": "no-store"} if is_private_owner_preview else {}
+    return templates.TemplateResponse(
+        request=request,
+        name="public_profile.html",
+        context={
+            "request": request,
+            "not_found": False,
+            "is_demo": False,
+            "is_owner": is_owner,
+            "is_private_owner_preview": is_private_owner_preview,
+            "share_url": _coding_profile_share_url(request, profile["handle"]),
+            **bundle,
+        },
+        headers=headers,
+    )
+
+
+@router.post("/coding/profile")
+def save_coding_profile_settings(
+    request: Request,
+    handle: str = Form(""),
+    display_name: str = Form(""),
+    headline: str = Form(""),
+    github_url: str = Form(""),
+    linkedin_url: str = Form(""),
+    is_public: str = Form(""),
+    next_url: str = Form("/coding/problems"),
+):
+    from urllib.parse import urlencode
+    from core.security import is_admin_session
+    from services.coding.coding_profile import update_coding_profile
+
+    wants_json = "application/json" in (request.headers.get("accept") or "").lower()
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not request.session.get("user_id") or is_admin_session(request) or not user_email:
+        if wants_json:
+            return JSONResponse({"ok": False, "error": "Sign in required."}, status_code=401)
+        return RedirectResponse("/login", status_code=303)
+
+    fallback_name = (request.session.get("user_name") or "").strip()
+    public_flag = str(is_public or "").strip().lower() in ("1", "true", "on", "yes")
+    ok, msg, profile = update_coding_profile(
+        user_email,
+        handle=handle,
+        display_name=display_name or fallback_name,
+        headline=headline,
+        github_url=github_url,
+        linkedin_url=linkedin_url,
+        is_public=public_flag,
+    )
+    share_url = _coding_profile_share_url(request, profile["handle"]) if profile else ""
+    if wants_json:
+        return JSONResponse(
+            {"ok": ok, "message": msg, "profile": profile, "share_url": share_url},
+            status_code=200 if ok else 400,
+        )
+
+    dest = _safe_profile_redirect(next_url)
+    sep = "&" if "?" in dest else "?"
+    status_code_param = "saved" if ok else "error"
+    return RedirectResponse(
+        f"{dest}{sep}{urlencode({'profile_status': status_code_param, 'profile_msg': msg})}",
+        status_code=303,
+    )
 

@@ -1,5 +1,6 @@
 
 import asyncio
+import json
 import re
 from typing import Optional
 
@@ -15,9 +16,69 @@ from fastapi.responses import (
 from core import *
 from services.resume.scoring import clean_scraped_jd
 from services.resume.latex_compile import LatexCompileError, compile_latex_pdf
+from services.resume.editor import analyze, editor_context, original_source, printable_pdf
 from services.resume.assistant import apply_resume_command
 
 router = APIRouter()
+
+
+@router.get("/resume/{report_id}/compiled.pdf")
+def compiled_resume_pdf(request: Request, report_id: int):
+    """Compile the saved LaTeX for the signed-in owner and return the exact PDF."""
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email:
+        raise HTTPException(status_code=401, detail="Sign in to preview this resume.")
+    report = get_resume_report_by_id_for_user(report_id, user_email)
+    if not report:
+        raise HTTPException(status_code=404, detail="Resume report not found.")
+    revision = request.query_params.get("revision")
+    if revision and str(report.get("editor_revision", 0)) != revision:
+        raise HTTPException(409, "A newer draft is available. Reload before compiling.")
+    return _compiled_response(editor_context(report)["draft"])
+
+
+def _compiled_response(source):
+    try:
+        pdf = compile_latex_pdf(source)
+    except LatexCompileError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return _pdf_response(pdf, "latex")
+
+
+def _pdf_response(pdf, engine):
+    return Response(content=pdf, media_type="application/pdf", headers={
+        "Content-Disposition": 'inline; filename="resume.pdf"',
+        "Cache-Control": "private, no-store", "X-Resume-Engine": engine,
+    })
+
+
+@router.post("/resume/{report_id}/assistant")
+async def resume_assistant_endpoint(request: Request, report_id: int):
+    """Apply a natural-language, fact-preserving edit requested from the editor chat."""
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email:
+        raise HTTPException(401, "Sign in to use the resume assistant.")
+    report = get_resume_report_by_id_for_user(report_id, user_email)
+    if not report:
+        raise HTTPException(404, "Resume report not found.")
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(422, "Enter a valid resume instruction.") from exc
+    command = str(payload.get("command") or "").strip()
+    source = str(payload.get("latex_code") or editor_context(report)["draft"] or "").strip()
+    if not command or len(command) > 1000:
+        raise HTTPException(422, "Enter a short resume instruction.")
+    if not source or len(source.encode()) > 512000:
+        raise HTTPException(422, "Resume source is empty or too large.")
+    try:
+        updated, summary = await asyncio.to_thread(apply_resume_command, source, command)
+    except Exception as exc:
+        raise HTTPException(422, str(exc)) from exc
+    report["latex_code"] = updated
+    update_resume_report_json(report_id, user_email, report)
+    return JSONResponse({"status": "success", "latex_code": updated, "summary": summary})
+
 
 def _build_quota_exceeded_response(request: Request, quota: dict, user_email: str) -> HTMLResponse:
     saved_res = get_user_saved_resumes(user_email) if user_email else []
@@ -422,24 +483,17 @@ def fix_resume_endpoint(request: Request, report_id: int, custom_jd: str = Form(
     if custom_jd.strip():
         report["jd_text"] = custom_jd.strip()
         
-    from services.resume.scoring import (
-        generate_resume_rewrite,
-        generate_tailored_latex_resume,
-    )
-    jd_text = report.get("jd_text", "")
-    if not report.get("original_latex") and report.get("latex_code"):
-        report["original_latex"] = report.get("latex_code")
-    tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
-    fixed_md = generate_resume_rewrite(resume_text, report)
-    
-    report["latex_code"] = tailored_result.get("latex_code", "")
-    report["diff_changes"] = tailored_result.get("diff_changes", [])
-    report["changes_summary"] = tailored_result.get("changes_summary", "")
-    report["fixed_resume_md"] = fixed_md
+    from services.resume.scoring import generate_tailored_latex_resume
+    result = generate_tailored_latex_resume(resume_text, report, report.get("jd_text", ""), user_email=user_email)
+    # Generated changes are proposals. Keep the user's draft until they accept.
+    report["latex_code"] = editor_context(report)["draft"]
+    report["diff_changes"] = result.get("diff_changes", [])
+    report["editor_decisions"] = {}
+    report["editor_revision"] = report.get("editor_revision", 0) + 1
     report.pop("fixed_resume_error", None)
-    update_resume_report_json(report_id, user_email, report)
-    
-    return RedirectResponse(f"/resume/{report_id}/fix", status_code=303)
+    if not update_resume_report_json(report_id, user_email, report):
+        raise HTTPException(503, "Unable to store suggestions.")
+    return RedirectResponse(f"/resume/{report_id}/fix#review", status_code=303)
 
 @router.post("/resume/{report_id}/fix-upload", response_class=RedirectResponse)
 async def fix_resume_with_upload(request: Request, report_id: int, file: UploadFile = File(...)):
@@ -476,18 +530,13 @@ async def fix_resume_with_upload(request: Request, report_id: int, file: UploadF
         report["resume_text"] = text
         report.pop("fixed_resume_error", None)
 
-        from services.resume.scoring import (
-            generate_resume_rewrite,
-            generate_tailored_latex_resume,
-        )
-        jd_text = report.get("jd_text", "")
-        tailored_result = await asyncio.to_thread(generate_tailored_latex_resume, text, report, jd_text, user_email=user_email)
-        fixed_md = await asyncio.to_thread(generate_resume_rewrite, text, report)
-
-        report["latex_code"] = tailored_result.get("latex_code", "")
-        report["diff_changes"] = tailored_result.get("diff_changes", [])
-        report["changes_summary"] = tailored_result.get("changes_summary", "")
-        report["fixed_resume_md"] = fixed_md
+        from services.resume.scoring import generate_tailored_latex_resume
+        for field in ("original_latex", "latex_code", "editor_versions", "editor_decisions", "targeted_rewrites"):
+            report.pop(field, None)
+        report["latex_code"] = original_source(report)
+        report["editor_revision"] = report.get("editor_revision", 0) + 1
+        result = await asyncio.to_thread(generate_tailored_latex_resume, text, report, report.get("jd_text", ""), user_email=user_email)
+        report["diff_changes"] = result.get("diff_changes", [])
         update_resume_report_json(report_id, user_email, report)
 
     except Exception as e:
@@ -598,14 +647,14 @@ DEMO_DIFF_CHANGES = [
     {
         "section": "Professional Experience",
         "original": "Worked on backend microservices and improved performance of data pipelines.",
-        "tailored": "Architected high-throughput async processing pipeline with FastAPI and Kafka handling 45M daily transactions, reducing p99 latency by 42%.",
-        "reason": "Quantified scale (45M transactions) and measured impact (42% latency reduction) aligning with Staff Engineer requirements."
+        "tailored": "Architected high-throughput async processing pipeline with FastAPI and Kafka handling 45M daily transactions.",
+        "reason": "Name the tools and the transaction volume. Confirm this figure before exporting."
     },
     {
         "section": "Infrastructure & Operations",
         "original": "Helped manage AWS deployments and set up CI/CD workflows for the team.",
-        "tailored": "Spearheaded automated CI/CD deployment pipelines on AWS EKS with Kubernetes and Terraform, reducing production release failure rates by 65%.",
-        "reason": "Incorporated essential JD keywords (AWS EKS, Kubernetes, Terraform) and quantified production stability metrics."
+        "tailored": "Spearheaded automated CI/CD deployment pipelines on AWS EKS reducing production release failure rates by 65%.",
+        "reason": "Describe your role in the release process and check the failure rate against your records."
     }
 ]
 
@@ -623,140 +672,86 @@ def view_fixed_resume_endpoint(request: Request, report_id: str = "1"):
     )
 
     if is_demo:
-        return templates.TemplateResponse(request=request, name="resume_fix.html", context={
-            "request": request,
-            "report_id": 1,
-            "fixed_md": "# Alex Morgan\nStaff Software Engineer",
-            "latex_code": DEMO_LATEX_CODE,
-            "diff_changes": DEMO_DIFF_CHANGES,
-            "changes_summary": "Surgically aligned bullet points with Staff Software Engineer specifications while preserving verified employment history.",
-            "target_role": "Staff Software Engineer",
-            "jd_text": "Sample Job Description for Staff Software Engineer requiring distributed systems, FastAPI, and Kubernetes.",
-            "warning": "",
-            "error": "",
-            "user_plan": "premium"
-        })
-
-    try:
+        report = _demo_editor()
+        numeric_id = "demo"
+    else:
+        if not report_id.isdecimal():
+            raise HTTPException(400, "Invalid report ID.")
         numeric_id = int(report_id)
-    except ValueError:
-        return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Invalid report ID."}, status_code=400)
+        report = get_resume_report_by_id_for_user(numeric_id, user_email)
+        if not report:
+            raise HTTPException(404, "Report not found.")
 
-    report = get_resume_report_by_id_for_user(numeric_id, user_email)
-    if not report:
-         return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Report not found or access denied."}, status_code=404)
-         
-    fixed_md = report.get("fixed_resume_md", "")
-    latex_code = report.get("latex_code", "")
-    diff_changes = report.get("diff_changes", [])
-    changes_summary = report.get("changes_summary", "")
-    target_role = report.get("target_role", "")
-    jd_text = report.get("jd_text", "")
+    # Opening the workspace is read-only, including for legacy reports.
+    context = editor_context(report)
     error = report.get("fixed_resume_error", "")
-
-    # Automatically generate tailored resume if missing or if only legacy 1-change fallback exists
-    if (not diff_changes or len(diff_changes) <= 1) and report.get("resume_text"):
-        try:
-            from services.resume.scoring import (
-                generate_resume_rewrite,
-                generate_tailored_latex_resume,
-            )
-            resume_text = report.get("resume_text", "")
-            if not report.get("original_latex") and report.get("latex_code"):
-                report["original_latex"] = report.get("latex_code")
-            tailored_result = generate_tailored_latex_resume(resume_text, report, jd_text, user_email=user_email)
-            fixed_md = generate_resume_rewrite(resume_text, report)
-
-            report["latex_code"] = tailored_result.get("latex_code", "")
-            report["diff_changes"] = tailored_result.get("diff_changes", [])
-            report["changes_summary"] = tailored_result.get("changes_summary", "")
-            report["fixed_resume_md"] = fixed_md
-            update_resume_report_json(numeric_id, user_email, report)
-
-            latex_code = report["latex_code"]
-            diff_changes = report["diff_changes"]
-            changes_summary = report["changes_summary"]
-            fixed_md = report["fixed_resume_md"]
-        except Exception as gen_err:
-            logger.warning("Auto tailoring in view_fixed_resume failed: %s", gen_err)
-
-    warning = ""
-    if not fixed_md and not latex_code and not error:
-        warning = "Resume optimization not generated yet. Click Generate Tailored LaTeX Resume to create your tailored ATS resume."
-         
+    if not context["draft"] and not error:
+        error = "No source is available for this historical report. Please upload your PDF."
     return templates.TemplateResponse(request=request, name="resume_fix.html", context={
-         "request": request,
-         "report_id": numeric_id,
-         "fixed_md": fixed_md,
-         "latex_code": latex_code,
-         "diff_changes": diff_changes,
-         "changes_summary": changes_summary,
-         "target_role": target_role,
-         "jd_text": jd_text,
-         "warning": warning,
-         "error": error,
-         "user_plan": current_user_plan(request)
-    })
+        "request": request, "report_id": numeric_id, "is_demo": is_demo,
+        "latex_code": context["draft"], "editor_data": context,
+        "target_role": report.get("target_role"), "jd_text": report.get("jd_text") or "",
+        "error": error, "user_plan": "premium" if is_demo else current_user_plan(request),
+    }, headers={"Cache-Control": "private, no-store"})
+
+
+def _demo_editor():
+    original = DEMO_LATEX_CODE
+    for change in DEMO_DIFF_CHANGES:
+        original = original.replace(change["tailored"].replace("%", r"\%"), change["original"])
+    return {"target_role": "Staff Software Engineer", "original_latex": original,
+            "jd_text": "Python, FastAPI, AWS, Docker, Kafka and PostgreSQL",
+            "diff_changes": DEMO_DIFF_CHANGES}
+
+
+@router.post("/resume/{report_id}/editor/{action}")
+def review_draft(request: Request, report_id: str, action: str, payload: dict):
+    if report_id == "demo":
+        report = _demo_editor()
+    else:
+        email = (request.session.get("user_email") or "").strip().lower()
+        if not email:
+            raise HTTPException(401, "Sign in to review this draft.")
+        report = get_resume_report_by_id_for_user(int(report_id), email) if report_id.isdecimal() else None
+        if not report:
+            raise HTTPException(404, "Report not found.")
+    if action == "analyze":
+        before, after = payload.get("before"), payload.get("after")
+        if not all(isinstance(t, str) and len(t) <= 512000 for t in (before, after)):
+            raise HTTPException(422, "Invalid review text.")
+        return analyze(report, before, after)
+    if action == "pdf":
+        rows = payload.get("rows")
+        if not isinstance(rows, list) or len(rows) > 3000 or not all(
+            isinstance(row, list) and len(row) == 2 and all(isinstance(x, str) for x in row) for row in rows
+        ) or sum(len(row[1]) for row in rows) > 512000:
+            raise HTTPException(422, "Invalid resume document.")
+        try:
+            return _pdf_response(printable_pdf(rows), "standard")
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    raise HTTPException(404, "Unknown editor action.")
+
 
 @router.post("/resume/{report_id}/save-latex")
 async def save_latex_endpoint(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     if not user_email:
-        return JSONResponse({"status": "error", "message": "Not authenticated"}, status_code=401)
-    report = get_resume_report_by_id_for_user(report_id, user_email)
-    if not report:
-        return JSONResponse({"status": "error", "message": "Report not found"}, status_code=404)
+        raise HTTPException(401, "Sign in to save changes.")
     form = await request.form()
-    latex_code = str(form.get("latex_code", ""))
-    if not latex_code.strip():
-        return JSONResponse({"status": "error", "message": "LaTeX code cannot be empty"}, status_code=400)
-    report["latex_code"] = latex_code
-    update_resume_report_json(report_id, user_email, report)
-    return JSONResponse({"status": "success", "message": "LaTeX changes saved successfully"})
-
-
-@router.get("/resume/{report_id}/compiled.pdf")
-def compiled_resume_pdf(request: Request, report_id: int):
-    """Compile the latest saved LaTeX draft for the side-by-side editor preview."""
-    user_email = (request.session.get("user_email") or "").strip().lower()
-    if not user_email:
-        raise HTTPException(401, "Sign in to preview this resume.")
-    report = get_resume_report_by_id_for_user(report_id, user_email)
-    if not report or not report.get("latex_code"):
-        raise HTTPException(404, "Resume draft not found.")
+    code = str(form.get("latex_code", ""))
+    if not code.strip() or len(code.encode()) > 512000:
+        raise HTTPException(422, "Enter a non-empty resume up to 512 KB.")
     try:
-        pdf = compile_latex_pdf(report["latex_code"])
-    except LatexCompileError as exc:
-        raise HTTPException(503, str(exc)) from exc
-    return Response(content=pdf, media_type="application/pdf", headers={
-        "Content-Disposition": 'inline; filename="resume.pdf"',
-        "Cache-Control": "private, no-store",
-    })
-
-
-@router.post("/resume/{report_id}/assistant")
-async def resume_assistant_endpoint(request: Request, report_id: int):
-    """Apply a natural-language, fact-preserving edit requested from the editor chat."""
-    user_email = (request.session.get("user_email") or "").strip().lower()
-    if not user_email:
-        raise HTTPException(401, "Sign in to use the resume assistant.")
-    report = get_resume_report_by_id_for_user(report_id, user_email)
-    if not report:
-        raise HTTPException(404, "Resume report not found.")
-    payload = await request.json()
-    command = str(payload.get("command") or "").strip()
-    source = str(payload.get("latex_code") or report.get("latex_code") or "").strip()
-    if not command or len(command) > 1000:
-        raise HTTPException(422, "Enter a short resume instruction.")
-    if not source or len(source.encode()) > 512000:
-        raise HTTPException(422, "Resume source is empty or too large.")
-    try:
-        updated, summary = await asyncio.to_thread(apply_resume_command, source, command)
-    except Exception as exc:
-        raise HTTPException(422, str(exc)) from exc
-    report["latex_code"] = updated
-    update_resume_report_json(report_id, user_email, report)
-    return JSONResponse({"status": "success", "latex_code": updated, "summary": summary})
+        decisions = json.loads(str(form.get("decisions", "{}")))
+        if not isinstance(decisions, dict) or len(decisions) > 24 or not all(
+            key.isdecimal() and len(key) <= 2 and value in ("accepted", "skipped") for key, value in decisions.items()
+        ):
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(422, "Invalid review decisions.")
+    from core.database import update_resume_draft
+    return await asyncio.to_thread(update_resume_draft, report_id, user_email, code, decisions, form.get("revision"))
 
 @router.get("/resume/{report_id}/download-latex")
 def download_latex_endpoint(request: Request, report_id: int):
@@ -764,9 +759,9 @@ def download_latex_endpoint(request: Request, report_id: int):
     if not user_email:
         return RedirectResponse("/login")
     report = get_resume_report_by_id_for_user(report_id, user_email)
-    if not report or not report.get("latex_code"):
+    if not report or not editor_context(report)["draft"]:
         return RedirectResponse(f"/resume/{report_id}/fix")
-    latex_code = report.get("latex_code", "")
+    latex_code = editor_context(report)["draft"]
     raw_role = re.sub(r"[^a-zA-Z0-9_.-]+", "_", (report.get("target_role") or "resume").lower()).strip("_") or "resume"
     filename = f"{raw_role[:60]}_tailored.tex"
     return Response(

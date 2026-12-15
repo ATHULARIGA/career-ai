@@ -1,33 +1,30 @@
 {% extends "layout.html" %}
-{% block title %}Tailored LaTeX Resume & Overleaf Integration | ResuMate{% endblock %}
-{% block meta_desc %}Surgically tailored, ATS-optimized LaTeX resume matching your target Job Description. Open directly in Overleaf or download .tex.{% endblock %}
+{% block title %}LaTeX Resume Editor | ResuMate{% endblock %}
+{% block meta_desc %}Review your changes, edit LaTeX and preview your resume side by side.{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="/static/resume-fix.css?v=4">
+{% endblock %}
 
 {% block content %}
+{% set has_source = latex_code %}
 <div class="rf-wrap">
-  <!-- Header -->
   <header class="rf-header">
-    <p class="rf-eyebrow">ATS &amp; Overleaf Engine</p>
-    <h1 class="rf-title">Tailored LaTeX Resume</h1>
-    <p class="rf-subtitle">
-      Surgically tailored for <strong>{{ target_role or "Target Role" }}</strong>. 
-      Only necessary minimal changes have been made to weave in JD keywords and elevate action verbs, keeping 100% of your authentic career history intact.
-    </p>
-    <div class="rf-chips">
-      <span class="rf-chip">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-        1-Page ATS Layout
-      </span>
-      <span class="rf-chip">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-        Minimal Diffs Only
-      </span>
-      <span class="rf-chip">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-        Overleaf Ready
-      </span>
+    <div class="rf-heading">
+      <a href="/resume/{{ report_id }}" class="rf-back" aria-label="Back to Audit" title="Back to Audit">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </a>
+      <h1 class="rf-title">{{ "Sample editor" if is_demo else "Resume editor" }}</h1>
+      {% if target_role %}<span class="rf-role">{{ target_role }}</span>{% endif %}
     </div>
+    {% if has_source %}
+    <div class="rf-actions-bar">
+      <span id="saveStatus" role="status"></span>
+      <button type="button" class="rf-btn" id="undoDraft" disabled>↶ Undo</button>
+      <button type="button" class="rf-btn" id="historyBtn">History</button>
+      <button type="button" class="rf-btn rf-btn-primary" id="downloadPdf">Download PDF ↓</button>
+    </div>
+    {% endif %}
   </header>
-
   {% if error %}
   <div class="rf-error" role="alert">{{ error }}</div>
   {% endif %}
@@ -36,29 +33,130 @@
   <div class="rf-banner" role="status">{{ warning }}</div>
   {% endif %}
 
-  {% if latex_code %}
-  <!-- Tab navigation & Action Bar -->
-  <div class="rf-tabs-bar">
-    <nav class="rf-nav" aria-label="Resume views">
-      <button type="button" class="rf-nav-btn active" onclick="switchRfTab('diff', this)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5"></path><path d="M4 20L21 3"></path><path d="M21 16v5h-5"></path><path d="M15 15l6 6"></path><path d="M4 4l5 5"></path></svg>
-        Changes Made
-        {% if diff_changes %}
-        <span class="rf-badge-count">{{ diff_changes|length }}</span>
-        {% endif %}
-      </button>
-      <button type="button" class="rf-nav-btn" onclick="switchRfTab('preview', this)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-        Resume Preview
-      </button>
-      <button type="button" class="rf-nav-btn" onclick="switchRfTab('editor', this)">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-        LaTeX Code &amp; Editor
-      </button>
-    </nav>
+  {% if has_source %}
+  <div id="rfWorkspace" class="rf-workspace-shell" data-view="review">
+    <div class="rf-workspace-toolbar">
+      <nav class="rf-nav" aria-label="Resume views">
+        {% for key, label in [('review','Review changes'),('visual','Edit text'),('compare','Compare'),('workspace','Code + Preview'),('preview','Final preview')] %}
+        <button type="button" class="rf-nav-btn" data-view="{{ key }}" aria-pressed="{{ 'true' if key == 'review' else 'false' }}">
+          {{ label }}{% if key == 'review' %}<span class="rf-badge-count" id="pendingCount"></span>{% endif %}
+        </button>
+        {% endfor %}
+      </nav>
+      <div class="rf-tools">
+        <button type="button" class="rf-btn" id="checksBtn">Checks</button>
+        <button type="button" class="rf-btn rf-split-compile" id="compileBtn">Compile</button>
+        <button type="button" class="rf-btn rf-workspace-fullscreen" onclick="toggleWorkspaceFullscreen()" aria-label="Open workspace fullscreen">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          <span>Fullscreen</span>
+        </button>
+      </div>
+    </div>
+    <div class="rf-split-workspace">
+      <section class="rf-split-pane" id="reviewPane" aria-label="Review tools">
+        <div class="rf-split-pane-head">
+          <strong id="panelName">Review changes</strong>
+          <span id="scoreEstimate" aria-live="polite" title="Estimated score out of 10, using the same local rubric for both versions"></span>
+        </div>
+        <div id="panelScroll">
+          <div id="reviewPanel">
+            <p class="rf-step">Step 3 of 5 · Review suggestions</p>
+            <h2 id="reviewTitle">Choose your changes</h2>
+            <p class="rf-muted">Only accepted edits go into your draft. Check the facts before accepting a rewrite.</p>
+            <div id="reviewCards"></div>
+            <button class="rf-btn rf-btn-primary" data-next="visual">Continue to editing →</button>
+          </div>
+          <div id="visualPanel" hidden>
+            <p class="rf-step">Step 4 of 5 · Edit and compare</p>
+            <h2>Edit your resume</h2>
+            <p class="rf-muted">Select text on the page or choose a line below. Use Code + Preview for advanced formatting.</p>
+            <div id="textFields"></div>
+            <button class="rf-btn rf-btn-primary" data-next="compare">Compare versions →</button>
+          </div>
+          <div id="checksPanel" hidden>
+            <p class="rf-step">Step 5 of 5 · Check and download</p>
+            <h2>Ready to send?</h2>
+            <p id="checkSummary" role="status"></p>
+            <ul id="checkList"></ul>
+            <p class="rf-muted">These checks flag possible omissions and new claims. Verify your experience, names and dates yourself.</p>
+            <p id="pdfNotice" role="status" hidden></p>
+            <div class="rf-tools rf-wrap-tools">
+              <button class="rf-btn" data-next="visual">Edit text</button>
+              <button class="rf-btn rf-btn-primary" id="confirmDownload">Download PDF ↓</button>
+              <a class="rf-btn rf-btn-primary" id="readyDownload" hidden download>Download PDF ↓</a>
+            </div>
+            <h3 id="matchTitle">Job keywords</h3>
+            <div id="keywordGroups"></div>
+            <p class="rf-muted">Both estimates use the same local scoring rules for impact, clarity and job fit. They can differ from the initial AI audit.</p>
+          </div>
+          <div id="historyPanel" hidden>
+            <h2>Version history</h2>
+            <p class="rf-muted">{{ "This sample keeps changes until you reload." if is_demo else "The latest drafts are saved automatically. Restoring a version keeps your current work in history." }}</p>
+            <div id="versions"></div>
+          </div>
+        </div>
+      </section>
+      <section class="rf-split-pane" id="originalPane" hidden>
+        <div class="rf-split-pane-head"><strong>Original{{ " · extracted text" if editor_data.from_pdf else "" }}</strong><span>Amber marks differences</span></div>
+        <div id="originalScroll" tabindex="0" aria-label="Original document">
+          <article id="originalPaper" class="rf-preview-paper"></article>
+        </div>
+      </section>
+      <section class="rf-split-pane rf-split-code" hidden>
+        <div class="rf-split-pane-head">
+          <strong>resume.tex</strong>
+          <div class="rf-tools">
+            <button type="button" onclick="copyLatexCode()" class="rf-btn" id="copyLatexBtn">Copy</button>
+            <button type="button" class="rf-btn" id="saveLatexBtn">Save</button>
+          </div>
+        </div>
+        <textarea id="latexEditor" class="rf-textarea" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="LaTeX source editor">{{ latex_code }}</textarea>
+      </section>
+      <section class="rf-split-pane rf-split-resume" aria-label="Resume preview">
+        <div class="rf-split-pane-head">
+          <strong id="previewTitle">Current draft</strong>
+          <div class="rf-tools">
+            <span id="splitCompileStatus" role="status">Text preview</span>
+            <button class="rf-btn" id="showChecks" type="button">Next step →</button>
+          </div>
+        </div>
+        <iframe id="compiledResumePdf" title="Resume PDF preview" hidden></iframe>
+        <div id="previewScroll" tabindex="0" aria-label="Resume document">
+          <article id="htmlPreviewFallback" class="rf-preview-paper"></article>
+        </div>
+      </section>
+    </div>
 
-    <div class="rf-actions-bar">
-      <!-- Direct POST to Overleaf -->
+    <div id="rfToast" class="rf-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <section class="rf-assistant" aria-labelledby="assistantTitle">
+    <div class="rf-assistant-head">
+      <div>
+        <p class="rf-assistant-kicker">Resume assistant</p>
+        <h2 id="assistantTitle">What should I change next?</h2>
+        <p>Ask for formatting or clarity improvements. Your facts, dates and contact details stay protected.</p>
+      </div>
+      <span class="rf-assistant-spark" aria-hidden="true">✦</span>
+    </div>
+    <div id="rfAssistantMessages" class="rf-assistant-messages" aria-live="polite">
+      <div class="rf-chat-message rf-chat-assistant">Try “fit in one page” or “format the resume correctly”.</div>
+    </div>
+    <div class="rf-assistant-suggestions" aria-label="Suggested commands">
+      <button type="button" data-assistant-command="Fit this resume in one page">Fit in one page</button>
+      <button type="button" data-assistant-command="Format the resume correctly">Format correctly</button>
+      <button type="button" data-assistant-command="Make the spacing more compact">Tighten spacing</button>
+    </div>
+    <form id="rfAssistantForm" class="rf-assistant-form">
+      <label class="sr-only" for="rfAssistantInput">Resume change request</label>
+      <input id="rfAssistantInput" maxlength="1000" placeholder="e.g. Make the resume more compact" autocomplete="off">
+      <button type="submit" class="rf-btn rf-btn-primary" id="rfAssistantSend">Apply change</button>
+    </form>
+  </section>
+
+  <details class="rf-export-tools">
+    <summary>LaTeX export options</summary>
+    <div id="advancedTools" class="rf-tools">
       <form id="overleafForm" action="https://www.overleaf.com/docs" method="POST" target="_blank" class="rf-form-inline">
         <input type="hidden" name="snip" id="overleafSnipInput" value="">
         <button type="button" onclick="submitToOverleaf()" class="rf-btn rf-btn-overleaf">
@@ -67,205 +165,41 @@
         </button>
       </form>
 
-      <button type="button" onclick="downloadTexFile()" class="rf-btn rf-btn-primary">
+      <button type="button" onclick="downloadTexFile()" class="rf-btn">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
         Download .tex
       </button>
-
-      <a href="/resume/{{ report_id }}" class="rf-btn rf-btn-secondary">Back to Audit</a>
     </div>
-  </div>
-
-  <!-- TAB 1: Changes Made (Diff View) -->
-  <div id="tab-diff" class="rf-tab-panel active">
-    <div class="rf-diff-summary">
-      <div>
-        <p><strong>JD Alignment Summary:</strong> {{ changes_summary or "Preserved authentic employment history while surgically adapting targeted bullet points for requirements." }}</p>
-      </div>
-      <span class="rf-chip">
-        {{ diff_changes|length if diff_changes else "0" }} Minimal Adjustments
-      </span>
-    </div>
-
-    {% if diff_changes %}
-      {% for change in diff_changes %}
-      <div class="rf-diff-card">
-        <div class="rf-diff-head">
-          <span class="rf-diff-section">{{ change.section or "Experience" }}</span>
-          <span class="rf-diff-reason-badge">Surgical Alignment</span>
-        </div>
-        <div class="rf-diff-grid">
-          <div class="rf-diff-box rf-diff-orig">
-            <div class="rf-diff-label">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              Original Bullet
-            </div>
-            <div>{{ change.original }}</div>
-          </div>
-          <div class="rf-diff-box rf-diff-tailored">
-            <div class="rf-diff-label">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Tailored (Google XYZ Format)
-            </div>
-            <div>{{ change.tailored }}</div>
-          </div>
-        </div>
-        {% if change.reason %}
-        <p class="rf-diff-reason-text">
-          <strong class="rf-reason-title">Why this changed:</strong> {{ change.reason }}
-        </p>
-        {% endif %}
-      </div>
-      {% endfor %}
-    {% else %}
-      <div class="rf-empty-card">
-        <p class="rf-empty-subheading">Zero unnecessary alterations</p>
-        <p class="rf-empty-muted">Your original bullet points already matched strong ATS metrics.</p>
-      </div>
-    {% endif %}
-  </div>
-
-  <!-- TAB 2: Resume Preview -->
-  <div id="tab-preview" class="rf-tab-panel">
-    <div class="rf-compiled-toolbar">
-      <span id="rfPreviewStatus">Live text preview</span>
-      <button type="button" class="rf-btn rf-btn-secondary" onclick="switchRfTab('editor', document.querySelector('[onclick*=editor]'))">Edit source</button>
-    </div>
-    <iframe id="rfCompiledFrame" class="rf-compiled-frame" title="Compiled LaTeX resume preview" hidden></iframe>
-    <div class="rf-preview-paper">
-      <div class="rf-paper-head">
-        <h2 class="rf-paper-name" id="previewName">Candidate Name</h2>
-        <p class="rf-paper-contact" id="previewContact">email@example.com &bull; linkedin.com/in/profile &bull; github.com/profile</p>
-      </div>
-
-      <div class="rf-paper-section-title">Professional Summary</div>
-      <p class="rf-preview-desc" id="previewSummary">
-        Targeted {{ target_role or "Software Engineer" }} with proven production experience across distributed systems, asynchronous APIs, and cloud services.
-      </p>
-
-      <div class="rf-paper-section-title">Technical Skills</div>
-      <p class="rf-preview-skills" id="previewSkills">
-        <strong>Languages:</strong> Python, TypeScript, JavaScript, SQL &bull; 
-        <strong>Frameworks &amp; Tools:</strong> FastAPI, React, Docker, PostgreSQL, Git, AWS
-      </p>
-
-      <div class="rf-paper-section-title">Experience &amp; Tailored Impact</div>
-      <div id="previewExperience">
-        {% if diff_changes %}
-          {% for change in diff_changes %}
-          <div class="rf-paper-block">
-            <div class="rf-paper-row">
-              <span class="rf-paper-bold">{{ change.section or "Professional Experience" }}</span>
-              <span class="rf-paper-sub">Verified History</span>
-            </div>
-            <ul class="rf-paper-ul">
-              <li>{{ change.tailored }}</li>
-            </ul>
-          </div>
-          {% endfor %}
-        {% else %}
-          <div class="rf-paper-block">
-            <div class="rf-paper-row">
-              <span class="rf-paper-bold">{{ target_role or "Senior Engineer" }}</span>
-              <span class="rf-paper-sub">2022 &ndash; Present</span>
-            </div>
-            <ul class="rf-paper-ul">
-              <li>Engineered high-throughput production services with asynchronous message queues and database pooling.</li>
-              <li>Collaborated with cross-functional product and infrastructure teams to achieve 99.9% uptime.</li>
-            </ul>
-          </div>
-        {% endif %}
-      </div>
-
-      <div id="previewProjectsBlock" class="rf-drawer-hidden">
-        <div class="rf-paper-section-title">Projects</div>
-        <div id="previewProjects"></div>
-      </div>
-
-      <div id="previewEducationBlock" class="rf-drawer-hidden">
-        <div class="rf-paper-section-title">Education &amp; Achievements</div>
-        <div id="previewEducation"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 3: LaTeX Code & Editor -->
-  <div id="tab-editor" class="rf-tab-panel">
-    <div class="rf-editor-wrap">
-      <div class="rf-editor-toolbar">
-        <div class="rf-editor-title">
-          <span>resume.tex &bull; ATS Format</span>
-        </div>
-        <div class="rf-editor-actions">
-          <span id="rfCompileStatus" class="rf-compile-status" role="status">Auto-compile on</span>
-          <button type="button" onclick="compileResumePdf()" class="rf-btn rf-btn-secondary" id="compileResumeBtn">Compile now</button>
-          <button type="button" onclick="copyLatexCode()" class="rf-btn rf-btn-secondary" id="copyLatexBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            Copy Code
-          </button>
-          <button type="button" onclick="saveLatexChanges()" class="rf-btn rf-btn-primary" id="saveLatexBtn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-            Save Changes
-          </button>
-        </div>
-      </div>
-      <textarea id="latexEditor" class="rf-textarea" spellcheck="false" aria-label="LaTeX source editor">{{ latex_code }}</textarea>
-    </div>
-    <p class="rf-editor-hint">
-      Edit the source and pause for a moment. The preview compiles automatically, or use <strong>Compile now</strong> whenever you want an immediate refresh.
-    </p>
-    <section class="rf-assistant" aria-labelledby="assistantTitle">
-      <div class="rf-assistant-head">
-        <div>
-          <p class="rf-assistant-kicker">Resume assistant</p>
-          <h2 id="assistantTitle">What should I change next?</h2>
-          <p>Ask for formatting or clarity improvements. Your facts, dates and contact details stay protected.</p>
-        </div>
-        <span class="rf-assistant-spark" aria-hidden="true">✦</span>
-      </div>
-      <div id="rfAssistantMessages" class="rf-assistant-messages" aria-live="polite">
-        <div class="rf-chat-message rf-chat-assistant">Tell me what you want to improve, such as “fit in one page” or “format the resume correctly”.</div>
-      </div>
-      <div class="rf-assistant-suggestions" aria-label="Suggested commands">
-        <button type="button" data-assistant-command="Fit this resume in one page">Fit in one page</button>
-        <button type="button" data-assistant-command="Format the resume correctly">Format correctly</button>
-        <button type="button" data-assistant-command="Make the spacing more compact">Tighten spacing</button>
-      </div>
-      <form id="rfAssistantForm" class="rf-assistant-form">
-        <label class="sr-only" for="rfAssistantInput">Resume change request</label>
-        <input id="rfAssistantInput" maxlength="1000" placeholder="e.g. Make the resume more compact" autocomplete="off">
-        <button type="submit" class="rf-btn rf-btn-primary" id="rfAssistantSend">Apply change</button>
-      </form>
-    </section>
-  </div>
-
+  </details>
+  {% if not is_demo %}
   <!-- Re-tailor with Updated JD Drawer -->
   <div class="rf-jd-panel">
-    <button type="button" class="rf-jd-toggle" onclick="toggleJdDrawer()">
-      <span>Re-tailor with a Different Job Description</span>
+    <button type="button" class="rf-jd-toggle" aria-expanded="false" aria-controls="jdDrawerContent" onclick="toggleJdDrawer(this)">
+      <span>Tailor to a different job description</span>
       <svg id="jdDrawerArrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
     </button>
-    <div id="jdDrawerContent" class="rf-drawer-hidden">
+    <div id="jdDrawerContent" hidden>
       <form action="/resume/{{ report_id }}/fix" method="POST" class="rf-jd-form">
         <label for="custom_jd" class="rf-field-label">
-          Paste Job Description (JD):
+          Job description
         </label>
         <textarea id="custom_jd" name="custom_jd" rows="5" class="rf-jd-textarea" placeholder="Paste the job description or role requirements here..." aria-label="Paste Job Description">{{ jd_text }}</textarea>
         <div>
           <button type="submit" class="rf-btn rf-btn-primary">
-            Surgically Re-tailor Resume &rarr;
+            Update resume &rarr;
           </button>
         </div>
       </form>
     </div>
   </div>
 
+  {% endif %}
   {% else %}
   <!-- Empty State / Generate Button -->
   <div class="rf-empty-card">
     <svg class="rf-empty-icon" width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
     
-    {% if "historical report" in (error or "") or "pre-update" in (error or "") %}
+    {% if "historical report" in (error or "") or "pre-update" in (error or "") or "placeholder content" in (error or "") %}
       <h2 class="rf-empty-heading">Re-upload PDF to Generate LaTeX</h2>
       <p class="rf-empty-text">Upload your PDF once and we will generate your tailored ATS LaTeX code and Overleaf link.</p>
       <form action="/resume/{{ report_id }}/fix-upload" method="POST" enctype="multipart/form-data" class="rf-upload-form">
@@ -279,11 +213,11 @@
     {% else %}
       <h2 class="rf-empty-heading">Generate Tailored LaTeX Resume</h2>
       <p class="rf-empty-text">
-        Transform your resume into Jake's ATS single-column LaTeX format. The AI will make only minimal, necessary adjustments to match <strong>{{ target_role or "your target role" }}</strong>.
+        Create a single-column LaTeX resume for <strong>{{ target_role or "your target role" }}</strong>.
       </p>
       <form action="/resume/{{ report_id }}/fix" method="POST" class="rf-init-form">
         <label for="custom_jd_init" class="rf-field-label">
-          Target Job Description (Optional - extracts missing keywords and elevates relevant bullets):
+          Target job description (optional)
         </label>
         <textarea id="custom_jd_init" name="custom_jd" rows="4" class="rf-jd-textarea rf-mb-16" placeholder="Paste job description text here..." aria-label="Target job description">{{ jd_text }}</textarea>
         <div class="rf-text-center">
@@ -297,30 +231,42 @@
   {% endif %}
 </div>
 
-<!-- Toast Container -->
-<div id="rfToast" class="rf-toast" role="status" aria-live="polite">Changes saved successfully.</div>
-
+{% if has_source %}
+<script type="application/json" id="resumeData">{{ editor_data|tojson }}</script>
+<script src="/static/resume-preview.js?v=3"></script>
 <script>
-// Tab switcher
-function switchRfTab(tabName, btn) {
-  document.querySelectorAll('.rf-tab-panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.rf-nav-btn').forEach(b => b.classList.remove('active'));
-  
-  const target = document.getElementById('tab-' + tabName);
-  if (target) target.classList.add('active');
-  if (btn) btn.classList.add('active');
-  const frame = document.getElementById('rfCompiledFrame');
-  const paper = document.querySelector('#tab-preview .rf-preview-paper');
-  if (frame && paper && tabName === 'preview' && frame.src) {
-    frame.hidden = false;
-    paper.hidden = true;
-  }
+const reportPath = {{ ("/resume/" ~ report_id)|tojson }};
+const demo = {{ is_demo|tojson }};
+const workspace = document.getElementById('rfWorkspace');
+const editor = document.getElementById('latexEditor');
+let toastTimeout;
+
+function syncFullscreen() {
+  const active = document.fullscreenElement === workspace || workspace.classList.contains('rf-expanded');
+  const btn = workspace.querySelector('.rf-workspace-fullscreen');
+  btn.setAttribute('aria-label', active ? 'Exit workspace fullscreen' : 'Open workspace fullscreen');
+  btn.querySelector('span').textContent = active ? 'Exit fullscreen' : 'Fullscreen';
 }
+
+async function toggleWorkspaceFullscreen() {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  if (workspace.requestFullscreen && document.fullscreenEnabled) {
+    try {
+      await workspace.requestFullscreen();
+      return;
+    } catch (_) { /* Use the in-page layout when native fullscreen is unavailable. */ }
+  }
+  workspace.classList.toggle('rf-expanded');
+  syncFullscreen();
+}
+document.addEventListener('fullscreenchange', syncFullscreen);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && workspace.classList.contains('rf-expanded')) toggleWorkspaceFullscreen();
+});
 
 // Submit live edited LaTeX to Overleaf Direct POST API
 function submitToOverleaf() {
-  const editor = document.getElementById("latexEditor");
-  const code = editor ? editor.value : "";
+  const code = editor.value;
   if (!code.trim()) {
     showToast("LaTeX code is empty.");
     return;
@@ -331,8 +277,7 @@ function submitToOverleaf() {
 
 // Download .tex file directly from editor contents
 function downloadTexFile() {
-  const editor = document.getElementById("latexEditor");
-  const code = editor ? editor.value : "";
+  const code = editor.value;
   if (!code.trim()) {
     showToast("LaTeX code is empty.");
     return;
@@ -346,13 +291,12 @@ function downloadTexFile() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast("Downloaded tailored_resume.tex");
+  showToast('Downloaded ' + a.download);
 }
 
 // Copy LaTeX code to clipboard
 function copyLatexCode() {
-  const editor = document.getElementById("latexEditor");
-  const code = editor ? editor.value : "";
+  const code = editor.value;
   navigator.clipboard.writeText(code).then(() => {
     const btn = document.getElementById("copyLatexBtn");
     const orig = btn.innerHTML;
@@ -364,343 +308,21 @@ function copyLatexCode() {
   });
 }
 
-// Save LaTeX code changes via AJAX
-async function saveLatexChanges() {
-  const editor = document.getElementById("latexEditor");
-  const code = editor ? editor.value : "";
-  const btn = document.getElementById("saveLatexBtn");
-  const origText = btn.innerHTML;
-  btn.innerHTML = "Saving...";
-  btn.disabled = true;
-
-  try {
-    const formData = new FormData();
-    formData.append("latex_code", code);
-
-    const res = await fetch("/resume/{{ report_id }}/save-latex", {
-      method: "POST",
-      body: formData
-    });
-    const data = await res.json();
-    if (data.status === "success") {
-      showToast("Changes saved successfully!");
-      return true;
-    } else {
-      showToast(data.message || "Failed to save changes.");
-      return false;
-    }
-  } catch (err) {
-    showToast("Network error saving changes.");
-    return false;
-  } finally {
-    btn.innerHTML = origText;
-    btn.disabled = false;
-  }
+function toggleJdDrawer(button) {
+  const content = document.getElementById('jdDrawerContent');
+  content.hidden = !content.hidden;
+  button.setAttribute('aria-expanded', String(!content.hidden));
 }
 
-let rfCompileTimer;
-let rfCompileRequest;
-async function compileResumePdf() {
-  const editor = document.getElementById("latexEditor");
-  const frame = document.getElementById("rfCompiledFrame");
-  const status = document.getElementById("rfCompileStatus");
-  const previewStatus = document.getElementById("rfPreviewStatus");
-  const button = document.getElementById("compileResumeBtn");
-  if (!editor || !editor.value.trim()) return;
-  clearTimeout(rfCompileTimer);
-  if (rfCompileRequest) rfCompileRequest.abort();
-  rfCompileRequest = new AbortController();
-  status.textContent = "Compiling…";
-  previewStatus.textContent = "Compiling your latest source…";
-  button.disabled = true;
-  try {
-    if (!(await saveLatexChanges())) throw new Error("Save failed");
-    const response = await fetch("/resume/{{ report_id }}/compiled.pdf?ts=" + Date.now(), {
-      cache: "no-store", signal: rfCompileRequest.signal
-    });
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
-      throw new Error(detail.detail || "LaTeX compilation failed");
-    }
-    const blob = await response.blob();
-    if (!blob.type.includes("pdf")) throw new Error("Compiler returned an invalid preview");
-    if (frame.dataset.objectUrl) URL.revokeObjectURL(frame.dataset.objectUrl);
-    const url = URL.createObjectURL(blob);
-    frame.dataset.objectUrl = url;
-    frame.src = url;
-    frame.hidden = false;
-    document.querySelector("#tab-preview .rf-preview-paper").hidden = true;
-    status.textContent = "Compiled just now";
-    previewStatus.textContent = "Compiled LaTeX preview";
-  } catch (error) {
-    if (error.name !== "AbortError") {
-      status.textContent = "Compile needs attention";
-      previewStatus.textContent = "Text preview · " + error.message;
-      showToast(error.message);
-    }
-  } finally {
-    button.disabled = false;
-    rfCompileRequest = null;
-  }
-}
-
-function queueAutoCompile() {
-  const status = document.getElementById("rfCompileStatus");
-  status.textContent = "Waiting to compile…";
-  clearTimeout(rfCompileTimer);
-  rfCompileTimer = setTimeout(compileResumePdf, 1200);
-}
-
-function addAssistantMessage(message, role) {
-  const box = document.getElementById("rfAssistantMessages");
-  const node = document.createElement("div");
-  node.className = "rf-chat-message rf-chat-" + role;
-  node.textContent = message;
-  box.appendChild(node);
-  box.scrollTop = box.scrollHeight;
-}
-
-async function applyAssistantCommand(command) {
-  const input = document.getElementById("rfAssistantInput");
-  const send = document.getElementById("rfAssistantSend");
-  const editor = document.getElementById("latexEditor");
-  if (!command.trim()) return;
-  addAssistantMessage(command.trim(), "user");
-  input.value = "";
-  send.disabled = true;
-  send.textContent = "Applying…";
-  try {
-    const response = await fetch("/resume/{{ report_id }}/assistant", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ command, latex_code: editor.value })
-    });
-    const data = await response.json();
-    if (!response.ok || data.status !== "success") throw new Error(data.detail || data.message || "Could not apply that change.");
-    editor.value = data.latex_code;
-    updatePaperPreviewFromLatex();
-    addAssistantMessage(data.summary || "Applied your requested change.", "assistant");
-    queueAutoCompile();
-  } catch (error) {
-    addAssistantMessage(error.message, "assistant");
-  } finally {
-    send.disabled = false;
-    send.textContent = "Apply change";
-  }
-}
-
-document.getElementById("latexEditor")?.addEventListener("input", () => {
-  updatePaperPreviewFromLatex();
-  queueAutoCompile();
-});
-document.getElementById("rfAssistantForm")?.addEventListener("submit", event => {
-  event.preventDefault();
-  applyAssistantCommand(document.getElementById("rfAssistantInput").value);
-});
-document.querySelectorAll("[data-assistant-command]").forEach(button => {
-  button.addEventListener("click", () => applyAssistantCommand(button.dataset.assistantCommand));
-});
-
-// Toggle JD drawer
-function toggleJdDrawer() {
-  const content = document.getElementById("jdDrawerContent");
-  const arrow = document.getElementById("jdDrawerArrow");
-  if (content.classList.contains("rf-drawer-hidden")) {
-    content.classList.remove("rf-drawer-hidden");
-    arrow.style.transform = "rotate(180deg)";
-  } else {
-    content.classList.add("rf-drawer-hidden");
-    arrow.style.transform = "rotate(0deg)";
-  }
-}
-
-// Toast helper
 function showToast(msg) {
-  const toast = document.getElementById("rfToast");
+  const toast = document.getElementById('rfToast');
   toast.textContent = msg;
-  toast.classList.add("show");
-  setTimeout(() => {
-    toast.classList.remove("show");
-  }, 3000);
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
-function escHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-}
-
-// Helper to strip LaTeX markup and safely format bold/italic/links
-function cleanLatexText(str) {
-  if (!str) return '';
-  return escHtml(str)
-    .replace(/%.*$/gm, '')
-    .replace(/\\textbf\{([^}]+)\}/g, '<strong>$1</strong>')
-    .replace(/\\textit\{([^}]+)\}/g, '<em>$1</em>')
-    .replace(/\\href\{[^}]*\}\{([^}]+)\}/g, '$1')
-    .replace(/\\textbullet/g, ' • ')
-    .replace(/\\textemdash\{\}/g, ' — ')
-    .replace(/\\textemdash/g, ' — ')
-    .replace(/\\&amp;/g, '&amp;')
-    .replace(/\\&/g, '&amp;')
-    .replace(/\\%/g, '%')
-    .replace(/\\small/g, '')
-    .replace(/\\\\\[[^\]]*\]/g, '')
-    .replace(/\[\d+[^\]]*\]/g, '')
-    .replace(/\\vspace\{[^}]*\}/g, '')
-    .replace(/[{}\\]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function parseLatexSectionList(sectionText) {
-  if (!sectionText) return '';
-  const lines = sectionText.split('\n');
-  let html = '';
-  let inList = false;
-
-  for (let l of lines) {
-    l = l.trim();
-    if (!l) continue;
-    if (l.includes('\\noindent\\textbf{')) {
-      if (inList) { html += '</ul></div>'; inList = false; }
-      html += '<div class="rf-paper-block">';
-      const parts = l.split('\\hfill');
-      const headerText = cleanLatexText(parts[0]);
-      const dateText = parts.length > 1 ? cleanLatexText(parts[1]) : '';
-      html += `<div class="rf-paper-row"><span class="rf-paper-bold">${headerText}</span><span class="rf-paper-sub">${dateText}</span></div>`;
-    } else if (l.includes('\\noindent\\textit{')) {
-      if (inList) { html += '</ul>'; inList = false; }
-      const subText = cleanLatexText(l);
-      html += `<div class="rf-paper-sub-item">${subText}</div>`;
-    } else if (l.startsWith('\\item') || l.startsWith('\\resumeItem')) {
-      if (!inList) { html += '<ul class="rf-paper-ul">'; inList = true; }
-      const cleanedItem = l.replace(/^\\(?:item|resumeItem)\s*\{?/, '').replace(/\}$/, '');
-      html += `<li>${cleanLatexText(cleanedItem)}</li>`;
-    }
-  }
-  if (inList) html += '</ul></div>';
-  return html;
-}
-
-// Dynamic parser to render authentic resume preview from LaTeX code
-function updatePaperPreviewFromLatex() {
-  const editor = document.getElementById("latexEditor");
-  if (!editor) return;
-  const code = editor.value || "";
-  if (!code.trim()) return;
-
-  let cleanCode = code.replace(/%.*$/gm, '');
-  cleanCode = cleanCode.replace(/\\\\\[[^\]]*\]/g, '\\\\').replace(/\[\d+[a-zA-Z.]+\]/g, '');
-
-  // 1. Name
-  const nameMatch = cleanCode.match(/\\LARGE\s*\\textbf\{([^}]+)\}/i) ||
-                    cleanCode.match(/\\textbf\{\\Huge\s*\\scshape\s*([^}]+)\}/i) ||
-                    cleanCode.match(/\\textbf\{([A-Z\s]{4,})\}/);
-  if (nameMatch && nameMatch[1]) {
-    const el = document.getElementById("previewName");
-    if (el) el.textContent = nameMatch[1].trim();
-  }
-
-  // 2. Contact details
-  const centerMatch = cleanCode.match(/\\begin\{center\}([\s\S]*?)\\end\{center\}/i);
-  if (centerMatch) {
-    let raw = centerMatch[1];
-    raw = raw.replace(/\{\s*\\LARGE[\s\S]*?\}/i, '');
-    raw = raw.replace(/\\LARGE[\s\S]*?\\textbf\{[^}]+\}/i, '');
-    raw = raw.replace(/\\href\{[^}]*\}\{([^}]+)\}/g, '$1');
-    raw = raw.replace(/\\hspace\{[^}]*\}/g, ' ');
-    raw = raw.replace(/\\textbullet/g, ' • ');
-    raw = raw.replace(/\\small/g, '');
-    raw = raw.replace(/\\[a-zA-Z]+/g, ' ');
-    raw = raw.replace(/[{}\\]/g, ' ');
-    raw = raw.replace(/\[\d+[^\]]*\]/g, '');
-    raw = raw.replace(/\s+/g, ' ').trim();
-    if (raw) {
-      const el = document.getElementById("previewContact");
-      if (el) el.textContent = raw;
-    }
-  }
-
-  // 3. Summary
-  const sumMatch = cleanCode.match(/\\section\*?\{Professional Summary\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  if (sumMatch) {
-    const sum = cleanLatexText(sumMatch[1]);
-    if (sum) {
-      const el = document.getElementById("previewSummary");
-      if (el) el.innerHTML = sum;
-    }
-  }
-
-  // 4. Skills
-  const skillsMatch = cleanCode.match(/\\section\*?\{Technical Skills\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  if (skillsMatch) {
-    let sk = escHtml(skillsMatch[1]);
-    sk = sk.replace(/\\begin\{tabular\}[^\n]*/g, '');
-    sk = sk.replace(/\\end\{tabular\}/g, '');
-    sk = sk.replace(/\\vspace\{[^}]*\}/g, '');
-    sk = sk.replace(/\\small/g, '');
-    sk = sk.replace(/\\&amp;/g, '&amp;');
-    sk = sk.replace(/\\&/g, '&amp;');
-    sk = sk.replace(/\\%/g, '%');
-    sk = sk.replace(/@\s*l\s*l/g, '');
-    sk = sk.replace(/\\textbf\{([^}]+)\}:?/g, '<strong class="rf-paper-bold-inline">$1:</strong>');
-    sk = sk.replace(/\\\\(\[[^\]]*\])?/g, '<br>');
-    sk = sk.replace(/&amp;/g, ' ');
-    sk = sk.replace(/\\[a-zA-Z]+/g, ' ');
-    sk = sk.replace(/[{}\\]/g, ' ');
-    sk = sk.trim();
-    if (sk) {
-      const el = document.getElementById("previewSkills");
-      if (el) el.innerHTML = sk;
-    }
-  }
-
-  // 5. Work Experience
-  const expMatch = cleanCode.match(/\\section\*?\{Work Experience\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  if (expMatch) {
-    const expHtml = parseLatexSectionList(expMatch[1]);
-    if (expHtml) {
-      const el = document.getElementById("previewExperience");
-      if (el) el.innerHTML = expHtml;
-    }
-  }
-
-  // 6. Projects
-  const projMatch = cleanCode.match(/\\section\*?\{Projects\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  if (projMatch) {
-    const projHtml = parseLatexSectionList(projMatch[1]);
-    const block = document.getElementById("previewProjectsBlock");
-    const el = document.getElementById("previewProjects");
-    if (projHtml && el) {
-      el.innerHTML = projHtml;
-      if (block) block.classList.remove("rf-drawer-hidden");
-    }
-  }
-
-  // 7. Education & Achievements
-  const eduMatch = cleanCode.match(/\\section\*?\{Education\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  const achMatch = cleanCode.match(/\\section\*?\{Certifications\s*&\s*Achievements\}([\s\S]*?)(?=\\section\*?\{|\\end\{document\})/i);
-  let eduHtml = '';
-  if (eduMatch) {
-    eduHtml += parseLatexSectionList(eduMatch[1]);
-  }
-  if (achMatch) {
-    eduHtml += '<div class="rf-paper-section-sub">Certifications &amp; Achievements</div>' + parseLatexSectionList(achMatch[1]);
-  }
-  if (eduHtml) {
-    const block = document.getElementById("previewEducationBlock");
-    const el = document.getElementById("previewEducation");
-    if (el) {
-      el.innerHTML = eduHtml;
-      if (block) block.classList.remove("rf-drawer-hidden");
-    }
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  updatePaperPreviewFromLatex();
-  const editor = document.getElementById("latexEditor");
-  if (editor) {
-    editor.addEventListener("input", updatePaperPreviewFromLatex);
-  }
-});
 </script>
+<script src="/static/resume-editor.js?v=2"></script>
+{% endif %}
 {% endblock %}

@@ -1263,6 +1263,11 @@
           <p class="cp-progress-meta" style="margin:0 0 10px;">Schedule a test with custom or bank questions &amp; get emailed results.</p>
           <a href="/coding/rounds/new" class="btn-secondary cp-header-btn" style="display:block; text-align:center;">Schedule Coding Round &rarr;</a>
         </div>
+
+        {% set share_next_url = '/coding/problems#shareProfileCard' %}
+        {% set share_is_demo = false %}
+        {% set share_in_account = false %}
+        {% include "_share_profile_card.html" %}
       </aside>
     </div>
   </div>

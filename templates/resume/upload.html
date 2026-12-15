@@ -265,7 +265,7 @@ suggestions.{% endblock %}
         border-top: 1px solid var(--ui-border);
     }
 
-    .rr-flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
+    .rr-flow { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
     .rr-flow-step { border:1px solid var(--ui-border); border-radius:10px; padding:11px 12px; background:var(--ui-surface-subtle); }
     .rr-flow-step strong { display:block; font-size:.84rem; }
     .rr-flow-step span { display:block; color:var(--ui-text-muted); font-size:.76rem; margin-top:3px; line-height:1.35; }
@@ -295,7 +295,7 @@ suggestions.{% endblock %}
 <section class="rr-page">
     <div class="rr-container">
         <div class="rr-header">
-            <p class="rr-eyebrow">Resume Review</p>
+            <p class="rr-eyebrow">Step 1 of 5 · Resume Review</p>
             <h1>Role-targeted resume analysis</h1>
             <p>
                 Pick or upload your resume, enter your target role, and get instant ATS scoring and rewrite suggestions.
@@ -304,10 +304,11 @@ suggestions.{% endblock %}
         </div>
 
         <div class="rr-flow" aria-label="Resume review steps">
-            <div class="rr-flow-step"><strong>1. Add resume</strong><span>Upload PDF/LaTeX or use a saved/sample resume.</span></div>
-            <div class="rr-flow-step"><strong>2. Set target</strong><span>Add a role and optional job description.</span></div>
-            <div class="rr-flow-step"><strong>3. Get scorecard</strong><span>See ATS, keywords, strengths, and gaps.</span></div>
-            <div class="rr-flow-step"><strong>4. Improve</strong><span>Rewrite bullets and compare versions.</span></div>
+            <div class="rr-flow-step"><strong>1. Add resume</strong><span>Choose your resume, target role and job description.</span></div>
+            <div class="rr-flow-step"><strong>2. Analyze</strong><span>Review your score and three priorities.</span></div>
+            <div class="rr-flow-step"><strong>3. Review changes</strong><span>Accept, edit or skip each suggestion.</span></div>
+            <div class="rr-flow-step"><strong>4. Edit and compare</strong><span>Compare drafts and updated estimates.</span></div>
+            <div class="rr-flow-step"><strong>5. Download</strong><span>Check details and save your PDF.</span></div>
         </div>
 
         {% if quota_error %}

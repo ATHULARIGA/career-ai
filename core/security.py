@@ -14,7 +14,11 @@ from core.config import APP_ENV, CSRF_STRICT, IS_PRODUCTION
 
 def require_ai_account(request: Request) -> None:
     """AI provider calls require a signed-in site account."""
-    if not (request.session.get("user_email") or "").strip():
+    if not (
+        (request.session.get("user_email") or "").strip()
+        or request.session.get("user_id")
+        or request.session.get("admin")
+    ):
         raise HTTPException(status_code=401, detail="Sign in to use this feature.")
 
 

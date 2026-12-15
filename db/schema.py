@@ -61,6 +61,7 @@ def init_all_schemas(run_seed: bool = True) -> None:
         from services.analytics.admin_analytics import init_admin_tables
         from services.booking.booking_db import init_booking_tables
         from services.coding.coding_platform import init_coding_tables
+        from services.coding.coding_profile import ensure_coding_profile_tables
         from services.coding.coding_rounds import ensure_coding_rounds_tables
         from db.repositories.assessments import ensure_assessments
         from db.repositories.cheatsheets import ensure_user_card_states_table, ensure_user_cheatsheets_table
@@ -68,6 +69,7 @@ def init_all_schemas(run_seed: bool = True) -> None:
 
         init_admin_tables()
         init_coding_tables()
+        ensure_coding_profile_tables()
         ensure_coding_rounds_tables()
         ensure_assessments()
         init_user_tables()

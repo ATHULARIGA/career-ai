@@ -10,7 +10,11 @@ def test_product_feedback_submission_is_stored(monkeypatch, tmp_path):
     init_all_tables()
     client = TestClient(app, follow_redirects=False)
 
-    assert client.get("/feedback").status_code == 200
+    page = client.get("/feedback")
+    assert page.status_code == 200
+    assert "Share your thoughts" in page.text
+    assert "feedback-choice-grid" in page.text
+    assert "0 / 2000" in page.text
     response = client.post(
         "/feedback",
         data={
