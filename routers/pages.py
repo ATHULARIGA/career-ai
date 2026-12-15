@@ -476,15 +476,26 @@ def login_page(request: Request):
 @router.api_route("/account/demo", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def account_page(request: Request):
     user_id = request.session.get("user_id")
-    preview = request.url.path.endswith("/demo") or request.query_params.get("preview") in ("true", "1", "audit", "demo")
-    
+    is_demo_route = request.url.path.endswith("/demo")
+    preview = is_demo_route or request.query_params.get("preview") in ("true", "1", "audit", "demo")
+
     if not user_id and not preview:
         return RedirectResponse("/login", status_code=303)
-        
+
     user_email = (request.session.get("user_email") or "").strip().lower()
-    
-    if not user_id:
+    user_name = (request.session.get("user_name") or "").strip()
+    is_demo = is_demo_route or not user_id
+    saved_resumes = []
+    saved_resumes_total = 0
+    recent_runs = []
+    recent_interviews = []
+    my_bookings = []
+    quota = {}
+    premium_expires_ts = 0
+
+    if is_demo:
         user_email = "demo.candidate@resumate.io"
+        user_name = "Alex Rivera (Demo)"
         plan = "premium"
         memory = {"target_role": "Senior Full-Stack Engineer", "target_company": "Google, Vercel", "focus_area": "System Design, Python, React"}
         progress = {
@@ -494,8 +505,22 @@ def account_page(request: Request):
             "coding_accept_rate_7d": 83.3,
             "active_days_7d": 5,
             "current_streak_days": 3,
-            "next_action": "Run your first resume review (8 min).",
+            "next_action": "Complete a timed System Design mock interview or compare your saved ATS audits.",
         }
+        saved_resumes = [
+            {"id": 1, "title": "Senior Backend Engineer CV", "target_role": "Backend Engineer", "resume_type": "pdf"},
+            {"id": 2, "title": "Full-Stack Platform Resume", "target_role": "Full-Stack Engineer", "resume_type": "latex"},
+        ]
+        saved_resumes_total = 2
+        recent_runs = [
+            {"id": 101, "overall": 8.5, "ats": 8.8, "target_role": "Senior Full-Stack Engineer"},
+            {"id": 100, "overall": 7.9, "ats": 8.1, "target_role": "Backend Engineer"},
+        ]
+        recent_interviews = [
+            {"session_id": "demo-1", "topic": "System Design", "difficulty": "advanced", "overall_score": 8.2, "finished": True},
+            {"session_id": "demo-2", "topic": "Python", "difficulty": "intermediate", "overall_score": 0.0, "finished": False},
+        ]
+        quota = {"plan": "premium", "limit": None, "remaining": None}
     else:
         if is_admin_session(request):
             return RedirectResponse("/admin", status_code=303)
@@ -510,14 +535,56 @@ def account_page(request: Request):
             "current_streak_days": 0,
             "next_action": "Run your first resume review (8 min).",
         }
+        try:
+            quota = resume_quota_state(request)
+        except Exception:
+            quota = {}
+        try:
+            from services.booking.booking_db import get_bookings_for_user
+            my_bookings = get_bookings_for_user(email=user_email, booking_ids=request.session.get("my_booking_ids", []))
+        except Exception:
+            my_bookings = []
         conn = db.get_conn()
         try:
             memory = get_user_memory(user_email, conn=conn)
             progress = user_progress_summary(user_email, conn=conn)
+            all_saved = get_user_saved_resumes(user_email)
+            saved_resumes_total = len(all_saved)
+            saved_resumes = all_saved[:4]
+            recent_runs = list(reversed(get_recent_resume_runs_for_user(user_email, limit=4)))
+            cur = conn.cursor()
+            db.execute(
+                cur,
+                "SELECT session_id, topic, difficulty, overall_score, finished "
+                "FROM interview_sessions WHERE LOWER(user_email)=? ORDER BY created_at DESC LIMIT 4",
+                (user_email,),
+            )
+            recent_interviews = [
+                {
+                    "session_id": str(r[0] or ""),
+                    "topic": str(r[1] or "Mock Interview"),
+                    "difficulty": str(r[2] or "intermediate"),
+                    "overall_score": float(r[3] or 0.0),
+                    "finished": bool(r[4]),
+                }
+                for r in cur.fetchall()
+            ]
+            db.execute(cur, "SELECT premium_expires_ts FROM users WHERE id=?", (int(user_id),))
+            u_row = cur.fetchone()
+            if u_row and u_row[0]:
+                premium_expires_ts = int(u_row[0])
         except Exception as account_error:
             logger.warning("account_snapshot_failed user=%s err=%s", user_email, str(account_error))
         finally:
             conn.close()
+
+    next_text = str(progress.get("next_action") or "").lower()
+    if "coding" in next_text:
+        next_action_url, next_action_label = "/coding/problems", "Practice Coding →"
+    elif "interview" in next_text:
+        next_action_url, next_action_label = "/interview/new", "Start Mock Interview →"
+    else:
+        next_action_url, next_action_label = "/resume", "Run Resume Review →"
 
     return templates.TemplateResponse(
         request=request,
@@ -526,8 +593,21 @@ def account_page(request: Request):
             "request": request,
             "user_plan": plan,
             "user_email": user_email,
+            "user_name": user_name,
+            "is_demo": is_demo,
+            "has_live_account": bool(user_id),
             "memory": memory,
             "progress": progress,
+            "next_action_url": next_action_url,
+            "next_action_label": next_action_label,
+            "saved_resumes": saved_resumes,
+            "saved_resumes_total": saved_resumes_total,
+            "recent_runs": recent_runs,
+            "recent_interviews": recent_interviews,
+            "my_bookings": my_bookings[:3],
+            "my_bookings_total": len(my_bookings),
+            "quota": quota,
+            "premium_expires_ts": premium_expires_ts,
             "status": (request.query_params.get("status") or "").strip().lower(),
         },
     )
