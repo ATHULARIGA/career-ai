@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}{{ problem.title }} Coding Interview Problem | ResuMate{% endblock %}
-{% block meta_desc %}{{ problem.description | truncate(155, false, '…', 0) }}{% endblock %}
+{% block title %}{{ problem.title }} – {{ 'Walkthrough' if walkthrough else 'Practice' }} & Examples | ResuMate{% endblock %}
+{% block meta_desc %}{{ problem.title }} practice. {{ (hint or problem.description) | truncate(125, false, '…', 0) }}{% endblock %}
 {% block extra_schema %}
 <script type="application/ld+json">
 {
@@ -23,6 +23,8 @@
 .problem-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .problem-detail .rr-submit { display: inline-block; text-decoration: none; }
 .problem-detail li + li { margin-top: 6px; }
+.problem-detail summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.problem-detail p { line-height: 1.65; }
 </style>
 {% endblock %}
 
@@ -60,7 +62,23 @@
       {% endif %}
       <a class="rr-submit" href="/coding?problem={{ problem.id }}">Open coding editor <span aria-hidden="true">&rarr;</span></a>
     </section>
-    {% if related_problems %}
+    {% if hint %}
+    <section class="rr-form" aria-labelledby="approach">
+      <h2 id="approach">How to approach {{ problem.title }}</h2>
+      <details>
+        <summary>Show a hint</summary>
+        <p>{{ hint }}</p>
+      </details>
+      {% if walkthrough %}
+      <details>
+        <summary>Worked example and complexity</summary>
+        <p>{{ walkthrough.example }}</p>
+        <p>{{ walkthrough.cost }}</p>
+      </details>
+      {% endif %}
+    </section>
+    {% endif %}
+    {% if related_problems or tracks %}
     <section class="rr-form" aria-labelledby="related-problems">
       <h2 id="related-problems">Related practice problems</h2>
       <ul>
@@ -68,6 +86,10 @@
         <li><a href="/coding/problems/{{ related.id }}">{{ related.title }}</a></li>
         {% endfor %}
       </ul>
+      {% for track in tracks %}
+      <p>Try a portfolio project on the <a href="/roadmap/{{ track.slug }}">{{ track.role_name }} roadmap</a>.</p>
+      {% endfor %}
+      <p>Explain your solution aloud and discuss its trade-offs in a <a href="/interview">mock technical interview</a>.</p>
     </section>
     {% endif %}
   </div>

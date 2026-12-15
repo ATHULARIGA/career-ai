@@ -1,10 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}AI Resume Reviewer & ATS Score Checker | ResuMate{% endblock %}
-{% block meta_desc %}Audit your resume against any job description with instant ATS scoring, missing keyword detection,
-and recruiter-ready bullet points.{% endblock %}
-{% block og_title %}AI Resume Reviewer & ATS Score Checker | ResuMate{% endblock %}
-{% block og_desc %}Scan and optimize your resume for ATS compliance and role matching with instant actionable
-suggestions.{% endblock %}
+{% block title %}Free ATS Resume Checker & Job Description Match | ResuMate{% endblock %}
+{% block meta_desc %}Compare your resume with a job description, find missing skills and improve your bullet points. View a sample report or sign in for a free daily review.{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -296,7 +292,7 @@ suggestions.{% endblock %}
     <div class="rr-container">
         <div class="rr-header">
             <p class="rr-eyebrow">Step 1 of 5 · Resume Review</p>
-            <h1>Role-targeted resume analysis</h1>
+            <h1>{{ "Role-targeted resume analysis" if can_review else "Free ATS resume checker" }}</h1>
             <p>
                 Pick or upload your resume, enter your target role, and get instant ATS scoring and rewrite suggestions.
             </p>
@@ -606,6 +602,12 @@ suggestions.{% endblock %}
                 <a href="/login" class="rr-submit" style="text-decoration:none;">Sign in to run review &rarr;</a>
             </div>
         </div>
+        <section class="rr-form" aria-labelledby="match-guide">
+            <h2 id="match-guide">How to read your ATS score</h2>
+            <p>Sign in to check your resume within the free daily limit. The score estimates how well your resume matches the role. Employers use different screening criteria.</p>
+            <p>If a job asks for API testing and your bullet says “Worked on backend quality,” describe the test you actually wrote. For example, “Added Python tests for expired tokens and verified that the API rejected each request.” Only include work you can explain.</p>
+            <p>Use the <a href="/roadmap/python-developer">Python developer roadmap</a> to spot skills to learn, then try <a href="/interview">AI mock interview practice</a> to explain a project in your own words.</p>
+        </section>
             {% endif %}
     </div>
 </section>

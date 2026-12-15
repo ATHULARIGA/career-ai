@@ -7,6 +7,13 @@ TRACKS_DATA = {
     "python-developer": {
         "slug": "python-developer",
         "role_name": "Python Developer",
+        "project": {
+            "title": "Build an API that handles retries",
+            "exercise": "Create an order endpoint with FastAPI and SQLite. Send the same request twice with one idempotency key. Add a unique constraint and test two simultaneous requests. Verify that only one order exists.",
+            "evidence": "Describe the duplicate order you prevented and link to the test that proves it.",
+            "question": "What happens if the database commits an order but the client times out?",
+            "problems": ["two-sum-indices", "longest-consecutive-sequence", "lru-cache-ops"],
+        },
         "h1_title": "Python Developer Roadmap 2026",
         "seo_title": "Python Developer Roadmap 2026: Skills, Milestones & Career Guide | ResuMate",
         "meta_desc": "Complete step-by-step 2026 roadmap for Python developers. Learn required skills, FastAPI, Django, PostgreSQL, system design, and interview expectations.",
@@ -190,6 +197,13 @@ TRACKS_DATA = {
     "react-frontend-engineer": {
         "slug": "react-frontend-engineer",
         "role_name": "Frontend & React Engineer",
+        "project": {
+            "title": "Build an accessible search box",
+            "exercise": "Implement autocomplete in React. Delay an earlier response so it arrives after a newer one. Keep the latest results visible and test selection using only the arrow keys, Enter and Escape.",
+            "evidence": "Show the interaction in a short recording and include a test that reproduces the stale response.",
+            "question": "How would you keep keyboard focus stable when the results change?",
+            "problems": ["longest-common-prefix", "implement-trie-ops", "longest-palindromic-substring"],
+        },
         "h1_title": "React & Frontend Engineer Roadmap 2026",
         "seo_title": "React & Frontend Engineer Roadmap 2026: Modern Web Skills & Path | ResuMate",
         "meta_desc": "Comprehensive 2026 guide and milestone roadmap for React and Frontend developers. Master Next.js App Router, TypeScript, Tailwind, and Core Web Vitals.",
@@ -330,6 +344,13 @@ TRACKS_DATA = {
     "data-scientist": {
         "slug": "data-scientist",
         "role_name": "Data Scientist",
+        "project": {
+            "title": "Forecast demand with a time-based split",
+            "exercise": "Reserve the final four weeks of sales for evaluation. Compare a model with a baseline that predicts the same weekday last week. Generate each forecast using only observations available at prediction time.",
+            "evidence": "Report the test period and mean absolute error for both methods. Include a chart of the largest misses.",
+            "question": "Why might a random train-test split make this forecast look more accurate?",
+            "problems": ["sliding-window-maximum", "find-median-data-stream", "top-k-frequent-elements"],
+        },
         "h1_title": "Data Scientist Roadmap 2026",
         "seo_title": "Data Scientist Roadmap 2026: Math, Python, ML & Production | ResuMate",
         "meta_desc": "Definitive 2026 Data Science career roadmap. Learn statistics, SQL, pandas, machine learning, deep learning, LLMs, and real-world deployment.",
@@ -464,6 +485,13 @@ TRACKS_DATA = {
     "devops-engineer": {
         "slug": "devops-engineer",
         "role_name": "DevOps & Cloud Engineer",
+        "project": {
+            "title": "Rehearse a failed deployment",
+            "exercise": "Deploy a container locally with a readiness check. Introduce a broken release, watch the rollout stop and restore the last working version. Time the recovery from the first failed check to the first successful request.",
+            "evidence": "Document the failure signal, rollback steps and measured recovery time in a runbook.",
+            "question": "How would you distinguish an application failure from a slow dependency during rollout?",
+            "problems": ["task-scheduler", "course-schedule", "network-delay-time"],
+        },
         "h1_title": "DevOps & Cloud Engineer Roadmap 2026",
         "seo_title": "DevOps & Cloud Engineer Roadmap 2026: Kubernetes, CI/CD, Terraform | ResuMate",
         "meta_desc": "Comprehensive 2026 DevOps engineering roadmap. Learn Linux, Docker, Kubernetes, Terraform IaC, GitHub Actions CI/CD, and AWS cloud architecture.",

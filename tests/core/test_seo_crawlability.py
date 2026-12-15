@@ -9,6 +9,79 @@ from starlette.testclient import TestClient
 from core.config import PUBLIC_BASE_URL
 from main import app
 from services.coding.coding_platform import DEFAULT_PROBLEMS
+from services.coding.practice_guides import HINTS, WALKTHROUGHS
+from services.roadmap.roadmap_tracks import get_all_tracks
+
+
+def _schemas(html):
+    return [
+        json.loads(block) for block in
+        re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    ]
+
+
+def test_every_sitemap_page_is_public_and_has_consistent_metadata():
+    client = TestClient(app, follow_redirects=False)
+    sitemap = ET.fromstring(client.get("/sitemap.xml").content)
+    directory = client.get("/sitemap").text
+    assert 'href="/sitemap"' in client.get("/").text
+    for loc in sitemap.findall(".//{*}loc"):
+        assert loc.text.startswith(PUBLIC_BASE_URL + "/")
+        path = loc.text[len(PUBLIC_BASE_URL):]
+        if path != "/sitemap":
+            assert f'href="{path}"' in directory, path
+        page = client.get(path)
+        assert page.status_code == 200, path
+        assert "noindex" not in page.headers.get("x-robots-tag", "").lower(), path
+        assert f'<link rel="canonical" href="{loc.text}">' in page.text, path
+        assert f'<meta property="og:url" content="{loc.text}">' in page.text, path
+        entities = [entry for schema in _schemas(page.text) for entry in schema.get("@graph", [])]
+        assert any(e.get("@type") == "WebPage" and e["url"] == loc.text for e in entities), path
+        if path.startswith("/coding/problems/"):
+            assert "Show a hint" in page.text, path
+            assert 'href="/interview"' in page.text, path
+            assert "hidden_tests" not in page.text, path
+
+
+def test_coding_editor_and_public_guide_share_canonical_breadcrumbs():
+    client = TestClient(app)
+    path = "/coding/problems/longest-consecutive-sequence"
+    for url in (path, "/coding?problem=longest-consecutive-sequence"):
+        schemas = _schemas(client.get(url).text)
+        crumbs = next(s["itemListElement"] for s in schemas if s.get("@type") == "BreadcrumbList")
+        assert [item["item"] for item in crumbs] == [
+            PUBLIC_BASE_URL + suffix for suffix in ("/", "/coding/problems", path)
+        ]
+        page = next(e for s in schemas for e in s.get("@graph", []) if e["@type"] == "WebPage")
+        assert page["url"] == PUBLIC_BASE_URL + path
+        assert page["@id"] == page["url"] + "#webpage"
+
+
+def test_practice_content_and_portfolio_projects_link_both_ways():
+    assert set(HINTS) == {p["id"] for p in DEFAULT_PROBLEMS}
+    assert len(set(HINTS.values())) == len(HINTS)
+    assert {"house-robber", "task-scheduler", "longest-palindromic-substring"} <= WALKTHROUGHS.keys()
+    client = TestClient(app)
+    for track in get_all_tracks():
+        path = "/roadmap/" + track["slug"]
+        roadmap = client.get(path).text
+        assert track["project"]["title"] in roadmap
+        for key in track["project"]["problems"]:
+            problem_path = "/coding/problems/" + key
+            assert f'href="{problem_path}"' in roadmap
+            guide = client.get(problem_path).text
+            assert f'href="{path}"' in guide
+            assert "Worked example and complexity" in guide
+
+
+def test_public_resume_and_interview_guides_link_to_each_other():
+    client = TestClient(app)
+    resume = client.get("/resume").text
+    interview = client.get("/interview").text
+    assert "<h1>Free ATS resume checker</h1>" in resume
+    assert "free daily limit" in resume and 'href="/interview"' in resume
+    assert "<h1>AI mock interview practice</h1>" in interview
+    assert 'id="practice-question"' in interview and 'href="/resume"' in interview
 
 
 def test_unknown_route_returns_real_404():

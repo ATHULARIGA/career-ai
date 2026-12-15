@@ -635,6 +635,24 @@
       {% endfor %}
     </section>
 
+    {% if track.project %}
+    <section class="rm-faq-section" aria-labelledby="portfolio-project">
+      <h2 class="rm-section-title" id="portfolio-project">{{ track.project.title }}</h2>
+      <div class="rm-faq-item">
+        <p class="rm-faq-a">{{ track.project.exercise }}</p>
+        <h3 class="rm-faq-q">What to put on your resume</h3>
+        <p class="rm-faq-a">{{ track.project.evidence }} Compare your bullet with the <a href="/resume/demo">sample resume report</a>.</p>
+        <h3 class="rm-faq-q">Interview question</h3>
+        <p class="rm-faq-a">{{ track.project.question }} <a href="/interview">Practice a mock interview</a></p>
+      </div>
+      <div class="rm-explore-chips">
+        {% for problem in practice_problems %}
+        <a class="rr-chip rm-explore-chip" href="/coding/problems/{{ problem.id }}">{{ problem.title }} →</a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
     <!-- Frequently Asked Questions (FAQ) -->
     <section class="rm-faq-section">
       <h2 class="rm-section-title">Frequently Asked Questions</h2>

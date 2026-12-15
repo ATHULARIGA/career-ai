@@ -25,6 +25,8 @@ from routers.billing import (
     ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting
+from services.coding.practice_guides import HINTS, WALKTHROUGHS
+from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
 
 router = APIRouter()
 CURATED_CODING_PROBLEMS = {problem["id"]: problem for problem in DEFAULT_PROBLEMS}
@@ -126,8 +128,6 @@ Sitemap: {PUBLIC_BASE_URL}/sitemap.xml
 
 @router.api_route("/sitemap.xml", methods=["GET", "HEAD"])
 def sitemap_xml():
-    from services.roadmap.roadmap_tracks import get_all_tracks
-
     base = PUBLIC_BASE_URL
     static_urls = [
         ("/", "weekly", "1.0"),
@@ -175,12 +175,14 @@ def sitemap_xml():
 
 @router.api_route("/sitemap", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def html_sitemap(request: Request):
-    return templates.TemplateResponse(request=request, name="sitemap.html", context={"request": request})
+    return templates.TemplateResponse(
+        request=request, name="sitemap.html",
+        context={"request": request, "problems": CURATED_CODING_PROBLEMS.values()},
+    )
 
 
 @router.api_route("/roadmap", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def roadmap_index(request: Request):
-    from services.roadmap.roadmap_tracks import get_all_tracks
     tracks = get_all_tracks()
     return templates.TemplateResponse(
         request=request,
@@ -191,14 +193,19 @@ def roadmap_index(request: Request):
 
 @router.api_route("/roadmap/{slug}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def roadmap_detail(request: Request, slug: str):
-    from services.roadmap.roadmap_tracks import get_track_by_slug
     track = get_track_by_slug(slug)
     if not track:
         raise HTTPException(status_code=404)
     return templates.TemplateResponse(
         request=request,
         name="roadmap_detail.html",
-        context={"request": request, "track": track}
+        context={
+            "request": request,
+            "track": track,
+            "practice_problems": [
+                CURATED_CODING_PROBLEMS[key] for key in track.get("project", {}).get("problems", [])
+            ],
+        },
     )
 
 
@@ -275,8 +282,6 @@ def theme_tokens_css(request: Request, domain: str = "animejs.com", refresh: boo
 
 @router.api_route("/llms-full.txt", methods=["GET", "HEAD"])
 def llms_full_txt():
-    from services.roadmap.roadmap_tracks import get_all_tracks
-
     base = PUBLIC_BASE_URL
     track_lines = "\n".join(
         f"- [{t.get('title', t.get('slug', ''))}]({base}/roadmap/{t.get('slug', '')}): {t.get('tagline', t.get('description', 'Role-specific skill roadmap and interview milestones.'))}"
@@ -926,14 +931,27 @@ def coding_problem_detail(request: Request, problem_id: str):
         raise HTTPException(status_code=404)
 
     tags = set(problem["tags"])
-    related = [
+    candidates = [
         candidate for candidate in CURATED_CODING_PROBLEMS.values()
         if candidate["id"] != problem_id and tags.intersection(candidate["tags"])
-    ][:3]
+    ]
+    # Prefer shared techniques over a single broad tag such as Array.
+    related = sorted(
+        candidates,
+        key=lambda other: (len(tags.intersection(other["tags"])), other["difficulty"] == problem["difficulty"]),
+        reverse=True,
+    )[:3]
+    tracks = [
+        track for track in get_all_tracks()
+        if problem_id in track.get("project", {}).get("problems", [])
+    ]
     return templates.TemplateResponse(
         request=request,
         name="coding_problem_detail.html",
-        context={"problem": problem, "related_problems": related},
+        context={
+            "problem": problem, "related_problems": related, "tracks": tracks,
+            "hint": HINTS.get(problem_id), "walkthrough": WALKTHROUGHS.get(problem_id),
+        },
     )
 
 

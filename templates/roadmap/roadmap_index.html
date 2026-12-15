@@ -515,7 +515,7 @@
           <div class="rm-prep-title">Interview Problems →</div>
           <div class="rm-prep-desc">Solve high-signal data structures and pattern challenges in the sandbox.</div>
         </a>
-        <a href="/interview/new" class="rm-prep-card">
+        <a href="{{ '/interview/new' if request.session.get('user_email') else '/interview' }}" class="rm-prep-card">
           <div class="rm-prep-step">03 · Mock Interview</div>
           <div class="rm-prep-title">AI Interview Simulator →</div>
           <div class="rm-prep-desc">Test your depth with role-calibrated follow-ups and a hiring verdict.</div>

@@ -90,6 +90,10 @@
   .theme-dark .sm-list li p {
     color: #d5d3d1;
   }
+  .sm-problems { margin-top: 24px; }
+  .sm-problems summary { padding: 10px 0; cursor: pointer; font-weight: 600; }
+  .sm-problems ul { columns: 16rem; }
+  .sm-problems li { break-inside: avoid; }
 </style>
 {% endblock %}
 
@@ -191,11 +195,28 @@
           <p>Usage rights, service warranties, and platform guidelines.</p>
         </li>
         <li>
+          <a href="/feedback">Share feedback</a>
+          <p>Report an issue or suggest an improvement.</p>
+        </li>
+        <li>
           <a href="/healthz">System Health</a>
-          <p>Live platform uptime, database status, and operational latency.</p>
+          <p>Check the current service status.</p>
         </li>
       </ul>
     </div>
   </div>
+  <section class="sm-section sm-problems" aria-labelledby="practice-by-topic">
+    <h2 id="practice-by-topic">Coding problems by topic</h2>
+    {% for tag, group in problems | groupby('tags.0') %}
+    <details>
+      <summary>{{ tag }} ({{ group | length }})</summary>
+      <ul class="sm-list">
+        {% for problem in group | sort(attribute='title') %}
+        <li><a href="/coding/problems/{{ problem.id }}">{{ problem.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endfor %}
+  </section>
 </div>
 {% endblock %}

@@ -79,8 +79,8 @@
       },
       {
         "@type": "WebPage",
-        "@id": "{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}#webpage",
-        "url": "{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}",
+        "@id": {{ (self.canonical() | trim ~ '#webpage') | tojson }},
+        "url": {{ self.canonical() | trim | tojson }},
         "name": {{ self.title() | striptags | trim | tojson }},
         "description": {{ self.meta_desc() | striptags | trim | tojson }},
         "isPartOf": {"@id": "{{ PUBLIC_BASE_URL }}/#website"},
@@ -101,13 +101,28 @@
         "position": 1,
         "name": "Home",
         "item": "{{ PUBLIC_BASE_URL }}/"
-      }{% set _segs = request.url.path.strip('/').split('/') %}{% for _seg in _segs if _seg %},
+      }{% set _path = (self.canonical() | trim)[PUBLIC_BASE_URL|length:] %}
+      {% if _path == '/coding/problems' or _path.startswith('/coding/problems/') %}
+      ,{
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Coding problems",
+        "item": "{{ PUBLIC_BASE_URL }}/coding/problems"
+      }{% if problem is defined and _path != '/coding/problems' %},{
+        "@type": "ListItem",
+        "position": 3,
+        "name": {{ problem.title | tojson }},
+        "item": {{ self.canonical() | trim | tojson }}
+      }{% endif %}
+      {% else %}
+      {% set _segs = _path.strip('/').split('/') %}{% for _seg in _segs if _seg %},
       {
         "@type": "ListItem",
         "position": {{ loop.index + 1 }},
         "name": {{ _seg.replace('-', ' ').title() | tojson }},
-        "item": "{{ PUBLIC_BASE_URL }}/{{ _segs[:loop.index] | join('/') }}"
+        "item": {{ (PUBLIC_BASE_URL ~ '/' ~ (_segs[:loop.index] | join('/'))) | tojson }}
       }{% endfor %}
+      {% endif %}
     ]
   }
   </script>
@@ -200,7 +215,7 @@
     <div class="nav-links" id="navLinks">
       {% set p = request.url.path %}
       <a href="/resume" class="{{ 'nav-active' if p.startswith('/resume') or p == '/review' else '' }}" {{ 'aria-current="page"' if p.startswith('/resume') or p == '/review' else '' }}>Resume Review</a>
-      <a href="/interview/new" class="{{ 'nav-active' if p.startswith('/interview') else '' }}" {{ 'aria-current="page"' if p.startswith('/interview') else '' }}>Mock Interview</a>
+      <a href="{{ '/interview/new' if request.session.get('user_email') else '/interview' }}" class="{{ 'nav-active' if p.startswith('/interview') else '' }}" {{ 'aria-current="page"' if p.startswith('/interview') else '' }}>Mock Interview</a>
       <a href="/coding/problems" class="{{ 'nav-active' if p.startswith('/coding') else '' }}" {{ 'aria-current="page"' if p.startswith('/coding') else '' }}>Coding Practice</a>
       <a href="/roadmap" class="{{ 'nav-active' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}" {{ 'aria-current="page"' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}>Career Roadmaps</a>
       <a href="/book-call" class="{{ 'nav-active' if p.startswith('/book-call') else '' }}" {{ 'aria-current="page"' if p.startswith('/book-call') else '' }}>Mentorship</a>
@@ -272,6 +287,8 @@
         <span>ResuMate</span>
       </a>
       <div class="app-footer-links">
+        <a href="/sitemap">Site map</a>
+        <span class="app-footer-dot">•</span>
         <a href="/privacy">Privacy Policy</a>
         <span class="app-footer-dot">•</span>
         <a href="/terms">Terms of Service</a>

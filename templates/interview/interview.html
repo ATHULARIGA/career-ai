@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% block title %}AI Mock Interview Practice & Behavioral Simulator | ResuMate{% endblock %}
-{% block meta_desc %}Simulate technical, behavioral, and system design mock interviews with an adaptive conversational AI interviewer.{% endblock %}
+{% block meta_desc %}Practice technical, behavioral and system design interviews by voice or text. Try a sample question, then sign in for AI feedback on your answers.{% endblock %}
 {% block og_title %}AI Mock Interview Practice & Behavioral Simulator | ResuMate{% endblock %}
 {% block og_desc %}Practice realistic back-and-forth mock interview rounds with real-time feedback and scoring.{% endblock %}
 {% block extra_head %}
@@ -127,6 +127,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 .iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
 .iv-organizer { display:flex; align-items:center; gap:14px; padding-top:20px; margin-top:20px; border-top:1px solid var(--ui-border); }
 .iv-organizer svg { flex:none; color:var(--ui-text); }
+.iv-practice { margin-top: 24px; line-height: 1.6; }
+.iv-practice h2 { font-size: 1.2rem; }
+.iv-practice p { margin: 10px 0; }
 .iv-organizer p { margin:3px 0 0; font-size:.9rem; color:var(--ui-text-muted); }
 .iv-organizer a { margin-left:auto; text-decoration:none; white-space:nowrap; text-align:center; }
 @media(max-width:600px) {
@@ -1651,7 +1654,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
 <section class="rr-page" id="ivPageWrap">
   <div class="rr-container">
     <div class="rr-header" id="ivHeader">
-      <h1>AI Mock Interview</h1>
+      <h1>{{ 'AI Mock Interview' if signed_in else 'AI mock interview practice' }}</h1>
       <p>Practice an interview by voice or text and get feedback on your answers.</p>
     </div>
 
@@ -1806,6 +1809,13 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       <div><strong>Interview assessments</strong><p>Invite candidates to a timed interview and review their results.</p></div>
       <a class="cs-action-btn" href="/interview/assessments">Create assessment →</a>
     </div>
+    {% else %}
+    <section class="iv-practice" aria-labelledby="practice-question">
+      <h2 id="practice-question">Try a behavioral interview question</h2>
+      <p><strong>Tell me about a time a release went wrong. How did you decide whether to roll back?</strong></p>
+      <p>Take a minute to describe who was affected, the signal you saw and the decision you made. Finish with how you checked the result. For a follow-up, explain what would have changed your decision.</p>
+      <p>Choose a project from your <a href="/resume">resume review</a>, or practice a technical answer by explaining how the <a href="/coding/problems/task-scheduler">Task Scheduler</a> handles idle time.</p>
+    </section>
     {% endif %}
   </div>
 
