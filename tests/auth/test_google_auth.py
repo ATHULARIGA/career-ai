@@ -82,7 +82,9 @@ def test_google_callback_registers_new_user_and_logs_in():
         # 2. Callback with valid state and code
         cb_resp = client.get(f"/auth/google/callback?code=mock_auth_code&state={state}", follow_redirects=False)
         assert cb_resp.status_code in (302, 303)
-        assert "/?auth=success" in cb_resp.headers.get("location", "")
+        # New Google accounts are routed through the signup confirmation state
+        # so the UI can distinguish first-time onboarding from a returning login.
+        assert "/?auth=signup&provider=google" in cb_resp.headers.get("location", "")
         landing = client.get(cb_resp.headers["location"]).text
         assert 'aria-label="Google account for Google Test Candidate"' in landing
         assert f'<small>{test_email}</small>' in landing
