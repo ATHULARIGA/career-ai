@@ -11316,6 +11316,58 @@ body {
     width: 100%;
   }
 }
+
+/* Account Hub Quick Nav & Full-Width Danger Bar */
+.acc-quick-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acc-quick-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  background: var(--ui-surface, #ffffff);
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.acc-quick-nav a:hover {
+  border-color: #0f172a;
+  color: #0f172a;
+}
+.theme-dark .acc-quick-nav a {
+  background: #201f1d;
+  border-color: #454340;
+  color: #d5d3d1;
+  border-radius: 6px;
+}
+.theme-dark .acc-quick-nav a:hover {
+  border-color: var(--brand-accent, #ff4b4b);
+  color: #ffffff;
+}
+.acc-danger-bar {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.acc-danger-copy {
+  flex: 1 1 420px;
+  display: grid;
+  gap: 4px;
+}
+.acc-danger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
 @media print {
   .navbar,
   .app-footer,

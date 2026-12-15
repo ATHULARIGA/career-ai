@@ -38,6 +38,17 @@
       </div>
     </div>
 
+    <!-- Quick Section Jump Nav -->
+    <nav class="acc-quick-nav" aria-label="Account sections">
+      <a href="#account-preferences">Career Preferences</a>
+      {% if coding_profile %}
+      <a href="#shareProfileCard">Public DSA Profile</a>
+      {% endif %}
+      <a href="#account-resumes">Resumes &amp; Audits</a>
+      <a href="#account-interviews">Interviews &amp; Mentorship</a>
+      <a href="#account-security">Security</a>
+    </nav>
+
     {% if status == "memory-saved" %}
     <p class="acc-status-msg" role="status">
       Personal preferences updated successfully.
@@ -90,11 +101,11 @@
       </div>
     </div>
 
-    <!-- Bottom 2-Column Workspace Grid -->
+    <!-- Balanced 2-Column Workspace Grid -->
     <div class="acc-layout">
-      <!-- Left Column: Career Preferences + Security & Danger Zone -->
+      <!-- Left Column: Career Preferences, Public DSA Sharing & Security -->
       <div class="acc-col">
-        <div class="rr-form acc-section" data-motion-section>
+        <div id="account-preferences" class="rr-form acc-section" data-motion-section>
           <div class="acc-section-head">
             <h2 class="acc-section-title">Personal Career Preferences</h2>
           </div>
@@ -119,7 +130,14 @@
           </form>
         </div>
 
-        <div class="rr-form acc-section" data-motion-section>
+        {% if coding_profile %}
+        {% set share_next_url = '/account#shareProfileCard' %}
+        {% set share_is_demo = is_demo %}
+        {% set share_in_account = true %}
+        {% include "_share_profile_card.html" %}
+        {% endif %}
+
+        <div id="account-security" class="rr-form acc-section" data-motion-section>
           <div class="acc-security-row">
             <div>
               <h2 class="acc-section-title">Security &amp; Password</h2>
@@ -128,35 +146,11 @@
             <a href="/forgot-password" class="btn-secondary" style="text-decoration:none; white-space:nowrap;">Reset Password</a>
           </div>
         </div>
-
-        <div class="rr-form acc-danger-section">
-          <div class="acc-section-head">
-            <h2 class="acc-danger-title">Danger Zone</h2>
-          </div>
-          <p class="acc-danger-desc">
-            Deleting your account permanently removes your profile, saved resumes, interviews, and progress history.
-          </p>
-          {% if is_demo %}
-          <div>
-            <button type="button" class="acc-delete-btn" disabled title="Disabled in demo preview" style="opacity:0.48; cursor:not-allowed;">Delete Account</button>
-          </div>
-          {% else %}
-          <form id="accDeleteForm" action="/account/delete" method="post">
-            <button type="button" id="accDeleteTrigger" class="acc-delete-btn" onclick="toggleDeleteConfirm(true)">
-              Delete Account
-            </button>
-            <div id="accDeleteConfirm" class="acc-confirm-row" hidden>
-              <button type="submit" class="acc-delete-btn">Confirm Permanent Delete</button>
-              <button type="button" class="btn-secondary" onclick="toggleDeleteConfirm(false)">Cancel</button>
-            </div>
-          </form>
-          {% endif %}
-        </div>
       </div>
 
       <!-- Right Column: Saved Resumes & Audits + Interviews & Mentorship -->
       <div class="acc-col">
-        <div class="rr-form acc-section" data-motion-section>
+        <div id="account-resumes" class="rr-form acc-section" data-motion-section>
           <div class="acc-section-head">
             <h2 class="acc-section-title">Resumes &amp; ATS Audits ({{ saved_resumes_total or 0 }})</h2>
             <a href="/resume" class="acc-section-link">Open Resume Tool &rarr;</a>
@@ -196,7 +190,7 @@
           {% endif %}
         </div>
 
-        <div class="rr-form acc-section" data-motion-section>
+        <div id="account-interviews" class="rr-form acc-section" data-motion-section>
           <div class="acc-section-head">
             <h2 class="acc-section-title">Mock Interviews</h2>
             <a href="/interview/new" class="acc-section-link">New Interview &rarr;</a>
@@ -241,14 +235,32 @@
             {% endif %}
           </div>
         </div>
-
-        {% if coding_profile %}
-        {% set share_next_url = '/account#shareProfileCard' %}
-        {% set share_is_demo = is_demo %}
-        {% set share_in_account = true %}
-        {% include "_share_profile_card.html" %}
-        {% endif %}
       </div>
+    </div>
+
+    <!-- Bottom Danger Zone Bar -->
+    <div class="rr-form acc-danger-section acc-danger-bar">
+      <div class="acc-danger-copy">
+        <h2 class="acc-danger-title">Danger Zone</h2>
+        <p class="acc-danger-desc">
+          Deleting your account permanently removes your profile, saved resumes, interviews, coding profile, and progress history.
+        </p>
+      </div>
+      {% if is_demo %}
+      <div>
+        <button type="button" class="acc-delete-btn" disabled title="Disabled in demo preview" style="opacity:0.48; cursor:not-allowed;">Delete Account</button>
+      </div>
+      {% else %}
+      <form id="accDeleteForm" action="/account/delete" method="post" class="acc-danger-actions">
+        <button type="button" id="accDeleteTrigger" class="acc-delete-btn" onclick="toggleDeleteConfirm(true)">
+          Delete Account
+        </button>
+        <div id="accDeleteConfirm" class="acc-confirm-row" hidden>
+          <button type="submit" class="acc-delete-btn">Confirm Permanent Delete</button>
+          <button type="button" class="btn-secondary" onclick="toggleDeleteConfirm(false)">Cancel</button>
+        </div>
+      </form>
+      {% endif %}
     </div>
   </div>
 </section>

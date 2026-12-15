@@ -28,7 +28,7 @@
     <a href="/coding/u/demo" class="btn-secondary cp-header-btn" style="font-size:0.82rem; padding:7px 10px;">Demo</a>
   </div>
 
-  <details class="cp-share-details" {% if profile_status or share_in_account %}open{% endif %}>
+  <details class="cp-share-details" {% if profile_status %}open{% endif %}>
     <summary>Customize &amp; Visibility</summary>
     <form id="cpProfileForm" method="post" action="/coding/profile" class="cp-share-form" onsubmit="return saveCpProfileAjax(event, this)">
       <input type="hidden" name="next_url" value="{{ share_next_url or '/account#shareProfileCard' }}">
