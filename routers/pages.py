@@ -91,17 +91,19 @@ def healthz():
 @router.api_route("/robots.txt", methods=["GET", "HEAD"], response_class=PlainTextResponse)
 def robots_txt():
     content = f"""User-agent: *
-Allow: /
 Disallow: /admin/
 Disallow: /admin
 Disallow: /admin-login
 Disallow: /admin-delete/
 Disallow: /api/
+Disallow: /coding/submit
+Disallow: /coding/api/
 Disallow: /login
 Disallow: /signup
 Disallow: /account
 Disallow: /forgot-password
 Disallow: /reset-password
+Allow: /
 
 User-agent: GPTBot
 Allow: /

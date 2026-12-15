@@ -3,6 +3,7 @@
 import json
 import re
 import xml.etree.ElementTree as ET
+from urllib.robotparser import RobotFileParser
 
 from starlette.testclient import TestClient
 
@@ -109,6 +110,23 @@ def test_robots_txt_allows_ai_crawlers_and_blocks_private_paths():
     assert "Disallow: /account" in body
     assert "Allow: /admin-login" not in body
     assert "Sitemap: http" in body
+
+
+def test_googlebot_can_crawl_coding_guides_and_editor_but_skips_actions():
+    client = TestClient(app, follow_redirects=False)
+    rules = RobotFileParser()
+    rules.parse(client.get("/robots.txt").text.splitlines())
+    sitemap = ET.fromstring(client.get("/sitemap.xml").content)
+    for loc in sitemap.findall(".//{*}loc"):
+        assert rules.can_fetch("Googlebot", loc.text), loc.text
+
+    for path in ("/coding/submit", "/coding/api/submit", "/coding/api/run", "/coding/api/ai-review"):
+        assert not rules.can_fetch("Googlebot", PUBLIC_BASE_URL + path), path
+        assert client.get(path).status_code == 405
+
+    editor = "/coding?problem=fizzbuzz"
+    assert rules.can_fetch("Googlebot", PUBLIC_BASE_URL + editor)
+    assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}/coding/problems/fizzbuzz">' in client.get(editor).text
 
 
 def test_sitemap_lists_the_public_acquisition_pages():
