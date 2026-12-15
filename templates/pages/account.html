@@ -240,6 +240,24 @@
             <p class="acc-empty-note">No upcoming 1:1 mentor sessions scheduled.</p>
             {% endif %}
           </div>
+
+          {% if coding_profile %}
+          <div class="acc-subdivider">
+            <div class="acc-section-head">
+              <h3 class="acc-section-title" style="font-size:1.02rem;">Shareable DSA Profile</h3>
+              <a href="{{ '/coding/u/demo' if is_demo else '/coding/problems#shareProfileCard' }}" class="acc-section-link">{{ 'View Demo →' if is_demo else 'Customize →' }}</a>
+            </div>
+            <div class="acc-hub-list">
+              <a href="{{ '/coding/u/demo' if is_demo else '/coding/u/' ~ coding_profile.handle }}" class="acc-hub-item">
+                <div class="acc-hub-main">
+                  <p class="acc-hub-title">/coding/u/{{ 'demo' if is_demo else coding_profile.handle }}</p>
+                  <p class="acc-hub-sub">{{ coding_profile.headline or 'Verified coding achievements & readiness link' }}</p>
+                </div>
+                <span class="acc-hub-pill">{{ 'Public' if coding_profile.is_public else 'Private' }}</span>
+              </a>
+            </div>
+          </div>
+          {% endif %}
         </div>
       </div>
     </div>

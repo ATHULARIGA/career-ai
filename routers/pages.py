@@ -522,10 +522,21 @@ def account_page(request: Request):
             {"session_id": "demo-2", "topic": "Python", "difficulty": "intermediate", "overall_score": 0.0, "finished": False},
         ]
         quota = {"plan": "premium", "limit": None, "remaining": None}
+        coding_profile = {
+            "handle": "demo",
+            "display_name": "Alex Rivera",
+            "headline": "Senior Backend & Distributed Systems Candidate",
+            "github_url": "https://github.com/example-dev",
+            "linkedin_url": "",
+            "is_public": True,
+        }
+        coding_share_url = f"{str(request.base_url).rstrip('/')}/coding/u/demo"
     else:
         if is_admin_session(request):
             return RedirectResponse("/admin", status_code=303)
         plan = current_user_plan(request)
+        coding_profile = None
+        coding_share_url = ""
         memory = {"target_role": "", "target_company": "", "focus_area": ""}
         progress = {
             "resume_runs_7d": 0,
@@ -578,6 +589,18 @@ def account_page(request: Request):
             logger.warning("account_snapshot_failed user=%s err=%s", user_email, str(account_error))
         finally:
             conn.close()
+        try:
+            from services.coding.coding_profile import get_or_init_coding_profile
+
+            coding_profile = get_or_init_coding_profile(
+                user_email,
+                user_name=user_name,
+                default_headline=memory.get("target_role") or "",
+            )
+            if coding_profile:
+                coding_share_url = f"{str(request.base_url).rstrip('/')}/coding/u/{coding_profile['handle']}"
+        except Exception:
+            coding_profile = None
 
     next_text = str(progress.get("next_action") or "").lower()
     if "coding" in next_text:
@@ -609,6 +632,8 @@ def account_page(request: Request):
             "my_bookings_total": len(my_bookings),
             "quota": quota,
             "premium_expires_ts": premium_expires_ts,
+            "coding_profile": coding_profile,
+            "coding_share_url": coding_share_url,
             "status": (request.query_params.get("status") or "").strip().lower(),
         },
     )
@@ -915,6 +940,11 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
     import random
     from collections import Counter
     from services.coding.coding_platform import get_user_problem_statuses
+    from services.coding.coding_profile import (
+        HIGH_FREQ_PROBLEM_IDS as _HIGH_FREQ_IDS,
+        compute_coding_progress_and_plans,
+        get_or_init_coding_profile,
+    )
 
     if request.method == "GET":
         background_tasks.add_task(log_event, "page_view", "coding_problem_list", metadata={"path": "/coding/problems"})
@@ -922,36 +952,20 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
     topic = (topic or "").strip()
     all_problems = get_all_problems()
     c_sets = company_sets()
+    user_email = (request.session.get("user_email") or "").strip().lower()
     statuses = get_user_problem_statuses(
-        user_email=request.session.get("user_email", ""),
+        user_email=user_email,
         session_attempts=request.session.get("coding_attempts", []),
     )
 
-    by_diff = {"Easy": [0, 0], "Medium": [0, 0], "Hard": [0, 0]}
+    progress, study_plans, problem_plans = compute_coding_progress_and_plans(all_problems, statuses)
     tag_counter: Counter = Counter()
     unsolved_ids = []
     for p in all_problems:
-        diff_label = str(p.get("difficulty") or "Easy").capitalize()
-        if diff_label not in by_diff:
-            diff_label = "Hard"
-        by_diff[diff_label][1] += 1
-        if statuses.get(p["id"]) == "solved":
-            by_diff[diff_label][0] += 1
-        else:
+        if statuses.get(p["id"]) != "solved":
             unsolved_ids.append(p["id"])
         for t in p.get("tags") or []:
             tag_counter[str(t)] += 1
-
-    total_count = len(all_problems)
-    solved_count = sum(1 for p in all_problems if statuses.get(p["id"]) == "solved")
-    attempted_count = sum(1 for p in all_problems if statuses.get(p["id"]) == "attempted")
-    progress = {
-        "total": total_count,
-        "solved": solved_count,
-        "attempted": attempted_count,
-        "pct": round((solved_count / total_count) * 100) if total_count else 0,
-        "by_difficulty": by_diff,
-    }
     pick_random_id = random.choice(unsolved_ids) if unsolved_ids else (all_problems[0]["id"] if all_problems else "")
     today_date = datetime.date.today()
     daily_challenge = all_problems[today_date.toordinal() % len(all_problems)] if all_problems else None
@@ -962,16 +976,6 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
         for pid in pids:
             problem_companies.setdefault(str(pid), []).append(cname)
 
-    _HIGH_FREQ_IDS = {
-        "two-sum-indices", "lru-cache-ops", "valid-parentheses", "longest-substring-no-repeat",
-        "coin-change-min", "merge-two-sorted", "climbing-stairs", "max-subarray-sum", "group-anagrams",
-        "contains-duplicate", "top-k-frequent-elements", "three-sum", "container-with-most-water",
-        "trapping-rain-water", "best-time-buy-sell-stock", "minimum-window-substring", "daily-temperatures",
-        "search-rotated-sorted-array", "koko-eating-bananas", "reverse-linked-list", "merge-k-sorted-lists",
-        "invert-binary-tree", "binary-tree-level-order", "validate-bst", "merge-intervals",
-        "meeting-rooms-ii", "number-of-islands", "rotting-oranges", "course-schedule", "house-robber",
-        "word-break", "longest-increasing-subsequence", "edit-distance", "subarray-sum-equals-k",
-    }
     problem_freq: dict[str, tuple[str, int]] = {}
     for p in all_problems:
         pid = p["id"]
@@ -999,34 +1003,21 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
         stage_pids = [p["id"] for p in all_problems if any(str(tag).lower() in {str(t).lower() for t in stage["topics"]} for tag in p.get("tags", []))]
         solved = sum(1 for pid in stage_pids if statuses.get(pid) == "solved")
         playlist_stage_progress.append({**stage, "total": len(stage_pids), "solved": solved, "pct": round((solved / len(stage_pids)) * 100) if stage_pids else 0})
-    _plan_specs = [
-        ("top-interview", "Top Interview", "Must-know high-frequency questions", lambda p: p["id"] in _HIGH_FREQ_IDS),
-        ("easy-starter", "Easy Starter", "Build core fluency step by step", lambda p: str(p.get("difficulty", "")).lower() == "easy"),
-        ("graphs-dp", "Graphs & DP", "Master recursion, BFS/DFS & DP", lambda p: any(t in ("DP", "Graph", "DFS", "BFS") for t in p.get("tags", []))),
-        ("arrays-window", "Arrays & Window", "Two pointers, sliding window & maps", lambda p: any(t in ("Array", "Two Pointers", "Sliding Window", "Hash Map") for t in p.get("tags", []))),
-        ("dsa-8-week", "8-Week DSA Playlist", "Arrays to graphs, recursion, DP & timed mocks", lambda p: any(
-            t in ("Array", "String", "Hash Map", "Two Pointers", "Sorting", "Binary Search", "Linked List", "Stack", "Queue", "Tree", "Binary Tree", "BST", "Graph", "DFS", "BFS", "Recursion", "DP")
-            for t in p.get("tags", [])
-        )),
-    ]
-    study_plans = []
-    problem_plans: dict[str, list[str]] = {}
-    for slug, title, subtitle, pred in _plan_specs:
-        pids = [p["id"] for p in all_problems if pred(p)]
-        if slug == "easy-starter":
-            pids = pids[:25]
-        solved_in_plan = sum(1 for pid in pids if statuses.get(pid) == "solved")
-        pct = round((solved_in_plan / len(pids)) * 100) if pids else 0
-        study_plans.append({
-            "slug": slug,
-            "title": title,
-            "subtitle": subtitle,
-            "total": len(pids),
-            "solved": solved_in_plan,
-            "pct": pct,
-        })
-        for pid in pids:
-            problem_plans.setdefault(pid, []).append(slug)
+
+    coding_profile = None
+    coding_share_url = ""
+    if request.session.get("user_id") and not is_admin_session(request) and user_email:
+        try:
+            mem = get_user_memory(user_email)
+            coding_profile = get_or_init_coding_profile(
+                user_email,
+                user_name=request.session.get("user_name") or "",
+                default_headline=mem.get("target_role") or "",
+            )
+            if coding_profile:
+                coding_share_url = f"{str(request.base_url).rstrip('/')}/coding/u/{coding_profile['handle']}"
+        except Exception:
+            coding_profile = None
 
     qv = (q or "").strip().lower()
     dv = (difficulty or "All").strip().lower()
@@ -1093,6 +1084,10 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
             "pick_random_id": pick_random_id,
             "daily_challenge": daily_challenge,
             "daily_date": today_date.isoformat(),
+            "coding_profile": coding_profile,
+            "coding_share_url": coding_share_url,
+            "profile_status": (request.query_params.get("profile_status") or "").strip().lower(),
+            "profile_msg": (request.query_params.get("profile_msg") or "").strip(),
         },
     )
 
