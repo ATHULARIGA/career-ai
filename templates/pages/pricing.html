@@ -1,8 +1,44 @@
 {% extends "layout.html" %}
 {% block title %}ResuMate Pricing & Premium Plan | Unlimited Career AI{% endblock %}
-{% block meta_desc %}Upgrade to ResuMate Premium for unlimited ATS resume audits, advanced mock interview loops, and comprehensive career roadmaps.{% endblock %}
+{% block meta_desc %}Transparent one-time pass pricing for ResuMate Premium: unlimited ATS resume audits, extended 5–8 round mock interviews, Pressure Test mode, and custom AI roadmaps.{% endblock %}
 {% block og_title %}ResuMate Pricing & Premium Plan | Unlimited Career AI{% endblock %}
-{% block og_desc %}Unlock unlimited resume audits, multi-round mock interviews, and career roadmap deep dives.{% endblock %}
+{% block og_desc %}Compare Starter Free vs ResuMate Premium. Unlock unlimited resume audits, extended mock interviews, and custom AI skill maps with zero recurring billing.{% endblock %}
+
+{% block extra_schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does ResuMate Premium auto-renew?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": {{ ("No. Upgrading is a one-time ₹" ~ razorpay_amount_inr ~ " pass" ~ (" valid for " ~ razorpay_days ~ " days" if razorpay_days else "") ~ " with zero recurring autopay charges.") | tojson }}
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How quickly does Premium unlock after payment?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Payments completed via Razorpay Checkout unlock Premium immediately after signature verification. Manual UPI reference submissions are activated once verified by an admin."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which payment methods are supported?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can pay securely with UPI apps, credit or debit cards, and netbanking through Razorpay Checkout, or submit a manual UPI transaction reference for review."
+      }
+    }
+  ]
+}
+</script>
+{% endblock %}
+
 {% block content %}
 {% if status == "payment-success" and user_plan == "premium" %}
 <script>
@@ -13,189 +49,488 @@
   });
 </script>
 {% endif %}
-<section class="rr-page">
-  <div class="rr-container" style="max-width: 820px;">
-    <div class="rr-header">
-      <p class="rr-eyebrow">Pricing & Upgrade</p>
-      <h1>ResuMate Premium Access</h1>
-      <p>Unlock unlimited ATS resume reviews, advanced multi-round mock interviews, and deep career insights.</p>
-      <div class="rr-chip-row">
-        <span class="rr-chip">Unlimited ATS Reviews</span>
-        <span class="rr-chip">Full Interview Loops</span>
-        <span class="rr-chip">Deep Roadmap Insights</span>
+
+{% set is_premium = (user_plan or "free") == "premium" %}
+
+<section class="rr-page pr-page">
+  <div class="pr-container">
+    <!-- Hero Header -->
+    <header class="rr-header pr-header">
+      <div class="pr-hero-eyebrow-row">
+        <p class="rr-eyebrow">Pricing &amp; Plans</p>
+        <span class="pr-billing-pill">
+          {% if razorpay_days %}₹{{ razorpay_amount_inr }} / {{ razorpay_days }}-day one-time pass{% else %}₹{{ razorpay_amount_inr }} one-time pass{% endif %}
+        </span>
+      </div>
+      <h1>Invest once. Prepare without limits.</h1>
+      <p class="pr-hero-sub">
+        Start free on daily ATS checks, coding practice, and curated roadmaps—or unlock unlimited resume audits, 5–8 round mock interviews, Pressure Test mode, and custom AI skill trees with zero recurring subscriptions.
+      </p>
+      <div class="pr-chip-row">
+        <span class="pr-chip">No Auto-Renewal</span>
+        <span class="pr-chip">Instant Razorpay Activation</span>
+        <span class="pr-chip">UPI, Cards &amp; NetBanking</span>
+      </div>
+    </header>
+
+    <!-- Context & Demo Banners -->
+    {% if is_demo %}
+    <div class="pr-banner pr-banner-demo" role="status">
+      <div>
+        <strong>Preview Mode</strong> — Viewing how upgrades work for a Starter (Free) account.
+        <a href="/pricing">Return to live pricing page &rarr;</a>
       </div>
     </div>
-
-    {% if status == "payment-success" and user_plan == "premium" %}
-    <p style="color:#10b981;background:rgba(16, 185, 129, 0.1);border:1px solid rgba(16, 185, 129, 0.25);border-radius:8px;padding:12px 14px;margin-bottom:16px;">Payment verified! Your ResuMate Premium access is now active.</p>
-    {% elif status == "submitted" %}
-    <p style="color:#10b981;background:rgba(16, 185, 129, 0.1);border:1px solid rgba(16, 185, 129, 0.25);border-radius:8px;padding:12px 14px;margin-bottom:16px;">Request submitted successfully. Entitlements will activate once confirmed.</p>
-    {% elif status == "already-pending" %}
-    <p class="al-error" style="margin-bottom:16px;">A pending request already exists for your account.</p>
-    {% elif status == "already-premium" %}
-    <p style="color:#10b981;background:rgba(16, 185, 129, 0.1);border:1px solid rgba(16, 185, 129, 0.25);border-radius:8px;padding:12px 14px;margin-bottom:16px;">Your account is already on Premium.</p>
-    {% elif status == "premium-required" %}
-    <p class="al-error" style="margin-bottom:16px;">This feature requires Premium access.</p>
-    {% elif status == "invalid-ref" %}
-    <p class="al-error" style="margin-bottom:16px;">Please enter a valid UPI transaction reference.</p>
-    {% elif status == "invalid-link" %}
-    <p class="al-error" style="margin-bottom:16px;">Screenshot link must start with http:// or https://</p>
     {% endif %}
 
-    <div class="rr-form">
-      <div class="pr-info-box">
-        <p class="pr-info-title">Premium includes:</p>
-        <ul class="pr-info-list">
-          <li>Unlimited resume reviews</li>
-          <li>Detailed report exports (JSON / Text)</li>
-          <li>Mock Interview advanced modes (5–8 rounds + Pressure Test)</li>
-          <li>Full judged coding submissions with algorithmic feedback</li>
-          <li>Unlimited career roadmap generation with skill milestones</li>
-        </ul>
+    {% if status == "payment-success" and is_premium %}
+    <div class="pr-banner pr-banner-success" role="status">Payment verified! Your ResuMate Premium access is now active.</div>
+    {% elif status == "submitted" %}
+    <div class="pr-banner pr-banner-success" role="status">Request submitted successfully. Entitlements will activate once confirmed.</div>
+    {% elif status == "already-pending" %}
+    <div class="pr-banner pr-banner-error" role="alert">A pending request already exists for your account.</div>
+    {% elif status == "already-premium" %}
+    <div class="pr-banner pr-banner-success" role="status">Your account is already on Premium.</div>
+    {% elif status == "premium-required" %}
+    <div class="pr-banner pr-banner-error" role="alert">This feature requires Premium access. Upgrade below to unlock it immediately.</div>
+    {% elif status == "invalid-ref" %}
+    <div class="pr-banner pr-banner-error" role="alert">Please enter a valid UPI transaction reference.</div>
+    {% elif status == "invalid-link" %}
+    <div class="pr-banner pr-banner-error" role="alert">Screenshot link must start with http:// or https://</div>
+    {% endif %}
+
+    {% if is_premium %}
+    <!-- Active Membership Summary Card -->
+    <section class="pr-member-card" aria-labelledby="memberStatusHeading">
+      <div class="pr-member-main">
+        <div class="pr-member-copy">
+          <div class="pr-member-badges">
+            <span class="pr-active-pill" id="memberStatusHeading">Current plan: Premium Active</span>
+            <span class="pr-validity-pill">
+              {% if premium_expires_label %}
+              Valid through {{ premium_expires_label }}
+              {% else %}
+              All Premium features unlocked
+              {% endif %}
+            </span>
+          </div>
+          <p class="pr-member-sub">
+            {% if user_email %}Signed in as <strong>{{ user_email }}</strong>. {% endif %}You have unlimited ATS resume reviews, JSON/Text exports, 5–8 round interviews with Pressure Test, and unlimited custom roadmaps.
+          </p>
+        </div>
+        <div class="pr-member-actions">
+          <a href="/resume" class="rr-submit pr-action-link">Open Resume Review &rarr;</a>
+          <a href="/interview/new" class="btn-secondary pr-action-link">Launch Mock Interview</a>
+          <a href="/account" class="btn-secondary pr-action-link">Account Hub</a>
+        </div>
       </div>
 
-      {% if (user_plan or "free") == "premium" %}
-      <p style="margin: 10px 0 0; color: #10b981; font-weight: 700;">Current plan: Premium Active</p>
-      {% else %}
-      {% if razorpay_enabled %}
-      <div style="margin-top: 12px; padding: 16px; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; background: rgba(16, 185, 129, 0.05);">
-        <p style="margin: 0 0 10px; font-weight: 600;">Instant Activation — ₹{{ razorpay_amount_inr }}{% if razorpay_days %} / {{ razorpay_days }} days{% endif %}</p>
-        <p id="rzpError" class="al-error" role="status" style="display:none; margin-bottom:10px;"></p>
-        <button id="rzpPayBtn" class="rr-submit" type="button" data-amount-paise="{{ razorpay_amount_paise }}">Pay ₹{{ razorpay_amount_inr }} with Razorpay (UPI / Cards) →</button>
+      {% if latest_request %}
+      <details class="pr-history-details">
+        <summary>
+          <span>Verification History</span>
+          <span class="pr-history-summary-meta">UPI Ref {{ latest_request[1] }} &middot; {{ latest_request[5]|capitalize }}</span>
+        </summary>
+        <div class="pr-history-body">
+          <p>
+            <strong>Latest submission:</strong> Status is <span class="pr-request-status">{{ latest_request[5] }}</span> (UPI Ref: <code>{{ latest_request[1] }}</code>{% if latest_request_created_label %} on {{ latest_request_created_label }}{% endif %}).
+          </p>
+          {% if latest_request[5] == "pending" %}
+          <p class="pr-history-note">Your account already has active Premium entitlements, so this earlier manual request does not restrict your access.</p>
+          {% elif latest_request[6] %}
+          <p class="pr-request-reason">Note: {{ latest_request[6] }}</p>
+          {% endif %}
+        </div>
+      </details>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <!-- Side-by-Side Plan Cards -->
+    <section aria-labelledby="plansHeading" class="pr-plans-section">
+      <div class="pr-section-head">
+        <div>
+          <h2 id="plansHeading">Compare Plans &amp; Unlock Full Access</h2>
+          <p class="pr-section-sub">Every account starts free. Upgrade anytime for unlimited iterations and extended interview practice.</p>
+        </div>
+        {% if not is_demo and is_signed_in and is_premium %}
+        <a href="/pricing/demo" class="btn-secondary pr-preview-link">Preview Free Upgrade Flow</a>
+        {% endif %}
       </div>
-      <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
-      <script>
-        (function () {
-          const btn = document.getElementById("rzpPayBtn");
-          const errEl = document.getElementById("rzpError");
-          if (!btn) return;
-          const originalLabel = btn.textContent;
-          let pendingVerification = null;
-          function showErr(msg) {
-            if (!errEl) return;
-            errEl.textContent = msg;
-            errEl.style.display = "block";
-          }
-          function resetButton() {
-            btn.disabled = false;
-            btn.textContent = pendingVerification ? "Retry payment verification" : originalLabel;
-          }
-          async function verifyPayment() {
-            btn.disabled = true;
-            btn.textContent = "Verifying payment...";
-            try {
-              const res = await fetch("/billing/razorpay/verify", {
-                method: "POST",
-                headers: { "Accept": "application/json", "Content-Type": "application/json" },
-                body: JSON.stringify(pendingVerification),
-              });
-              const data = await res.json();
-              if (!res.ok || data.status !== "ok") {
-                throw new Error(data.detail || data.error || "Payment could not be verified. Please retry verification.");
-              }
-              window.location.href = "/pricing?status=payment-success&order_id=" + encodeURIComponent(pendingVerification.razorpay_order_id);
-            } catch (err) {
-              showErr(err instanceof SyntaxError ? "Payment could not be verified. Please retry verification." : err.message);
-              resetButton();
-            }
-          }
-          btn.addEventListener("click", async function () {
-            if (errEl) errEl.style.display = "none";
-            if (pendingVerification) {
-              await verifyPayment();
-              return;
-            }
-            btn.disabled = true;
-            btn.textContent = "Opening Razorpay...";
-            window.resumateTrack("begin_checkout", { currency: "INR", value: Number(btn.dataset.amountPaise || 0) / 100 });
-            try {
-              if (typeof window.Razorpay !== "function") throw new Error("Razorpay Checkout failed to load. Please try again.");
-              const orderRes = await fetch("/billing/razorpay/order", {
-                method: "POST",
-                headers: { "Accept": "application/json", "Content-Type": "application/json" },
-                body: JSON.stringify({ expected_amount: Number(btn.dataset.amountPaise) }),
-              });
-              const orderData = await orderRes.json();
-              if (!orderRes.ok) throw new Error(orderData.detail || orderData.error || "Failed to create order.");
-              const rzp = new window.Razorpay({
-                key: orderData.key_id,
-                amount: orderData.amount,
-                currency: orderData.currency,
-                name: "ResuMate Premium",
-                description: "Unlimited ATS Reviews, Mock Interviews & Roadmaps",
-                order_id: orderData.order_id,
-                prefill: { email: orderData.user_email || "", name: orderData.user_name || "" },
-                handler: async function (response) {
-                  pendingVerification = {
-                    razorpay_payment_id: response.razorpay_payment_id,
-                    razorpay_order_id: response.razorpay_order_id,
-                    razorpay_signature: response.razorpay_signature,
-                  };
-                  await verifyPayment();
-                },
-                modal: {
-                  ondismiss: function () {
-                    if (!pendingVerification) {
-                      showErr("Checkout closed. You can try again.");
+
+      <div class="pr-tiers-grid">
+        <!-- Starter (Free) Card -->
+        <article class="pr-tier-card" aria-labelledby="tierFreeTitle">
+          <div class="pr-tier-head">
+            <span class="pr-tier-kicker">Starter</span>
+            {% if not is_premium and is_signed_in %}
+            <span class="pr-tier-tag pr-tier-tag-muted">Current Plan</span>
+            {% else %}
+            <span class="pr-tier-tag pr-tier-tag-muted">Free Forever</span>
+            {% endif %}
+          </div>
+          <h3 id="tierFreeTitle" class="pr-tier-name">Essential Prep</h3>
+          <div class="pr-price-row">
+            <span class="pr-price-num">₹0</span>
+            <span class="pr-price-term">No card required</span>
+          </div>
+          <p class="pr-tier-desc">Build momentum with daily AI resume scoring, coding challenges, and curated role tracks.</p>
+
+          <ul class="pr-feature-list">
+            <li>
+              <svg class="pr-check" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Up to {{ free_resume_daily_limit or 3 }} ATS resume reviews</strong> per day</span>
+            </li>
+            <li>
+              <svg class="pr-check" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Mock interviews up to 3 rounds</strong> (Standard, Friendly &amp; Staff personas)</span>
+            </li>
+            <li>
+              <svg class="pr-check" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>All curated Career Roadmaps</strong> across Python, React, Data &amp; DevOps</span>
+            </li>
+            <li>
+              <svg class="pr-check" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Coding Practice catalog</strong> with curated 8-week study plans &amp; hints</span>
+            </li>
+            <li>
+              <svg class="pr-check" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>1:1 Mentorship booking</strong> &amp; career profile memory</span>
+            </li>
+          </ul>
+
+          <div class="pr-tier-footer">
+            {% if not is_signed_in %}
+            <a href="/signup" class="btn-secondary pr-cta-full">Create Free Account &rarr;</a>
+            {% elif is_premium %}
+            <span class="pr-included-note">Included with your Premium account</span>
+            {% else %}
+            <a href="/resume" class="btn-secondary pr-cta-full">Continue with Starter &rarr;</a>
+            {% endif %}
+          </div>
+        </article>
+
+        <!-- ResuMate Premium Card -->
+        <article class="pr-tier-card pr-tier-featured" aria-labelledby="tierPremiumTitle">
+          <div class="pr-tier-head">
+            <span class="pr-tier-kicker pr-kicker-accent">ResuMate Premium</span>
+            {% if is_premium %}
+            <span class="pr-tier-tag pr-tier-tag-active">Unlocked</span>
+            {% else %}
+            <span class="pr-tier-tag pr-tier-tag-accent">All-Access Pass</span>
+            {% endif %}
+          </div>
+          <h3 id="tierPremiumTitle" class="pr-tier-name">Full Career Accelerator</h3>
+          <div class="pr-price-row">
+            <span class="pr-price-num">₹{{ razorpay_amount_inr }}</span>
+            <span class="pr-price-term">
+              {% if razorpay_days %}for {{ razorpay_days }} days &middot; one-time{% else %}one-time pass{% endif %}
+            </span>
+          </div>
+          <p class="pr-tier-desc">Everything in Starter plus unlimited audits, deep multi-round interview pressure testing, and exports.</p>
+
+          <ul class="pr-feature-list">
+            <li>
+              <svg class="pr-check pr-check-accent" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Unlimited ATS resume reviews</strong> with version comparison &amp; live editor</span>
+            </li>
+            <li>
+              <svg class="pr-check pr-check-accent" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Detailed report exports</strong> in portable JSON &amp; formatted Text</span>
+            </li>
+            <li>
+              <svg class="pr-check pr-check-accent" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Extended 5–8 round Mock Interviews</strong> + adversarial <strong>Pressure Test</strong> mode</span>
+            </li>
+            <li>
+              <svg class="pr-check pr-check-accent" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Unlimited custom AI Career Roadmaps</strong> &amp; milestone skill trees</span>
+            </li>
+            <li>
+              <svg class="pr-check pr-check-accent" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Priority support</strong> &amp; direct mentorship session prep insights</span>
+            </li>
+          </ul>
+
+          <!-- Checkout / CTA Area -->
+          <div class="pr-tier-footer pr-checkout-area">
+            {% if is_premium %}
+              <div class="pr-unlocked-box">
+                <span>All Premium entitlements are active on this account.</span>
+                <a href="/interview/new" class="rr-submit pr-cta-full">Try Pressure Test Interview &rarr;</a>
+              </div>
+
+            {% elif not is_signed_in %}
+              <div class="pr-checkout-box">
+                <p class="pr-checkout-meta">
+                  <strong>Instant Activation</strong> &middot; ₹{{ razorpay_amount_inr }}{% if razorpay_days %} / {{ razorpay_days }} days{% endif %}
+                </p>
+                <a href="/login" class="rr-submit pr-cta-full">Sign in to Upgrade for ₹{{ razorpay_amount_inr }} &rarr;</a>
+                <p class="pr-trust-note">Secure checkout via Razorpay (UPI, Cards, NetBanking) &middot; Zero autopay</p>
+              </div>
+
+            {% else %}
+              {% if razorpay_enabled %}
+              <div class="pr-checkout-box">
+                <div class="pr-checkout-meta-row">
+                  <span class="pr-checkout-meta">Instant Activation &mdash; ₹{{ razorpay_amount_inr }}{% if razorpay_days %} / {{ razorpay_days }} days{% endif %}</span>
+                  <span class="pr-method-pill">Razorpay</span>
+                </div>
+                <p id="rzpError" class="al-error" role="status" style="display:none; margin-bottom:10px;"></p>
+                <button
+                  id="rzpPayBtn"
+                  class="rr-submit pr-pay-btn pr-cta-full"
+                  type="button"
+                  data-amount-paise="{{ razorpay_amount_paise }}"
+                  {% if is_demo %}disabled title="Checkout disabled in demo preview" data-demo="1"{% endif %}
+                >Pay ₹{{ razorpay_amount_inr }} with Razorpay (UPI / Cards) &rarr;</button>
+                <p class="pr-trust-note">
+                  {% if is_demo %}Demo preview only &mdash; switch to live pricing to pay.{% else %}256-bit TLS via Razorpay &middot; Unlocks immediately on verification{% endif %}
+                </p>
+              </div>
+
+              {% if not is_demo %}
+              <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+              <script>
+                (function () {
+                  const btn = document.getElementById("rzpPayBtn");
+                  const errEl = document.getElementById("rzpError");
+                  if (!btn || btn.dataset.demo === "1") return;
+                  const originalLabel = btn.textContent;
+                  let pendingVerification = null;
+                  function showErr(msg) {
+                    if (!errEl) return;
+                    errEl.textContent = msg;
+                    errEl.style.display = "block";
+                  }
+                  function resetButton() {
+                    btn.disabled = false;
+                    btn.textContent = pendingVerification ? "Retry payment verification" : originalLabel;
+                  }
+                  async function verifyPayment() {
+                    btn.disabled = true;
+                    btn.textContent = "Verifying payment...";
+                    try {
+                      const res = await fetch("/billing/razorpay/verify", {
+                        method: "POST",
+                        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+                        body: JSON.stringify(pendingVerification),
+                      });
+                      const data = await res.json();
+                      if (!res.ok || data.status !== "ok") {
+                        throw new Error(data.detail || data.error || "Payment could not be verified. Please retry verification.");
+                      }
+                      window.location.href = "/pricing?status=payment-success&order_id=" + encodeURIComponent(pendingVerification.razorpay_order_id);
+                    } catch (err) {
+                      showErr(err instanceof SyntaxError ? "Payment could not be verified. Please retry verification." : err.message);
                       resetButton();
                     }
                   }
-                }
-              });
-              rzp.on("payment.failed", function () {
-                showErr("Payment failed. Try again in Razorpay or close checkout to return here.");
-              });
-              rzp.open();
-            } catch (err) {
-              showErr(err instanceof SyntaxError ? "Payment could not be started. Please try again." : err.message);
-              resetButton();
-            }
-          });
-        })();
-      </script>
-      <details style="margin-top: 14px;">
-        <summary style="cursor: pointer; font-weight: 600;">Or submit manual UPI reference</summary>
-      {% endif %}
-      <form method="post" action="/premium/request" style="display: grid; gap: 14px; margin-top: 10px;">
-        <div class="rr-field">
-          <label for="upi_txn_ref">UPI Transaction Reference</label>
-          <input id="upi_txn_ref" name="upi_txn_ref" type="text" placeholder="Example: 423456789012" required>
-        </div>
+                  btn.addEventListener("click", async function () {
+                    if (errEl) errEl.style.display = "none";
+                    if (pendingVerification) {
+                      await verifyPayment();
+                      return;
+                    }
+                    btn.disabled = true;
+                    btn.textContent = "Opening Razorpay...";
+                    window.resumateTrack("begin_checkout", { currency: "INR", value: Number(btn.dataset.amountPaise || 0) / 100 });
+                    try {
+                      if (typeof window.Razorpay !== "function") throw new Error("Razorpay Checkout failed to load. Please try again.");
+                      const orderRes = await fetch("/billing/razorpay/order", {
+                        method: "POST",
+                        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+                        body: JSON.stringify({ expected_amount: Number(btn.dataset.amountPaise) }),
+                      });
+                      const orderData = await orderRes.json();
+                      if (!orderRes.ok) throw new Error(orderData.detail || orderData.error || "Failed to create order.");
+                      const rzp = new window.Razorpay({
+                        key: orderData.key_id,
+                        amount: orderData.amount,
+                        currency: orderData.currency,
+                        name: "ResuMate Premium",
+                        description: "Unlimited ATS Reviews, Mock Interviews & Roadmaps",
+                        order_id: orderData.order_id,
+                        prefill: { email: orderData.user_email || "", name: orderData.user_name || "" },
+                        handler: async function (response) {
+                          pendingVerification = {
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_signature: response.razorpay_signature,
+                          };
+                          await verifyPayment();
+                        },
+                        modal: {
+                          ondismiss: function () {
+                            if (!pendingVerification) {
+                              showErr("Checkout closed. You can try again.");
+                              resetButton();
+                            }
+                          }
+                        }
+                      });
+                      rzp.on("payment.failed", function () {
+                        showErr("Payment failed. Try again in Razorpay or close checkout to return here.");
+                      });
+                      rzp.open();
+                    } catch (err) {
+                      showErr(err instanceof SyntaxError ? "Payment could not be started. Please try again." : err.message);
+                      resetButton();
+                    }
+                  });
+                })();
+              </script>
+              {% endif %}
 
-        <div class="rr-grid-2">
-          <div class="rr-field">
-            <label for="amount">Amount Paid (Optional)</label>
-            <input id="amount" name="amount" type="text" placeholder="e.g. ₹{{ razorpay_amount_inr }}">
+              <details class="pr-upi-details">
+                <summary>Or submit manual UPI reference</summary>
+              {% else %}
+              <div class="pr-manual-intro">
+                <p class="pr-checkout-meta">Manual UPI Verification</p>
+                <p class="pr-trust-note">Submit your UPI transaction ID after paying ₹{{ razorpay_amount_inr }} for manual activation.</p>
+              </div>
+              {% endif %}
+
+                <form method="post" action="/premium/request" class="pr-upi-form">
+                  <div class="rr-field">
+                    <label for="upi_txn_ref">UPI Transaction Reference</label>
+                    <input id="upi_txn_ref" name="upi_txn_ref" type="text" placeholder="Example: 423456789012" required {% if is_demo %}disabled{% endif %}>
+                  </div>
+
+                  <div class="rr-grid-2">
+                    <div class="rr-field">
+                      <label for="amount">Amount Paid (Optional)</label>
+                      <input id="amount" name="amount" type="text" placeholder="e.g. ₹{{ razorpay_amount_inr }}" {% if is_demo %}disabled{% endif %}>
+                    </div>
+                    <div class="rr-field">
+                      <label for="screenshot_url">Payment Screenshot URL (Optional)</label>
+                      <input id="screenshot_url" name="screenshot_url" type="url" placeholder="https://..." {% if is_demo %}disabled{% endif %}>
+                    </div>
+                  </div>
+
+                  <div class="rr-field">
+                    <label for="notes">Notes (Optional)</label>
+                    <textarea id="notes" name="notes" rows="2" placeholder="Any additional notes for verification..." {% if is_demo %}disabled{% endif %}></textarea>
+                  </div>
+
+                  <div class="rr-actions">
+                    <button class="rr-submit pr-cta-full" type="submit" {% if is_demo %}disabled title="Submissions disabled in demo preview"{% endif %}>Submit Premium Request &rarr;</button>
+                  </div>
+                </form>
+
+              {% if razorpay_enabled %}</details>{% endif %}
+
+              {% if latest_request %}
+              <div class="pr-info-box pr-request-box">
+                <div class="pr-request-head">
+                  <span class="pr-request-label">Latest Verification Request</span>
+                  <span class="pr-request-badge pr-request-badge-{{ (latest_request[5] or 'pending')|lower }}">{{ latest_request[5] }}</span>
+                </div>
+                <p class="pr-request-meta">UPI Ref: <code>{{ latest_request[1] }}</code>{% if latest_request_created_label %} &middot; Submitted {{ latest_request_created_label }}{% endif %}</p>
+                {% if latest_request[6] %}
+                <p class="pr-request-reason">Reason: {{ latest_request[6] }}</p>
+                {% endif %}
+              </div>
+              {% endif %}
+            {% endif %}
           </div>
-          <div class="rr-field">
-            <label for="screenshot_url">Payment Screenshot URL (Optional)</label>
-            <input id="screenshot_url" name="screenshot_url" type="url" placeholder="https://...">
-          </div>
-        </div>
-
-        <div class="rr-field">
-          <label for="notes">Notes (Optional)</label>
-          <textarea id="notes" name="notes" rows="3" placeholder="Any additional notes for admin verification..."></textarea>
-        </div>
-
-        <div class="rr-actions">
-          <button class="rr-submit" type="submit">Submit Premium Request →</button>
-        </div>
-      </form>
-      {% if razorpay_enabled %}</details>{% endif %}
-      {% endif %}
-
-      {% if latest_request %}
-      <div class="pr-info-box pr-request-box">
-        <p class="pr-info-title">Latest Request</p>
-        <p class="pr-request-meta">Status: <strong class="pr-request-status">{{ latest_request[5] }}</strong></p>
-        <p class="pr-request-meta">UPI Ref: {{ latest_request[1] }}</p>
-        {% if latest_request[6] %}
-        <p class="pr-request-reason">Reason: {{ latest_request[6] }}</p>
-        {% endif %}
+        </article>
       </div>
-      {% endif %}
-    </div>
+    </section>
+
+    <!-- Feature Comparison Matrix -->
+    <section class="pr-surface-card pr-compare-card" aria-labelledby="compareHeading">
+      <div class="pr-card-head">
+        <div>
+          <h2 id="compareHeading">Plan Comparison Matrix</h2>
+          <p class="pr-section-sub">Exact platform limits across Starter and Premium.</p>
+        </div>
+      </div>
+
+      <div class="pr-table-wrap">
+        <table class="pr-compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col">Starter (Free)</th>
+              <th scope="col" class="pr-col-highlight">ResuMate Premium</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">ATS Resume Reviews</th>
+              <td>Up to {{ free_resume_daily_limit or 3 }} / day</td>
+              <td class="pr-col-highlight"><strong>Unlimited</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Report Exports (JSON &amp; Text)</th>
+              <td class="pr-muted-cell">&mdash;</td>
+              <td class="pr-col-highlight"><strong>Included</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Mock Interview Depth</th>
+              <td>Up to 3 rounds</td>
+              <td class="pr-col-highlight"><strong>5–8 full rounds</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Pressure Test Mode</th>
+              <td class="pr-muted-cell">&mdash;</td>
+              <td class="pr-col-highlight"><strong>Included</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Custom AI Career Roadmaps</th>
+              <td>Curated tracks included</td>
+              <td class="pr-col-highlight"><strong>Unlimited custom roles</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">Coding Practice &amp; 8-Week Study Plans</th>
+              <td>Included</td>
+              <td class="pr-col-highlight">Included</td>
+            </tr>
+            <tr>
+              <th scope="row">1:1 Mentorship Workspace</th>
+              <td>Included</td>
+              <td class="pr-col-highlight">Included</td>
+            </tr>
+            <tr>
+              <th scope="row">Billing Model</th>
+              <td>₹0 forever</td>
+              <td class="pr-col-highlight"><strong>₹{{ razorpay_amount_inr }}{% if razorpay_days %} / {{ razorpay_days }} days{% endif %} (no autopay)</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Frequently Asked Questions -->
+    <section class="pr-surface-card pr-faq-card" aria-labelledby="faqHeading">
+      <div class="pr-card-head">
+        <div>
+          <h2 id="faqHeading">Frequently Asked Questions</h2>
+          <p class="pr-section-sub">Billing, activation timing, and payment security details.</p>
+        </div>
+        <a href="/feedback" class="btn-secondary pr-action-link">Need billing help?</a>
+      </div>
+
+      <div class="pr-faq-list">
+        <details class="pr-faq-item" open>
+          <summary>Does ResuMate Premium charge automatically every month?</summary>
+          <p>No. ResuMate Premium is a one-time pass (₹{{ razorpay_amount_inr }}{% if razorpay_days %} for {{ razorpay_days }} days{% endif %}) with zero recurring auto-debit or surprise renewals.</p>
+        </details>
+        <details class="pr-faq-item">
+          <summary>How fast does my account unlock after paying via Razorpay?</summary>
+          <p>Immediately. As soon as Razorpay returns your confirmation, your payment signature is verified server-side and every Premium feature activates in the same session.</p>
+        </details>
+        <details class="pr-faq-item">
+          <summary>What happens if Checkout closes or verification is interrupted?</summary>
+          <p>If Checkout closes before completion, no payment is recorded and you can retry right away. If a payment succeeded right as your connection dropped, click <strong>Retry payment verification</strong> without paying twice.</p>
+        </details>
+        <details class="pr-faq-item">
+          <summary>Can I try ResuMate before upgrading?</summary>
+          <p>Yes. Every account includes up to {{ free_resume_daily_limit or 3 }} daily ATS resume checks, 3-round mock interviews, curated role roadmaps, and the full coding catalog for free.</p>
+        </details>
+      </div>
+    </section>
   </div>
 </section>
 {% endblock %}

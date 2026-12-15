@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timezone
 import db.backend as db
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -613,40 +614,79 @@ def account_page(request: Request):
     )
 
 
+def _format_utc_date(ts: int = 0) -> str:
+    if not ts or int(ts) <= 0:
+        return ""
+    return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%b %d, %Y")
+
+
 @router.get("/pricing", response_class=HTMLResponse)
+@router.get("/pricing/demo", response_class=HTMLResponse)
 def pricing_page(request: Request):
-    if not request.session.get("user_id"):
-        return RedirectResponse("/login", status_code=303)
-    if is_admin_session(request):
+    is_demo = request.url.path.rstrip("/") == "/pricing/demo"
+    if not is_demo and is_admin_session(request):
         return RedirectResponse("/admin", status_code=303)
-    user_email = (request.session.get("user_email") or "").strip().lower()
-    conn = db.get_conn()
-    try:
-        cur = conn.cursor()
-        db.execute(
-            cur,
-            """
-            SELECT id, upi_txn_ref, amount, screenshot_url, notes, status, rejection_reason, created_ts
-            FROM premium_requests
-            WHERE user_email=?
-            ORDER BY created_ts DESC
-            LIMIT 1
-            """,
-            (user_email,),
-        )
-        latest_request = cur.fetchone()
-    finally:
-        conn.close()
+
+    session_user_id = int(request.session.get("user_id") or 0)
+    is_signed_in = True if is_demo else bool(session_user_id)
+    user_email = "demo.candidate@resumate.io" if is_demo else (request.session.get("user_email") or "").strip().lower()
+    user_name = "Alex Rivera (Demo)" if is_demo else (request.session.get("user_name") or "").strip()
+
+    latest_request = None
+    premium_expires_ts = 0
+    if is_demo:
+        user_plan = "free"
+    elif is_signed_in and user_email:
+        user_plan = current_user_plan(request)
+        conn = db.get_conn()
+        try:
+            cur = conn.cursor()
+            db.execute(
+                cur,
+                """
+                SELECT id, upi_txn_ref, amount, screenshot_url, notes, status, rejection_reason, created_ts
+                FROM premium_requests
+                WHERE user_email=?
+                ORDER BY created_ts DESC
+                LIMIT 1
+                """,
+                (user_email,),
+            )
+            latest_request = cur.fetchone()
+            if session_user_id > 0:
+                try:
+                    db.execute(cur, "SELECT premium_expires_ts FROM users WHERE id=?", (session_user_id,))
+                    u_row = cur.fetchone()
+                    if u_row and u_row[0]:
+                        premium_expires_ts = int(u_row[0])
+                except Exception:
+                    premium_expires_ts = 0
+        finally:
+            conn.close()
+    else:
+        user_plan = "free"
+
     rzp_key_id, rzp_key_secret, _wh, rzp_days = _razorpay_config()
-    razorpay_enabled = razorpay_checkout_enabled(rzp_key_id, rzp_key_secret)
+    razorpay_enabled = True if is_demo else razorpay_checkout_enabled(rzp_key_id, rzp_key_secret)
     rzp_amount_paise = get_premium_price_paise()
+    premium_expires_label = _format_utc_date(premium_expires_ts) if user_plan == "premium" else ""
+    latest_request_created_label = _format_utc_date(latest_request[7]) if latest_request and len(latest_request) > 7 else ""
     return templates.TemplateResponse(
         request=request,
         name="pricing.html",
         context={
             "request": request,
-            "user_plan": current_user_plan(request),
+            "is_demo": is_demo,
+            "is_signed_in": is_signed_in,
+            "has_live_session": bool(session_user_id),
+            "user_name": user_name,
+            "user_email": user_email,
+            "user_plan": user_plan,
+            "premium_expires_ts": premium_expires_ts,
+            "premium_expires_label": premium_expires_label,
+            "free_resume_daily_limit": FREE_RESUME_DAILY_LIMIT,
             "latest_request": latest_request,
+            "latest_request_created_label": latest_request_created_label,
             "status": (request.query_params.get("status") or "").strip().lower(),
             "razorpay_enabled": razorpay_enabled,
             "razorpay_amount_paise": rzp_amount_paise,

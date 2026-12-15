@@ -30,6 +30,7 @@ PUBLIC_PATHS = {
     "/terms",
     "/feedback",
     "/pricing",
+    "/pricing/demo",
     "/career-map",
     "/roadmap",
     "/mindmap",
