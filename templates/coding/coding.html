@@ -743,6 +743,9 @@
             </div>
 
             <p class="lc-desc">{{ problem.description }}</p>
+            {% if not problem.custom %}
+            <a class="cp-problem-link" href="/coding/problems/{{ problem.id }}" target="_blank" rel="noopener">View {{ problem.title }} practice guide ↗</a>
+            {% endif %}
 
             {% if problem.sample_tests %}
             {% for t in problem.sample_tests %}

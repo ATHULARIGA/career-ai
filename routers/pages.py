@@ -25,11 +25,15 @@ from routers.billing import (
     ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting
-from services.coding.practice_guides import HINTS, WALKTHROUGHS
+from services.coding.practice_guides import HINTS, PRACTICE_PATHS, WALKTHROUGHS
 from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
 
 router = APIRouter()
 CURATED_CODING_PROBLEMS = {problem["id"]: problem for problem in DEFAULT_PROBLEMS}
+PRACTICE_GROUPS = {
+    topic: [CURATED_CODING_PROBLEMS[key] for key in keys]
+    for topic, keys in PRACTICE_PATHS.items()
+}
 _product_feedback_initialized = False
 
 
@@ -933,14 +937,21 @@ def coding_problem_detail(request: Request, problem_id: str):
         raise HTTPException(status_code=404)
 
     tags = set(problem["tags"])
+    companions = next((keys for keys in PRACTICE_PATHS.values() if problem_id in keys), ())
     candidates = [
         candidate for candidate in CURATED_CODING_PROBLEMS.values()
-        if candidate["id"] != problem_id and tags.intersection(candidate["tags"])
+        if candidate["id"] != problem_id and (
+            candidate["id"] in companions or tags.intersection(candidate["tags"])
+        )
     ]
     # Prefer shared techniques over a single broad tag such as Array.
     related = sorted(
         candidates,
-        key=lambda other: (len(tags.intersection(other["tags"])), other["difficulty"] == problem["difficulty"]),
+        key=lambda other: (
+            other["id"] in companions,
+            len(tags.intersection(other["tags"])),
+            other["difficulty"] == problem["difficulty"],
+        ),
         reverse=True,
     )[:3]
     tracks = [
@@ -1082,6 +1093,7 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
         request=request,
         name="coding_problems.html",
         context={
+            "practice_groups": PRACTICE_GROUPS,
             "request": request,
             "problems": all_problems,
             "visible_ids": visible_ids,

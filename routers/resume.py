@@ -614,6 +614,10 @@ Senior Software Engineer with 8+ years of expertise in architecting high-through
 \end{document}
 """
 
+DEMO_JOB_DESCRIPTION = (
+    "Staff Software Engineer working on distributed services with Python, FastAPI, Kafka, "
+    "PostgreSQL, Docker and AWS. Experience with Kubernetes and gRPC preferred."
+)
 DEMO_DIFF_CHANGES = [
     {
         "section": "Professional Experience",
@@ -671,7 +675,7 @@ def _demo_editor():
     for change in DEMO_DIFF_CHANGES:
         original = original.replace(change["tailored"].replace("%", r"\%"), change["original"])
     return {"target_role": "Staff Software Engineer", "original_latex": original,
-            "jd_text": "Python, FastAPI, AWS, Docker, Kafka and PostgreSQL",
+            "jd_text": DEMO_JOB_DESCRIPTION,
             "diff_changes": DEMO_DIFF_CHANGES}
 
 
@@ -863,7 +867,7 @@ def view_dashboard_demo(request: Request):
         "target_role": "Staff Software Engineer",
         "company_tier": "Tier 1 Tech",
         "region": "US",
-        "jd_text": "Sample Job Description for Staff Software Engineer role requiring distributed architecture, Python, and cloud services.",
+        "jd_text": DEMO_JOB_DESCRIPTION,
         "scores": {
             "Overall": 8.7,
             "ATS": 9.2,
@@ -872,8 +876,8 @@ def view_dashboard_demo(request: Request):
         "keyword_coverage": 88,
         "job_match_percent": 91,
         "critical_changes_required": [
-            "Quantify revenue and latency metrics in your recent technical leadership projects.",
-            "Consolidate legacy tech stack into modern cloud-native frameworks.",
+            "Show the transaction volume of the processing pipeline and explain which part you designed.",
+            "Describe how the release workflow changed and check the failure rate before and after deployment.",
         ],
         "recruiter_simulation": {
             "first_impression": "Highly qualified technical lead with demonstrated architectural ownership and team leadership.",
@@ -906,44 +910,39 @@ def view_dashboard_demo(request: Request):
             },
         ],
         "evidence": [
-            {
-                "category": "Impact",
-                "snippet": "Architected low-latency caching tier serving 50M requests/day.",
-                "issue": "Add specific p99 latency reduction percentage to highlight performance gain.",
-            },
-            {
-                "category": "Brevity",
-                "snippet": "Responsible for managing and organizing quarterly technical sprint planning.",
-                "issue": "Replace passive phrasing with active ownership: 'Led quarterly roadmap planning for 14 engineers.'",
-            },
+            {"category": change["section"], "snippet": change["original"], "issue": change["reason"]}
+            for change in DEMO_DIFF_CHANGES
         ],
         "keyword_gaps": [
             {
                 "keyword": "Kubernetes",
-                "reason": "Crucial container orchestration keyword listed in target job requirements.",
+                "reason": "The role mentions Kubernetes. If you managed workloads on Amazon EKS, describe the Kubernetes tasks you performed.",
                 "priority": "High",
                 "estimated_score_gain": 0.4,
             },
             {
                 "keyword": "gRPC",
-                "reason": "Primary inter-service communication protocol mentioned in the role description.",
+                "reason": "The role prefers gRPC experience. Include it only if you used it in a service you can discuss.",
                 "priority": "Medium",
                 "estimated_score_gain": 0.3,
             },
         ],
         "targeted_rewrites": [
             {
-                "before": "Helped improve data processing speed across internal analytics pipelines.",
-                "after": "Engineered distributed streaming pipeline with Apache Kafka, accelerating ETL throughput by 3.4x.",
-                "why": "Demonstrates specific technologies, scale, and measurable performance enhancement.",
-                "matched_keywords": ["Apache Kafka", "Streaming", "ETL"],
-            },
+                "before": change["original"],
+                "after": change["tailored"],
+                "why": change["reason"],
+                "matched_keywords": [
+                    tool for tool in ("FastAPI", "Kafka", "AWS", "EKS", "CI/CD") if tool in change["tailored"]
+                ],
+            }
+            for change in DEMO_DIFF_CHANGES
         ],
         "quantification_suggestions": [
             {
-                "before": "Reduced server infrastructure costs through cloud optimization.",
-                "after": "Reduced annualized AWS expenditure by $180,000 via auto-scaling and spot instances.",
-                "metric_hint": "Financial ROI / Dollar savings",
+                "before": DEMO_DIFF_CHANGES[1]["original"],
+                "after": DEMO_DIFF_CHANGES[1]["tailored"],
+                "metric_hint": "Compare failed releases divided by total releases over two comparable periods.",
             },
         ],
         "interview_questions": [

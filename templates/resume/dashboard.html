@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}{{ "Sample Résumé Review and ATS Scorecard" if is_sample_report else "Resume ATS Audit Report" }} | ResuMate{% endblock %}
-{% block meta_desc %}{% if is_sample_report %}Explore a sample ATS résumé report with keyword coverage, recruiter feedback, and suggested improvements before reviewing your own résumé.{% else %}Comprehensive AI analysis of dimensional ATS score, keyword coverage, recruiter simulation, and tailored gap fixes.{% endif %}{% endblock %}
+{% block title %}{{ "Sample ATS Resume Report for a Staff Software Engineer" if is_sample_report else "Resume ATS Audit Report" }} | ResuMate{% endblock %}
+{% block meta_desc %}{% if is_sample_report %}Read a sample ATS scorecard for a staff software engineer. Compare two resume bullets before and after editing and learn how to verify the impact figures.{% else %}Comprehensive AI analysis of dimensional ATS score, keyword coverage, recruiter simulation, and tailored gap fixes.{% endif %}{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -196,6 +196,22 @@
             </section>
 
             {% if is_sample_report %}
+            <section class="rd-panel rd-panel-mt" aria-labelledby="sample-evidence">
+                <h2 id="sample-evidence">How to interpret this sample report</h2>
+                <p>This fictional {{ report.target_role }} resume scores {{ ats }}/10 for readability and covers {{ coverage }}% of the job keywords. A readable document can still miss a skill the role calls for. These scores illustrate separate checks and do not predict an interview offer.</p>
+                <p><strong>Sample role.</strong> {{ report.jd_text }}</p>
+                {% for edit in report.targeted_rewrites %}
+                <h3>{{ "Describe the workload" if loop.first else "Measure release reliability" }}</h3>
+                <p><strong>Before</strong> &nbsp;{{ edit.before }}</p>
+                <p><strong>After</strong> &nbsp;{{ edit.after }}</p>
+                {% if loop.first %}
+                <p>Verify volume with a daily count of unique transactions. If a message can be retried, counting every Kafka delivery could inflate the figure. Without a verified count, describe the processing steps you owned and leave out the number.</p>
+                {% else %}
+                <p>For example, if 20 of 100 releases failed before automation and 7 of 100 failed afterward, the failure rate fell by 13 percentage points. Dividing 13 by the original 20 gives the 65% relative reduction. Check that both periods use the same definition of a failure.</p>
+                {% endif %}
+                {% endfor %}
+                <p><a href="/resume/demo/fix">Review both edits in the sample editor</a> or try the <a href="/roadmap/devops-engineer#portfolio-project">DevOps rollback project</a> to practice measuring recovery time.</p>
+            </section>
             <section class="rd-panel rd-panel-mt" aria-labelledby="sample-ats-checklist">
                 <h2 id="sample-ats-checklist">ATS resume checklist</h2>
                 <ul>

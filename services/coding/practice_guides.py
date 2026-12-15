@@ -1,5 +1,14 @@
 """Public study notes keyed by the stable IDs from the coding catalog."""
 
+PRACTICE_PATHS = {
+    "Array scans": ("move-zeroes", "best-time-buy-sell-stock", "find-peak-element"),
+    "Hash maps": ("two-sum-indices", "subarray-sum-equals-k"),
+    "Stacks": ("valid-parentheses", "asteroid-collision"),
+    "Dynamic programming": ("fibonacci-nth", "coin-change-min", "palindrome-partitioning-count"),
+    "Tree traversal": ("subtree-of-another-tree", "diameter-binary-tree"),
+    "Ordering and constraints": ("permutations-count", "course-schedule-ii"),
+}
+
 HINTS = {
     "fizzbuzz": "Check divisibility by both numbers first. At 15, a check for 3 alone would print Fizz too early.",
     "two-sum-indices": "Look for target minus the current value in a map of earlier indices. Insert the current value after looking it up so one index cannot pair with itself.",
@@ -148,6 +157,72 @@ HINTS = {
 
 # Keep longer examples separate so readers can reveal a hint without seeing the answer.
 WALKTHROUGHS = {
+    "diameter-binary-tree": {
+        "method": "Measure a path through each possible turning point",
+        "example": "Build the tree from 1 2 3 4 5. The leaves 4 and 5 each return height 1. Node 2 joins them into a two-edge path and returns height 2. At node 1 the two heights are 2 and 1, so the path 4 → 2 → 1 → 3 spans three edges. Update the best diameter before returning the height at each node.",
+        "check": "Try a single node. Its height in nodes is 1 but its diameter is 0. Also try a root with only a left child whose two branches each extend three edges. The longest path stays entirely below the root.",
+        "cost": "Postorder traversal visits n nodes once in O(n) time. The recursion stack uses O(h) space for height h, which can reach n in a chain.",
+    },
+    "subtree-of-another-tree": {
+        "method": "Compare complete branches at each matching root",
+        "example": "In the level-order tree 3 4 5 1 2, compare the candidate 4 1 2 at node 4. Both left children are 1 and both right children are 2. Check the missing children beneath these leaves as well. All positions match, so return true.",
+        "check": "Add a left child under 2 in the larger tree. The values 4, 1 and 2 still appear together, but comparing the extra child with a missing node now fails. If another 4 exists, continue searching there.",
+        "cost": "For n main nodes and m candidate nodes, repeated values can force O(n × m) comparisons. Depth-first traversal needs O(h) stack space for the height of the main tree.",
+    },
+    "best-time-buy-sell-stock": {
+        "method": "Compare each sale with the cheapest earlier day",
+        "example": "For 7 1 5 3 6 4, the price 1 becomes the cheapest purchase on day two. Selling at 5 would earn 4. The next price, 3, improves neither the purchase nor the profit. At 6 the profit rises to 5, and the final sale at 4 earns only 3. Keep 5.",
+        "check": "For 9 6 2 the cheapest day comes last. Subtracting the minimum from the maximum gives 7 but would require selling before buying. The correct answer is 0.",
+        "cost": "One scan takes O(n) time. Two running values, the minimum price and best profit, use O(1) extra space.",
+    },
+    "asteroid-collision": {
+        "method": "Resolve a chain of collisions with a stack",
+        "example": "For 5 10 -5, push 5 and 10. The incoming −5 meets 10 first and breaks, leaving 5 10. For 5 10 -12, the incoming asteroid destroys 10 and then 5. Only after checking both collisions can you push −12 onto the empty stack.",
+        "check": "The pair 8 -8 disappears and the output is none. Reverse the order to -8 8 and both survive because they are moving apart. Only compare sizes after checking directions.",
+        "cost": "A single asteroid can cause many collisions, but each asteroid is pushed and removed at most once. Total time is O(n) and the stack can store O(n) survivors.",
+    },
+    "palindrome-partitioning-count": {
+        "method": "Count suffixes after each palindromic cut",
+        "example": "For aab, the first piece can be a or aa. Choosing a leaves ab, which can only split as a | b. Choosing aa leaves b, which is already a palindrome. These two branches give a | a | b and aa | b. Count a completed partition as one way to split the empty suffix.",
+        "check": "For aaa the answer is 4. Both a | aa and aa | a count because their cuts differ. Counting only distinct palindrome texts would miss that distinction.",
+        "cost": "Fill a palindrome table from shorter substrings to longer ones, then sum the counts of reachable suffixes from right to left. This takes O(n²) time and O(n²) space.",
+    },
+    "course-schedule-ii": {
+        "method": "Pick the smallest available course at each step",
+        "example": "With four courses and prerequisite pairs 1 0 and 3 2, the initial choices are 0 and 2. Taking 0 unlocks 1. A min-heap selects 1 before the waiting 2, so the required order is 0 1 2 3. A first-in, first-out queue could produce 0 2 1 3 and fail the tie rule.",
+        "check": "Add both 1 0 and 0 1 to a three-course schedule. You can take 2 but neither remaining course becomes available. Return impossible if the final list is shorter than the course count.",
+        "cost": "Each of V courses enters and leaves the heap once and each of E prerequisite edges is processed once. Time is O(E + V log V) and storage is O(V + E).",
+    },
+    "fibonacci-nth": {
+        "method": "Advance a pair of consecutive Fibonacci numbers",
+        "example": "Start with (0, 1). Each update replaces (a, b) with (b, a + b) using the old values. After three updates the pair is (2, 3). Four more give (3, 5), (5, 8), (8, 13) and (13, 21). The first value is F(7), so return 13.",
+        "check": "For n = 0, run no updates and return 0. If you update a before computing the new b, the first pair becomes (1, 2) and the sequence shifts by one.",
+        "cost": "The loop uses n additions and a constant number of variables. With arbitrary precision integers, the number of bits in each term grows with n.",
+    },
+    "find-peak-element": {
+        "method": "Follow a rising slope with binary search",
+        "example": "For 1 2 3 1, start with indices 0 through 3. Index 1 has value 2 and its neighbor to the right has value 3. Keep indices 2 through 3. Now 3 exceeds 1, so keep index 2 as the right boundary. The bounds meet at 2, the peak index.",
+        "check": "For 9 7 4, return 0. A descending slope can end at the left boundary. Stop the loop as soon as the two bounds coincide to avoid reading a nonexistent neighbor.",
+        "cost": "Each comparison discards about half the remaining range. The iterative search takes O(log n) time and O(1) extra space.",
+    },
+    "permutations-count": {
+        "method": "Generate permutations directly in dictionary order",
+        "example": "Sort 3 1 2 to get 1 2 3. Choose 1 first, then try the remaining values in ascending order to emit 1 2 3 and 1 3 2. Undo the first choice and repeat with 2, then 3. The three first choices each yield two lines, for six in total.",
+        "check": "Input 2 1 must still print 1 2 before 2 1. Restore each used flag when returning from a branch. Otherwise the second branch may have no available values.",
+        "cost": "Printing n! permutations of length n takes O(n × n!) time. Streaming each line uses O(n) working space for the current path, flags and call stack.",
+    },
+    "move-zeroes": {
+        "method": "Compact nonzero values without changing their order",
+        "example": "Scan 0 1 0 3 12 with the next write position at 0. Skip the first zero. Copy 1 to position 0, 3 to position 1 and 12 to position 2. The write position now marks the start of the unused tail. Fill positions 3 and 4 with zeroes to get 1 3 12 0 0.",
+        "check": "For 0 -2 0 -3, preserve the order -2 -3 0 0. Swapping the first zero with the last nonzero element would incorrectly put −3 first.",
+        "cost": "The write position never passes the read position, so no unread values are lost. A scan and a tail fill take O(n) time and O(1) extra space.",
+    },
+    "subarray-sum-equals-k": {
+        "method": "Count repeated prefix sums with a frequency map",
+        "example": "For 1 1 1 and k = 2, begin with one empty prefix of sum 0. At running sum 1 there is no earlier −1. At sum 2 the empty prefix gives the first match. At sum 3 the prefix of sum 1 gives the second match. The two valid ranges overlap.",
+        "check": "For 0 0 and k = 0, look up the current sum before recording it. The first zero adds one match and the second adds two. A set would lose the repeated prefix and undercount the three ranges.",
+        "cost": "Each position requires one lookup and one update. Expected time is O(n) with a hash map and space is O(n) when all prefix sums differ.",
+    },
     "lru-cache-ops": {
         "example": "With capacity two, put keys 1 and 2, then read 1. Key 2 is now the least recently used. Inserting key 3 evicts 2, even though 1 was inserted first.",
         "cost": "A hash map and linked list give expected O(1) time per operation and O(capacity) storage.",
@@ -197,10 +272,14 @@ WALKTHROUGHS = {
         "cost": "Each distinct value belongs to just one run. With average constant-time set lookups the scan takes O(n) expected time and O(n) space.",
     },
     "two-sum-indices": {
+        "method": "Look up the missing value before saving an index",
+        "check": "Try 4 1 5 with target 6. A sorted copy can find the pair but loses the original positions unless you carry indices with it. The expected indices are 1 and 2.",
         "example": "For 2, 7, 11, 15 and target 9, store 2 at index 0. At index 1 the missing value is 9 − 7 = 2, so return 0 and 1. For 3, 3 and target 6 the second 3 finds the first one.",
         "cost": "A hash map gives O(n) expected time and O(n) extra space. A nested search uses constant space but can test every pair.",
     },
     "valid-parentheses": {
+        "method": "Match each closer with the most recent opener",
+        "check": "For ([]), push ) then ]. The next two characters pop both in order. For ([], the square brackets match but a pending ) remains. Check that the stack is empty at the end.",
         "example": "For ([)] the stack expects ] after reading [. The next character is ), so reject immediately. Counting openers and closers alone would incorrectly accept this input.",
         "cost": "Each bracket enters or leaves the stack once, giving O(n) time. A string of openers needs O(n) space.",
     },
@@ -213,6 +292,8 @@ WALKTHROUGHS = {
         "cost": "Keeping the best sum ending at this position and the best sum anywhere takes O(n) time and O(1) extra space.",
     },
     "coin-change-min": {
+        "method": "Build the minimum coin count from smaller amounts",
+        "check": "For coins 1, 2 and 5, make 11 as 5 + 5 + 1. Two coins can cover at most 10, so three is optimal. For coins 2 and 4, every reachable sum is even. The cost for 11 must stay unreachable and return −1.",
         "example": "For coins 1, 3 and 4, taking the largest first makes 6 with three coins. The best costs for amounts 0 through 6 are 0, 1, 2, 1, 1, 2, 2. Two coins of value 3 win.",
         "cost": "For target amount A and k denominations the table takes O(A × k) time and O(A) space.",
     },

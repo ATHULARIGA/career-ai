@@ -413,6 +413,10 @@
 .rm-faq-section {
   margin-bottom: 50px;
 }
+.rm-project { scroll-margin-top: 6rem; }
+.rm-project .rm-faq-q { margin-top: 18px; }
+.rm-project ol { padding-inline-start: 1.4rem; }
+.rm-project li + li { margin-top: 8px; }
 
 .rm-faq-item {
   background: var(--ui-surface);
@@ -520,6 +524,9 @@
       <p class="rm-hero-desc">
         {{ track.tagline }}
       </p>
+      {% if track.project %}
+      <a href="#portfolio-project">{{ track.project.title }} with a step-by-step checklist ↓</a>
+      {% endif %}
 
       <div class="rm-meta-bar">
         <div class="rm-meta-item">
@@ -636,10 +643,16 @@
     </section>
 
     {% if track.project %}
-    <section class="rm-faq-section" aria-labelledby="portfolio-project">
-      <h2 class="rm-section-title" id="portfolio-project">{{ track.project.title }}</h2>
+    <section class="rm-faq-section rm-project" id="portfolio-project" aria-labelledby="project-title">
+      <h2 class="rm-section-title" id="project-title">{{ track.project.title }}</h2>
       <div class="rm-faq-item">
         <p class="rm-faq-a">{{ track.project.exercise }}</p>
+        <h3 class="rm-faq-q">How to verify your project</h3>
+        <ol class="rm-faq-a">
+          {% for check in track.project.checks %}
+          <li>{{ check }}</li>
+          {% endfor %}
+        </ol>
         <h3 class="rm-faq-q">What to put on your resume</h3>
         <p class="rm-faq-a">{{ track.project.evidence }} Compare your bullet with the <a href="/resume/demo">sample resume report</a>.</p>
         <h3 class="rm-faq-q">Interview question</h3>

@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% block title %}{{ problem.title }} – {{ 'Walkthrough' if walkthrough else 'Practice' }} & Examples | ResuMate{% endblock %}
-{% block meta_desc %}{{ problem.title }} practice. {{ (hint or problem.description) | truncate(125, false, '…', 0) }}{% endblock %}
+{% block meta_desc %}{% if walkthrough and walkthrough.method %}{{ problem.title }} walkthrough. {{ walkthrough.method }}. Check edge cases and compare time and space costs.{% else %}{{ problem.title }} practice. {{ (hint or problem.description) | truncate(125, false, '…', 0) }}{% endif %}{% endblock %}
 {% block extra_schema %}
 <script type="application/ld+json">
 {
@@ -25,6 +25,7 @@
 .problem-detail li + li { margin-top: 6px; }
 .problem-detail summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 .problem-detail p { line-height: 1.65; }
+.problem-detail .practice-check { border-inline-start: 3px solid currentColor; padding-inline-start: 1rem; }
 </style>
 {% endblock %}
 
@@ -64,7 +65,7 @@
     </section>
     {% if hint %}
     <section class="rr-form" aria-labelledby="approach">
-      <h2 id="approach">How to approach {{ problem.title }}</h2>
+      <h2 id="approach">{{ walkthrough.method if walkthrough and walkthrough.method else 'How to approach ' ~ problem.title }}</h2>
       <details>
         <summary>Show a hint</summary>
         <p>{{ hint }}</p>
@@ -73,6 +74,10 @@
       <details>
         <summary>Worked example and complexity</summary>
         <p>{{ walkthrough.example }}</p>
+        {% if walkthrough.check %}
+        <p class="practice-check"><strong>Check your reasoning.</strong> {{ walkthrough.check }}</p>
+        {% endif %}
+        <h3>Time and space complexity</h3>
         <p>{{ walkthrough.cost }}</p>
       </details>
       {% endif %}

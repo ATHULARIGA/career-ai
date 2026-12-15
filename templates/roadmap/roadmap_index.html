@@ -477,6 +477,9 @@
           </div>
           {% endif %}
 
+          {% if track.project %}
+          <a href="/roadmap/{{ track.slug }}#portfolio-project">{{ track.project.title }} →</a>
+          {% endif %}
           <div class="rm-salary-box">
             <span>Avg. Salary</span>
             <span class="rm-salary-val">{{ track.avg_salary }}</span>

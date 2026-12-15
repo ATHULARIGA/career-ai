@@ -10,7 +10,7 @@ from starlette.testclient import TestClient
 from core.config import PUBLIC_BASE_URL
 from main import app
 from services.coding.coding_platform import DEFAULT_PROBLEMS
-from services.coding.practice_guides import HINTS, WALKTHROUGHS
+from services.coding.practice_guides import HINTS, PRACTICE_PATHS, WALKTHROUGHS
 from services.roadmap.roadmap_tracks import get_all_tracks
 
 
@@ -63,9 +63,15 @@ def test_practice_content_and_portfolio_projects_link_both_ways():
     assert len(set(HINTS.values())) == len(HINTS)
     assert {"house-robber", "task-scheduler", "longest-palindromic-substring"} <= WALKTHROUGHS.keys()
     client = TestClient(app)
+    index = client.get("/roadmap").text
     for track in get_all_tracks():
         path = "/roadmap/" + track["slug"]
         roadmap = client.get(path).text
+        assert f'href="{path}#portfolio-project"' in index
+        assert 'id="portfolio-project"' in roadmap
+        assert track["project"]["checks"]
+        for check in track["project"]["checks"]:
+            assert check in roadmap
         assert track["project"]["title"] in roadmap
         for key in track["project"]["problems"]:
             problem_path = "/coding/problems/" + key
@@ -73,6 +79,43 @@ def test_practice_content_and_portfolio_projects_link_both_ways():
             guide = client.get(problem_path).text
             assert f'href="{path}"' in guide
             assert "Worked example and complexity" in guide
+
+
+def test_worked_examples_have_a_catalog_link_a_peer_and_an_edge_case():
+    client = TestClient(app, follow_redirects=False)
+    catalog = client.get("/coding/problems").text
+    for topic, keys in PRACTICE_PATHS.items():
+        assert topic in catalog
+        for key in keys:
+            path = "/coding/problems/" + key
+            assert f'href="{path}"' in catalog
+            page = client.get(path)
+            assert page.status_code == 200
+            for field in ("method", "example", "check", "cost"):
+                assert WALKTHROUGHS[key][field] in page.text, (key, field)
+            assert any(f'href="/coding/problems/{peer}"' in page.text for peer in keys if peer != key)
+
+
+def test_coin_change_editor_points_readers_and_crawlers_to_the_same_guide():
+    client = TestClient(app, follow_redirects=False)
+    path = "/coding/problems/coin-change-min"
+    editor = client.get("/coding?problem=coin-change-min")
+    assert editor.status_code == 200
+    assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}{path}">' in editor.text
+    assert f'href="{path}"' in editor.text
+    assert "/coding?problem=" not in client.get("/sitemap.xml").text
+
+
+def test_sample_report_explains_the_same_edits_as_the_editor():
+    from routers.resume import DEMO_DIFF_CHANGES, DEMO_JOB_DESCRIPTION
+
+    page = TestClient(app).get("/resume/demo").text
+    assert DEMO_JOB_DESCRIPTION in page
+    assert 'id="sample-evidence"' in page
+    for change in DEMO_DIFF_CHANGES:
+        assert change["original"] in page
+        assert change["tailored"] in page
+    assert 'href="/roadmap/devops-engineer#portfolio-project"' in page
 
 
 def test_public_resume_and_interview_guides_link_to_each_other():

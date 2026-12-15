@@ -915,7 +915,17 @@
 
     <section class="rr-form" aria-labelledby="coding-guide-heading" style="margin-bottom: 20px;">
       <h2 id="coding-guide-heading" style="font-size: 1.15rem; margin: 0 0 6px;">Coding interview practice guide</h2>
-      <p style="margin: 0; color: var(--ui-text-muted);">Start with <a href="/coding/problems/two-sum-indices">Two Sum Indices</a>, <a href="/coding/problems/valid-parentheses">Valid Parentheses</a> and <a href="/coding/problems/binary-search-index">Binary Search Index</a>. Then trace the decisions in <a href="/coding/problems/house-robber">House Robber</a> or try expanding around centers in <a href="/coding/problems/longest-palindromic-substring">Longest Palindromic Substring</a>. Find a project in the <a href="/roadmap">developer roadmaps</a> and see how to describe it in a <a href="/resume/demo">sample resume review</a>.</p>
+      <p style="margin: 0; color: var(--ui-text-muted);">Start with <a href="/coding/problems/binary-search-index">Binary Search Index</a>, trace the decisions in <a href="/coding/problems/house-robber">House Robber</a> or try expanding around centers in <a href="/coding/problems/longest-palindromic-substring">Longest Palindromic Substring</a>. Find a project in the <a href="/roadmap">developer roadmaps</a> and see how to describe it in a <a href="/resume/demo">sample resume review</a>.</p>
+      <details style="margin-top: 12px;">
+        <summary style="cursor: pointer; font-weight: 600;">Browse worked examples by technique</summary>
+        {% for topic, guides in practice_groups.items() %}
+        <p><strong>{{ topic }}</strong><br>
+          {% for guide in guides %}
+          <a href="/coding/problems/{{ guide.id }}">{{ guide.title }}</a>{% if not loop.last %} · {% endif %}
+          {% endfor %}
+        </p>
+        {% endfor %}
+      </details>
     </section>
 
     <div class="cp-std-grid">
