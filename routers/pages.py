@@ -138,6 +138,7 @@ def sitemap_xml():
         ("/interview", "weekly", "0.8"),
         ("/coding/problems", "weekly", "0.8"),
         ("/book-call", "weekly", "0.8"),
+        ("/feedback", "monthly", "0.5"),
         ("/privacy", "monthly", "0.3"),
         ("/terms", "monthly", "0.3"),
         ("/sitemap", "weekly", "0.5"),

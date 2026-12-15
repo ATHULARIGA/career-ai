@@ -8,6 +8,7 @@
   <title>{% block title %}ResuMate | AI Resume Optimizer, Mock Interviews & Career Roadmap{% endblock %}</title>
   <meta name="description" content="{% block meta_desc %}AI-powered career suite for ATS resume optimization, realistic mock interviews, system design prep, coding practice, and personalized career roadmaps.{% endblock %}">
   <meta name="application-name" content="ResuMate">
+  <meta name="theme-color" content="#f8fafc">
   <meta name="keywords" content="AI Career Coach, Resume Analyzer, ATS Optimizer, Mock Interview Simulator, Career Roadmap, Coding Interview Practice, System Design Prep">
   <link rel="canonical" href="{% block canonical %}{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}{% endblock %}">
   <link rel="sitemap" type="application/xml" href="{{ PUBLIC_BASE_URL }}/sitemap.xml">
@@ -19,6 +20,9 @@
   <meta property="og:url" content="{{ self.canonical() }}">
   <meta property="og:site_name" content="ResuMate">
   <meta property="og:image" content="{{ PUBLIC_BASE_URL }}/static/hero-bg.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1408">
+  <meta property="og:image:height" content="768">
   <meta property="og:image:alt" content="ResuMate AI career tools for resumes, interviews, coding, and roadmaps">
   
   <meta name="twitter:card" content="summary_large_image">
@@ -72,6 +76,16 @@
           "price": "0",
           "priceCurrency": "INR"
         }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}#webpage",
+        "url": "{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}",
+        "name": {{ self.title() | striptags | trim | tojson }},
+        "description": {{ self.meta_desc() | striptags | trim | tojson }},
+        "isPartOf": {"@id": "{{ PUBLIC_BASE_URL }}/#website"},
+        "about": {"@id": "{{ PUBLIC_BASE_URL }}/#application"},
+        "inLanguage": "en-IN"
       }
     ]
   }

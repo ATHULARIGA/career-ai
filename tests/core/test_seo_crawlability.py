@@ -42,7 +42,7 @@ def test_sitemap_lists_the_public_acquisition_pages():
     client = TestClient(app)
     res = client.get("/sitemap.xml")
     assert res.status_code == 200
-    for path in ("/resume/demo", "/coding/problems", "/roadmap", "/roadmap/python-developer", "/interview"):
+    for path in ("/resume/demo", "/coding/problems", "/roadmap", "/roadmap/python-developer", "/interview", "/feedback"):
         assert f"{path}</loc>" in res.text
     assert "/pricing</loc>" not in res.text
     assert "/interview/new</loc>" not in res.text
@@ -133,6 +133,9 @@ def test_schema_and_llms_full_txt():
     assert '"@type": "FAQPage"' in home.text
     assert '"@type": "WebSite"' in home.text
     assert 'name="application-name" content="ResuMate"' in home.text
+    assert '"@type": "WebPage"' in home.text
+    assert '"@type": "SearchAction"' not in home.text
+    assert 'property="og:image:type" content="image/png"' in home.text
     assert 'resumateTrackOnce' in home.text
     assert 'href="/resume/demo"' in home.text
     assert 'href="/roadmap/python-developer"' in home.text
