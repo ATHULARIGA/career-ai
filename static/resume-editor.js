@@ -500,6 +500,16 @@
   editor.addEventListener('input',queueAutoCompile);
   $('rfAssistantForm')?.addEventListener('submit',event=>{event.preventDefault();applyAssistantCommand($('rfAssistantInput').value);});
   document.querySelectorAll('[data-assistant-command]').forEach(btn=>btn.addEventListener('click',()=>applyAssistantCommand(btn.dataset.assistantCommand)));
+  const assistant=$('rfAssistant'), assistantLauncher=$('rfAssistantLauncher');
+  function toggleAssistant(open) {
+    if (!assistant || !assistantLauncher) return;
+    assistant.hidden=!open;
+    assistantLauncher.setAttribute('aria-expanded',String(open));
+    assistantLauncher.textContent=open?'✦ Close assistant':'✦ Ask resume assistant';
+    if (open) $('rfAssistantInput')?.focus();
+  }
+  assistantLauncher?.addEventListener('click',()=>toggleAssistant(assistant.hidden));
+  $('rfAssistantClose')?.addEventListener('click',()=>toggleAssistant(false));
   async function download(confirmed) {
     if (!assessment || (assessment.issues.length && !confirmed)) {
       view('checks');

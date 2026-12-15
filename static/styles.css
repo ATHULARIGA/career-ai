@@ -4063,6 +4063,14 @@ canvas {
 .theme-dark .rf-chat-assistant { background:#1a1918; color:#f8fafc; border-color:#454340; }
 .theme-dark .rf-assistant-suggestions button { background:rgba(45,212,191,.12); border-color:rgba(94,234,212,.4); color:#99f6e4; }
 @media (max-width:640px) { .rf-assistant-form { flex-direction:column; } .rf-assistant-form .rf-btn { width:100%; } }
+.rf-assistant-launcher { position:fixed; right:24px; bottom:24px; z-index:1200; border:1px solid #0f766e; border-radius:999px; padding:12px 17px; background:#0f766e; color:#fff; box-shadow:0 12px 28px rgba(15,118,110,.28); cursor:pointer; font:700 .88rem inherit; }
+.rf-assistant-launcher:hover { background:#115e59; transform:translateY(-1px); }
+.rf-assistant[hidden] { display:none; }
+.rf-assistant { position:fixed; right:24px; bottom:78px; z-index:1199; width:min(390px,calc(100vw - 32px)); max-height:min(620px,calc(100vh - 120px)); overflow:auto; margin:0; box-shadow:0 20px 55px rgba(15,23,42,.24); }
+.rf-assistant-head-actions { display:flex; align-items:flex-start; gap:8px; }
+.rf-assistant-close { border:0; background:transparent; color:var(--ui-text-muted,#64748b); font-size:1.55rem; line-height:1; cursor:pointer; padding:0 3px; }
+.rf-assistant-close:hover { color:var(--ui-text,#0f172a); }
+@media (max-width:640px) { .rf-assistant-launcher { right:16px; bottom:16px; } .rf-assistant { right:16px; bottom:68px; width:calc(100vw - 32px); } }
 
 /* ── Dashboard & Resume Tool Refinements ────────────────────── */
 .rd-score-card { 

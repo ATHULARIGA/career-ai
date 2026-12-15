@@ -130,14 +130,15 @@
     <div id="rfToast" class="rf-toast" role="status" aria-live="polite"></div>
   </div>
 
-  <section class="rf-assistant" aria-labelledby="assistantTitle">
+  <button type="button" id="rfAssistantLauncher" class="rf-assistant-launcher" aria-controls="rfAssistant" aria-expanded="false">✦ Ask resume assistant</button>
+  <section id="rfAssistant" class="rf-assistant" aria-labelledby="assistantTitle" hidden>
     <div class="rf-assistant-head">
       <div>
         <p class="rf-assistant-kicker">Resume assistant</p>
         <h2 id="assistantTitle">What should I change next?</h2>
         <p>Ask for formatting or clarity improvements. Your facts, dates and contact details stay protected.</p>
       </div>
-      <span class="rf-assistant-spark" aria-hidden="true">✦</span>
+        <div class="rf-assistant-head-actions"><span class="rf-assistant-spark" aria-hidden="true">✦</span><button type="button" id="rfAssistantClose" class="rf-assistant-close" aria-label="Close resume assistant">×</button></div>
     </div>
     <div id="rfAssistantMessages" class="rf-assistant-messages" aria-live="polite">
       <div class="rf-chat-message rf-chat-assistant">Try “fit in one page” or “format the resume correctly”.</div>
