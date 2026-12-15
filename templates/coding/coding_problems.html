@@ -1264,72 +1264,10 @@
           <a href="/coding/rounds/new" class="btn-secondary cp-header-btn" style="display:block; text-align:center;">Schedule Coding Round &rarr;</a>
         </div>
 
-        <div class="rr-form cp-side-card cp-share-card" id="shareProfileCard" data-motion-section>
-          <div class="cp-share-head">
-            <p class="cp-daily-eyebrow" style="margin:0;">Public DSA Profile</p>
-            {% if coding_profile %}
-            <span id="cpShareVisBadge" class="cp-share-badge {{ 'is-public' if coding_profile.is_public else 'is-private' }}">
-              {{ 'Public' if coding_profile.is_public else 'Private' }}
-            </span>
-            {% endif %}
-          </div>
-          {% if coding_profile %}
-          <p class="cp-progress-meta" style="margin:6px 0 10px;">Share your verified solved count, readiness score, and topic mastery link with companies.</p>
-
-          {% if profile_msg %}
-          <p class="{{ 'al-error' if profile_status == 'error' else 'cp-share-notice' }}" style="margin:0 0 10px; font-size:0.82rem;">{{ profile_msg }}</p>
-          {% endif %}
-
-          <div class="cp-share-link-row">
-            <input id="cpShareUrlInput" type="text" readonly value="{{ coding_share_url }}" aria-label="Your shareable coding profile URL">
-            <button type="button" id="cpShareCopyBtn" class="btn-secondary cp-share-copy-btn" onclick="copyCpShareLink()">Copy</button>
-          </div>
-
-          <div class="cp-share-quick-actions">
-            <a id="cpShareOpenLink" href="/coding/u/{{ coding_profile.handle }}" class="btn-secondary cp-header-btn" style="flex:1; text-align:center; font-size:0.82rem; padding:7px 10px;">View Profile &rarr;</a>
-            <a href="/coding/u/demo" class="btn-secondary cp-header-btn" style="font-size:0.82rem; padding:7px 10px;">Demo</a>
-          </div>
-
-          <details class="cp-share-details" {% if profile_status %}open{% endif %}>
-            <summary>Customize &amp; Visibility</summary>
-            <form id="cpProfileForm" method="post" action="/coding/profile" class="cp-share-form" onsubmit="return saveCpProfileAjax(event, this)">
-              <input type="hidden" name="next_url" value="/coding/problems#shareProfileCard">
-              <label class="cp-share-toggle">
-                <input type="checkbox" name="is_public" value="1" {% if coding_profile.is_public %}checked{% endif %}>
-                <span>Make profile public for companies</span>
-              </label>
-              <div class="cp-share-field">
-                <label for="cpProfHandle">Handle</label>
-                <input id="cpProfHandle" name="handle" type="text" value="{{ coding_profile.handle }}" minlength="3" maxlength="40" pattern="[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*" required>
-              </div>
-              <div class="cp-share-field">
-                <label for="cpProfName">Display Name</label>
-                <input id="cpProfName" name="display_name" type="text" value="{{ coding_profile.display_name }}" maxlength="80">
-              </div>
-              <div class="cp-share-field">
-                <label for="cpProfHeadline">Role Headline</label>
-                <input id="cpProfHeadline" name="headline" type="text" value="{{ coding_profile.headline }}" maxlength="140" placeholder="e.g. Backend Engineer · Python & DSA">
-              </div>
-              <div class="cp-share-field">
-                <label for="cpProfGithub">GitHub URL (Optional)</label>
-                <input id="cpProfGithub" name="github_url" type="url" value="{{ coding_profile.github_url }}" placeholder="https://github.com/...">
-              </div>
-              <div class="cp-share-field">
-                <label for="cpProfLinkedin">LinkedIn URL (Optional)</label>
-                <input id="cpProfLinkedin" name="linkedin_url" type="url" value="{{ coding_profile.linkedin_url }}" placeholder="https://linkedin.com/in/...">
-              </div>
-              <p id="cpShareFormMsg" class="cp-share-form-msg" aria-live="polite" hidden></p>
-              <button type="submit" id="cpShareSaveBtn" class="rr-submit cp-header-btn" style="width:100%; font-size:0.84rem; padding:8px 12px;">Save Share Settings</button>
-            </form>
-          </details>
-          {% else %}
-          <p class="cp-progress-meta" style="margin:6px 0 10px;">Build a verified DSA profile link with solved problems, topic mastery, and readiness score to paste into applications.</p>
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <a href="/coding/u/demo" class="btn-secondary cp-header-btn" style="display:block; text-align:center;">View Demo Profile &rarr;</a>
-            <a href="/login" class="rr-submit cp-header-btn" style="display:block; text-align:center;">Sign in to Claim Link</a>
-          </div>
-          {% endif %}
-        </div>
+        {% set share_next_url = '/coding/problems#shareProfileCard' %}
+        {% set share_is_demo = false %}
+        {% set share_in_account = false %}
+        {% include "_share_profile_card.html" %}
       </aside>
     </div>
   </div>
@@ -1718,64 +1656,5 @@ document.addEventListener('DOMContentLoaded', () => {
   renderCpPagination();
   if (initialWeek) applyProblemFilters();
 });
-
-function copyCpShareLink() {
-  const input = document.getElementById('cpShareUrlInput');
-  const btn = document.getElementById('cpShareCopyBtn');
-  if (!input || !btn) return;
-  const orig = btn.textContent;
-  const done = () => {
-    btn.textContent = 'Copied!';
-    setTimeout(() => { btn.textContent = orig; }, 1600);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(input.value).then(done).catch(done);
-  } else {
-    input.select();
-    try { document.execCommand('copy'); } catch {}
-    done();
-  }
-}
-
-function saveCpProfileAjax(ev, form) {
-  if (!window.fetch || !window.FormData) return true;
-  ev.preventDefault();
-  const btn = document.getElementById('cpShareSaveBtn');
-  const msgEl = document.getElementById('cpShareFormMsg');
-  const badge = document.getElementById('cpShareVisBadge');
-  const urlInput = document.getElementById('cpShareUrlInput');
-  const openLink = document.getElementById('cpShareOpenLink');
-  if (btn) btn.disabled = true;
-  fetch(form.action, {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-    body: new FormData(form),
-  })
-    .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
-    .then(({ ok, d }) => {
-      if (msgEl) {
-        msgEl.hidden = false;
-        msgEl.textContent = d.message || d.error || (ok ? 'Saved.' : 'Could not save.');
-        msgEl.className = 'cp-share-form-msg ' + (ok && d.ok ? 'is-ok' : 'is-err');
-      }
-      if (ok && d.profile) {
-        if (badge) {
-          badge.textContent = d.profile.is_public ? 'Public' : 'Private';
-          badge.className = 'cp-share-badge ' + (d.profile.is_public ? 'is-public' : 'is-private');
-        }
-        if (urlInput && d.share_url) urlInput.value = d.share_url;
-        if (openLink) openLink.href = '/coding/u/' + encodeURIComponent(d.profile.handle);
-        const handleInput = document.getElementById('cpProfHandle');
-        if (handleInput) handleInput.value = d.profile.handle;
-      }
-    })
-    .catch(() => {
-      form.submit();
-    })
-    .finally(() => {
-      if (btn) btn.disabled = false;
-    });
-  return false;
-}
 </script>
 {% endblock %}

@@ -634,6 +634,8 @@ def account_page(request: Request):
             "premium_expires_ts": premium_expires_ts,
             "coding_profile": coding_profile,
             "coding_share_url": coding_share_url,
+            "profile_status": (request.query_params.get("profile_status") or "").strip().lower(),
+            "profile_msg": (request.query_params.get("profile_msg") or "").strip(),
             "status": (request.query_params.get("status") or "").strip().lower(),
         },
     )

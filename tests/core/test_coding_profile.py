@@ -49,10 +49,17 @@ def test_coding_profile_privacy_sharing_validation_and_deletion(monkeypatch, tmp
     owner_email = "dsa.owner@example.com"
     _signup_user(owner, owner_email, "Asha Nair")
 
-    # Opening /coding/problems initializes a private draft profile
+    # Opening /coding/problems and /account both expose the interactive Public DSA Profile card
     catalog = owner.get("/coding/problems")
     assert catalog.status_code == 200
     assert "Public DSA Profile" in catalog.text
+    assert 'id="cpProfileForm"' in catalog.text
+
+    acc = owner.get("/account")
+    assert acc.status_code == 200
+    assert "Public DSA Profile" in acc.text
+    assert 'id="cpProfileForm"' in acc.text
+    assert "Make profile public for companies" in acc.text
 
     conn = db.get_conn()
     try:
