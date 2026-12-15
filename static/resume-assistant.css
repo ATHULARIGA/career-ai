@@ -8,7 +8,12 @@ body { --chat-width: clamp(356px, 29.5vw, 510px); }
   }
   body:has(#rfAssistant[open]) .rf-heading .rf-title { font-size: clamp(20px, 1.2vw, 24px); }
 }
-@media (min-width: 1120px) and (max-width: 1599px) {
+@media (min-width: 1640px) {
+  body:has(#rfAssistant[open]) .navbar { padding-inline: 2%; column-gap: 14px; }
+  body:has(#rfAssistant[open]) #navLinks { column-gap: 10px; }
+  body:has(#rfAssistant[open]) .nav-user { max-width: 100px; text-overflow: ellipsis; overflow: hidden; }
+}
+@media (min-width: 1120px) and (max-width: 1639px) {
   body:has(#rfAssistant[open]) #mobileMenuToggle { display: inline-flex; }
   body:has(#rfAssistant[open]) #navLinks:not(.mobile-open) { display: none; }
   body:has(#rfAssistant[open]) #navLinks.mobile-open {
@@ -160,6 +165,12 @@ body { --chat-width: clamp(356px, 29.5vw, 510px); }
 .rf-chat-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .rf-chat-cards button { background: var(--chat-soft); border-radius: 20px; padding: 16px 18px; font-size: 13.5px; }
 .rf-chat-cards button::after { content: '↪'; display: block; margin-top: 8px; color: var(--chat-dim); }
+@media (max-height: 960px) {
+  #rfSummary { margin-top: 32px; }
+  .rf-reply li { margin-block: 8px; }
+  .rf-followup { margin-top: 20px; }
+  .rf-chat-cards button { padding: 13px 16px; }
+}
 #rfAssistantForm {
   margin: 0 8px 8px;
   padding: 10px 12px;
