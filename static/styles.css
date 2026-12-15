@@ -4037,41 +4037,6 @@ canvas {
   }
 }
 
-/* Resume command assistant and live compile affordances */
-.rf-compile-status { color: var(--ui-text-muted, #64748b); font-size: .82rem; font-weight: 700; white-space: nowrap; }
-.rf-assistant { max-width: 1640px; margin: 18px auto 0; padding: 22px; border: 1px solid var(--ui-border,#cbd5e1); border-radius: 16px; background: linear-gradient(145deg,var(--ui-surface,#fff),var(--ui-surface-subtle,#f8fafc)); }
-.rf-assistant-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
-.rf-assistant-kicker { margin:0 0 4px; color:#0f766e; text-transform:uppercase; letter-spacing:.08em; font-size:.76rem; font-weight:800; }
-.rf-assistant h2 { margin:0 0 5px; color:var(--ui-text,#0f172a); font-size:1.35rem; }
-.rf-assistant-head p:last-child { margin:0; color:var(--ui-text-muted,#475569); font-size:.92rem; }
-.rf-assistant-spark { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; color:#0f766e; background:#ccfbf1; font-size:1.25rem; }
-.rf-assistant-messages { display:grid; gap:8px; max-height:190px; overflow:auto; margin:18px 0 12px; padding:2px; }
-.rf-chat-message { max-width:84%; padding:10px 13px; border-radius:12px; font-size:.92rem; line-height:1.45; }
-.rf-chat-assistant { justify-self:start; background:var(--ui-surface-subtle,#f1f5f9); color:var(--ui-text,#0f172a); border:1px solid var(--ui-border,#e2e8f0); }
-.rf-chat-user { justify-self:end; background:#0f766e; color:#fff; }
-.rf-assistant-suggestions { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
-.rf-assistant-suggestions button { border:1px solid #99f6e4; color:#115e59; background:#f0fdfa; border-radius:999px; padding:7px 11px; cursor:pointer; font:600 .8rem inherit; }
-.rf-assistant-suggestions button:hover { background:#ccfbf1; }
-.rf-assistant-form { display:flex; gap:8px; }
-.rf-assistant-form input { min-width:0; flex:1; border:1px solid var(--ui-border-strong,#cbd5e1); border-radius:9px; padding:11px 13px; background:var(--ui-surface,#fff); color:var(--ui-text,#0f172a); font:inherit; }
-.rf-assistant-form input:focus { outline:2px solid #99f6e4; outline-offset:1px; }
-.theme-dark .rf-assistant { background:#2b2a29; border-color:#454340; }
-.theme-dark .rf-assistant-kicker { color:#5eead4; }
-.theme-dark .rf-assistant h2,.theme-dark .rf-assistant-form input { color:#f8fafc; }
-.theme-dark .rf-assistant-head p:last-child,.theme-dark .rf-compile-status { color:#cbd5e1; }
-.theme-dark .rf-assistant-spark { background:rgba(45,212,191,.15); color:#5eead4; }
-.theme-dark .rf-chat-assistant { background:#1a1918; color:#f8fafc; border-color:#454340; }
-.theme-dark .rf-assistant-suggestions button { background:rgba(45,212,191,.12); border-color:rgba(94,234,212,.4); color:#99f6e4; }
-@media (max-width:640px) { .rf-assistant-form { flex-direction:column; } .rf-assistant-form .rf-btn { width:100%; } }
-.rf-assistant-launcher { position:fixed; right:24px; bottom:24px; z-index:1200; border:1px solid #0f766e; border-radius:999px; padding:12px 17px; background:#0f766e; color:#fff; box-shadow:0 12px 28px rgba(15,118,110,.28); cursor:pointer; font:700 .88rem inherit; }
-.rf-assistant-launcher:hover { background:#115e59; transform:translateY(-1px); }
-.rf-assistant[hidden] { display:none; }
-.rf-assistant { position:fixed; right:24px; bottom:78px; z-index:1199; width:min(390px,calc(100vw - 32px)); max-height:min(620px,calc(100vh - 120px)); overflow:auto; margin:0; box-shadow:0 20px 55px rgba(15,23,42,.24); }
-.rf-assistant-head-actions { display:flex; align-items:flex-start; gap:8px; }
-.rf-assistant-close { border:0; background:transparent; color:var(--ui-text-muted,#64748b); font-size:1.55rem; line-height:1; cursor:pointer; padding:0 3px; }
-.rf-assistant-close:hover { color:var(--ui-text,#0f172a); }
-@media (max-width:640px) { .rf-assistant-launcher { right:16px; bottom:16px; } .rf-assistant { right:16px; bottom:68px; width:calc(100vw - 32px); } }
-
 /* ── Dashboard & Resume Tool Refinements ────────────────────── */
 .rd-score-card { 
     border-left: 2px solid #e0e7ff; background: #fafbfe; transition: all 0.2s;

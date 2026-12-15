@@ -53,30 +53,30 @@ def _pdf_response(pdf, engine):
 
 
 @router.post("/resume/{report_id}/assistant")
-async def resume_assistant_endpoint(request: Request, report_id: int):
-    """Apply a natural-language, fact-preserving edit requested from the editor chat."""
-    user_email = (request.session.get("user_email") or "").strip().lower()
-    if not user_email:
-        raise HTTPException(401, "Sign in to use the resume assistant.")
-    report = get_resume_report_by_id_for_user(report_id, user_email)
-    if not report:
-        raise HTTPException(404, "Resume report not found.")
-    try:
-        payload = await request.json()
-    except Exception as exc:
-        raise HTTPException(422, "Enter a valid resume instruction.") from exc
-    command = str(payload.get("command") or "").strip()
-    source = str(payload.get("latex_code") or editor_context(report)["draft"] or "").strip()
-    if not command or len(command) > 1000:
+def resume_assistant_endpoint(request: Request, report_id: str, payload: dict):
+    """Propose an edit. Only the editor's revision-checked save may persist it."""
+    demo = report_id == "demo"
+    if not demo:
+        user_email = (request.session.get("user_email") or "").strip().lower()
+        if not user_email:
+            raise HTTPException(401, "Sign in to use the resume assistant.")
+        report = get_resume_report_by_id_for_user(int(report_id), user_email) if report_id.isdecimal() else None
+        if not report:
+            raise HTTPException(404, "Resume report not found.")
+    command = payload.get("command")
+    source = payload.get("latex_code")
+    if source is None and not demo:
+        source = editor_context(report)["draft"]
+    if not isinstance(command, str) or not command.strip() or len(command) > 1000:
         raise HTTPException(422, "Enter a short resume instruction.")
-    if not source or len(source.encode()) > 512000:
+    if not isinstance(source, str) or not source.strip() or len(source.encode()) > 512000:
         raise HTTPException(422, "Resume source is empty or too large.")
     try:
-        updated, summary = await asyncio.to_thread(apply_resume_command, source, command)
-    except Exception as exc:
+        updated, summary = apply_resume_command(source, command.strip(), allow_ai=not demo)
+    except (ValueError, RuntimeError) as exc:
         raise HTTPException(422, str(exc)) from exc
-    report["latex_code"] = updated
-    update_resume_report_json(report_id, user_email, report)
+    if len(updated.encode()) > 512000:
+        raise HTTPException(422, "The proposed edit exceeds the 512 KB limit.")
     return JSONResponse({"status": "success", "latex_code": updated, "summary": summary})
 
 
@@ -727,7 +727,7 @@ def review_draft(request: Request, report_id: str, action: str, payload: dict):
         ) or sum(len(row[1]) for row in rows) > 512000:
             raise HTTPException(422, "Invalid resume document.")
         try:
-            return _pdf_response(printable_pdf(rows), "standard")
+            return _pdf_response(printable_pdf(rows, layout=payload.get("layout")), "standard")
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
     raise HTTPException(404, "Unknown editor action.")

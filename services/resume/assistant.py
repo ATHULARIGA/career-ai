@@ -7,33 +7,49 @@ from typing import Optional
 
 def _local_command(source: str, command: str) -> Optional[tuple[str, str]]:
     text = command.casefold()
-    updated = source
-    if any(token in text for token in ("one page", "1 page", "fit on one")):
-        geometry = r"\usepackage[margin=0.55in]{geometry}"
-        if re.search(r"\\usepackage(?:\[[^]]*\])?\{geometry\}", updated):
-            updated = re.sub(r"\\usepackage(?:\[[^]]*\])?\{geometry\}", geometry, updated, count=1)
-        elif r"\begin{document}" in updated:
-            document_class = re.search(r"\\documentclass(?:\[[^]]*\])?\{[^{}]+\}", updated)
-            if document_class:
-                updated = updated[:document_class.end()] + "\n" + geometry + updated[document_class.end():]
-        if r"\setlength{\parskip}" not in updated:
-            updated = updated.replace(r"\begin{document}", "\\setlength{\\parskip}{0pt}\n\\begin{document}", 1)
-        return updated, "Tightened the page geometry and paragraph spacing to target a one-page layout."
-    if any(token in text for token in ("format", "formatting", "clean up", "organize", "organise")):
-        updated = re.sub(r"\n{3,}", "\n\n", updated).strip() + "\n"
-        return updated, "Cleaned spacing and normalized the LaTeX source without changing resume facts."
-    if "spacing" in text or "compact" in text:
-        if r"\setlist" not in updated and r"\usepackage{enumitem}" in updated and r"\begin{document}" in updated:
-            updated = updated.replace(r"\begin{document}", "\\setlist{nosep}\n\\begin{document}", 1)
-        return updated, "Reduced list spacing to make the document more compact."
-    return None
+    fit = re.search(r"\b(?:one|1)[ -]page\b", text)
+    compact = re.search(r"\b(?:spacing|compact|tighten)\b", text)
+    tidy = re.search(r"\b(?:format|formatting|clean up|organi[sz]e)\b", text)
+    if not (fit or compact or tidy):
+        return None
+
+    # Apply layout settings after the template's own margin adjustments.
+    # Keep these overrides separate from the candidate's content and macros.
+    preamble, start, body = source.partition(r"\begin{document}")
+    if not start or r"\end{document}" not in body:
+        raise ValueError("Complete the LaTeX document before changing its layout.")
+    settings = []
+    if fit:
+        if not re.search(r"\\usepackage(?:\[[^]]*\])?\{geometry\}", preamble):
+            settings.append(r"\usepackage{geometry}")
+        settings.append(r"\geometry{margin=0.55in}")
+    if fit or compact:
+        settings.append(r"\setlength{\parskip}{0pt}")
+        if re.search(r"\\usepackage(?:\[[^]]*\])?\{enumitem\}", preamble):
+            settings.append(r"\setlist{nosep}")
+        else:
+            settings.append(r"\linespread{0.96}")
+        summary = ("Tightened margins and spacing to target one page. Check the page count in the preview."
+                   if fit else "Tightened spacing without changing the wording.")
+    else:
+        settings.extend([r"\setlength{\parindent}{0pt}", r"\raggedbottom"])
+        if r"\usepackage{enumitem}" in preamble and r"\setlist" not in preamble:
+            settings.append(r"\setlist[itemize]{itemsep=2pt,topsep=3pt}")
+        summary = "Aligned paragraphs and standardized spacing without changing the wording."
+
+    for setting in settings:
+        if setting not in preamble:
+            preamble = preamble.rstrip() + "\n" + setting + "\n"
+    return preamble + start + body, summary
 
 
-def apply_resume_command(source: str, command: str) -> tuple[str, str]:
-    """Apply a formatting command with AI assistance, falling back locally."""
+def apply_resume_command(source: str, command: str, *, allow_ai: bool = True) -> tuple[str, str]:
+    """Keep sample sessions local, including when the command is unsupported."""
     local = _local_command(source, command)
     if local:
         return local
+    if not allow_ai:
+        raise ValueError("The sample supports summaries, formatting and spacing. Open your own resume for custom rewrites.")
     from services.ai.provider import get_ai_providers, invoke_json_llm
 
     prompt = f"""You are editing a candidate's existing LaTeX resume.

@@ -2,7 +2,8 @@
 {% block title %}LaTeX Resume Editor | ResuMate{% endblock %}
 {% block meta_desc %}Review your changes, edit LaTeX and preview your resume side by side.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="/static/resume-fix.css?v=4">
+<link rel="stylesheet" href="/static/resume-fix.css?v=5">
+<link rel="stylesheet" href="/static/resume-assistant.css?v=1">
 {% endblock %}
 
 {% block content %}
@@ -49,6 +50,10 @@
         <button type="button" class="rf-btn rf-workspace-fullscreen" onclick="toggleWorkspaceFullscreen()" aria-label="Open workspace fullscreen">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
           <span>Fullscreen</span>
+        </button>
+        <button type="button" class="rf-btn" id="rfAssistantLauncher" aria-controls="rfAssistant" aria-expanded="false" aria-label="Open resume chat" title="Open resume chat">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg>
+          <span>Chat</span>
         </button>
       </div>
     </div>
@@ -128,32 +133,8 @@
     </div>
 
     <div id="rfToast" class="rf-toast" role="status" aria-live="polite"></div>
+    {% include "resume_assistant.html" %}
   </div>
-
-  <button type="button" id="rfAssistantLauncher" class="rf-assistant-launcher" aria-controls="rfAssistant" aria-expanded="false">✦ Ask resume assistant</button>
-  <section id="rfAssistant" class="rf-assistant" aria-labelledby="assistantTitle" hidden>
-    <div class="rf-assistant-head">
-      <div>
-        <p class="rf-assistant-kicker">Resume assistant</p>
-        <h2 id="assistantTitle">What should I change next?</h2>
-        <p>Ask for formatting or clarity improvements. Your facts, dates and contact details stay protected.</p>
-      </div>
-        <div class="rf-assistant-head-actions"><span class="rf-assistant-spark" aria-hidden="true">✦</span><button type="button" id="rfAssistantClose" class="rf-assistant-close" aria-label="Close resume assistant">×</button></div>
-    </div>
-    <div id="rfAssistantMessages" class="rf-assistant-messages" aria-live="polite">
-      <div class="rf-chat-message rf-chat-assistant">Try “fit in one page” or “format the resume correctly”.</div>
-    </div>
-    <div class="rf-assistant-suggestions" aria-label="Suggested commands">
-      <button type="button" data-assistant-command="Fit this resume in one page">Fit in one page</button>
-      <button type="button" data-assistant-command="Format the resume correctly">Format correctly</button>
-      <button type="button" data-assistant-command="Make the spacing more compact">Tighten spacing</button>
-    </div>
-    <form id="rfAssistantForm" class="rf-assistant-form">
-      <label class="sr-only" for="rfAssistantInput">Resume change request</label>
-      <input id="rfAssistantInput" maxlength="1000" placeholder="e.g. Make the resume more compact" autocomplete="off">
-      <button type="submit" class="rf-btn rf-btn-primary" id="rfAssistantSend">Apply change</button>
-    </form>
-  </section>
 
   <details class="rf-export-tools">
     <summary>LaTeX export options</summary>
@@ -324,6 +305,7 @@ function showToast(msg) {
 }
 
 </script>
-<script src="/static/resume-editor.js?v=2"></script>
+<script src="/static/resume-assistant.js?v=1"></script>
+<script src="/static/resume-editor.js?v=3"></script>
 {% endif %}
 {% endblock %}

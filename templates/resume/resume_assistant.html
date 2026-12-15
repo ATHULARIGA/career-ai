@@ -1,0 +1,61 @@
+{# Inside the workspace so chat is also available in browser fullscreen. #}
+<dialog id="rfAssistant" class="rf-chat" aria-labelledby="assistantTitle">
+  <div class="rf-chat-head">
+    <h2 id="assistantTitle">Resume</h2>
+    <details class="rf-chat-menu">
+      <summary aria-label="Chat options" title="Chat options">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.5"/></svg>
+      </summary>
+      <div>
+        <button type="button" id="rfChatCopy">Copy conversation</button>
+        <button type="button" id="rfContextToggle">Hide document label</button>
+      </div>
+    </details>
+    <button type="button" id="rfChatNew" aria-label="New chat" title="New chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h9a4 4 0 0 0 4-4v-4M10 14l1-4 7.5-7.5a2.1 2.1 0 0 1 3 3L14 13z"/></svg>
+    </button>
+    <button type="button" id="rfAssistantClose" aria-label="Close resume chat" title="Close chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div id="rfChatScroll" tabindex="0" aria-label="Resume conversation">
+    <details id="rfOverview" open>
+      <summary class="rf-prompt" title="Toggle live resume summary">Summarize this document</summary>
+      <div class="rf-reply" id="rfSummary"></div>
+    </details>
+    <div id="rfAssistantMessages" role="log" aria-label="Chat messages" aria-relevant="additions text"></div>
+    <div class="rf-followup">
+      <p>Try a change to this resume</p>
+      <div class="rf-chat-cards">
+        <button type="button" data-assistant-command="Fit this resume in one page">Fit this resume on one page</button>
+        <button type="button" data-assistant-command="Format the resume correctly">Clean up the resume formatting</button>
+      </div>
+    </div>
+  </div>
+  <form id="rfAssistantForm">
+    <div id="rfChatContext">
+      <span class="rf-chat-logo" aria-hidden="true">R</span>
+      <span>Editing “LaTeX Resume Editor | ResuMate”</span>
+      <button type="button" id="rfContextHide" aria-label="Hide document label">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rf-compose">
+      <details class="rf-chat-menu">
+        <summary aria-label="Quick commands" title="Quick commands">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>
+        </summary>
+        <div>
+          <button type="button" data-assistant-command="Summarize this document">Summarize this document</button>
+          <button type="button" data-assistant-command="Fit this resume in one page">Fit in one page</button>
+          <button type="button" data-assistant-command="Format the resume correctly">Format this resume</button>
+          <button type="button" data-assistant-command="Make the spacing more compact">Tighten spacing</button>
+        </div>
+      </details>
+      <textarea rows="1" id="rfAssistantInput" aria-label="Resume change request" maxlength="1000" placeholder="Ask for a resume change" autocomplete="off"></textarea>
+      <button type="submit" id="rfAssistantSend" aria-label="Send request" title="Send request" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -141,6 +141,7 @@
     saveTimer = setTimeout(save, typing ? 900 : 100);
     discardPdf();
     refresh();
+    if (workspace.dataset.view === 'workspace') queueAutoCompile();
   }
   $('undoDraft').onclick = () => { if (undo.length) commit(undo.pop(),false,false); };
   editor.addEventListener('input', () => commit(snapshot(), true));
@@ -316,6 +317,7 @@
 
   function refresh() {
     renderResumePreview(paper,editor.value);
+    updateOverview();
     markDifferences(original,paper);
     markDifferences(paper,original);
     const mode=workspace.dataset.view;
@@ -420,7 +422,8 @@
     frame.hidden=!show;
     $('previewScroll').hidden=!!show;
     status.textContent=show?pdf.label:'Text preview';
-    if (show && frame.getAttribute('src')!==pdf.url) frame.src=pdf.url;
+    const previewUrl = show && pdf.url + '#navpanes=0&view=FitH';
+    if (show && frame.getAttribute('src')!==previewUrl) frame.src=previewUrl;
   }
   document.addEventListener('securitypolicyviolation',event=>{
     if (event.effectiveDirective==='frame-src' && !frame.hidden && pdf) {
@@ -449,7 +452,14 @@
     if (response && [401,403,404,409].includes(response.status))
       throw new Error((await response.json()).detail || 'Reload the current draft before exporting.');
     const exact=response?.ok && response.headers.get('content-type')?.includes('application/pdf');
-    if (!exact) response=await post('pdf',{rows:rows()});
+    if (!exact) {
+      // The standard renderer supports the assistant's spacing presets only.
+      const preamble = source.split('\\begin{document}')[0];
+      const layout = preamble.includes('\\geometry{margin=0.55in}') ? 'fit'
+        : /\\setlist\{nosep\}|\\linespread\{0\.96\}/.test(preamble) ? 'compact'
+        : preamble.includes('\\setlength{\\parindent}{0pt}') ? 'aligned' : 'standard';
+      response=await post('pdf',{rows:rows(),layout});
+    }
     const blob=await response.blob();
     if (source!==editor.value) return;
     if (await blob.slice(0,5).text()!=='%PDF-') throw new Error('Invalid PDF response. Please retry.');
@@ -471,45 +481,21 @@
   }
   let autoCompileTimer;
   function queueAutoCompile() {
-    if (demo) return;
     clearTimeout(autoCompileTimer);
-    status.textContent='Waiting to compile…';
-    autoCompileTimer=setTimeout(()=>compile(),1200);
+    status.textContent = 'Waiting to compile…';
+    autoCompileTimer = setTimeout(async () => {
+      const source = editor.value;
+      if (building) await building;
+      if (editor.value === source && pdf?.source !== source) compile();
+    }, 1200);
   }
-  function addAssistantMessage(message, role) {
-    const box=$('rfAssistantMessages');
-    if (!box) return;
-    const node=make('div',message,'rf-chat-message rf-chat-'+role);
-    box.appendChild(node); box.scrollTop=box.scrollHeight;
-  }
-  async function applyAssistantCommand(command) {
-    const input=$('rfAssistantInput'), send=$('rfAssistantSend');
-    if (!command.trim()) return;
-    addAssistantMessage(command.trim(),'user'); input.value=''; send.disabled=true; send.textContent='Applying…';
-    try {
-      const response=await fetch(reportPath+'/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command,latex_code:editor.value})});
-      const result=await response.json();
-      if (!response.ok || result.status!=='success') throw new Error(result.detail||'Could not apply that change.');
-      editor.value=result.latex_code;
-      commit(snapshot(),false);
-      addAssistantMessage(result.summary||'Applied your requested change.','assistant');
-      queueAutoCompile();
-    } catch(error) { addAssistantMessage(error.message,'assistant'); }
-    finally { send.disabled=false; send.textContent='Apply change'; }
-  }
-  editor.addEventListener('input',queueAutoCompile);
-  $('rfAssistantForm')?.addEventListener('submit',event=>{event.preventDefault();applyAssistantCommand($('rfAssistantInput').value);});
-  document.querySelectorAll('[data-assistant-command]').forEach(btn=>btn.addEventListener('click',()=>applyAssistantCommand(btn.dataset.assistantCommand)));
-  const assistant=$('rfAssistant'), assistantLauncher=$('rfAssistantLauncher');
-  function toggleAssistant(open) {
-    if (!assistant || !assistantLauncher) return;
-    assistant.hidden=!open;
-    assistantLauncher.setAttribute('aria-expanded',String(open));
-    assistantLauncher.textContent=open?'✦ Close assistant':'✦ Ask resume assistant';
-    if (open) $('rfAssistantInput')?.focus();
-  }
-  assistantLauncher?.addEventListener('click',()=>toggleAssistant(assistant.hidden));
-  $('rfAssistantClose')?.addEventListener('click',()=>toggleAssistant(false));
+  const updateOverview = setupResumeAssistant({
+    paper, editor, blocks, text, make,
+    applySource: source => {
+      if (workspace.dataset.view !== 'workspace') view('workspace');
+      commit({...snapshot(), source});
+    }
+  });
   async function download(confirmed) {
     if (!assessment || (assessment.issues.length && !confirmed)) {
       view('checks');
@@ -533,5 +519,8 @@
   $('saveStatus').textContent=demo?'Sample · session only':'Saved';
   renderResumePreview(original,data.original);
   refresh();
-  view(['#visual','#checks','#compare'].includes(location.hash) ? location.hash.slice(1) : 'review');
+  const initial = ['#review','#visual','#checks','#compare','#workspace','#preview'].includes(location.hash)
+    ? location.hash.slice(1) : demo ? 'workspace' : 'review';
+  view(initial);
+  if (initial === 'workspace') compile();
 })();

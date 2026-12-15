@@ -61,6 +61,57 @@ def test_editor_owner_access(workspace):
         assert client.post(path + "/save-latex", headers=headers, data={"latex_code": "test"}).status_code == expected
         assert client.get(path + "/compiled.pdf", headers=headers).status_code == expected
         assert client.post(path + "/editor/analyze", headers=headers, json={}).status_code == expected
+        assert client.post(path + "/assistant", headers=headers, json={"command": "format"}).status_code == expected
+
+
+def test_chat_returns_a_proposal_without_overwriting_the_saved_draft(workspace):
+    client, path, read = workspace
+    saved = editor_context(read())
+    current = saved["draft"].replace("Alex Morgan", "Current Name")
+    request = {"command": "fit in one page", "latex_code": current}
+    proposal = client.post(path + "/assistant", json=request)
+    assert proposal.status_code == 200
+    updated = proposal.json()["latex_code"]
+    assert r"\geometry{margin=0.55in}" in updated
+    assert updated.partition(r"\begin{document}")[2] == current.partition(r"\begin{document}")[2]
+    assert editor_context(read()) == saved
+    assert client.post(path + "/save-latex", data={"revision": 0, "latex_code": updated}).status_code == 200
+    assert editor_context(read())["versions"][0]["source"] == saved["draft"]
+
+
+def test_demo_chat_local_commands_only(workspace, monkeypatch):
+    client, _, _ = workspace
+    monkeypatch.setattr("services.ai.provider.get_ai_providers", lambda **kw: pytest.fail("Public AI call"))
+    path = "/resume/demo/assistant"
+    source = "\\documentclass{article}\n\\usepackage[a4paper]{geometry}\n\\begin{document}A\\end{document}"
+
+    def send(command, draft):
+        return client.post(path, headers={"account": ""}, json={"command": command, "latex_code": draft})
+
+    for command, setting in (("fit in one page", r"\geometry{margin=0.55in}"),
+                             ("format the resume correctly", r"\setlength{\parindent}{0pt}"),
+                             ("tighten spacing", r"\linespread{0.96}")):
+        result = send(command, source)
+        assert result.status_code == 200
+        draft = result.json()["latex_code"]
+        assert setting in draft and draft.count(r"{geometry}") == 1
+        assert send(command, draft).json()["latex_code"] == draft
+    for command, draft in (("rewrite my summary", source), ("", source), ("format", ""),
+                           ("format", "x" * 512001), ("format", "incomplete")):
+        assert send(command, draft).status_code == 422
+
+
+def test_demo_compact_pdf_keeps_the_end_of_the_resume(workspace):
+    client, _, _ = workspace
+    rows = [["line", f"Resume entry {i}"] for i in range(56)]
+
+    def render(layout):
+        result = client.post("/resume/demo/editor/pdf", json={"rows": rows, "layout": layout})
+        return PdfReader(io.BytesIO(result.content)).pages
+
+    assert len(render("standard")) > 1
+    compact = render("fit")
+    assert len(compact) == 1 and "Resume entry 55" in compact[0].extract_text()
 
 
 def test_no_stale_pdf_on_compile_failure(workspace, monkeypatch):

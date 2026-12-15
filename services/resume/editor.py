@@ -137,7 +137,7 @@ def analyze(report, before, after):
     return dict(before=estimate(before), after=estimate(after), keywords=groups, issues=issues, job=bool(jd))
 
 
-def printable_pdf(rows):
+def printable_pdf(rows, *, layout=None):
     """Render a multipage, selectable-text PDF from the same visible document blocks."""
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
@@ -150,8 +150,10 @@ def printable_pdf(rows):
         if face not in pdfmetrics.getRegisteredFontNames():
             pdfmetrics.registerFont(TTFont(face, filename))
     out = io.BytesIO()
+    compact = layout in ("fit", "compact")
+    margin = 28 if layout == "fit" else 36
     document = SimpleDocTemplate(out, pagesize=A4, topMargin=32, bottomMargin=32,
-                                 leftMargin=36, rightMargin=36, title="Resume")
+                                 leftMargin=margin, rightMargin=margin, title="Resume")
     parts = []
     for kind, text in rows:
         if not text.strip():
@@ -161,8 +163,13 @@ def printable_pdf(rows):
         face = "ResumeBold" if heading else "ResumeRegular"
         if any(not c.isspace() and ord(c) not in pdfmetrics.getFont(face).face.charWidths for c in text):
             raise ValueError("This PDF font cannot display all characters. Use LaTeX or Print to PDF.")
-        style = ParagraphStyle("line", fontName=face, fontSize=size, leading=size * 1.32,
-                               spaceBefore=7 if heading else 1, spaceAfter=2,
+        gap = 7 if heading else 1
+        if compact:
+            gap = 5 if heading else 0
+        elif layout == "aligned":
+            gap = 12 if kind == "heading" else 5 if kind == "role" else 2
+        style = ParagraphStyle("line", fontName=face, fontSize=size, leading=size * (1.2 if compact else 1.32),
+                               spaceBefore=gap, spaceAfter=1 if compact else 2,
                                alignment=1 if kind in ("name", "contact") else 0,
                                keepWithNext=kind == "heading", leftIndent=12 if kind == "bullet" else 0,
                                bulletFontName=face, bulletFontSize=9)
