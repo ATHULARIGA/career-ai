@@ -14,6 +14,8 @@ from fastapi.responses import (
 
 from core import *
 from services.resume.scoring import clean_scraped_jd
+from services.resume.latex_compile import LatexCompileError, compile_latex_pdf
+from services.resume.assistant import apply_resume_command
 
 router = APIRouter()
 
@@ -711,6 +713,50 @@ async def save_latex_endpoint(request: Request, report_id: int):
     report["latex_code"] = latex_code
     update_resume_report_json(report_id, user_email, report)
     return JSONResponse({"status": "success", "message": "LaTeX changes saved successfully"})
+
+
+@router.get("/resume/{report_id}/compiled.pdf")
+def compiled_resume_pdf(request: Request, report_id: int):
+    """Compile the latest saved LaTeX draft for the side-by-side editor preview."""
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email:
+        raise HTTPException(401, "Sign in to preview this resume.")
+    report = get_resume_report_by_id_for_user(report_id, user_email)
+    if not report or not report.get("latex_code"):
+        raise HTTPException(404, "Resume draft not found.")
+    try:
+        pdf = compile_latex_pdf(report["latex_code"])
+    except LatexCompileError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    return Response(content=pdf, media_type="application/pdf", headers={
+        "Content-Disposition": 'inline; filename="resume.pdf"',
+        "Cache-Control": "private, no-store",
+    })
+
+
+@router.post("/resume/{report_id}/assistant")
+async def resume_assistant_endpoint(request: Request, report_id: int):
+    """Apply a natural-language, fact-preserving edit requested from the editor chat."""
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    if not user_email:
+        raise HTTPException(401, "Sign in to use the resume assistant.")
+    report = get_resume_report_by_id_for_user(report_id, user_email)
+    if not report:
+        raise HTTPException(404, "Resume report not found.")
+    payload = await request.json()
+    command = str(payload.get("command") or "").strip()
+    source = str(payload.get("latex_code") or report.get("latex_code") or "").strip()
+    if not command or len(command) > 1000:
+        raise HTTPException(422, "Enter a short resume instruction.")
+    if not source or len(source.encode()) > 512000:
+        raise HTTPException(422, "Resume source is empty or too large.")
+    try:
+        updated, summary = await asyncio.to_thread(apply_resume_command, source, command)
+    except Exception as exc:
+        raise HTTPException(422, str(exc)) from exc
+    report["latex_code"] = updated
+    update_resume_report_json(report_id, user_email, report)
+    return JSONResponse({"status": "success", "latex_code": updated, "summary": summary})
 
 @router.get("/resume/{report_id}/download-latex")
 def download_latex_endpoint(request: Request, report_id: int):

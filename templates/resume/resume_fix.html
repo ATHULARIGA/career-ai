@@ -127,6 +127,11 @@
 
   <!-- TAB 2: Resume Preview -->
   <div id="tab-preview" class="rf-tab-panel">
+    <div class="rf-compiled-toolbar">
+      <span id="rfPreviewStatus">Live text preview</span>
+      <button type="button" class="rf-btn rf-btn-secondary" onclick="switchRfTab('editor', document.querySelector('[onclick*=editor]'))">Edit source</button>
+    </div>
+    <iframe id="rfCompiledFrame" class="rf-compiled-frame" title="Compiled LaTeX resume preview" hidden></iframe>
     <div class="rf-preview-paper">
       <div class="rf-paper-head">
         <h2 class="rf-paper-name" id="previewName">Candidate Name</h2>
@@ -192,6 +197,8 @@
           <span>resume.tex &bull; ATS Format</span>
         </div>
         <div class="rf-editor-actions">
+          <span id="rfCompileStatus" class="rf-compile-status" role="status">Auto-compile on</span>
+          <button type="button" onclick="compileResumePdf()" class="rf-btn rf-btn-secondary" id="compileResumeBtn">Compile now</button>
           <button type="button" onclick="copyLatexCode()" class="rf-btn rf-btn-secondary" id="copyLatexBtn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
             Copy Code
@@ -205,8 +212,31 @@
       <textarea id="latexEditor" class="rf-textarea" spellcheck="false" aria-label="LaTeX source editor">{{ latex_code }}</textarea>
     </div>
     <p class="rf-editor-hint">
-      Directly edit the LaTeX code above. Click <strong>Save Changes</strong> to store your edits, or click <strong>Open in Overleaf</strong> to compile and edit live in Overleaf.
+      Edit the source and pause for a moment. The preview compiles automatically, or use <strong>Compile now</strong> whenever you want an immediate refresh.
     </p>
+    <section class="rf-assistant" aria-labelledby="assistantTitle">
+      <div class="rf-assistant-head">
+        <div>
+          <p class="rf-assistant-kicker">Resume assistant</p>
+          <h2 id="assistantTitle">What should I change next?</h2>
+          <p>Ask for formatting or clarity improvements. Your facts, dates and contact details stay protected.</p>
+        </div>
+        <span class="rf-assistant-spark" aria-hidden="true">✦</span>
+      </div>
+      <div id="rfAssistantMessages" class="rf-assistant-messages" aria-live="polite">
+        <div class="rf-chat-message rf-chat-assistant">Tell me what you want to improve, such as “fit in one page” or “format the resume correctly”.</div>
+      </div>
+      <div class="rf-assistant-suggestions" aria-label="Suggested commands">
+        <button type="button" data-assistant-command="Fit this resume in one page">Fit in one page</button>
+        <button type="button" data-assistant-command="Format the resume correctly">Format correctly</button>
+        <button type="button" data-assistant-command="Make the spacing more compact">Tighten spacing</button>
+      </div>
+      <form id="rfAssistantForm" class="rf-assistant-form">
+        <label class="sr-only" for="rfAssistantInput">Resume change request</label>
+        <input id="rfAssistantInput" maxlength="1000" placeholder="e.g. Make the resume more compact" autocomplete="off">
+        <button type="submit" class="rf-btn rf-btn-primary" id="rfAssistantSend">Apply change</button>
+      </form>
+    </section>
   </div>
 
   <!-- Re-tailor with Updated JD Drawer -->
@@ -279,6 +309,12 @@ function switchRfTab(tabName, btn) {
   const target = document.getElementById('tab-' + tabName);
   if (target) target.classList.add('active');
   if (btn) btn.classList.add('active');
+  const frame = document.getElementById('rfCompiledFrame');
+  const paper = document.querySelector('#tab-preview .rf-preview-paper');
+  if (frame && paper && tabName === 'preview' && frame.src) {
+    frame.hidden = false;
+    paper.hidden = true;
+  }
 }
 
 // Submit live edited LaTeX to Overleaf Direct POST API
@@ -348,16 +384,121 @@ async function saveLatexChanges() {
     const data = await res.json();
     if (data.status === "success") {
       showToast("Changes saved successfully!");
+      return true;
     } else {
       showToast(data.message || "Failed to save changes.");
+      return false;
     }
   } catch (err) {
     showToast("Network error saving changes.");
+    return false;
   } finally {
     btn.innerHTML = origText;
     btn.disabled = false;
   }
 }
+
+let rfCompileTimer;
+let rfCompileRequest;
+async function compileResumePdf() {
+  const editor = document.getElementById("latexEditor");
+  const frame = document.getElementById("rfCompiledFrame");
+  const status = document.getElementById("rfCompileStatus");
+  const previewStatus = document.getElementById("rfPreviewStatus");
+  const button = document.getElementById("compileResumeBtn");
+  if (!editor || !editor.value.trim()) return;
+  clearTimeout(rfCompileTimer);
+  if (rfCompileRequest) rfCompileRequest.abort();
+  rfCompileRequest = new AbortController();
+  status.textContent = "Compiling…";
+  previewStatus.textContent = "Compiling your latest source…";
+  button.disabled = true;
+  try {
+    if (!(await saveLatexChanges())) throw new Error("Save failed");
+    const response = await fetch("/resume/{{ report_id }}/compiled.pdf?ts=" + Date.now(), {
+      cache: "no-store", signal: rfCompileRequest.signal
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail.detail || "LaTeX compilation failed");
+    }
+    const blob = await response.blob();
+    if (!blob.type.includes("pdf")) throw new Error("Compiler returned an invalid preview");
+    if (frame.dataset.objectUrl) URL.revokeObjectURL(frame.dataset.objectUrl);
+    const url = URL.createObjectURL(blob);
+    frame.dataset.objectUrl = url;
+    frame.src = url;
+    frame.hidden = false;
+    document.querySelector("#tab-preview .rf-preview-paper").hidden = true;
+    status.textContent = "Compiled just now";
+    previewStatus.textContent = "Compiled LaTeX preview";
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      status.textContent = "Compile needs attention";
+      previewStatus.textContent = "Text preview · " + error.message;
+      showToast(error.message);
+    }
+  } finally {
+    button.disabled = false;
+    rfCompileRequest = null;
+  }
+}
+
+function queueAutoCompile() {
+  const status = document.getElementById("rfCompileStatus");
+  status.textContent = "Waiting to compile…";
+  clearTimeout(rfCompileTimer);
+  rfCompileTimer = setTimeout(compileResumePdf, 1200);
+}
+
+function addAssistantMessage(message, role) {
+  const box = document.getElementById("rfAssistantMessages");
+  const node = document.createElement("div");
+  node.className = "rf-chat-message rf-chat-" + role;
+  node.textContent = message;
+  box.appendChild(node);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function applyAssistantCommand(command) {
+  const input = document.getElementById("rfAssistantInput");
+  const send = document.getElementById("rfAssistantSend");
+  const editor = document.getElementById("latexEditor");
+  if (!command.trim()) return;
+  addAssistantMessage(command.trim(), "user");
+  input.value = "";
+  send.disabled = true;
+  send.textContent = "Applying…";
+  try {
+    const response = await fetch("/resume/{{ report_id }}/assistant", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command, latex_code: editor.value })
+    });
+    const data = await response.json();
+    if (!response.ok || data.status !== "success") throw new Error(data.detail || data.message || "Could not apply that change.");
+    editor.value = data.latex_code;
+    updatePaperPreviewFromLatex();
+    addAssistantMessage(data.summary || "Applied your requested change.", "assistant");
+    queueAutoCompile();
+  } catch (error) {
+    addAssistantMessage(error.message, "assistant");
+  } finally {
+    send.disabled = false;
+    send.textContent = "Apply change";
+  }
+}
+
+document.getElementById("latexEditor")?.addEventListener("input", () => {
+  updatePaperPreviewFromLatex();
+  queueAutoCompile();
+});
+document.getElementById("rfAssistantForm")?.addEventListener("submit", event => {
+  event.preventDefault();
+  applyAssistantCommand(document.getElementById("rfAssistantInput").value);
+});
+document.querySelectorAll("[data-assistant-command]").forEach(button => {
+  button.addEventListener("click", () => applyAssistantCommand(button.dataset.assistantCommand));
+});
 
 // Toggle JD drawer
 function toggleJdDrawer() {
