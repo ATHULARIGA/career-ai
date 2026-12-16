@@ -174,7 +174,8 @@ def card_to_legacy_row(card: dict[str, Any]) -> list[str]:
     pitfall_text = pitfalls[0] if isinstance(pitfalls, list) and pitfalls else str(pitfalls or "")
     return [
         str(card.get("category", "Core")),
-        str(card.get("title") or card.get("question", "")),
+        # The original title is part of the stable ID used by saved ratings.
+        str(card.get("display_title") or card.get("title") or card.get("question", "")),
         str(card.get("answer_30s", "")),
         str(code_body),
         str(card.get("typical_use", "")),

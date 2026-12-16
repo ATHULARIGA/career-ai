@@ -27,6 +27,7 @@
           },
           "category": {"type": "string", "minLength": 1},
           "title": {"type": "string", "minLength": 1},
+          "display_title": {"type": "string", "minLength": 1, "description": "Optional reader-facing title that keeps the original card ID and saved progress intact."},
           "question": {"type": "string", "minLength": 1},
           "answer_30s": {"type": "string", "minLength": 1},
           "deep_dive": {"type": "string"},

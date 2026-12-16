@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from bs4 import BeautifulSoup
 from starlette.testclient import TestClient
 
 from core.app import init_all_tables
@@ -67,6 +68,45 @@ def send(client, interview_id, message):
     response = client.post("/interview/chat-json", json={"interview_id": interview_id, "message": message})
     assert response.status_code == 200
     return response.json()
+
+
+def test_setup_choices_submit_one_topic_and_round_and_remember_the_last_topic(interview_client):
+    def setup():
+        page = interview_client.get("/interview/new")
+        form = BeautifulSoup(page.text, "html.parser").select_one("#ivSetupForm")
+        assert form["method"] == "post"
+        assert form["action"] == "/generate"
+        return form
+
+    form = setup()
+    topics = form.select('input[type="radio"][name="topic"]')
+    assert {item["value"]: item["data-round-type"] for item in topics} == {
+        "Python": "technical", "SQL": "technical", "React": "technical",
+        "System Design": "system_design", "Behavioral": "behavioral",
+    }
+    assert {item["value"] for item in form.select('input[name="round_type"]')} == {
+        "technical", "system_design", "behavioral", "mixed",
+    }
+    assert [item["value"] for item in form.select("input[checked]")] == ["Python", "technical"]
+    chosen = form.select_one('input[value="System Design"]')
+    result = interview_client.post(form["action"], data={
+        "topic": chosen["value"], "round_type": chosen["data-round-type"], "max_rounds": 3,
+    })
+    room = BeautifulSoup(result.text, "html.parser")
+    assert room.select_one("#ivChat-container")["data-interview-id"]
+    assert "System Design" in room.select_one(".iv-status-copy").get_text()
+    assert [item["value"] for item in setup().select("input[checked]")] == ["System Design", "system_design"]
+
+
+def test_interview_setup_only_offers_file_picker_to_signed_in_candidates(interview_client):
+    guest = BeautifulSoup(TestClient(app).get("/interview").text, "html.parser")
+    assert guest.select_one('#ivSetupForm .iv-resume-controls a[href="/login"]')
+    assert not guest.select('#ivSetupForm option[value="__upload__"]')
+    assert guest.select_one('#ivSetupForm .iv-actions a[href="/login"]')
+    signed_in = BeautifulSoup(interview_client.get("/interview").text, "html.parser")
+    assert signed_in.select_one('#ivSetupForm option[value="__upload__"]')
+    assert signed_in.select_one('#sharedResumeFileInput[type="file"]')
+    assert signed_in.select_one('#ivSetupForm button[type="submit"]')
 
 
 def test_grading_outage_leaves_interview_retryable(interview_client, monkeypatch):

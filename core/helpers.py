@@ -375,6 +375,25 @@ def interview_sign_in_id(request: Request) -> str:
     return value if re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value) else ""
 
 
+def attach_cheatsheet_progress(request: Request, sheet: dict, saved_records=None):
+    """Restore the same study ratings and revision counts on page and resume changes."""
+    from core.database import get_user_card_states, get_user_cheatsheets
+
+    email = (request.session.get("user_email") or "").strip().lower()
+    tech = sheet["tech_name"]
+    key = tech.lower()
+    if email:
+        records = saved_records if saved_records is not None else get_user_cheatsheets(email)
+        sheet["card_states"] = get_user_card_states(email, tech)
+        sheet["revised_indices"] = next(
+            (r.get("revised_indices", []) for r in records if r.get("tech_name", "").lower() == key),
+            [],
+        )
+    else:
+        sheet["card_states"] = request.session.get(f"study_{key}", {})
+        sheet["revised_indices"] = request.session.get(f"revised_{key}", [])
+
+
 def interview_context_payload(request: Request, **extra):
     timeline = request.session.get("timeline", [])
     user_email = (request.session.get("user_email") or "").strip().lower()
@@ -406,7 +425,10 @@ def interview_context_payload(request: Request, **extra):
 
     resume_techs = extract_technologies_from_resume(resume_text, resume_report)
     saved_custom = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
-    custom_tech_names = [c["tech_name"] for c in saved_custom if isinstance(c, dict) and c.get("tech_name")]
+    custom_tech_names = [
+        c["tech_name"] for c in saved_custom
+        if isinstance(c, dict) and c.get("is_custom") and c.get("tech_name") and c["tech_name"] not in resume_techs
+    ]
 
     initial_tech = resume_techs[0] if resume_techs else "FastAPI"
     if not user_email:
@@ -418,11 +440,7 @@ def interview_context_payload(request: Request, **extra):
         target_role=target_role if user_email else "", allow_ai=bool(user_email),
     )
 
-    revised_map = {c["tech_name"]: c.get("revised_indices", []) for c in saved_custom if isinstance(c, dict)}
-    if initial_tech in revised_map:
-        initial_cheatsheet["revised_indices"] = revised_map[initial_tech]
-    else:
-        initial_cheatsheet["revised_indices"] = request.session.get(f"revised_{initial_tech.lower()}", [])
+    attach_cheatsheet_progress(request, initial_cheatsheet, saved_custom)
 
     payload = {
         "request": request,

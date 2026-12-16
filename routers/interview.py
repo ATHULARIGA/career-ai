@@ -1649,15 +1649,7 @@ async def api_interview_select_resume(request: Request):
 
         cheatsheet = await asyncio.to_thread(get_cheatsheet_for_technology, active_tech, resume_text=resume_text, target_role=target_role)
 
-        saved_records = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
-        revised_indices = []
-        for rec in saved_records:
-            if rec.get("tech_name", "").lower() == active_tech.lower():
-                revised_indices = rec.get("revised_indices", [])
-                break
-        if not revised_indices:
-            revised_indices = request.session.get(f"revised_{active_tech.lower()}", [])
-        cheatsheet["revised_indices"] = revised_indices
+        attach_cheatsheet_progress(request, cheatsheet)
 
         return JSONResponse({
             "success": True,
@@ -1763,6 +1755,7 @@ async def api_interview_upload_resume(
         resume_techs = extract_technologies_from_resume(text, {"resume_text": text, "target_role": role})
         active_tech = resume_techs[0] if resume_techs else "FastAPI"
         cheatsheet = await asyncio.to_thread(get_cheatsheet_for_technology, active_tech, resume_text=text, target_role=role)
+        attach_cheatsheet_progress(request, cheatsheet)
 
         selectable = get_selectable_resumes_for_user(user_email, request)
 
@@ -1822,6 +1815,7 @@ def api_interview_delete_resume(request: Request, resume_id: str = ""):
         ]
         active_tech = resume_techs[0] if resume_techs else "FastAPI"
         cheatsheet = get_cheatsheet_for_technology(active_tech, resume_text=resume_text, target_role=target_role)
+        attach_cheatsheet_progress(request, cheatsheet)
 
         return JSONResponse({
             "success": True,
@@ -2141,6 +2135,8 @@ async def api_interview_cheatsheet_rate(request: Request):
                     curr.remove(idx)
                 if found:
                     update_cheatsheet_revised(user_email, tech_name, curr)
+                elif curr:
+                    save_user_cheatsheet(user_email, tech_name, {}, is_custom=False, revised_indices=curr)
                 revised_indices = curr
             else:
                 rkey = f"revised_{tech_name.lower()}"

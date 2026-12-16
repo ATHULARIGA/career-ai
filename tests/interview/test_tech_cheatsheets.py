@@ -217,6 +217,32 @@ def test_api_interview_cheatsheet_revise(client):
     assert 0 not in res_off.json()["revised_indices"]
 
 
+@pytest.mark.parametrize("client_name", ["client", "signed_in_client"])
+def test_cheatsheet_progress_survives_page_reload_and_resume_selection(request, client_name):
+    client = request.getfixturevalue(client_name)
+    initial = client.get("/interview").context
+    sheet = initial["initial_cheatsheet"]
+    tech = sheet["tech_name"]
+    card_id = sheet["structured_cards"][0]["id"]
+    rating = {"tech": tech, "card_id": card_id, "card_index": 0, "rating": "got_it"}
+    assert client.post("/api/interview/cheatsheet/rate", json=rating).status_code == 200
+
+    updated = client.get("/interview").context
+    assert updated["initial_cheatsheet"]["card_states"][card_id] == "got_it"
+    assert 0 in updated["initial_cheatsheet"]["revised_indices"]
+    assert tech not in updated["custom_technologies"]
+    if client_name == "signed_in_client":
+        selection = client.post("/api/interview/select-resume", json={"resume_id": initial["selected_resume_id"]})
+        assert selection.status_code == 200
+        assert selection.json()["cheatsheet"]["card_states"][card_id] == "got_it"
+
+    rating["rating"] = "shaky"
+    assert client.post("/api/interview/cheatsheet/rate", json=rating).status_code == 200
+    updated = client.get("/interview").context["initial_cheatsheet"]
+    assert updated["card_states"][card_id] == "shaky"
+    assert 0 not in updated["revised_indices"]
+
+
 def test_interview_cheatsheet_export_html(client):
     res = client.get("/interview/cheatsheet/export?tech=FastAPI")
     assert res.status_code == 200

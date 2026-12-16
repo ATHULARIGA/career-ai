@@ -9,7 +9,8 @@
       "topic_id": "fa-app-http-methods",
       "category": "Basics",
       "title": "App and running",
-      "question": "Explain App and running",
+      "display_title": "Running a FastAPI app",
+      "question": "What is FastAPI and how do you run an app with it?",
       "answer_30s": "FastAPI is a modern, high-performance Python framework for building APIs. It is built on Starlette for the web routing and middleware layer, and Pydantic for data validation. It leverages standard Python type hints for automatic request validation, serialization, and interactive OpenAPI documentation at /docs. I run it with Uvicorn, an ASGI server.",
       "deep_dive": "",
       "code": {

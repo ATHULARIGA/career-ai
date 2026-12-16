@@ -4,1678 +4,39 @@
 {% block og_title %}AI Mock Interview Practice & Behavioral Simulator | ResuMate{% endblock %}
 {% block og_desc %}Practice realistic back-and-forth mock interview rounds with real-time feedback and scoring.{% endblock %}
 {% block extra_head %}
-<style>
-/* ── Theme Variables & Wrapper ────────────────────────── */
-.iv-wrap {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 80px);
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 0 16px;
-  gap: 0;
-  
-  /* Redesign colors (Notion/Obsidian style) */
-  --iv-accent: #111827;
-  --iv-accent-hover: #1f2937;
-  --iv-border: #e5e7eb;
-  --iv-border-strong: #d1d5db;
-  --iv-surface: #ffffff;
-  --iv-bg-subtle: #f9fafb;
-}
-
-/* Dark Mode Override Support (animejs.com palette) */
-.theme-dark .iv-wrap {
-  --iv-accent: #ff4b4b;
-  --iv-accent-hover: #ff6262;
-  --iv-border: #3c3a38;
-  --iv-border-strong: #615e5b;
-  --iv-surface: #2b2a29;
-  --iv-bg-subtle: #252423;
-}
-.theme-dark .iv-setup {
-  background: #2b2a29 !important;
-  border: 1px solid #3c3a38 !important;
-  border-radius: 6px !important;
-  box-shadow: none !important;
-}
-.theme-dark .iv-field label { 
-  color: #d5d3d1 !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  font-weight: 600 !important;
-  font-size: 0.78rem !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.theme-dark .iv-start-btn { 
-  background: #ff4b4b !important; 
-  color: #1a1918 !important; 
-  font-weight: 700 !important;
-  border: 1px solid #ff4b4b !important;
-  border-radius: 4px !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: none !important;
-}
-.theme-dark .iv-field select, 
-.theme-dark .iv-field input {
-  background: #252423 !important;
-  color: #d5d3d1 !important;
-  border: 1px solid #615e5b !important;
-  border-radius: 4px !important;
-}
-.theme-dark .iv-field select:focus, 
-.theme-dark .iv-field input:focus {
-  border-color: #ff4b4b !important;
-  box-shadow: none !important;
-}
-/* ── Layout Pivot for Chat Session ────────────────────── */
-body:has(#ivPageWrap.chat-session-active) {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100vh;
-  height: 100dvh;
-  min-height: 380px;
-}
-body:has(#ivPageWrap.chat-session-active) > .app-footer {
-  display: none;
-}
-.rr-page.chat-session-active {
-  height: 100%;
-  padding: 0 !important;
-}
-.rr-page.chat-session-active .rr-container {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  max-width: 820px !important; /* Framing for chat bubbles */
-  padding: 0 12px env(safe-area-inset-bottom, 0px) !important;
-}
-.rr-page.chat-session-active .rr-header {
-  display: none !important;
-}
-.chat-session-active .iv-tab-nav {
-  flex: none;
-  margin-bottom: 0;
-}
-.chat-session-active #viewSimulator {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-/* ── Setup Form ────────────────────────────────────────── */
-.iv-setup {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 16px;
-  padding: 24px 28px;
-  margin: 0 0 24px;
-  box-shadow: var(--ui-shadow);
-}
-.theme-dark .iv-setup {
-  background: #2b2a29 !important;
-  border-color: #3c3a38 !important;
-}
-.iv-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.iv-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; grid-column: 1 / -1; }
-.iv-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.iv-field-full, .iv-customize, .iv-actions { grid-column: 1 / -1; }
-.iv-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
-.iv-organizer { display:flex; align-items:center; gap:14px; padding-top:20px; margin-top:20px; border-top:1px solid var(--ui-border); }
-.iv-organizer svg { flex:none; color:var(--ui-text); }
-.iv-practice { margin-top: 24px; line-height: 1.6; }
-.iv-practice h2 { font-size: 1.2rem; }
-.iv-practice p { margin: 10px 0; }
-.iv-organizer p { margin:3px 0 0; font-size:.9rem; color:var(--ui-text-muted); }
-.iv-organizer a { margin-left:auto; text-decoration:none; white-space:nowrap; text-align:center; }
-@media(max-width:600px) {
-  .iv-organizer { flex-wrap:wrap; }
-  .iv-organizer div { flex:1 1 75%; }
-  .iv-organizer a, #ivShare { width:100%; justify-content:center; }
-}
-.iv-share-note { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--ui-text); }
-#ivShareLink { width: 100%; box-sizing: border-box; }
-.iv-customize {
-  border-block: 1px solid var(--ui-border);
-  color: var(--ui-text);
-}
-.iv-customize > summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
-.iv-customize > .iv-form-grid { padding: 4px 0 16px; }
-.iv-customize .iv-lock { margin: 0; font-size: 0.875rem; }
-.iv-resume-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
-.iv-resume-controls select { flex: 1 1 12rem; width: 100%; min-width: 0; }
-.iv-resume-controls .cs-action-btn { min-height: 44px; box-sizing: border-box; }
-.iv-field label { font-size: 1.0rem; font-weight: 700; color: #0f172a; }
-.theme-dark .iv-field label {
-  color: #d5d3d1 !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  font-size: 0.78rem !important;
-}
-.iv-field select, .iv-field input {
-  padding: 11px 14px; 
-  border: 1.5px solid #64748b !important;
-  border-radius: 10px;
-  font-size: 1.0rem; font-family: inherit; background: #ffffff; color: #0f172a;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.iv-field select { padding-right: 36px !important; }
-.theme-dark .iv-field select,
-.theme-dark .iv-field input {
-  background: #252423 !important;
-  color: #d5d3d1 !important;
-  border: 1px solid #615e5b !important;
-  border-radius: 4px !important;
-}
-.iv-field select:focus, .iv-field input:focus { 
-  outline: none !important; 
-  border-color: #0f172a !important; 
-  box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.25) !important; 
-}
-.theme-dark .iv-field select:focus, .theme-dark .iv-field input:focus {
-  border-color: #ff4b4b !important;
-  box-shadow: none !important;
-}
-
-.iv-start-btn {
-  background: #0f172a !important;
-  color: #ffffff !important;
-  border: 1.5px solid #0f172a !important;
-  border-radius: 10px !important;
-  padding: 11px 28px !important;
-  font-size: 1.0rem !important;
-  font-weight: 700 !important;
-  cursor: pointer !important;
-  text-decoration: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  box-sizing: border-box;
-  transition: all 0.15s !important;
-}
-.theme-dark .iv-start-btn {
-  background: #ff4b4b !important;
-  color: #1a1918 !important;
-  border-color: #ff4b4b !important;
-  border-radius: 4px !important;
-}
-.iv-start-btn:hover {
-  background: #1e293b !important;
-}
-.theme-dark .iv-start-btn:hover {
-  background: #ff6262 !important;
-  border-color: #ff6262 !important;
-}
-
-/* ── Chat Container & Status ───────────────────────────── */
-.iv-chat-wrap { display: none; flex-direction: column; flex: 1; min-height: 0; }
-.iv-chat-wrap.is-active { display: flex; }
-.iv-status-bar {
-  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 14px; background: var(--iv-bg-subtle);
-  border: 1px solid var(--iv-border); border-radius: 10px;
-  margin: 12px 0 4px; font-size: 1.0rem; color: #334155;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-}
-.iv-phase-label {
-  font-size: 1.0rem; color: #334155; text-transform: capitalize; font-weight: 600;
-}
-.iv-status-actions {
-  display: flex; align-items: center; gap: 10px;
-}
-.iv-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #15803d; display: inline-block; margin-right: 7px; animation: pulse 1.5s infinite; }
-@keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.4; } }
-
-.iv-transcript {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-.iv-messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  padding: 12px 2px;
-  display: flex; flex-direction: column; gap: 12px;
-}
-.iv-messages::-webkit-scrollbar { width: 8px; }
-.iv-messages::-webkit-scrollbar-thumb { background: var(--ui-border-strong); border-radius: 4px; }
-.iv-jump-latest {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 8px;
-  width: max-content;
-  margin-inline: auto;
-  padding: 8px 14px;
-  border: 1px solid var(--ui-border-strong);
-  border-radius: 20px;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  box-shadow: var(--ui-shadow);
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-.iv-jump-latest:hover { background: var(--ui-surface-subtle); }
-
-/* ── Chat Bubbles ───────────────────────────────────────── */
-.iv-bubble { display: flex; flex: none; gap: 12px; max-width: 80%; margin-bottom: 4px; }
-.iv-bubble.interviewer { align-self: flex-start; }
-.iv-bubble.candidate { align-self: flex-end; flex-direction: row-reverse; }
-
-.iv-avatar {
-  width: 32px; height: 32px; border-radius: 4px; display: flex;
-  align-items: center; justify-content: center; font-weight: 800;
-  font-size: 1.0rem; flex-shrink: 0; margin-top: 2px;
-}
-.interviewer .iv-avatar { background: var(--iv-accent); color: var(--iv-surface); border: 1px solid var(--iv-border); }
-.candidate .iv-avatar { background: var(--iv-bg-subtle); color: #1e293b; border: 1px solid var(--iv-border); }
-.theme-dark .interviewer .iv-avatar { background: var(--brand-accent, #ff4b4b); color: #1a1918; border-color: var(--brand-accent, #ff4b4b); }
-.theme-dark .candidate .iv-avatar { background: #2b2a29; color: #f8fafc; border-color: #454340; }
-
-.iv-msg {
-  padding: 12px 18px; border-radius: 12px; font-size: 1.0rem; line-height: 1.62;
-  white-space: pre-wrap; word-break: break-word; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.interviewer .iv-msg {
-  background: var(--iv-surface);
-  border: 1px solid var(--iv-border);
-  color: var(--iv-accent);
-  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-}
-.theme-dark .interviewer .iv-msg {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  color: #d5d3d1;
-  box-shadow: none;
-}
-.candidate .iv-msg {
-  background: #111827;
-  color: white;
-  border: 1px solid #374151;
-  box-shadow: 0 4px 12px -2px rgba(0,0,0,0.2);
-}
-.theme-dark .candidate .iv-msg {
-  background: #332726;
-  color: #f5f4f2;
-  border: 1px solid rgba(255, 75, 75, 0.45);
-  box-shadow: none;
-}
-.theme-dark .iv-status-bar {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  color: #d5d3d1;
-  box-shadow: none;
-  border-radius: 6px;
-}
-.theme-dark .iv-phase-label {
-  color: #93908d;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.85rem;
-}
-
-.iv-typing { padding: 12px 16px; border: 1px solid var(--iv-border); border-radius: 8px; background: var(--iv-surface); }
-.iv-typing span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #64748b; animation: bounce 1.2s infinite; margin: 0 2px; }
-@keyframes bounce { 0%,80%,100%{ transform:translateY(0); } 40%{ transform:translateY(-5px); } }
-
-/* ── Input Bar ─────────────────────────────────────────── */
-.iv-input-bar {
-  display: flex; flex: none; gap: 10px; align-items: flex-end;
-  padding: 10px 0 12px; border-top: 1px solid var(--iv-border); margin-top: 4px;
-}
-.iv-input-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.iv-input-main .iv-stt-live:empty { display: none; }
-.iv-input-bar textarea {
-  box-sizing: border-box; width: 100%; resize: none; border: 1.5px solid #64748b; border-radius: 8px;
-  padding: 11px 14px; font-size: 1.0rem; font-family: inherit;
-  min-height: 44px; max-height: clamp(60px, 25dvh, 160px); overflow-y: auto;
-  background: var(--iv-surface); color: var(--text, #111827);
-  line-height: 1.5;
-}
-.iv-input-bar textarea:focus { outline: none; border-color: var(--iv-accent); }
-
-.iv-icon-btn {
-  width: 42px; height: 42px; border-radius: 6px; border: 1.5px solid #64748b;
-  background: var(--iv-surface); cursor: pointer; display: flex;
-  align-items: center; justify-content: center; flex-shrink: 0;
-  transition: background 0.1s;
-}
-.iv-icon-btn:hover { background: var(--iv-bg-subtle); }
-.iv-icon-btn.recording {
-  background: #fee2e2 !important;
-  border-color: #b91c1c !important;
-  color: #991b1b !important;
-  animation: iv-pulse 1.5s infinite;
-}
-@keyframes iv-pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(185, 28, 28, 0.2); }
-  100% { transform: scale(1); }
-}
-
-.iv-send-btn {
-  width: 44px; height: 44px; border-radius: 8px; border: none;
-  background: #111827; color: var(--iv-surface); 
-  cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-}
-.iv-send-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.05); box-shadow: 0 6px 12px rgba(79, 70, 229, 0.3); }
-.iv-send-btn:active:not(:disabled) { transform: translateY(0) scale(0.95); }
-.iv-send-btn:disabled { background: var(--iv-border); color: #64748b; cursor: not-allowed; transition: none; box-shadow: none; }
-.theme-dark .iv-send-btn {
-  background: #ff4b4b;
-  color: #1a1918;
-  border-radius: 4px;
-  box-shadow: none;
-}
-.theme-dark .iv-send-btn:hover:not(:disabled) {
-  background: #ff6262;
-  box-shadow: none;
-}
-.theme-dark .iv-input-bar textarea {
-  background: #252423;
-  border-color: #615e5b;
-  color: #d5d3d1;
-  border-radius: 6px;
-}
-.theme-dark .iv-input-bar textarea:focus {
-  border-color: #ff4b4b;
-}
-.theme-dark .iv-icon-btn {
-  background: #2b2a29;
-  border: 1px solid #615e5b;
-  color: #d5d3d1;
-  border-radius: 4px;
-}
-
-.iv-end-btn {
-  background: #ffffff; border: 1.5px solid #b91c1c; color: #991b1b;
-  border-radius: 6px; padding: 8px 14px; font-size: 1.0rem; font-weight: 600;
-  cursor: pointer; transition: background 0.1s;
-}
-.theme-dark .iv-end-btn {
-  background: rgba(239, 68, 68, 0.14); border-color: #ef4444; color: #fca5a5;
-}
-.iv-end-btn:hover, .iv-end-btn:focus { background: #fee2e2; color: #7f1d1d; border-color: #991b1b; }
-.theme-dark .iv-end-btn:hover, .theme-dark .iv-end-btn:focus { background: rgba(239, 68, 68, 0.25); color: #fecaca; border-color: #f87171; }
-.iv-silence { font-size: 1.0rem; color: #475569; text-align: center; padding: 6px 0; display: none; font-weight: 500; }
-
-/* ── Verdict Screen ────────────────────────────────────── */
-.iv-verdict { display: none; padding: 20px 0; animation: fadeIn 0.3s ease; }
-@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-
-.iv-verdict-card {
-  border: 1px solid var(--ui-border); border-radius: 12px; padding: 24px 28px;
-  background: var(--ui-surface); margin-bottom: 24px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-}
-.iv-verdict-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 12px; }
-.iv-verdict-overview { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
-.iv-verdict-overview p { margin: 0; }
-.iv-verdict-score strong { font-size: 1.75rem; line-height: 1.2; }
-.iv-verdict-decision, .iv-verdict-summary { color: var(--ui-text-muted); }
-.iv-next-practice {
-  margin-top: 18px;
-  padding: 12px 16px;
-  border-inline-start: 3px solid var(--ui-border-strong);
-  border-radius: 4px;
-  background: var(--ui-surface-subtle);
-}
-.iv-next-practice h3 { margin: 0 0 4px; font-size: 1rem; }
-.iv-next-practice p { margin: 0; }
-.iv-verdict-heading {
-  font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 24px 0 12px;
-}
-.iv-center-action {
-  text-align: center;
-}
-
-.iv-panel-notes { text-align: left; margin-top: 16px; padding-left: 20px; }
-.iv-panel-notes li { font-size: 1.0rem; color: #1e293b; line-height: 1.6; }
-.iv-curiosity { margin-top: 12px; font-size: 1.0rem; color: #1e293b; background: var(--iv-bg-subtle); padding: 12px; border-radius: 6px; }
-.iv-partial-notice {
-  padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 6px;
-  background: var(--ui-surface-subtle); color: var(--ui-text);
-}
-.theme-dark .iv-silence { color: #93908d; }
-.theme-dark .iv-verdict-card {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  border-radius: 6px;
-  box-shadow: none;
-}
-.theme-dark .iv-verdict-heading,
-.theme-dark .iv-panel-notes li,
-.theme-dark .iv-curiosity { color: #d5d3d1; }
-.theme-dark .iv-qa-item {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  border-radius: 6px;
-}
-.theme-dark .iv-qa-header {
-  background: #252423;
-  border-color: #3c3a38;
-  color: #f5f4f2;
-}
-.theme-dark .iv-qa-score {
-  background: #ff4b4b;
-  color: #1a1918;
-  border-radius: 4px;
-}
-.theme-dark .iv-qa-col p,
-.theme-dark .iv-qa-col li { color: #d5d3d1; }
-.theme-dark .iv-qa-col h3 { color: #d5d3d1; }
-.theme-dark .iv-rubric-pill {
-  background: #252423 !important;
-  border-color: #3c3a38 !important;
-  color: #d5d3d1 !important;
-}
-.theme-dark .iv-new-btn {
-  background: #ff4b4b !important;
-  color: #1a1918 !important;
-  font-weight: 700 !important;
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  text-transform: uppercase;
-}
-.theme-dark .iv-new-btn:hover { background: #ff6262; }
-
-/* ── QA List ────────────────────────────────────────────── */
-.iv-qa-list { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
-.iv-qa-item {
-  border: 1px solid var(--ui-border); border-radius: 10px; overflow: hidden;
-  background: var(--ui-surface);
-}
-.iv-qa-header {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
-  padding: 12px 16px; background: var(--ui-surface-subtle); list-style: none;
-  font-weight: 600; font-size: 1rem; cursor: pointer;
-}
-.iv-qa-header::-webkit-details-marker { display: none; }
-.iv-qa-header::before {
-  content: ''; display: block; width: 7px; height: 7px;
-  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-  transform: rotate(-45deg);
-}
-.iv-qa-header:focus-visible { outline-offset: -3px; }
-.iv-qa-item[open] > .iv-qa-header { border-bottom: 1px solid var(--ui-border); }
-.iv-qa-item[open] > .iv-qa-header::before { transform: rotate(45deg); }
-.iv-qa-question {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  overflow: hidden; overflow-wrap: anywhere;
-}
-.iv-qa-item[open] .iv-qa-question { display: block; }
-.iv-qa-score {
-  background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-border); font-weight: 700;
-  padding: 3px 8px; border-radius: 4px; font-size: 0.875rem; white-space: nowrap;
-}
-.iv-qa-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.iv-qa-col { padding: 14px; overflow-wrap: anywhere; }
-.iv-qa-col + .iv-qa-col { border-inline-start: 1px solid var(--ui-border); }
-.iv-qa-col h3 { font-size: 1rem; color: var(--ui-text); margin: 0 0 6px; }
-.iv-qa-col p { font-size: 1.0rem; color: #1e293b; line-height: 1.5; margin: 0; }
-
-.iv-new-btn {
-  display: inline-block; background: var(--iv-accent); color: var(--iv-surface); text-decoration: none;
-  border-radius: 6px; padding: 11px 24px; font-size: 1.0rem; font-weight: 600;
-  margin-top: 20px; transition: background 0.1s;
-}
-.iv-new-btn:hover { background: var(--iv-accent-hover); }
-
-/* High contrast WCAG AAA notification lock */
-.iv-lock {
-  color: #991b1b;
-  background-color: #fef2f2;
-  border: 1.5px solid #fecaca;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 1.05rem;
-  line-height: 1.5;
-  margin-bottom: 16px;
-}
-.iv-lock a {
-  color: #7f1d1d;
-  background-color: transparent;
-  font-weight: 700;
-  text-decoration: underline;
-}
-.iv-lock a:hover, .iv-lock a:focus {
-  color: #450a0a;
-}
-.theme-dark .iv-lock {
-  color: #fecaca !important;
-  background-color: #450a0a !important;
-  border-color: #7f1d1d !important;
-}
-.theme-dark .iv-lock a {
-  color: #fee2e2 !important;
-}
-
-.iv-msg-wrap { display: flex; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; position: relative; }
-.iv-replay-btn {
-  background: rgba(255, 255, 255, 0.9); border: 1.5px solid #64748b; color: #1e293b; 
-  cursor: pointer; padding: 6px; border-radius: 6px; display: flex; 
-  align-items: center; justify-content: center; transition: all 0.2s;
-  position: absolute; top: 8px; right: 8px; z-index: 10;
-}
-.iv-replay-btn:hover { background: #f1f5f9; color: #0f172a; }
-.theme-dark .iv-replay-btn {
-  background: #252423;
-  border: 1px solid #615e5b;
-  color: #d5d3d1;
-}
-.theme-dark .iv-replay-btn:hover { background: #2f2e2c; border-color: #ff4b4b; color: #ff4b4b; }
-.iv-replay-btn.speaking { color: var(--iv-accent) !important; animation: iv-audio-pulse 1s infinite alternate; }
-@keyframes iv-audio-pulse { from { opacity: 0.5; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
-.iv-stt-live {
-  font-size: 1.0rem; color: var(--iv-accent); margin-top: 6px;
-  min-height: 1.2em; font-style: italic; opacity: 0.8;
-}
-.app-loader.hidden { display: none !important; }
-.theme-dark .app-loader { background: rgba(26, 25, 24, 0.78); }
-.theme-dark .app-loader-card {
-  background: #2b2a29;
-  border-color: var(--brand-border, #615e5b);
-  border-radius: var(--brand-card-radius, 8px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
-}
-.theme-dark .app-loader-text { color: #f8fafc; }
-.theme-dark .app-loader-spinner {
-  border-color: #3a3836;
-  border-top-color: var(--brand-accent, #ff4b4b);
-}
-
-/* ── Main Tab Navigation ───────────────────────────────── */
-.iv-tab-nav {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 24px;
-  border-bottom: 2px solid var(--iv-border);
-  padding-bottom: 2px;
-}
-.iv-tab-nav-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  background: transparent;
-  border: none;
-  border-bottom: 2.5px solid transparent;
-  margin-bottom: -2px;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #475569;
-  cursor: pointer;
-  transition: all 0.2s;
-  border-radius: 6px 6px 0 0;
-}
-.theme-dark .iv-tab-nav {
-  border-bottom: 1px solid #3c3a38;
-}
-.theme-dark .iv-tab-nav-btn {
-  color: #93908d;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.iv-tab-nav-btn:hover { color: #0f172a; }
-.theme-dark .iv-tab-nav-btn:hover { color: #d5d3d1; }
-.iv-tab-nav-btn.active {
-  color: var(--ui-text);
-  border-bottom-color: var(--ui-text);
-}
-.theme-dark .iv-tab-nav-btn.active {
-  color: #ff4b4b;
-  border-bottom-color: #ff4b4b;
-}
-.iv-tab-badge {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: var(--ui-surface-subtle);
-  color: var(--ui-text);
-  border: 1px solid var(--ui-border);
-  letter-spacing: 0.5px;
-}
-.theme-dark .iv-tab-badge {
-  background: #2e2020;
-  color: #ffa3a3;
-  border: 1px solid rgba(255, 75, 75, 0.45);
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-
-@media (max-width: 720px) {
-  .iv-qa-body { grid-template-columns: 1fr; }
-  .iv-qa-col + .iv-qa-col { border-inline-start: 0; border-top: 1px solid var(--ui-border); }
-}
-
-@media (max-width: 640px) {
-  .iv-grid-3 { grid-template-columns: minmax(0, 1fr); }
-}
-
-@media (max-width: 540px) {
-  .iv-tab-nav { gap: 4px; }
-  .iv-tab-nav-btn {
-    flex: 1;
-    justify-content: center;
-    padding-inline: 6px;
-    font-size: 0.8rem;
-  }
-  .iv-tab-badge,
-  .iv-status-copy { display: none; }
-  .iv-setup, .iv-verdict-card { padding: 16px; }
-  .iv-form-grid { grid-template-columns: minmax(0, 1fr); }
-  .iv-start-btn { width: 100%; }
-  .iv-status-bar { padding-inline: 10px; }
-  .iv-status-actions { flex: 1; justify-content: space-between; }
-  .iv-bubble { max-width: 94%; }
-  .iv-input-bar { gap: 8px; }
-}
-
-/* ── Cheatsheet Container & Variables ───────────────────── */
-.cs-wrap {
-  --cs-bg: var(--ui-surface, #ffffff);
-  --cs-card: var(--ui-surface, #ffffff);
-  --cs-card-subtle: var(--ui-surface-subtle, #f1f5f9);
-  --cs-ink: var(--ui-text, #0f172a);
-  --cs-mute: var(--ui-text-muted, #334155);
-  --cs-line: var(--ui-border, #e2e8f0);
-  --cs-line-strong: var(--ui-border-strong, #cbd5e1);
-  --cs-ac: var(--ui-text, #0f172a);
-  --cs-onac: var(--ui-bg, #f8fafc);
-  --cs-acs: var(--ui-surface-subtle, #f1f5f9);
-  --cs-cb: #0f172a;
-  --cs-cf: #f8fafc;
-  --cs-tip: var(--ui-surface-subtle, #f1f5f9);
-  --cs-tl: var(--ui-text-muted, #334155);
-  background: var(--cs-bg);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: var(--ui-shadow);
-  margin-bottom: 30px;
-}
-.theme-dark .cs-wrap {
-  --cs-bg: #252423;
-  --cs-card: #2b2a29;
-  --cs-card-subtle: #252423;
-  --cs-ink: #d5d3d1;
-  --cs-mute: #93908d;
-  --cs-line: #3c3a38;
-  --cs-line-strong: #615e5b;
-  --cs-ac: #ff4b4b;
-  --cs-onac: #1a1918;
-  --cs-acs: rgba(255, 75, 75, 0.12);
-  --cs-cb: #1a1918;
-  --cs-cf: #d5d3d1;
-  --cs-tip: #252423;
-  --cs-tl: #d5d3d1;
-  border-color: #3c3a38;
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-/* ── Resume Selector Bar ────────────────────────────────── */
-.cs-resume-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: var(--cs-card);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 12px;
-  padding: 12px 18px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-.cs-resume-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.cs-resume-badge-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--cs-acs);
-  color: var(--cs-ac);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.cs-resume-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--cs-ink);
-}
-.cs-resume-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  flex: 1 1 280px;
-  min-width: 0;
-  max-width: 100%;
-}
-.cs-resume-select {
-  padding: 8px 36px 8px 14px;
-  background: var(--cs-bg);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 8px;
-  color: var(--cs-ink);
-  font-size: 0.92rem;
-  font-family: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  flex: 1 1 220px;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
-}
-.cs-resume-select:focus {
-  outline: 2px solid var(--cs-ink);
-  outline-offset: 2px;
-  border-color: var(--cs-ink);
-}
-.cs-action-btn {
-  background: var(--ui-surface) !important;
-  color: var(--ui-text) !important;
-  border: 1.5px solid var(--ui-border-strong) !important;
-  border-radius: 8px !important;
-  padding: 8px 16px !important;
-  font-weight: 600 !important;
-  font-size: 0.92rem !important;
-  cursor: pointer !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  white-space: nowrap !important;
-  transition: all 0.15s ease !important;
-}
-.cs-action-btn:hover {
-  border-color: var(--ui-text) !important;
-  color: var(--ui-text) !important;
-  background: var(--ui-surface-subtle) !important;
-}
-.theme-dark .cs-action-btn {
-  background: #252423 !important;
-  color: #d5d3d1 !important;
-  border: 1px solid #615e5b !important;
-  border-radius: 4px !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  font-size: 0.8rem !important;
-}
-.theme-dark .cs-action-btn:hover {
-  background: #2f2e2c !important;
-  border-color: #ff4b4b !important;
-  color: #ff4b4b !important;
-}
-
-/* ── Tech Selector Pills ────────────────────────────────── */
-.cs-tech-nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--cs-line);
-}
-.cs-tech-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  background: var(--cs-card);
-  color: var(--cs-ink);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 99px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.cs-tech-pill:hover {
-  border-color: var(--cs-line-strong);
-  transform: translateY(-1px);
-}
-.cs-tech-pill.active {
-  background: var(--cs-ac) !important;
-  color: #ffffff !important;
-  border-color: var(--cs-ac) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-.cs-tech-pill.active span {
-  color: #ffffff !important;
-}
-.theme-dark .cs-tech-pill {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.82rem;
-  border-radius: 4px;
-}
-.theme-dark .cs-tech-pill.active {
-  background: #ff4b4b !important;
-  color: #1a1918 !important;
-  border-color: #ff4b4b !important;
-  box-shadow: none !important;
-}
-.theme-dark .cs-tech-pill.active span {
-  color: #1a1918 !important;
-}
-.cs-tech-tag {
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: var(--cs-card-subtle);
-  color: var(--cs-mute);
-  border: 1px solid var(--cs-line);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.cs-tech-pill.active .cs-tech-tag {
-  background: rgba(255, 255, 255, 0.22) !important;
-  color: #ffffff !important;
-  border-color: transparent !important;
-}
-.theme-dark .cs-tech-pill.active .cs-tech-tag {
-  background: rgba(26, 25, 24, 0.16) !important;
-  color: #1a1918 !important;
-  border: 1px solid rgba(26, 25, 24, 0.25) !important;
-}
-.cs-tech-pill-wrap {
-  display: inline-flex;
-  align-items: center;
-  position: relative;
-}
-.cs-tech-pill-wrap .cs-tech-pill {
-  padding-right: 32px;
-}
-.cs-tech-remove {
-  position: absolute;
-  right: 7px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--cs-bg);
-  color: var(--cs-mute);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0;
-  transition: all 0.15s ease;
-  border: 1px solid var(--cs-line);
-}
-.cs-tech-remove:hover {
-  background: var(--cs-line);
-  color: var(--cs-ink);
-  border-color: var(--cs-line-strong);
-}
-.cs-tech-pill.active + .cs-tech-remove {
-  background: rgba(255, 255, 255, 0.25) !important;
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.35) !important;
-}
-.theme-dark .cs-tech-pill.active + .cs-tech-remove {
-  background: rgba(26, 25, 24, 0.16) !important;
-  color: #1a1918 !important;
-  border-color: rgba(26, 25, 24, 0.28) !important;
-}
-.cs-tech-pill.active + .cs-tech-remove:hover {
-  background: rgba(255, 255, 255, 0.4) !important;
-}
-.theme-dark .cs-tech-pill.active + .cs-tech-remove:hover {
-  background: rgba(26, 25, 24, 0.28) !important;
-}
-.cs-add-tech-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: transparent;
-  color: var(--cs-ink);
-  border: 1.5px dashed var(--cs-line-strong);
-  border-radius: 99px;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.cs-add-tech-btn:hover {
-  background: var(--cs-card-subtle);
-  border-color: var(--cs-ink);
-}
-
-/* ── Inline Add Tech Bar ────────────────────────────────── */
-.cs-add-tech-bar {
-  background: var(--cs-acs);
-  border: 1px solid var(--cs-ac);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 20px;
-}
-.cs-add-tech-form {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.cs-add-tech-form input {
-  flex: 1 1 260px;
-  padding: 10px 14px;
-  border: 1.5px solid var(--cs-line);
-  border-radius: 8px;
-  font-size: 0.95rem;
-  background: var(--cs-card);
-  color: var(--cs-ink);
-}
-.cs-btn-primary {
-  background: var(--cs-ink) !important;
-  color: var(--cs-bg) !important;
-  border: 1.5px solid var(--cs-ink);
-  border-radius: 8px;
-  padding: 10px 18px;
-  font-weight: 700;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.theme-dark .cs-btn-primary {
-  background: #ff4b4b !important;
-  color: #1a1918 !important;
-  border-color: #ff4b4b !important;
-  border-radius: 4px !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  text-transform: uppercase;
-}
-.cs-btn-primary:hover {
-  opacity: 0.9;
-}
-.cs-btn-secondary {
-  background: transparent;
-  color: var(--cs-ink);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 8px;
-  padding: 10px 16px;
-  font-size: 0.92rem;
-  cursor: pointer;
-}
-.cs-add-status {
-  margin-top: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--cs-ac);
-}
-
-/* ── Cheatsheet Header & Controls ───────────────────────── */
-.cs-header-card {
-  background: var(--cs-card);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 14px;
-  padding: 20px 22px;
-  margin-bottom: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.cs-header-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.cs-header-title-box {
-  flex: 1 1 540px;
-  min-width: 0;
-}
-.cs-title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--cs-ink);
-  letter-spacing: -0.01em;
-}
-.cs-subtitle {
-  margin: 6px 0 0;
-  color: var(--cs-mute);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-.cs-controls-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.cs-search-box {
-  position: relative;
-  width: 100%;
-}
-.cs-search-input {
-  width: 100%;
-  padding: 10px 48px 10px 38px;
-  border: 1.5px solid var(--cs-line);
-  border-radius: 9px;
-  background: var(--cs-bg);
-  color: var(--cs-ink);
-  font-size: 0.93rem;
-  box-sizing: border-box;
-  transition: border-color 0.15s, outline 0.15s;
-}
-.cs-search-input:focus {
-  outline: 2px solid var(--cs-ac);
-  outline-offset: 1px;
-  border-color: var(--cs-ac);
-}
-.cs-search-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--cs-mute);
-  pointer-events: none;
-}
-.cs-search-kbd {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 2px 7px;
-  border: 1px solid var(--cs-line);
-  border-radius: 5px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--cs-mute);
-  background: var(--cs-card);
-  pointer-events: none;
-  font-family: ui-monospace, monospace;
-}
-.cs-ctrl-btn {
-  background: var(--cs-bg);
-  color: var(--cs-ink);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.cs-switch-tech-btn {
-  font-size: 0.82rem;
-  padding: 4px 10px;
-  border-radius: 99px;
-  background: var(--cs-bg);
-  border: 1.5px solid var(--cs-line);
-  color: var(--cs-mute);
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-}
-.cs-switch-tech-btn:hover,
-.cs-switch-tech-btn.is-active {
-  border-color: var(--cs-ac);
-  color: var(--cs-ac);
-  background: var(--cs-acs);
-}
-.cs-ctrl-btn:hover {
-  border-color: var(--cs-ac);
-  color: var(--cs-ac);
-  background: var(--cs-acs);
-}
-
-/* ── Progress Bar ───────────────────────────────────────── */
-.cs-progress-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--cs-mute);
-}
-.cs-progress-bar {
-  height: 6px;
-  background: var(--cs-line);
-  border-radius: 99px;
-  overflow: hidden;
-}
-.cs-progress-bar i {
-  display: block;
-  height: 100%;
-  width: 0%;
-  background: var(--cs-ac);
-  border-radius: 99px;
-  transition: width 0.3s ease;
-}
-
-/* ── Category Chips ─────────────────────────────────────── */
-.cs-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 2px 0;
-}
-.cs-ch {
-  border-radius: 99px;
-  white-space: nowrap;
-  padding: 5px 14px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  border: 1.5px solid var(--cs-line);
-  background: var(--cs-bg);
-  color: var(--cs-ink);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.cs-ch:hover {
-  border-color: var(--cs-line-strong);
-}
-.cs-ch.on {
-  background: var(--cs-ac) !important;
-  border-color: var(--cs-ac) !important;
-  color: #ffffff !important;
-}
-.theme-dark .cs-ch {
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cs-ch.on {
-  background: #ff4b4b !important;
-  border-color: #ff4b4b !important;
-  color: #1a1918 !important;
-  font-weight: 700 !important;
-}
-
-/* ── Cards Grid & Content ───────────────────────────────── */
-.cs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-  gap: 16px;
-  align-items: start;
-}
-.cs-grid > details.card[open] {
-  grid-column: 1 / -1;
-}
-.card {
-  background: var(--cs-card);
-  border: 1.5px solid var(--cs-line);
-  border-radius: 14px;
-  min-width: 0;
-  max-width: 100%;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-  overflow: hidden;
-}
-.card:hover {
-  border-color: var(--cs-ac);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.06);
-  transform: translateY(-1px);
-}
-.card.done {
-  border-color: var(--cs-ac);
-}
-.card summary {
-  cursor: pointer;
-  padding: 14px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  align-items: center;
-  list-style: none;
-  font-size: 1.0rem;
-  font-weight: 700;
-  color: var(--cs-ink);
-  user-select: none;
-  background: var(--cs-card);
-}
-.card summary b {
-  flex: 1 1 160px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  line-height: 1.35;
-}
-.card summary::-webkit-details-marker {
-  display: none;
-}
-.card summary::after {
-  content: "+";
-  flex: none;
-  margin-left: auto;
-  color: var(--cs-mute);
-  font-size: 1.35rem;
-  line-height: 1;
-  font-weight: 700;
-  transition: transform 0.15s;
-}
-.card[open] summary::after {
-  content: "\2013";
-  color: var(--cs-ink);
-}
-.tg {
-  font-size: 0.72rem;
-  padding: 3px 9px;
-  border-radius: 6px;
-  white-space: nowrap;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  background: var(--cs-card-subtle);
-  color: var(--cs-mute);
-  border: 1px solid var(--cs-line);
-}
-.tg-basics,
-.tg-architecture,
-.tg-performance,
-.tg-qa {
-  background: var(--cs-card-subtle);
-  color: var(--cs-mute);
-  border: 1px solid var(--cs-line);
-}
-.cs-done-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--cs-card-subtle);
-  color: var(--cs-ink);
-  border: 1px solid var(--cs-line-strong);
-  margin-left: auto;
-  margin-right: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-.bd {
-  padding: 14px 18px 18px;
-  border-top: 1px solid var(--cs-line);
-  background: var(--cs-card);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cs-sec {
-  background: var(--cs-card-subtle);
-  border: 1px solid var(--cs-line);
-  border-radius: 10px;
-  padding: 12px 14px;
-}
-.cs-sec-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
-}
-.cs-label-def {
-  color: var(--cs-mute);
-}
-.cs-label-project {
-  color: var(--cs-ink);
-}
-.cs-label-code {
-  color: var(--cs-mute);
-}
-.cs-label-tip {
-  color: var(--cs-tl);
-}
-.cs-sec-def {
-  border-left: 3.5px solid var(--cs-line-strong);
-  background: var(--cs-card-subtle);
-  border-color: var(--cs-line);
-}
-.cs-sec-project {
-  background: var(--cs-card-subtle);
-  border: 1px solid var(--cs-line);
-  border-left: 3.5px solid var(--cs-ac);
-}
-.cs-sec-tip {
-  background: var(--cs-tip);
-  border: 1px solid var(--cs-line);
-  border-left: 3.5px solid var(--cs-tl);
-}
-.cs-sec-code {
-  background: var(--cs-card-subtle);
-  border: 1px solid var(--cs-line);
-}
-.cs-sec-p {
-  margin: 0;
-  font-size: 0.93rem;
-  line-height: 1.6;
-  color: var(--cs-ink);
-}
-.cw {
-  position: relative;
-  margin: 0;
-}
-.cw pre {
-  margin: 0;
-  background: var(--cs-cb);
-  color: var(--cs-cf);
-  padding: 38px 14px 14px;
-  border-radius: 8px;
-  overflow-x: auto;
-  font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace;
-}
-.cp {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: rgba(255,255,255,0.15);
-  color: #ffffff;
-  border: 1px solid rgba(255,255,255,0.25);
-  cursor: pointer;
-  transition: all 0.15s;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.cp:hover {
-  background: rgba(255,255,255,0.25);
-}
-/* ── Blueprint Dashboard, Study Mode & Cram Mode ── */
-.cs-trust-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.cs-trust-badge { font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--cs-line); }
-.cs-trust-reviewed { background: rgba(16, 185, 129, 0.12); color: #10b981; border-color: rgba(16, 185, 129, 0.35); }
-.cs-trust-ai { background: rgba(245, 158, 11, 0.12); color: #f59e0b; border-color: rgba(245, 158, 11, 0.35); }
-.cs-coverage-meta { font-size: 0.78rem; color: var(--cs-mute); font-weight: 500; }
-
-.cs-readiness-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--cs-line); background: var(--cs-card-subtle); }
-.cs-readiness-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.cs-readiness-score { font-size: 0.95rem; font-weight: 700; color: var(--cs-ink); }
-.cs-readiness-tiers { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.78rem; color: var(--cs-mute); font-family: ui-monospace, Menlo, monospace; }
-.cs-readiness-tiers span { white-space: nowrap; }
-.cs-area-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.cs-area-tile { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-card); min-width: 0; }
-.cs-area-name { font-size: 0.78rem; font-weight: 600; color: var(--cs-ink); line-height: 1.35; overflow-wrap: anywhere; }
-.cs-area-bar { height: 4px; border-radius: 2px; background: var(--cs-line); margin-top: 5px; overflow: hidden; }
-.cs-area-bar i { display: block; height: 100%; background: var(--cs-ac); transition: width 0.25s; }
-.cs-area-count { font-size: 0.68rem; color: var(--cs-mute); margin-top: 3px; }
-
-.cs-mode-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-.cs-mode-btn { font-size: 0.82rem; font-weight: 600; padding: 6px 13px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-card); color: var(--cs-ink); cursor: pointer; }
-.cs-mode-btn.active { background: var(--cs-ac) !important; color: var(--cs-onac) !important; border-color: var(--cs-ac) !important; }
-.theme-dark .cs-mode-btn {
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cs-mode-btn.active {
-  background: #ff4b4b !important;
-  border-color: #ff4b4b !important;
-  color: #1a1918 !important;
-}
-
-.cs-tier-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.cs-tier-badge { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--cs-line); }
-.cs-tier-must { background: rgba(239, 68, 68, 0.12); color: #ef4444; border-color: rgba(239, 68, 68, 0.35); }
-.cs-tier-common { background: rgba(59, 130, 246, 0.12); color: #3b82f6; border-color: rgba(59, 130, 246, 0.35); }
-.cs-tier-advanced { background: rgba(168, 85, 247, 0.12); color: #a855f7; border-color: rgba(168, 85, 247, 0.35); }
-.theme-dark .cs-tier-badge {
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-.theme-dark .cs-tier-must {
-  background: rgba(255, 75, 75, 0.14);
-  color: #ff6b6b;
-  border-color: rgba(255, 75, 75, 0.4);
-}
-.theme-dark .cs-tier-common {
-  background: rgba(213, 211, 209, 0.1);
-  color: #d5d3d1;
-  border-color: #615e5b;
-}
-.theme-dark .cs-tier-advanced {
-  background: rgba(245, 158, 11, 0.14);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.38);
-}
-
-.cs-rate-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.cs-rate-btn { font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 7px; border: 1px solid var(--cs-line); background: var(--cs-card); color: var(--cs-ink); cursor: pointer; }
-.cs-rate-btn.is-missed.active { background: rgba(239,68,68,0.16); color: #ef4444; border-color: #ef4444; }
-.cs-rate-btn.is-shaky.active { background: rgba(245,158,11,0.16); color: #f59e0b; border-color: #f59e0b; }
-.cs-rate-btn.is-got_it.active { background: rgba(16,185,129,0.16); color: #10b981; border-color: #10b981; }
-
-.cs-study-card { background: var(--cs-card); border: 1px solid var(--cs-line); border-radius: 12px; padding: 20px; margin-top: 12px; }
-.cs-study-q { font-size: 1.12rem; font-weight: 700; color: var(--cs-ink); margin: 10px 0 14px; line-height: 1.45; }
-.cs-study-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 16px; }
-.cs-cram-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-card-subtle); }
-.cs-jd-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-.cs-jd-input { flex: 1 1 260px; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--cs-line); background: var(--cs-card); color: var(--cs-ink); font: inherit; font-size: 0.84rem; }
-.cs-jd-badge { background: rgba(16, 185, 129, 0.14); color: #10b981; border-color: rgba(16, 185, 129, 0.4); }
-.cs-feedback-btn { font-size: 0.74rem; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--cs-line); background: transparent; color: var(--cs-mute); cursor: pointer; }
-.cs-feedback-btn:hover { border-color: var(--cs-ac); color: var(--cs-ink); }
-.cs-feedback-btn.sent { border-color: #10b981; color: #10b981; }
-.theme-dark .cs-rate-btn {
-  border-color: #615e5b;
-}
-.theme-dark .cs-feedback-btn {
-  color: #b8b4b0;
-  border-color: #615e5b;
-  border-radius: 4px;
-}
-.theme-dark .cs-resume-select,
-.theme-dark .cs-search-input,
-.theme-dark .cs-jd-input,
-.theme-dark .cs-add-tech-form input {
-  background: #252423 !important;
-  border: 1px solid #615e5b !important;
-  color: #d5d3d1 !important;
-  border-radius: 4px !important;
-}
-.theme-dark .cs-resume-select:focus,
-.theme-dark .cs-search-input:focus,
-.theme-dark .cs-jd-input:focus,
-.theme-dark .cs-add-tech-form input:focus {
-  border-color: #ff4b4b !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-.cs-sec-footer {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 4px;
-}
-.dn {
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 8px 16px;
-  border: 1.5px solid var(--cs-line);
-  background: var(--cs-bg);
-  color: var(--cs-ink);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.dn:hover {
-  border-color: var(--cs-ac);
-  color: var(--cs-ac);
-}
-.card.done .dn {
-  background: var(--cs-acs);
-  color: var(--cs-ac);
-  border-color: var(--cs-ac);
-}
-.cs-empty {
-  text-align: center;
-  color: var(--cs-mute);
-  padding: 32px 0;
-  font-size: 1.05rem;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* ── Toast Notifications ────────────────────────────────── */
-.iv-toast {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  max-width: 440px;
-  padding: 12px 18px;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  line-height: 1.4;
-  color: #f8fafc;
-  background: #1e293b;
-  border: 1px solid #334155;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-  z-index: 10000;
-  opacity: 0;
-  transform: translateY(12px);
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.iv-toast.show {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
-.iv-toast.error {
-  background: #1e1318;
-  border-color: #991b1b;
-  color: #fecaca;
-}
-.iv-toast.info {
-  background: #0f172a;
-  border-color: #3b82f6;
-  color: #e2e8f0;
-}
-.theme-dark .iv-toast.info {
-  background: #2b2a29;
-  border-color: #615e5b;
-  color: #d5d3d1;
-}
-.theme-dark .cs-resume-bar,
-.theme-dark .cs-header-card,
-.theme-dark .card,
-.theme-dark .cs-study-card {
-  border-radius: 6px;
-  box-shadow: none;
-}
-.theme-dark .cs-ctrl-btn,
-.theme-dark .cs-switch-tech-btn,
-.theme-dark .cs-rate-btn,
-.theme-dark .dn {
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-.iv-toast.success {
-  background: #06201b;
-  border-color: #059669;
-  color: #a7f3d0;
-}
-
-/* ── Cheatsheet Error State Card ────────────────────────── */
-.cs-error-card {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 40px 20px;
-  background: var(--cs-card);
-  border: 1.5px dashed var(--cs-line);
-  border-radius: 12px;
-  margin: 12px 0;
-}
-.cs-error-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--cs-ink);
-  margin-bottom: 6px;
-}
-.cs-error-desc {
-  font-size: 0.95rem;
-  color: var(--cs-mute);
-  margin-bottom: 16px;
-}
-</style>
+<link rel="stylesheet" href="/static/mock-interview.css?v=3">
+<link rel="stylesheet" href="/static/interview-cheatsheet.css?v=2">
 {% endblock %}
 
 {% block content %}
 {% set signed_in = request.session.get("user_email") %}
-<section class="rr-page" id="ivPageWrap">
-  <div class="rr-container">
-    <div class="rr-header" id="ivHeader">
-      <h1>{{ 'AI Mock Interview' if signed_in else 'AI mock interview practice' }}</h1>
-      <p>Practice an interview by voice or text and get feedback on your answers.</p>
+<section id="ivPageWrap"{% if questions %} class="chat-session-active"{% endif %}>
+  <div class="iv-container">
+    <header class="iv-heading">
+    <div id="ivHeader">
+      <h1>{{ 'Mock interview' if signed_in else 'AI mock interview practice' }}</h1>
+      <p class="iv-intro">Answer by voice or text and get AI feedback.</p>
+      <p class="iv-study-intro">Review questions and examples by technology.</p>
     </div>
 
     <!-- ── Main Navigation Tabs ─────────────────── -->
     <div class="iv-tab-nav" role="tablist" aria-label="Mock Interview Views">
       <button type="button" class="iv-tab-nav-btn active" id="tabBtnSimulator" role="tab" aria-selected="true" aria-controls="viewSimulator" tabindex="0" onclick="switchMainTab('simulator')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-        <span>AI Mock Simulator</span>
+        <span>Practice</span>
       </button>
       <button type="button" class="iv-tab-nav-btn" id="tabBtnCheatsheet" role="tab" aria-selected="false" aria-controls="viewCheatsheet" tabindex="-1" onclick="switchMainTab('cheatsheet')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-        <span>Technology Cheat Sheets</span>
-        <span class="iv-tab-badge">{{ "Tailored for Resume" if signed_in else "Curated Library" }}</span>
+        <span>Cheat sheets</span>
       </button>
     </div>
+    </header>
 
     <!-- ── View Pane 1: Simulator (Setup, Chat, Verdict) ─────────────────── -->
     <div id="viewSimulator" class="iv-view-pane active" role="tabpanel" aria-labelledby="tabBtnSimulator" tabindex="0" data-motion-panel>
 
     <!-- ── Setup Form ─────────────────────────────── -->
-    <div class="iv-setup rr-form" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
+    <div class="iv-setup" id="ivSetup" {% if questions %}style="display:none;"{% endif %}>
 
     {% if interview_unavailable %}
     <div class="iv-share-note">
@@ -1693,7 +54,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     {% if premium_notice %}
     <p class="iv-lock" role="alert">{{ premium_notice }}</p>
     {% endif %}
-    <form id="ivSetupForm" action="/generate" method="post" class="iv-form-grid">
+    <form id="ivSetupForm" action="/generate" method="post">
       {% if shared_practice %}
       <div class="iv-field-full iv-share-note">
         <strong>Shared interview setup</strong>
@@ -1705,44 +66,79 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       {% endif %}
       {% set topic_rounds = {'Python': 'technical', 'SQL': 'technical', 'React': 'technical', 'System Design': 'system_design', 'Behavioral': 'behavioral'} %}
       {% set setup_topic = (config.topic if config else '') or (default_setup.topic if default_setup else '') %}
-      <div class="iv-field">
-        <label for="iv-topic">Topic</label>
-        <select name="topic" id="iv-topic" aria-label="Interview Topic">
-          {% for topic, round_type in topic_rounds.items() %}
-          <option value="{{ topic }}" data-round-type="{{ round_type }}" {% if setup_topic == topic %}selected{% endif %}>{{ topic }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="iv-field">
-        <label for="iv-round-type">Round Type</label>
-        <select name="round_type" id="iv-round-type" aria-label="Round Type">
-          {% set setup_round = (config.round_type if config else '') or topic_rounds.get(setup_topic, 'technical') %}
-          {% for value, label in [('technical', 'Technical'), ('behavioral', 'Behavioral'), ('system_design', 'System Design'), ('mixed', 'Mixed')] %}
-          <option value="{{ value }}" {% if setup_round == value %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </div>
+      {% set setup_topic = setup_topic if setup_topic in topic_rounds else 'Python' %}
+      {% set round_labels = {'technical': 'Technical', 'behavioral': 'Behavioral', 'system_design': 'System Design', 'mixed': 'Mixed'} %}
+      {% set setup_round = config.round_type if config and config.round_type in round_labels else topic_rounds[setup_topic] %}
+      <fieldset id="iv-topic">
+        <legend>Interview topic</legend>
+        <div class="iv-topics">
+        {% for topic, round_type in topic_rounds.items() %}
+          <label class="iv-choice">
+            <input type="radio" name="topic" value="{{ topic }}" data-round-type="{{ round_type }}"{% if setup_topic == topic %} checked{% endif %}>
+            <span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                {% if topic == 'Python' %}
+                <path d="M7 7V4.5Q7 2 12 2t5 2.5V10a2 2 0 0 1-2 2H9a3 3 0 0 0-3 3v2H4Q1.7 17 1.7 12T4 7h8M17 17v2.5Q17 22 12 22t-5-2.5V17m11-10h2q2.3 0 2.3 5T20 17h-8M10 4.5h.1M14 19.5h.1"/>
+                {% elif topic == 'SQL' %}
+                <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>
+                {% elif topic == 'React' %}
+                <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+                {% for angle in [0, 60, 120] %}<ellipse cx="12" cy="12" rx="11" ry="4.2" stroke-width="1.35" transform="rotate({{ angle }} 12 12)"/>{% endfor %}
+                {% elif topic == 'System Design' %}
+                <rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M5 16v-4h14v4M12 8v4"/>
+                {% else %}
+                <path d="M15 13a3 3 0 0 1-3 3H7l-5 4V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3zM18 8h1a3 3 0 0 1 3 3v10l-4-3h-3M6 8h5m-5 3h3"/>
+                {% endif %}
+              </svg>
+              {{ topic }}
+            </span>
+          </label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset id="iv-round-type">
+        <legend>Round type</legend>
+        <div class="iv-rounds">
+        {% for value, label in round_labels.items() %}
+          <label class="iv-choice">
+            <input type="radio" name="round_type" value="{{ value }}"{% if setup_round == value %} checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+        </div>
+      </fieldset>
       <details class="iv-customize" {% if premium_notice %}open{% endif %}>
-        <summary>Customize interview</summary>
+        <summary>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+          </svg>
+          Customize interview
+          <span id="ivSettings"></span>
+        </summary>
         <div class="iv-form-grid">
           <div class="iv-field iv-field-full">
-            <label for="iv-selected-resume">Target Resume</label>
+            <label for="iv-selected-resume">Target resume</label>
             <div class="iv-resume-controls">
               <select name="selected_resume" id="iv-selected-resume" aria-label="Target Resume" onchange="onSetupResumeChange(this)">
                 {% for r in (selectable_resumes or []) %}
                 <option value="{{ r.id }}" {% if r.id == selected_resume_id %}selected{% endif %} data-role="{{ r.target_role }}">{{ r.title }}</option>
                 {% endfor %}
-                <option value="__upload__">+ Upload New Resume...</option>
+                {% if signed_in %}<option value="__upload__">+ Upload new resume…</option>{% endif %}
               </select>
-              <button type="button" class="cs-action-btn" onclick="triggerResumeUpload('iv-selected-resume')" aria-label="+ Upload Resume">+ Upload Resume</button>
+              {% if signed_in %}
+              <button type="button" class="iv-secondary" onclick="triggerResumeUpload('iv-selected-resume')" aria-label="+ Upload Resume">+ Upload resume</button>
+              {% else %}
+              <a class="iv-secondary" href="/login" aria-label="+ Upload Resume" title="Sign in to upload a resume">+ Upload resume</a>
+              {% endif %}
             </div>
+            {% if not signed_in %}<small class="iv-share-note">Sign in to use your own resume.</small>{% endif %}
           </div>
           <div class="iv-field">
-            <label for="iv-role">Target Role</label>
+            <label for="iv-role">Target role</label>
             <input name="role" id="iv-role" type="text" autocomplete="off" placeholder="e.g. Backend Engineer" aria-label="Target Role" value="{{ (config.role if config else '') or (default_setup.role if default_setup else '') }}">
           </div>
           <div class="iv-field">
-            <label for="iv-company">Company Style</label>
+            <label for="iv-company">Company style</label>
             <input name="company" id="iv-company" type="text" autocomplete="off" placeholder="e.g. Stripe, FAANG" aria-label="Company Style" value="{{ (config.company if config else '') or (default_setup.company if default_setup else '') }}">
           </div>
           <div class="iv-grid-3">
@@ -1767,7 +163,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
             </select>
           </div>
           <div class="iv-field">
-            <label for="iv-persona">Persona</label>
+            <label for="iv-persona">Interviewer persona</label>
             <select name="persona" id="iv-persona" aria-label="Interviewer Persona">
               <option value="Friendly">Friendly</option>
               <option value="Neutral" selected>Neutral</option>
@@ -1784,20 +180,23 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         {% if request.session.get("admin") and not signed_in %}
         <span class="iv-share-note" style="margin-right:auto; color:var(--ui-text-muted);">Admin console session active — sign in with a candidate account to save mock interviews.</span>
         {% endif %}
-        <button type="button" class="cs-action-btn" id="ivShare" aria-controls="ivSharePanel" aria-expanded="false">Share setup</button>
+        <button type="button" class="iv-secondary" id="ivShare" aria-controls="ivSharePanel" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7L11.5 5M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2.5-2.5"/></svg>
+          Share setup
+        </button>
         {% if signed_in %}
-        <button type="submit" class="iv-start-btn">Start Interview &rarr;</button>
+        <button type="submit" class="iv-primary">Start interview <span aria-hidden="true">&rarr;</span></button>
         {% else %}
-        <a href="/login" class="iv-start-btn">Sign in to start &rarr;</a>
+        <a href="/login" class="iv-primary">Sign in to start <span aria-hidden="true">&rarr;</span></a>
         {% endif %}
       </div>
       <div class="iv-field-full" id="ivSharePanel" hidden>
         <div class="iv-field">
           <label for="ivShareLink">Practice link</label>
-          <p class="iv-share-note">Shares topic, round type, difficulty, rounds and persona. Each person gets their own questions and private results.</p>
+          <p class="iv-share-note">Only the topic, round type, difficulty, rounds and persona are shared. Your resume and results stay private.</p>
           <div class="iv-resume-controls">
             <input type="text" readonly id="ivShareLink" style="flex:1 1 14rem;min-width:0">
-            <button type="button" class="cs-action-btn" id="ivCopyLink">Copy link</button>
+            <button type="button" class="iv-secondary" id="ivCopyLink">Copy link</button>
           </div>
           <span role="status" id="ivCopyStatus"></span>
         </div>
@@ -1807,7 +206,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     <div class="iv-organizer">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="var(--ui-surface)"/><path d="m8 14 3 3 5-6"/></svg>
       <div><strong>Interview assessments</strong><p>Invite candidates to a timed interview and review their results.</p></div>
-      <a class="cs-action-btn" href="/interview/assessments">Create assessment →</a>
+      <a href="/interview/assessments">Create assessment <span aria-hidden="true">→</span></a>
     </div>
     {% else %}
     <section class="iv-practice" aria-labelledby="practice-question">
@@ -1824,35 +223,39 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   <div class="iv-chat-wrap is-active" id="ivChat">
     <div id="ivChat-container" class="iv-hidden" data-persona="{{ config.persona if config else 'Neutral' }}" data-interview-id="{{ interview_id or '' }}"></div>
     <div class="iv-status-bar">
-      <span class="iv-status-copy"><span class="iv-status-dot"></span> Interview in progress</span>
+      <div class="iv-status-copy">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>
+        <strong>{{ (config.topic if config else '') or 'Interview' }}</strong>
+        <span id="ivPhaseLabel" class="iv-phase-label" role="status"></span>
+      </div>
       <div class="iv-status-actions">
-        <span id="ivPhaseLabel" class="iv-phase-label"></span>
-        <button class="iv-end-btn" id="ivEndBtn" onclick="endInterview()" aria-label="End Interview">End Interview</button>
+        <button class="iv-secondary iv-end-btn" id="ivEndBtn" onclick="endInterview()" aria-label="End Interview">End interview</button>
       </div>
     </div>
 
     <div class="iv-silence" id="ivSilence">Take your time…</div>
 
     <div class="iv-transcript">
-      <div class="iv-messages" id="ivMessages" role="region" aria-label="Interview transcript" tabindex="0"></div>
+      <div class="iv-messages" id="ivMessages" role="log" aria-label="Interview transcript" tabindex="0"></div>
       <button type="button" class="iv-jump-latest" id="ivJumpLatest" aria-controls="ivMessages" hidden>Jump to latest <span aria-hidden="true">↓</span></button>
     </div>
 
     <div class="iv-input-bar" id="ivInputBar">
       <div class="iv-input-main">
-        <textarea id="ivInput" placeholder="Type your answer…" aria-label="Your interview response" rows="2"
-          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}
+        <textarea id="ivInput" placeholder="Type your answer…" aria-label="Your interview response" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendMessage();}
                      resetSilenceTimer();"
           oninput="autoGrow(this); resetSilenceTimer();"></textarea>
-        <div id="ivSttLive" class="iv-stt-live"></div>
+        <div id="ivSttLive" class="iv-stt-live" role="status"></div>
       </div>
-      <button class="iv-icon-btn" id="ivMicBtn" onclick="toggleMic()" title="Speak your answer" aria-label="Speak your answer">
+      <button class="iv-secondary iv-icon-btn" id="ivMicBtn" onclick="toggleMic()" title="Speak your answer" aria-label="Speak your answer" aria-pressed="false">
         <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm6 10a6 6 0 0 1-12 0H4a8 8 0 0 0 16 0h-2zm-6 8a8 8 0 0 0 7.94-7H18a6 6 0 0 1-12 0H6.06A8 8 0 0 0 12 19z"/></svg>
       </button>
-      <button class="iv-send-btn" id="ivSendBtn" onclick="sendMessage()" title="Send" aria-label="Send message">
+      <button class="iv-primary iv-send-btn" id="ivSendBtn" onclick="sendMessage()" title="Send" aria-label="Send message">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
+    <p class="iv-shortcuts">Enter to send <span>·</span> Shift + Enter for a new line</p>
   </div>
   {% else %}
   <div class="iv-chat-wrap" id="ivChat"></div>
@@ -1864,7 +267,7 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
     <h2 class="iv-verdict-heading">Question Breakdown</h2>
     <div class="iv-qa-list" id="ivQaList"></div>
     <div class="iv-center-action">
-      <a href="/interview/new" class="iv-new-btn">Start New Session</a>
+      <a href="/interview/new" class="iv-primary">Start new interview <span aria-hidden="true">→</span></a>
     </div>
   </div>
 
@@ -1873,46 +276,36 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
   <!-- ── View Pane 2: Technology Cheat Sheets ─────────────── -->
   <div id="viewCheatsheet" class="iv-view-pane" role="tabpanel" aria-labelledby="tabBtnCheatsheet" tabindex="0" hidden data-motion-panel style="display: none;">
     <div class="cs-wrap">
-      
-      {% if signed_in %}
-      <!-- Resume Tailoring Selector -->
-      <div class="cs-resume-bar">
-        <div class="cs-resume-meta">
-          <div class="cs-resume-badge-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+      <header class="cs-deck">
+        <div class="cs-deck-top">
+          <div class="cs-title-group">
+            <span class="cs-symbol"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></span>
+            <div>
+              <h2>
+                <button type="button" id="csSwitchTechBtn" onclick="toggleTechNav()" aria-expanded="false" aria-controls="csTechNav" title="Switch technology">
+                  <span id="csTechTitle">{{ active_technology or 'FastAPI' }} cheat sheet</span>
+                  <span class="cs-visually-hidden">Switch technology</span>
+                </button>
+              </h2>
+              <div class="cs-trust-row" id="csTrustRow"></div>
+            </div>
           </div>
-          <label for="csResumeSelect" class="cs-resume-label">Target Resume:</label>
+          <div class="cs-deck-actions">
+            <button type="button" id="csPersonalize" aria-expanded="false" aria-controls="csPreferences" title="Personalize your cheat sheet">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M9 4a2 2 0 1 0 .001 4A2 2 0 0 0 9 4Zm6 12a2 2 0 1 0 .001 4A2 2 0 0 0 15 16Z"/></svg>
+              <span>Personalize</span>
+            </button>
+            <button type="button" id="csExportHtml" aria-label="Export HTML" onclick="exportCurrentCheatsheet()" title="Download offline cheat sheet HTML">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+              <span>Export HTML</span>
+            </button>
+          </div>
         </div>
-        <div class="cs-resume-controls">
-          <select id="csResumeSelect" class="cs-resume-select" onchange="switchCheatsheetResume(this.value)" aria-label="Select Resume for Tailoring">
-            {% for r in (selectable_resumes or []) %}
-            <option value="{{ r.id }}" {% if r.id == selected_resume_id %}selected{% endif %}>
-              {{ r.title }}
-            </option>
-            {% endfor %}
-            <option value="__upload__">+ Upload New Resume...</option>
-          </select>
-          <button type="button" class="cs-action-btn" onclick="triggerResumeUpload('csResumeSelect')" aria-label="+ Upload Resume">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span>+ Upload Resume</span>
-          </button>
-          <button type="button" id="csDeleteResumeBtn" class="cs-action-btn" onclick="deleteSelectedCheatsheetResume()" aria-label="Delete selected resume" title="Delete selected resume">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-            <span>Delete</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Hidden File Input for Resume Upload -->
-      <input type="file" id="sharedResumeFileInput" accept=".pdf,.txt,.tex,.md" style="display: none;" onchange="handleResumeFileSelected(this)" aria-hidden="true">
-
-      {% endif %}
       <!-- Technology Selector Row -->
       <div class="cs-tech-nav" id="csTechNav" role="group" aria-label="Available Technologies" style="display: none;">
         {% for t in (resume_technologies or ['FastAPI', 'Python', 'PostgreSQL', 'Docker', 'React']) %}
         <button type="button" class="cs-tech-pill {% if t == active_technology %}active{% endif %}" onclick="selectTechnology(this.dataset.tech, this)" aria-pressed="{% if t == active_technology %}true{% else %}false{% endif %}" data-tech="{{ t }}">
           <span>{{ t }}</span>
-          {% if signed_in %}<span class="cs-tech-tag">Resume</span>{% endif %}
         </button>
         {% endfor %}
 
@@ -1927,9 +320,9 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
         {% endfor %}
 
         {% if signed_in %}
-        <button type="button" class="cs-add-tech-btn" onclick="toggleAddTechBar(true)" aria-label="Add Technology">
+        <button type="button" class="cs-add-tech-btn" aria-controls="csAddTechBar" aria-expanded="false" onclick="toggleAddTechBar(true)" aria-label="Add technology">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span>Add Technology</span>
+          <span>Add technology</span>
         </button>
         {% endif %}
       </div>
@@ -1938,112 +331,143 @@ body:has(#ivPageWrap.chat-session-active) > .app-footer {
       <!-- Add Tech Inline Input -->
       <div id="csAddTechBar" class="cs-add-tech-bar" style="display: none;">
         <form id="csAddTechForm" onsubmit="addCustomTechnology(event)" class="cs-add-tech-form">
-          <label for="csNewTechInput" class="sr-only">Technology Name</label>
+          <label for="csNewTechInput" class="cs-visually-hidden">Technology Name</label>
           <input id="csNewTechInput" type="text" placeholder="e.g. Kubernetes, Next.js, Redis, Kafka, GraphQL" required maxlength="50" autocomplete="off">
-          <button type="submit" class="cs-btn-primary" id="csAddSubmitBtn">Add Technology</button>
+          <button type="submit" class="cs-btn-primary" id="csAddSubmitBtn">Add technology</button>
           <button type="button" class="cs-btn-secondary" onclick="toggleAddTechBar(false)">Cancel</button>
         </form>
-        <div id="csAddStatus" class="cs-add-status" style="display: none;"></div>
+        <div id="csAddStatus" class="cs-add-status" role="status" style="display: none;"></div>
       </div>
 
       {% endif %}
-      <!-- Cheatsheet Header & Controls -->
-      <div class="cs-header-card">
-        <div class="cs-header-top">
-          <div class="cs-header-title-box">
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <h2 class="cs-title" id="csTechTitle">{{ active_technology or 'FastAPI' }} interview cheatsheet</h2>
-              <button type="button" class="cs-switch-tech-btn" id="csSwitchTechBtn" onclick="toggleTechNav()" aria-label="Switch technology" aria-expanded="false">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path></svg>
-                <span>Switch Technology</span>
-              </button>
-            </div>
-            <p class="cs-subtitle" id="csSubText">
-              {% if target_role and signed_in %}Tailored for {{ target_role }} interviews. {% endif %}Tap a card to open it: interview answer, example, use case, and tip.
-            </p>
-            <div class="cs-trust-row" id="csTrustRow"></div>
-            <div class="cs-template-banner" id="csTemplateBanner" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; border:1px solid var(--cs-line); background:var(--cs-card-subtle); align-items:center; justify-content:space-between; gap:10px;">
-              <span id="csTemplateBannerText" style="font-size:0.86rem; color:var(--cs-mute);">A tailored deck could not be generated for this technology yet.</span>
-              <button type="button" class="cs-ctrl-btn" onclick="retryCheatsheetGeneration()">Retry</button>
-            </div>
-          </div>
-          <div class="cs-controls-row">
-            <button id="csExpandAll" class="cs-ctrl-btn" type="button" title="Expand all cards">Expand all</button>
-            <button id="csCollapseAll" class="cs-ctrl-btn" type="button" title="Collapse all cards">Collapse all</button>
-            <button id="csRandomCard" class="cs-ctrl-btn" type="button" title="Jump to a random question">Random card</button>
-            <button id="csExportHtml" class="cs-ctrl-btn" type="button" onclick="exportCurrentCheatsheet()" title="Download offline cheat sheet HTML">Export HTML</button>
-          </div>
+      <div id="csPreferences" hidden>
+      {% if signed_in %}
+      <!-- Resume Tailoring Selector -->
+      <div class="cs-resume-bar">
+        <label for="csResumeSelect">Target resume</label>
+        <div class="cs-resume-controls">
+          <select id="csResumeSelect" class="cs-resume-select" onchange="switchCheatsheetResume(this.value)">
+            {% for r in (selectable_resumes or []) %}
+            <option value="{{ r.id }}" {% if r.id == selected_resume_id %}selected{% endif %}>
+              {{ r.title }}
+            </option>
+            {% endfor %}
+            <option value="__upload__">+ Upload a new resume…</option>
+          </select>
+          <button type="button" class="cs-action-btn" onclick="triggerResumeUpload('csResumeSelect')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <span>Upload resume</span>
+          </button>
+          <button type="button" id="csDeleteResumeBtn" class="cs-action-btn" onclick="deleteSelectedCheatsheetResume()" aria-label="Delete selected resume" title="Delete selected resume">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+            <span>Delete</span>
+          </button>
         </div>
-
-        <!-- Readiness & Blueprint Coverage Dashboard -->
-        <div class="cs-readiness-box" id="csReadinessBox">
-          <div class="cs-readiness-top">
-            <span class="cs-readiness-score" id="csReadinessScore">Readiness: 0%</span>
-            <span class="cs-readiness-tiers" id="csReadinessTiers">must 0% · common 0% · adv 0%</span>
-          </div>
-          <div class="cs-area-tiles" id="csAreaTiles"></div>
-        </div>
-
-        <!-- Mode Switcher: Library | Study | Cram -->
-        <div class="cs-mode-tabs" role="tablist" aria-label="Cheatsheet study modes">
-          <button type="button" class="cs-mode-btn active" id="csModeLibrary" onclick="setCheatsheetMode('library')">Library</button>
-          <button type="button" class="cs-mode-btn" id="csModeStudy" onclick="setCheatsheetMode('study')">Study Mode</button>
-          <button type="button" class="cs-mode-btn" id="csModeCram" onclick="setCheatsheetMode('cram')">Cram (Must-Know)</button>
-        </div>
-
-        <!-- Cram Time-Box Controls -->
-        <div class="cs-cram-bar" id="csCramBar" style="display: none;">
-          <span class="cs-coverage-meta">Time-boxed cram plan:</span>
-          <button type="button" class="cs-ctrl-btn" onclick="applyCramPlan(20)">20 min</button>
-          <button type="button" class="cs-ctrl-btn" onclick="applyCramPlan(45)">45 min</button>
-          <button type="button" class="cs-ctrl-btn" onclick="applyCramPlan(90)">90 min</button>
-          <button type="button" class="cs-ctrl-btn" onclick="clearCramPlan()">All Must-Know</button>
-          <span class="cs-coverage-meta" id="csCramPlanInfo"></span>
-        </div>
-
-        <div class="cs-search-box" id="csSearchBoxWrap">
-          <svg class="cs-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input id="csSearch" class="cs-search-input" type="search" autocomplete="off" placeholder="Search topics, e.g. Depends, JWT, async (press /)" aria-label="Search cheatsheet topics">
-          <kbd class="cs-search-kbd">/</kbd>
-        </div>
-
-        <!-- Target Job Description Bar -->
-        <div class="cs-jd-bar" id="csJdBar">
-          <input id="csJdInput" class="cs-jd-input" type="text" autocomplete="off" placeholder="Paste target job description keywords to prioritize cards (optional)" aria-label="Target job description">
-          <button type="button" class="cs-ctrl-btn" onclick="applyJdTargeting()">Match JD</button>
-          <button type="button" class="cs-ctrl-btn" id="csJdClearBtn" style="display:none;" onclick="clearJdTargeting()">Clear JD</button>
-        </div>
-
-        <div class="cs-progress-row">
-          <span id="csProgressText" class="cs-progress-info">Revised 0 of 0</span>
-        </div>
-        <div class="cs-progress-bar">
-          <i id="csProgressFill"></i>
-        </div>
-
-        <!-- Tier Filter Chips -->
-        <div class="cs-tier-chips" id="csTierChips"></div>
-
-        <!-- Category Chips -->
-        <div class="cs-chips" id="csChips"></div>
       </div>
 
-      <!-- Study Mode Container -->
-      <div id="csStudyWrap" style="display: none;"></div>
+      <!-- Hidden File Input for Resume Upload -->
+      <input type="file" id="sharedResumeFileInput" accept=".pdf,.txt,.tex,.md" style="display: none;" onchange="handleResumeFileSelected(this)" aria-hidden="true">
 
-      <!-- Cards Grid -->
-      <div class="cs-grid" id="csGrid"></div>
-      <p id="csEmpty" class="cs-empty" hidden>No match. Try another keyword or clear the filter.</p>
+      {% endif %}
+        <p id="csSubText">{% if target_role and signed_in %}Tailored for {{ target_role }} interviews.{% endif %}</p>
+        <form id="csJdBar" onsubmit="event.preventDefault(); applyJdTargeting()">
+          <label for="csJdInput">Job description keywords</label>
+          <div class="cs-jd-controls">
+            <input id="csJdInput" type="text" autocomplete="off" placeholder="e.g. REST APIs, validation, deployment" required>
+            <button type="submit">Match keywords</button>
+            <button type="button" id="csJdClearBtn" style="display:none;" onclick="clearJdTargeting()">Clear</button>
+          </div>
+        </form>
+      </div>
+      <div id="csLoadError" role="alert" hidden>
+        <span id="csErrorText"></span>
+        <button type="button" id="csRetry">Retry</button>
+      </div>
+      <div id="csTemplateBanner" role="status" style="display:none;">
+        <span id="csTemplateBannerText">This is a general template. Try generating a tailored cheat sheet again.</span>
+        <button type="button" onclick="retryCheatsheetGeneration()">Retry</button>
+      </div>
+      </header>
 
+      <div class="cs-workspace">
+        <details id="csProgressPanel" open>
+          <summary>
+            <span class="cs-dial" id="csReadinessScore"></span>
+            <span class="cs-progress-summary">
+              <strong id="csProgressLabel">Readiness</strong>
+              <span id="csProgressText"></span>
+              <span class="cs-progress-bar"><i id="csProgressFill"></i></span>
+            </span>
+          </summary>
+          <div id="csReadinessBox">
+            <div id="csReadinessTiers"></div>
+            <div id="csAreaTiles"></div>
+          </div>
+        </details>
+        <section class="cs-reader" aria-label="Cheat sheet topics">
+          <div class="cs-mode-row">
+            <div class="cs-mode-tabs" role="group" aria-label="Study mode">
+              <button type="button" class="cs-mode-btn active" id="csModeLibrary" aria-pressed="true" data-mode="library" onclick="setCheatsheetMode('library')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg> Library
+              </button>
+              <button type="button" class="cs-mode-btn" id="csModeStudy" aria-pressed="false" data-mode="study" onclick="setCheatsheetMode('study')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v12H3zM5 6h14M8 3h8"/></svg> Study
+              </button>
+              <button type="button" class="cs-mode-btn" id="csModeCram" aria-pressed="false" data-mode="cram" title="Cram must-know topics" onclick="setCheatsheetMode('cram')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6a8 8 0 1 1-.001 16A8 8 0 1 1 12 6ZM10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></svg> Cram
+              </button>
+            </div>
+            <button id="csRandomCard" type="button" aria-label="Random card" title="Jump to a random card">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3"/></svg>
+              <span>Random card</span>
+            </button>
+          </div>
+
+          <div id="csCramBar" style="display:none">
+            <div role="group" aria-label="Cram plan">
+              <button type="button" onclick="clearCramPlan()" aria-pressed="true">Must-know</button>
+              {% for minutes in [20,45,90] %}
+              <button type="button" data-minutes="{{ minutes }}" onclick="applyCramPlan({{ minutes }})" aria-pressed="false">{{ minutes }} min</button>
+              {% endfor %}
+            </div>
+            <span id="csCramPlanInfo" role="status"></span>
+          </div>
+
+          <div id="csLibrary">
+            <div class="cs-tools">
+              <div class="cs-search-box" id="csSearchBoxWrap">
+                <svg class="cs-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input id="csSearch" class="cs-search-input" type="search" autocomplete="off" placeholder="Search topics" aria-label="Search cheatsheet topics">
+                <kbd class="cs-search-kbd">/</kbd>
+              </div>
+              <button type="button" id="csFilterBtn" aria-controls="csFilters" aria-expanded="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M6 12h12m-9 7h6"/></svg> <span>Filters</span><span id="csFilterCount"></span>
+              </button>
+            </div>
+            <div id="csFilters" hidden>
+              <div id="csTierChips" role="group" aria-label="Priority"></div>
+              <div id="csChips" role="group" aria-label="Category"></div>
+            </div>
+            <div class="cs-controls-row">
+              <span id="csCount" role="status"></span>
+              <button id="csExpandAll" type="button">Expand all</button>
+              <button id="csCollapseAll" type="button">Collapse all</button>
+            </div>
+            <div class="cs-grid" id="csGrid"></div>
+            <p id="csEmpty" hidden>No matching topics. Try a different search or change your filters.</p>
+          </div>
+          <div id="csStudyWrap" style="display:none"></div>
+        </section>
+      </div>
     </div> <!-- .cs-wrap -->
   </div> <!-- #viewCheatsheet -->
 
-  </div> <!-- .rr-container -->
-</section> <!-- .rr-page -->
+  </div> <!-- .iv-container -->
+</section>
 
 
 <!-- Loading overlay -->
-<div id="ivLoader" class="app-loader hidden">
+<div id="ivLoader" class="app-loader hidden" role="status">
   <div class="app-loader-card">
     <div class="app-loader-spinner"></div>
     <p class="app-loader-text" id="ivLoaderText">Generating your interview session…</p>
@@ -2086,22 +510,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // Setup form loader
   const setupForm = document.getElementById('ivSetupForm');
   if (setupForm) {
-    const topic = document.getElementById('iv-topic');
-    const roundType = document.getElementById('iv-round-type');
     // Only share fixed-choice fields. Role and company may come from a resume.
-    const fields = ['topic', 'round_type', 'difficulty', 'max_rounds', 'persona']
-      .map(name => setupForm.elements.namedItem(name));
+    const fields = ['topic', 'round_type', 'difficulty', 'max_rounds', 'persona'];
+    const controls = setupForm.elements;
     const notice = document.getElementById('ivPracticeNotice');
     if (notice) {
       const params = new URLSearchParams(location.search);
       const adjusted = [];
-      for (const field of fields) {
-        const value = params.get(field.name);
-        if ([...field.options].some(option => !option.disabled && option.value === value)
-            && (!field.dataset.limit || Number(value) <= Number(field.dataset.limit))) {
+      for (const name of fields) {
+        const field = controls.namedItem(name);
+        const value = params.get(name);
+        const options = field.options || field;
+        if ([...options].some(option => !option.disabled && option.value === value)
+            && (!field.dataset?.limit || Number(value) <= Number(field.dataset.limit))) {
           field.value = value;
         } else {
-          adjusted.push(field.labels[0].textContent);
+          adjusted.push(field.labels?.[0].textContent || field[0].closest('fieldset').querySelector('legend').textContent);
         }
       }
       setupForm.querySelector('details').open = true;
@@ -2113,7 +537,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('ivCopyStatus');
     function updateLink() {
       const url = new URL('/interview?practice=1', location.origin);
-      for (const field of fields) url.searchParams.set(field.name, field.value);
+      for (const name of fields) url.searchParams.set(name, controls.namedItem(name).value);
       link.value = url.href;
       status.textContent = '';
     }
@@ -2122,7 +546,19 @@ document.addEventListener('DOMContentLoaded', () => {
       share.setAttribute('aria-expanded', String(!panel.hidden));
       if (!panel.hidden) updateLink();
     });
-    setupForm.addEventListener('change', updateLink);
+    function describeSettings() {
+      document.getElementById('ivSettings').textContent = [
+        controls.max_rounds.value + ' rounds',
+        controls.difficulty.selectedOptions[0].textContent,
+        controls.persona.value,
+      ].join(' · ');
+    }
+    describeSettings();
+    setupForm.addEventListener('change', event => {
+      if (event.target.name === 'topic') controls.round_type.value = event.target.dataset.roundType;
+      describeSettings();
+      if (!panel.hidden) updateLink();
+    });
     document.getElementById('ivCopyLink').addEventListener('click', async () => {
       updateLink();
       try {
@@ -2134,18 +570,13 @@ document.addEventListener('DOMContentLoaded', () => {
         status.textContent = 'Link selected. Copy it using your device’s copy command.';
       }
     });
-    topic.addEventListener('change', () => {
-      roundType.value = topic.selectedOptions[0].dataset.roundType;
-    });
     setupForm.addEventListener('submit', () => {
-      showLoader('Generating your interview session…');
+      showLoader('Preparing your questions…');
     });
   }
 
   // If questions exist, auto-start the conversation
   {% if questions %}
-  const wrap = document.getElementById('ivPageWrap');
-  if (wrap) wrap.classList.add('chat-session-active');
   initTranscriptScrolling();
   initVoice();
   startConversation();
@@ -2182,13 +613,6 @@ function initVoice() {
 // ── Conversation start ─────────────────────────────────────────
 let transcriptLoaded = false;
 
-function setComposerEnabled(enabled) {
-  const input = document.getElementById('ivInput');
-  const sendBtn = document.getElementById('ivSendBtn');
-  if (input) input.disabled = !enabled;
-  if (sendBtn) sendBtn.disabled = !enabled;
-}
-
 function showTranscriptRetryBanner(msg, signIn = false) {
   const chatEl = document.getElementById('ivChat') || document.querySelector('.iv-messages');
   if (!chatEl) return;
@@ -2197,13 +621,11 @@ function showTranscriptRetryBanner(msg, signIn = false) {
     banner = document.createElement('div');
     banner.id = 'ivRetryBanner';
     banner.setAttribute('role', 'alert');
-    banner.style.cssText = 'margin:12px 0;padding:12px 14px;border-radius:8px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;display:flex;align-items:center;justify-content:space-between;gap:12px;';
     const txt = document.createElement('span');
     txt.textContent = msg || 'Unable to load interview transcript. Please retry.';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = signIn ? 'Sign in' : 'Retry';
-    btn.style.cssText = 'padding:6px 12px;border-radius:6px;border:1px solid #ef4444;background:#ef4444;color:#fff;cursor:pointer;font-weight:600;';
     btn.onclick = signIn ? () => location.reload() : startConversation;
     banner.appendChild(txt);
     banner.appendChild(btn);
@@ -2214,7 +636,7 @@ function showTranscriptRetryBanner(msg, signIn = false) {
 function handleInterviewAuth(status) {
   if (status !== 401) return false;
   transcriptLoaded = false;
-  setInputEnabled(false);
+  setComposerEnabled(false);
   const endBtn = document.getElementById('ivEndBtn');
   if (endBtn) endBtn.disabled = true;
   clearTranscriptRetryBanner();
@@ -2298,7 +720,6 @@ function showSendError(msg) {
     errEl = document.createElement('div');
     errEl.id = 'ivSendError';
     errEl.setAttribute('role', 'alert');
-    errEl.style.cssText = 'margin:6px 0;padding:8px 12px;border-radius:6px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;font-size:0.88rem;';
     host.before(errEl);
   }
   errEl.textContent = msg;
@@ -2316,7 +737,8 @@ async function sendMessage() {
   if (!transcriptLoaded || currentPhase === 'done' || scoringInProgress) return;
   const input = document.getElementById('ivInput');
   const text = (input.value || '').trim();
-  if (!text) return;
+  if (!text || input.disabled) return;
+  const wasTyping = document.activeElement === input;
 
   if (!pendingTurnId || pendingTurnText !== text) {
     pendingTurnId = (window.crypto && typeof window.crypto.randomUUID === 'function')
@@ -2329,7 +751,8 @@ async function sendMessage() {
   clearSendError();
 
   // Disable input while waiting, preserving draft in input.value until persisted
-  setInputEnabled(false);
+  if (isRecording) stopMic();
+  setComposerEnabled(false);
   addTypingIndicator();
 
   try {
@@ -2351,7 +774,7 @@ async function sendMessage() {
     if (handleInterviewAuth(res.status)) return;
 
     if (!res.ok || (data && data.error) || !data || !data.reply) {
-      setInputEnabled(!scoringInProgress);
+      setComposerEnabled(!scoringInProgress);
       showSendError((data && data.error) || 'Failed to save your reply. Your draft is preserved — please try again.');
       return;
     }
@@ -2375,13 +798,17 @@ async function sendMessage() {
     if (data.phase === 'done') {
       setTimeout(triggerFinish, 2000);
     } else if (!scoringInProgress) {
-      setInputEnabled(true);
+      setComposerEnabled(true);
       startSilenceTimer();
     }
   } catch(e) {
     removeTypingIndicator();
-    setInputEnabled(!scoringInProgress && currentPhase !== 'done');
+    setComposerEnabled(!scoringInProgress && currentPhase !== 'done');
     showSendError('Network error while saving your reply. Your draft is preserved — please try again.');
+  } finally {
+    if (wasTyping && !input.disabled && document.activeElement === document.body) {
+      input.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -2408,13 +835,11 @@ function showFinishRetryBanner(msg) {
     banner = document.createElement('div');
     banner.id = 'ivFinishRetryBanner';
     banner.setAttribute('role', 'alert');
-    banner.style.cssText = 'margin:12px 0;padding:12px 14px;border-radius:8px;border:1px solid #ef4444;background:rgba(239,68,68,0.12);color:#fca5a5;display:flex;align-items:center;justify-content:space-between;gap:12px;';
     const txt = document.createElement('span');
     txt.id = 'ivFinishRetryText';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = 'Retry Scoring';
-    btn.style.cssText = 'padding:6px 12px;border-radius:6px;border:1px solid #ef4444;background:#ef4444;color:#fff;cursor:pointer;font-weight:600;';
     btn.onclick = function() { triggerFinish(); };
     banner.appendChild(txt);
     banner.appendChild(btn);
@@ -2429,10 +854,11 @@ let scoringInProgress = false;
 async function triggerFinish() {
   if (scoringInProgress || document.getElementById('ivVerdict').style.display === 'block') return;
   scoringInProgress = true;
+  if (isRecording) stopMic();
   clearSilenceTimer();
   const prevBanner = document.getElementById('ivFinishRetryBanner');
   if (prevBanner) prevBanner.remove();
-  setInputEnabled(false);
+  setComposerEnabled(false);
   const endBtn = document.getElementById('ivEndBtn');
   if (endBtn) endBtn.style.display = 'none';
   showLoader('Scoring your session… this takes about 30 seconds.');
@@ -2502,50 +928,54 @@ function showVerdict(data) {
   const safeScore = escapeHtml(score);
   const safeCuriosityNotes = escapeHtml(curiosity.notes || '');
 
-  document.getElementById('ivVerdictCard').innerHTML = `
-    <h2 class="iv-verdict-title">Interview results</h2>
+  const results = document.getElementById('ivVerdictCard');
+  results.innerHTML = `
     <div class="iv-verdict-overview">
-      <p class="iv-verdict-score">Session score <strong>${safeScore}/10</strong></p>
-      <p class="iv-verdict-decision">${safeDecision}${confidence ? ` &middot; ${safeConfidence} confidence` : ''}</p>
+      <p class="iv-verdict-score">Session score <strong>${safeScore}<small>/10</small></strong></p>
+      <div>
+        <h2 class="iv-verdict-title" tabindex="-1">Interview results</h2>
+        <p class="iv-verdict-decision">${safeDecision}${confidence ? ` &middot; ${safeConfidence} confidence` : ''}</p>
+        ${summary ? `<p class="iv-verdict-summary">${safeSummary}</p>` : ''}
+      </div>
     </div>
     ${partialNotice}
     ${nextPractice ? `<section class="iv-next-practice"><h3>Focus for next time</h3><p>${escapeHtml(nextPractice)}</p></section>` : ''}
-    ${summary ? `<p class="iv-verdict-summary">${safeSummary}</p>` : ''}
     ${supportingNotes.length ? `<ul class="iv-panel-notes">${supportingNotes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
-    ${curiosity.notes ? `<div class="iv-curiosity">Candidate inquiry evaluation: <strong>${escapeHtml(curiosity.score || 0)}/10</strong> — ${safeCuriosityNotes}</div>` : ''}
+    ${curiosity.notes ? `<p class="iv-curiosity"><strong>Your questions &middot; ${escapeHtml(curiosity.score || 0)}/10</strong> ${safeCuriosityNotes}</p>` : ''}
   `;
 
   const qaList = document.getElementById('ivQaList');
   qaList.innerHTML = rounds.map((item, i) => {
-    const rubric = item.rubric || {};
-    const rubricHtml = Object.keys(rubric).length
-      ? `<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">${Object.entries(rubric).map(([k, v]) =>
-          `<span class="iv-rubric-pill" style="background:var(--iv-bg-subtle); border:1px solid var(--iv-border); border-radius:4px; padding:3px 10px; font-size:0.88rem; color:var(--ui-text);"><strong>${escapeHtml(k.replace(/_/g,' '))}</strong> ${escapeHtml(v)}</span>`
+    const rubric = Object.entries(item.rubric || {});
+    const rubricHtml = rubric.length
+      ? `<div class="iv-rubric">${rubric.map(([k, v]) =>
+          `<span class="iv-rubric-pill">${escapeHtml(k.replace(/_/g,' '))} <strong>${escapeHtml(v)}</strong></span>`
         ).join('')}</div>` : '';
 
-    const strengths = (item.strengths || []).map(s => `<li style="font-size:1.0rem; margin-bottom:4px;">+ ${escapeHtml(s)}</li>`).join('');
-    const improvements = (item.improvements || []).map(s => `<li style="font-size:1.0rem; margin-bottom:4px;">&rarr; ${escapeHtml(s)}</li>`).join('');
+    const strengths = (item.strengths || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
+    const improvements = (item.improvements || []).map(s => `<li>${escapeHtml(s)}</li>`).join('');
     const question = item.question || 'Opening';
     const roundScore = item.grading_unavailable ? 'Not graded' : `${(Number(item.score) || 0).toFixed(1)}/10`;
 
     return `
       <details class="iv-qa-item">
         <summary class="iv-qa-header">
-          <span class="iv-qa-question">Round ${i + 1}: ${escapeHtml(question)}</span>
+          <span class="iv-qa-question"><small>Round ${i + 1}</small>${escapeHtml(question)}</span>
           <span class="iv-qa-score">${escapeHtml(roundScore)}</span>
         </summary>
         <div class="iv-qa-body">
-          <div class="iv-qa-col"><h3>Your answer</h3><p>${escapeHtml(item.user_answer || '')}</p>${rubricHtml}</div>
-          <div class="iv-qa-col"><h3>Sample answer</h3><p>${escapeHtml(item.ideal_answer || 'N/A')}</p></div>
-          <div class="iv-qa-col"><h3>Feedback</h3>
-            ${strengths ? `<ul style="list-style:none; margin:0 0 8px; padding-left:0; font-size:1.0rem;">${strengths}</ul>` : ''}
-            ${improvements ? `<ul style="list-style:none; margin:0; padding-left:0; font-size:1.0rem;">${improvements}</ul>` : ''}
-          </div>
+          <div class="iv-qa-col"><h3>Your answer</h3><p>${escapeHtml(item.user_answer || 'No answer recorded.')}</p></div>
+          <div class="iv-qa-col"><h3>Sample answer</h3><p>${escapeHtml(item.ideal_answer || 'No sample available.')}</p></div>
+          ${strengths ? `<div class="iv-qa-col"><h3>What worked</h3><ul>${strengths}</ul></div>` : ''}
+          ${improvements ? `<div class="iv-qa-col"><h3>What to improve</h3><ul>${improvements}</ul></div>` : ''}
+          ${rubricHtml}
         </div>
       </details>`;
   }).join('');
-
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (!document.getElementById('viewSimulator').hidden) {
+    results.querySelector('h2').focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }
 }
 
 // ── TTS ────────────────────────────────────────────────────────
@@ -2619,6 +1049,7 @@ async function startMic() {
   if (liveEl) liveEl.textContent = 'Listening...';
 
   recognition.onresult = (event) => {
+    if (!isRecording) return;
     restartAttempts = 0;
     let interimTranscript = '';
     let finalTranscript = '';
@@ -2668,6 +1099,8 @@ async function startMic() {
     const btn = document.getElementById('ivMicBtn');
     btn.classList.add('recording');
     btn.title = 'Stop recording';
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', btn.title);
   } catch (err) {
     console.error('STT start failed:', err);
     stopMic();
@@ -2680,6 +1113,8 @@ function stopMic() {
   const btn = document.getElementById('ivMicBtn');
   btn.classList.remove('recording');
   btn.title = 'Speak your answer';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.setAttribute('aria-label', btn.title);
   
   // Clear live status
   const liveEl = document.getElementById('ivSttLive');
@@ -2755,17 +1190,19 @@ function addMessage(speaker, text) {
   let replayBtn = '';
   if (speaker === 'interviewer') {
     replayBtn = `
-      <button class="iv-replay-btn" onclick="interviewerSpeaks(this.parentElement.getAttribute('data-text'), this)" title="Replay audio">
+      <button type="button" class="iv-replay-btn" aria-label="Replay question" title="Replay question">
         <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
       </button>`;
   }
 
   div.innerHTML = `
     <div class="iv-avatar">${avatarLetter}</div>
-    <div class="iv-msg-wrap" data-text="${escapeHtml(text).replace(/"/g, '&quot;')}">
-      <div class="iv-msg" style="padding-right: 40px;">${escapeHtml(text)}</div>
+    <div class="iv-msg-wrap">
+      <div class="iv-msg">${escapeHtml(text)}</div>
       ${replayBtn}
     </div>`;
+  const replay = div.querySelector('.iv-replay-btn');
+  if (replay) replay.addEventListener('click', () => interviewerSpeaks(text, replay));
   container.appendChild(div);
   keepTranscriptAtLatest(container);
 }
@@ -2775,6 +1212,7 @@ function addTypingIndicator() {
   const div = document.createElement('div');
   div.className = 'iv-bubble interviewer';
   div.id = 'ivTyping';
+  div.setAttribute('aria-label', 'Interviewer is typing');
   div.innerHTML = `<div class="iv-avatar">AI</div>
     <div class="iv-typing"><span></span><span></span><span></span></div>`;
   container.appendChild(div);
@@ -2786,7 +1224,7 @@ function removeTypingIndicator() {
   if (el) el.remove();
 }
 
-function setInputEnabled(enabled) {
+function setComposerEnabled(enabled) {
   document.getElementById('ivInput').disabled = !enabled;
   document.getElementById('ivSendBtn').disabled = !enabled;
   document.getElementById('ivMicBtn').disabled = !enabled;
@@ -2794,7 +1232,7 @@ function setInputEnabled(enabled) {
 
 function updatePhaseLabel() {
   const labels = {
-    warmup: 'Warmup', interview: 'In progress',
+    warmup: 'Warm-up', interview: 'In progress',
     closing: 'Wrapping up', questions_for_me: 'Your questions',
     done: 'Complete',
   };
@@ -2854,7 +1292,47 @@ let studyRevealed = false;
 let searchQuery = '';
 let revisedIndices = new Set((INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.revised_indices) || []);
 
+const cs = id => document.getElementById('cs' + id);
+const tierLabels = { must: 'Must-know', common: 'Common', advanced: 'Advanced' };
+const wideSheet = window.matchMedia('(min-width: 861px)');
+function sizeProgressPanel() {
+  cs('ProgressPanel').open = wideSheet.matches;
+}
+sizeProgressPanel();
+wideSheet.addEventListener('change', sizeProgressPanel);
+
+function setDisclosure(button, expanded) {
+  button.setAttribute('aria-expanded', String(expanded));
+  document.getElementById(button.getAttribute('aria-controls')).hidden = !expanded;
+}
+cs('Personalize').addEventListener('click', () => {
+  hideTechNav();
+  setDisclosure(cs('Personalize'), cs('Preferences').hidden);
+});
+cs('FilterBtn').addEventListener('click', () => setDisclosure(cs('FilterBtn'), cs('Filters').hidden));
+
+function updateCheatSheetHeading(sheet, role) {
+  cs('TechTitle').textContent = `${sheet.tech_name || currentTech} cheat sheet`;
+  const description = [];
+  if (role) description.push(`Tailored for ${role} interviews.`);
+  if (sheet.used_in_resume) description.push('Matched in your selected resume.');
+  else if (sheet.has_resume_tailoring) description.push('Use related experience to discuss this technology.');
+  cs('SubText').textContent = description.join(' ');
+}
+
+document.querySelector('.iv-tab-nav').addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const simulator = event.key === 'Home' ||
+    (event.key !== 'End' && event.target.id === 'tabBtnCheatsheet');
+  switchMainTab(simulator ? 'simulator' : 'cheatsheet');
+  document.getElementById(simulator ? 'tabBtnSimulator' : 'tabBtnCheatsheet').focus();
+});
+
+const interviewHeading = document.querySelector('#ivHeader h1');
+const practiceTitle = interviewHeading.textContent;
 function switchMainTab(tab) {
+  interviewHeading.textContent = tab === 'cheatsheet' ? 'Interview cheat sheets' : practiceTitle;
   const btnSim = document.getElementById('tabBtnSimulator');
   const btnCs = document.getElementById('tabBtnCheatsheet');
   const viewSim = document.getElementById('viewSimulator');
@@ -2910,8 +1388,8 @@ function getCardMeta(idx) {
 function isCardMastered(idx) {
   const meta = getCardMeta(idx);
   const cid = meta.id || '';
-  if (cid && cardStates[cid]) return cardStates[cid] === 'got_it';
-  return revisedIndices.has(idx);
+  const rating = cardStates[cid || 'idx-' + idx];
+  return rating ? rating === 'got_it' : revisedIndices.has(idx);
 }
 
 function renderDashboard() {
@@ -2919,49 +1397,20 @@ function renderDashboard() {
   const scoreEl = document.getElementById('csReadinessScore');
   const tiersEl = document.getElementById('csReadinessTiers');
   const tilesEl = document.getElementById('csAreaTiles');
-  const readinessBox = document.getElementById('csReadinessBox');
-  const cramBtn = document.getElementById('csModeCram');
-  const tierChips = document.getElementById('csTierChips');
-  const tplBanner = document.getElementById('csTemplateBanner');
-
   const total = cheatsheetCards.length;
   const bp = blueprintSummary || {};
   const isTemplate = cheatsheetSource === 'template';
-  const isAiGen = cheatsheetSource === 'ai_generated';
-  const isReviewed = bp.status === 'reviewed';
-  const techLabel = currentTech || (INITIAL_CHEATSHEET && INITIAL_CHEATSHEET.tech_name) || 'this technology';
+  cs('ReadinessBox').hidden = isTemplate;
+  cs('ModeCram').hidden = isTemplate;
+  cs('TierChips').hidden = isTemplate;
+  cs('TemplateBanner').style.display = isTemplate ? 'flex' : 'none';
+  cs('ProgressLabel').textContent = isTemplate ? 'Revision progress' : 'Readiness';
 
-  if (readinessBox) readinessBox.style.display = isTemplate ? 'none' : '';
-  if (cramBtn) cramBtn.style.display = isTemplate ? 'none' : '';
-  if (tierChips) tierChips.style.display = isTemplate ? 'none' : '';
-  if (tplBanner) tplBanner.style.display = isTemplate ? 'flex' : 'none';
-  if (isTemplate && csMode === 'cram') {
-    setCheatsheetMode('library');
-  }
-
-  if (trustRow) {
-    const actualMustCount = structuredCards.filter(c => c.tier === 'must').length;
-    const mustCount = actualMustCount || bp.must_count || 0;
-    const displayTotal = total || bp.total_topics || 0;
-    let badgeClass = 'cs-trust-reviewed';
-    let badgeText = 'Reviewed Syllabus';
-    if (isTemplate) {
-      badgeClass = 'cs-trust-ai';
-      badgeText = `Generic template, not specific to ${escapeHtml(techLabel)}`;
-    } else if (isAiGen) {
-      badgeClass = 'cs-trust-ai';
-      badgeText = 'AI-generated, unreviewed';
-    } else if (!isReviewed) {
-      badgeClass = 'cs-trust-reviewed';
-      badgeText = 'Curated Syllabus';
-    }
-    trustRow.innerHTML = `
-      <span class="cs-trust-badge ${badgeClass}">
-        ${badgeText}
-      </span>
-      ${isTemplate ? '' : `<span class="cs-coverage-meta">Covers ${displayTotal} topics · ${mustCount} must-know</span>`}
-    `;
-  }
+  const source = isTemplate ? 'General template' : cheatsheetSource === 'ai_generated'
+    ? 'AI-generated, unreviewed' : bp.status === 'reviewed' ? 'Reviewed' : 'Curated';
+  const must = structuredCards.filter(c => c.tier === 'must').length || bp.must_count;
+  trustRow.textContent = [source, `${total} ${total === 1 ? 'topic' : 'topics'}`,
+    !isTemplate && must ? `${must} must-know` : ''].filter(Boolean).join(' · ');
 
   let wTotal = 0, wDone = 0;
   const tierAgg = { must: [0, 0], common: [0, 0], advanced: [0, 0] };
@@ -2979,17 +1428,20 @@ function renderDashboard() {
   });
   const pct = wTotal ? Math.round((wDone / wTotal) * 100) : 0;
   const tPct = (k) => tierAgg[k][1] ? Math.round((tierAgg[k][0] / tierAgg[k][1]) * 100) : 0;
-  if (scoreEl) scoreEl.textContent = `Readiness: ${pct}%`;
-  if (tiersEl) tiersEl.innerHTML = `<span>must ${tPct('must')}%</span><span>· common ${tPct('common')}%</span><span>· adv ${tPct('advanced')}%</span>`;
+  scoreEl.textContent = pct + '%';
+  scoreEl.style.setProperty('--score', pct + '%');
+  tiersEl.innerHTML = Object.keys(tierAgg).filter(k => tierAgg[k][1]).map(k =>
+    `<div><span>${tierLabels[k]}</span><strong>${tPct(k)}%</strong></div>`
+  ).join('');
 
   if (tilesEl) {
     const areas = (bp.areas && bp.areas.length) ? bp.areas : [];
     const byId = {};
     cheatsheetCards.forEach((_, idx) => {
       const m = getCardMeta(idx);
-      if (m.topic_id) byId[m.topic_id] = isCardMastered(idx);
+      if (m.topic_id && isCardMastered(idx)) byId[m.topic_id] = true;
     });
-    tilesEl.innerHTML = areas.map(a => {
+    tilesEl.innerHTML = (areas.length ? '<h3>Topic coverage</h3>' : '') + areas.map(a => {
       const tids = a.topic_ids || [];
       const done = tids.filter(id => byId[id]).length;
       const tot = tids.length || a.topic_count || 1;
@@ -2997,7 +1449,7 @@ function renderDashboard() {
       return `<div class="cs-area-tile">
         <div class="cs-area-name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</div>
         <div class="cs-area-bar"><i style="width:${apct}%"></i></div>
-        <div class="cs-area-count">${done}/${tot} mastered</div>
+        <span class="cs-area-count" aria-label="${done} of ${tot} mastered">${done}/${tot}</span>
       </div>`;
     }).join('');
   }
@@ -3012,65 +1464,70 @@ function renderTierChips() {
     if (counts[t] !== undefined) counts[t] += 1;
   });
   const total = cheatsheetCards.length;
-  const tiers = [['all', `All Tiers (${total})`]];
-  if (counts.must > 0) tiers.push(['must', `Must-Know (${counts.must})`]);
+  const tiers = [['all', `All priorities (${total})`]];
+  if (counts.must > 0) tiers.push(['must', `Must-know (${counts.must})`]);
   if (counts.common > 0) tiers.push(['common', `Common (${counts.common})`]);
   if (counts.advanced > 0) tiers.push(['advanced', `Advanced (${counts.advanced})`]);
   if (activeTier !== 'all' && !counts[activeTier]) {
     activeTier = 'all';
   }
   el.innerHTML = tiers.map(([val, lbl]) => `
-    <button type="button" class="cs-ch ${activeTier === val ? 'on' : ''}" onclick="filterTier('${val}')">${lbl}</button>
+    <button type="button" data-tier="${val}" class="cs-ch ${activeTier === val ? 'on' : ''}" aria-pressed="${activeTier === val}" onclick="filterTier('${val}')">${lbl}</button>
   `).join('');
 }
 
 function filterTier(tier) {
   activeTier = tier;
-  renderTierChips();
+  if (csMode === 'cram' && !cramPlanIds) showPlan(0);
+  document.querySelectorAll('#csTierChips button').forEach(button => {
+    const selected = button.dataset.tier === tier;
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
   applyFilter();
 }
 
+function showPlan(minutes) {
+  cs('CramBar').querySelectorAll('button').forEach(button => {
+    const selected = button.dataset.minutes ? Number(button.dataset.minutes) === minutes
+      : !minutes && activeTier === 'must';
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  cs('CramPlanInfo').textContent = minutes ? `${cramPlanIds.size} topics for ${minutes} minutes` : '';
+}
+
 function setCheatsheetMode(mode) {
+  const leavingCram = csMode === 'cram' && mode !== 'cram';
   csMode = mode;
-  document.getElementById('csModeLibrary')?.classList.toggle('active', mode === 'library');
-  document.getElementById('csModeStudy')?.classList.toggle('active', mode === 'study');
-  document.getElementById('csModeCram')?.classList.toggle('active', mode === 'cram');
+  document.querySelectorAll('.cs-mode-btn').forEach(button => {
+    const selected = button.dataset.mode === mode;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  const studying = mode === 'study';
+  cs('Library').hidden = studying;
+  cs('RandomCard').hidden = studying;
+  cs('CramBar').style.display = mode === 'cram' ? 'block' : 'none';
+  cs('StudyWrap').style.display = studying ? 'block' : 'none';
+  cs('JdBar').hidden = studying;
+  cs('Personalize').hidden = studying && !cs('ResumeSelect');
+  if (cs('Personalize').hidden) setDisclosure(cs('Personalize'), false);
 
-  const cramBar = document.getElementById('csCramBar');
-  const studyWrap = document.getElementById('csStudyWrap');
-  const grid = document.getElementById('csGrid');
-  const searchWrap = document.getElementById('csSearchBoxWrap');
-  const jdBar = document.getElementById('csJdBar');
-  const tierChips = document.getElementById('csTierChips');
-  const catChips = document.getElementById('csChips');
-  const isStudy = mode === 'study';
-  const isTemplate = cheatsheetSource === 'template';
-
-  if (cramBar) cramBar.style.display = mode === 'cram' ? 'flex' : 'none';
-  if (studyWrap) studyWrap.style.display = isStudy ? 'block' : 'none';
-  if (grid) grid.style.display = isStudy ? 'none' : 'grid';
-  if (searchWrap) searchWrap.style.display = isStudy ? 'none' : '';
-  if (jdBar) jdBar.style.display = isStudy ? 'none' : '';
-  if (tierChips) tierChips.style.display = (isStudy || isTemplate) ? 'none' : '';
-  if (catChips) catChips.style.display = isStudy ? 'none' : '';
-
-  if (mode === 'cram') {
-    activeTier = 'must';
-    renderTierChips();
-    applyFilter();
-    document.querySelectorAll('.cs-grid .card').forEach(c => { if (!c.hidden) c.open = true; });
-  } else if (mode === 'library') {
+  if (mode === 'cram' || leavingCram) {
     cramPlanIds = null;
-    if (activeTier === 'must') activeTier = 'all';
+    activeTier = mode === 'cram' ? 'must' : 'all';
     renderTierChips();
-    applyFilter();
-  } else if (mode === 'study') {
+    showPlan(0);
+  }
+  if (!studying || leavingCram) applyFilter();
+  if (studying) {
     studyRevealed = false;
     renderStudyCard();
   }
 }
 
 async function applyCramPlan(minutes) {
+  const deck = cheatsheetCards;
   try {
     const res = await fetch('/api/interview/cheatsheet/plan', {
       method: 'POST',
@@ -3078,24 +1535,25 @@ async function applyCramPlan(minutes) {
       body: JSON.stringify({ tech: currentTech, minutes_available: minutes, level: 'senior', jd_text: currentJdText }),
     });
     const data = await res.json();
+    if (deck !== cheatsheetCards || csMode !== 'cram') return;
     if (res.ok && Array.isArray(data.plan_ids) && data.plan_ids.length) {
       cramPlanIds = new Set(data.plan_ids);
       activeTier = 'all';
       renderTierChips();
       applyFilter();
-      const info = document.getElementById('csCramPlanInfo');
-      if (info) info.textContent = `Showing ${data.plan_ids.length} highest-yield cards for ${minutes} min`;
+      showPlan(minutes);
+    } else {
+      showToast('No plan available. Choose a different duration or review must-know topics.');
     }
   } catch (e) {
-    console.warn('Cram plan error:', e);
+    showToast('Could not load the cram plan. Please try again.');
   }
 }
 
 function clearCramPlan() {
   cramPlanIds = null;
   activeTier = 'must';
-  const info = document.getElementById('csCramPlanInfo');
-  if (info) info.textContent = '';
+  showPlan(0);
   renderTierChips();
   applyFilter();
 }
@@ -3107,101 +1565,108 @@ async function rateCard(idx, rating) {
   if (rating === 'got_it') revisedIndices.add(idx);
   else revisedIndices.delete(idx);
 
-  renderDashboard();
-  updateProgress();
+  syncCard(idx);
   if (csMode === 'study') {
     studyIdx = (studyIdx + 1) % Math.max(1, cheatsheetCards.length);
     studyRevealed = false;
-    renderStudyCard();
-  } else {
-    renderCards();
+    renderStudyCard(true);
   }
 
   try {
-    await fetch('/api/interview/cheatsheet/rate', {
+    const result = await fetch('/api/interview/cheatsheet/rate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tech: currentTech, card_id: cid, card_index: idx, rating }),
     });
-  } catch (e) {
-    console.warn('Rate persistence error:', e);
+    if (!result.ok) throw new Error();
+  } catch {
+    showToast('Rating updated on this page only. Could not save your progress.');
   }
 }
 
-function renderStudyCard() {
-  const wrap = document.getElementById('csStudyWrap');
-  if (!wrap) return;
+const ratings = { missed: 'Missed', shaky: 'Shaky', got_it: 'Got it' };
+const cardState = idx => cardStates[getCardMeta(idx).id || ('idx-' + idx)] || '';
+
+function ratingButtons(idx, shortcuts = false) {
+  return `<div class="cs-rate-row" role="group" aria-label="Rate your answer">
+    ${Object.entries(ratings).map(([value, label], pos) =>
+      `<button type="button" class="cs-rate-btn" data-rating="${value}" aria-pressed="${cardState(idx) === value}"
+        onclick="rateCard(${idx}, '${value}')">${shortcuts ? `<kbd>${pos + 1}</kbd>` : ''}${label}</button>`
+    ).join('')}
+  </div>`;
+}
+
+function answerSections(row, study = false) {
+  const [, , answer, code, example, tip] = row;
+  const personal = /^(In |Listed in|Not listed)/.test(example || '');
+  return `<div class="cs-answer">
+    <section><h4>${study ? '30-second answer' : 'Sample answer'}</h4><p>${escapeHtml(answer)}</p></section>
+    ${!study && example ? `<section><h4>${personal ? 'From your resume' : 'In practice'}</h4><p>${escapeHtml(example)}</p></section>` : ''}
+    ${code ? `<section class="cs-code">
+      <div><h4>Code example</h4>${study ? '' : '<button type="button" class="cp" onclick="copySnippet(this)">Copy</button>'}</div>
+      <pre tabindex="0"><code>${ResuMateUI.escapeHtml(code)}</code></pre>
+    </section>` : ''}
+    ${tip ? `<section class="cs-tip"><h4>Interview tip</h4><p>${escapeHtml(tip)}</p></section>` : ''}
+  </div>`;
+}
+
+function renderStudyCard(moveFocus = false) {
+  const wrap = cs('StudyWrap');
   if (!cheatsheetCards.length) {
-    wrap.innerHTML = '<div class="cs-study-card">No cards available.</div>';
+    wrap.textContent = 'No cards available.';
     return;
   }
   if (studyIdx >= cheatsheetCards.length) studyIdx = 0;
-  const r = cheatsheetCards[studyIdx];
-  const m = getCardMeta(studyIdx);
-  const tier = m.tier || 'common';
-  const lvl = m.level || 'mid';
-  const cid = m.id || `idx-${studyIdx}`;
-  const state = cardStates[cid] || (revisedIndices.has(studyIdx) ? 'got_it' : 'new');
-
+  const row = cheatsheetCards[studyIdx];
+  const meta = getCardMeta(studyIdx);
+  const prompt = meta.question && meta.question !== `Explain ${row[1]}` ? meta.question : row[1];
+  const level = (meta.level || 'mid').replace(/^./, c => c.toUpperCase());
+  const state = ratings[cardState(studyIdx)] || (isCardMastered(studyIdx) ? 'Revised' : 'New');
   wrap.innerHTML = `
-    <div class="cs-study-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <span class="tg">${escapeHtml(r[0])}</span>
-          <span class="cs-tier-badge cs-tier-${escapeHtml(tier)}">${escapeHtml(tier)}</span>
-          <span class="cs-coverage-meta">${escapeHtml(lvl)}</span>
-        </div>
-        <span class="cs-coverage-meta">Card ${studyIdx + 1} of ${cheatsheetCards.length} · Status: ${escapeHtml(state)}</span>
-      </div>
-      <div class="cs-study-q">${escapeHtml(r[1])}</div>
-      ${studyRevealed ? `
-        <div class="cs-sec cs-sec-def"><div class="cs-sec-label cs-label-def">30-Second Answer</div><p class="cs-sec-p">${escapeHtml(r[2])}</p></div>
-        ${r[3] ? `<div class="cs-sec cs-sec-code" style="margin-top:10px;"><div class="cw"><pre><code>${escapeHtml(r[3])}</code></pre></div></div>` : ''}
-        ${r[5] ? `<div class="cs-sec cs-sec-tip" style="margin-top:10px;"><div class="cs-sec-label cs-label-tip">Pro Tip</div><p class="cs-sec-p">${escapeHtml(r[5])}</p></div>` : ''}
-      ` : `
-        <button type="button" class="cs-btn-primary" onclick="revealStudyAnswer()">Reveal 30-Second Answer (Space)</button>
-      `}
-      <div class="cs-study-actions">
-        <div class="cs-rate-row">
-          <button type="button" class="cs-rate-btn is-missed ${state === 'missed' ? 'active' : ''}" onclick="rateCard(${studyIdx}, 'missed')">1 · Missed</button>
-          <button type="button" class="cs-rate-btn is-shaky ${state === 'shaky' ? 'active' : ''}" onclick="rateCard(${studyIdx}, 'shaky')">2 · Shaky</button>
-          <button type="button" class="cs-rate-btn is-got_it ${state === 'got_it' ? 'active' : ''}" onclick="rateCard(${studyIdx}, 'got_it')">3 · Got it</button>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="cs-ctrl-btn" onclick="stepStudyCard(-1)">Prev</button>
-          <button type="button" class="cs-ctrl-btn" onclick="stepStudyCard(1)">Next</button>
-        </div>
-      </div>
+    <div class="cs-study-meta">
+      <span>Card ${studyIdx + 1} of ${cheatsheetCards.length}</span>
+      <span>${state}</span>
     </div>
-  `;
+    <div class="cs-study-front">
+      <span>${escapeHtml(row[0])} · ${tierLabels[meta.tier] || 'Common'} · ${escapeHtml(level)}</span>
+      <h3 tabindex="-1">${escapeHtml(prompt)}</h3>
+      ${studyRevealed ? '' : `<button type="button" class="cs-primary" onclick="revealStudyAnswer()">Reveal answer <kbd>Space</kbd></button>`}
+    </div>
+    ${studyRevealed ? answerSections(row, true) : ''}
+    <div class="cs-study-actions">
+      ${ratingButtons(studyIdx, true)}
+      <div class="cs-steps">
+        <button type="button" onclick="stepStudyCard(-1)">← Previous</button>
+        <button type="button" onclick="stepStudyCard(1)">Next →</button>
+      </div>
+    </div>`;
+  if (moveFocus) {
+    wrap.querySelector('h3').focus({preventScroll: true});
+    if (wrap.getBoundingClientRect().top < 64) wrap.scrollIntoView({block:'start'});
+  }
 }
 
 function revealStudyAnswer() {
   studyRevealed = true;
-  renderStudyCard();
+  renderStudyCard(true);
 }
 
 function stepStudyCard(delta) {
   if (!cheatsheetCards.length) return;
   studyIdx = (studyIdx + delta + cheatsheetCards.length) % cheatsheetCards.length;
   studyRevealed = false;
-  renderStudyCard();
+  renderStudyCard(true);
 }
 
-document.addEventListener('keydown', (e) => {
-  if (csMode !== 'study') return;
-  const tag = (document.activeElement && document.activeElement.tagName) || '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.code === 'Space' && !studyRevealed) {
+document.addEventListener('keydown', e => {
+  if (csMode !== 'study' || document.getElementById('viewCheatsheet').hidden ||
+      !cheatsheetCards.length || e.repeat || e.altKey || e.ctrlKey || e.metaKey ||
+      e.target.closest('input, textarea, select, [contenteditable]')) return;
+  if (e.code === 'Space' && !studyRevealed && !e.target.closest('button:not(#csModeStudy), summary, a')) {
     e.preventDefault();
-    studyRevealed = true;
-    renderStudyCard();
-  } else if (e.key === '1') {
-    rateCard(studyIdx, 'missed');
-  } else if (e.key === '2') {
-    rateCard(studyIdx, 'shaky');
-  } else if (e.key === '3') {
-    rateCard(studyIdx, 'got_it');
+    revealStudyAnswer();
+  } else if (['1', '2', '3'].includes(e.key)) {
+    rateCard(studyIdx, Object.keys(ratings)[Number(e.key) - 1]);
   }
 });
 
@@ -3209,7 +1674,7 @@ async function applyJdTargeting() {
   const input = document.getElementById('csJdInput');
   const jdText = (input && input.value || '').trim();
   if (!jdText) return;
-  currentJdText = jdText;
+  const deck = cheatsheetCards;
   try {
     const res = await fetch('/api/interview/cheatsheet/jd', {
       method: 'POST',
@@ -3217,25 +1682,33 @@ async function applyJdTargeting() {
       body: JSON.stringify({ tech: currentTech, jd_text: jdText }),
     });
     const data = await res.json();
+    if (deck !== cheatsheetCards || input.value.trim() !== jdText) return;
     if (res.ok && Array.isArray(data.matched_ids)) {
+      currentJdText = jdText;
       jdMatchedIds = new Set(data.matched_ids);
       const clearBtn = document.getElementById('csJdClearBtn');
       if (clearBtn) clearBtn.style.display = 'inline-flex';
       renderCards();
       showToast(`Matched ${data.matched_ids.length} cards to your job description.`, 'info');
+    } else {
+      showToast('Could not match these keywords. Please try again.');
     }
-  } catch (e) {
-    console.warn('JD targeting error:', e);
+  } catch {
+    showToast('Could not match these keywords. Please try again.');
   }
 }
 
-function clearJdTargeting() {
+function resetMatches() {
   currentJdText = '';
   jdMatchedIds = new Set();
   const input = document.getElementById('csJdInput');
   const clearBtn = document.getElementById('csJdClearBtn');
   if (input) input.value = '';
   if (clearBtn) clearBtn.style.display = 'none';
+}
+
+function clearJdTargeting() {
+  resetMatches();
   renderCards();
 }
 
@@ -3277,7 +1750,7 @@ async function sendCardFeedback(idx, feedbackType, btn) {
 function renderCards() {
   const g = document.getElementById('csGrid');
   if (!g) return;
-  const esc = s => (s || '').replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+  const esc = ResuMateUI.escapeHtml;
 
   const indices = cheatsheetCards.map((_, i) => i);
   if (jdMatchedIds.size) {
@@ -3288,93 +1761,33 @@ function renderCards() {
     });
   }
 
-  g.innerHTML = indices.map((idx) => {
-    const r = cheatsheetCards[idx];
-    const m = getCardMeta(idx);
-    const tier = m.tier || 'common';
-    const lvl = m.level || 'mid';
-    const cid = m.id || `idx-${idx}`;
-    const isJdMatch = jdMatchedIds.has(cid);
-    const cState = cardStates[cid] || '';
-    const isDone = isCardMastered(idx);
-    const cat = esc(r[0]);
-    const catSlug = (r[0] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const title = esc(r[1]);
-    const standardDef = esc(r[2]);
-    const code = r[3] ? esc(r[3]) : '';
-    const projectExp = esc(r[4]);
-    const tip = esc(r[5]);
-
-    return `<details class="card ${isDone ? 'done' : ''}" data-c="${cat}" data-tier="${esc(tier)}" data-cid="${esc(cid)}" data-idx="${idx}">
+  const expanded = new Set([...g.querySelectorAll('details[open]:not([data-auto-open])')].map(c => c.dataset.cid));
+  g.innerHTML = indices.map((idx, position) => {
+    const row = cheatsheetCards[idx];
+    const meta = getCardMeta(idx);
+    const tier = meta.tier || 'common';
+    const cid = meta.id || `idx-${idx}`;
+    const done = revisedIndices.has(idx);
+    return `<details class="card ${done ? 'done' : ''}" data-c="${esc(row[0])}" data-tier="${esc(tier)}" data-cid="${esc(cid)}" data-idx="${idx}" ${expanded.has(cid) ? 'open' : ''}>
       <summary>
-        <span class="tg tg-${catSlug}">${cat}</span>
-        <span class="cs-tier-badge cs-tier-${esc(tier)}">${esc(tier)}</span>
-        ${isJdMatch ? '<span class="cs-tier-badge cs-jd-badge">JD Match</span>' : ''}
-        <b>${title}</b>
-        ${isDone ? '<span class="cs-done-pill" title="Mastered"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg> Mastered</span>' : ''}
+        <span class="cs-number" aria-hidden="true">${String(position + 1).padStart(2, '0')}</span>
+        <span class="cs-topic">
+          <b>${esc(row[1])}</b>
+          <span>${esc(row[0])}${jdMatchedIds.has(cid) ? '<em>Job match</em>' : ''}<em class="cs-done-pill">✓ Revised</em></span>
+        </span>
+        <span class="cs-tier-badge">${tierLabels[tier] || 'Common'}</span>
       </summary>
       <div class="bd">
-        
-        <!-- Standard Definition -->
-        <div class="cs-sec cs-sec-def">
-          <div class="cs-sec-label cs-label-def">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-            Standard Definition
-          </div>
-          <p class="cs-sec-p">${standardDef}</p>
-        </div>
-
-        <!-- Typical Production Use / Resume Framing -->
-        ${projectExp ? `
-        <div class="cs-sec cs-sec-project">
-          <div class="cs-sec-label cs-label-project">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-            ${(projectExp.startsWith('In ') || projectExp.startsWith('Listed in') || projectExp.startsWith('Not listed')) ? 'My Resume &amp; Framing' : 'Typical Production Use'}
-          </div>
-          <p class="cs-sec-p">${projectExp}</p>
-        </div>` : ''}
-
-        <!-- Code Example -->
-        ${code ? `
-        <div class="cs-sec cs-sec-code">
-          <div class="cs-sec-label cs-label-code">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-            Production Code &amp; Syntax Example
-          </div>
-          <div class="cw">
-            <button type="button" class="cp" onclick="copySnippet(this)">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              Copy
-            </button>
-            <pre><code>${code}</code></pre>
-          </div>
-        </div>` : ''}
-
-        <!-- Interview Gotcha & Pro Tip -->
-        ${tip ? `
-        <div class="cs-sec cs-sec-tip">
-          <div class="cs-sec-label cs-label-tip">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            Interview Pro Tip &amp; Gotchas
-          </div>
-          <p class="cs-sec-p">${tip}</p>
-        </div>` : ''}
-
-        <!-- Footer Revised & Study Rating -->
+        ${answerSections(row)}
         <div class="cs-sec-footer">
-          <div class="cs-rate-row">
-            <button type="button" class="cs-rate-btn is-missed ${cState === 'missed' ? 'active' : ''}" onclick="rateCard(${idx}, 'missed')">Missed</button>
-            <button type="button" class="cs-rate-btn is-shaky ${cState === 'shaky' ? 'active' : ''}" onclick="rateCard(${idx}, 'shaky')">Shaky</button>
-            <button type="button" class="cs-rate-btn is-got_it ${isDone ? 'active' : ''}" onclick="rateCard(${idx}, 'got_it')">Got it</button>
-            <button type="button" class="cs-feedback-btn" onclick="drillCard(${idx})">Drill me</button>
-            <button type="button" class="cs-feedback-btn" onclick="sendCardFeedback(${idx}, 'asked', this)">This was asked</button>
-            <button type="button" class="cs-feedback-btn" onclick="sendCardFeedback(${idx}, 'issue', this)">Report issue</button>
-          </div>
-          <button type="button" class="dn" onclick="toggleRevised(${idx}, this)">
-            ${isDone ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg> Revised' : 'Mark as revised'}
-          </button>
+          ${ratingButtons(idx)}
+          <button type="button" class="dn" aria-pressed="${done}" onclick="toggleRevised(${idx}, this)">${done ? '✓ Revised' : 'Mark as revised'}</button>
         </div>
-
+        <div class="cs-feedback">
+          <button type="button" onclick="drillCard(${idx})">Drill me →</button>
+          <button type="button" onclick="sendCardFeedback(${idx}, 'asked', this)">This was asked</button>
+          <button type="button" onclick="sendCardFeedback(${idx}, 'issue', this)">Report issue</button>
+        </div>
       </div>
     </details>`;
   }).join('');
@@ -3393,7 +1806,7 @@ function renderChips() {
   const categories = ['All', ...new Set(cheatsheetCards.map(r => r[0]))];
 
   chipsEl.innerHTML = categories.map(c => `
-    <button type="button" class="cs-ch ${c === activeCategory ? 'on' : ''}" data-category="${esc(c)}" onclick="filterCategory(this.dataset.category || '', this)">
+    <button type="button" class="cs-ch ${c === activeCategory ? 'on' : ''}" aria-pressed="${c === activeCategory}" data-category="${esc(c)}" onclick="filterCategory(this.dataset.category || '', this)">
       ${esc(c)}
     </button>
   `).join('');
@@ -3401,224 +1814,165 @@ function renderChips() {
 
 function filterCategory(cat, btn) {
   activeCategory = cat;
-  document.querySelectorAll('.cs-ch').forEach(b => b.classList.toggle('on', b === btn));
+  document.querySelectorAll('#csChips .cs-ch').forEach(b => {
+    b.classList.toggle('on', b === btn);
+    b.setAttribute('aria-pressed', String(b === btn));
+  });
   applyFilter();
 }
 
 function applyFilter() {
   let visibleCount = 0;
-  const cards = document.querySelectorAll('.cs-grid .card');
-  const emptyEl = document.getElementById('csEmpty');
-
-  cards.forEach(c => {
-    const matchesCat = (activeCategory === 'All' || c.dataset.c === activeCategory);
-    const matchesTier = (activeTier === 'all' || c.dataset.tier === activeTier);
-    const matchesPlan = (!cramPlanIds || cramPlanIds.has(c.dataset.cid));
-    const matchesSearch = !searchQuery || c.textContent.toLowerCase().includes(searchQuery);
-    const visible = matchesCat && matchesTier && matchesPlan && matchesSearch;
-    c.hidden = !visible;
-    if (visible) {
-      visibleCount++;
-      if (searchQuery.length > 1) {
-        c.open = true;
-      }
+  cs('Grid').querySelectorAll('.card').forEach(card => {
+    const idx = Number(card.dataset.idx);
+    const matches = (activeCategory === 'All' || card.dataset.c === activeCategory)
+      && (activeTier === 'all' || card.dataset.tier === activeTier)
+      && (!cramPlanIds || cramPlanIds.has(card.dataset.cid))
+      && (!searchQuery || cheatsheetCards[idx].join(' ').toLowerCase().includes(searchQuery));
+    card.hidden = !matches;
+    if (matches) visibleCount++;
+    // Restore the reader's open topics after a search or a cram session.
+    const expand = matches && (searchQuery.length > 1 || csMode === 'cram');
+    if (expand && !card.open) {
+      card.dataset.autoOpen = '';
+      card.open = true;
+    } else if (!expand && card.hasAttribute('data-auto-open')) {
+      delete card.dataset.autoOpen;
+      card.open = false;
     }
   });
-
-  if (emptyEl) {
-    emptyEl.hidden = (visibleCount > 0);
-  }
+  const defaultCram = csMode === 'cram' && !cramPlanIds && activeTier === 'must';
+  const filters = Number(activeCategory !== 'All') + Number(activeTier !== 'all' && !defaultCram);
+  cs('FilterCount').textContent = filters ? String(filters) : '';
+  cs('Count').textContent = `${visibleCount} ${visibleCount === 1 ? 'topic' : 'topics'}`;
+  cs('Empty').hidden = visibleCount > 0;
+  for (const id of ['ExpandAll', 'CollapseAll', 'RandomCard']) cs(id).disabled = !visibleCount;
 }
 
 function updateProgress() {
   const total = cheatsheetCards.length;
-  const done = revisedIndices.size;
-  const txt = document.getElementById('csProgressText');
-  const fill = document.getElementById('csProgressFill');
-  if (txt) txt.textContent = `Revised ${done} of ${total}`;
-  if (fill) fill.style.width = total ? `${(done / total) * 100}%` : '0%';
+  const done = cheatsheetCards.filter((_, idx) => revisedIndices.has(idx)).length;
+  cs('ProgressText').textContent = `${done} of ${total} revised`;
+  cs('ProgressFill').style.width = total ? (done / total * 100) + '%' : '0%';
+}
+
+function syncCard(idx) {
+  const card = cs('Grid').querySelector(`[data-idx="${idx}"]`);
+  const done = revisedIndices.has(idx);
+  if (card) {
+    card.classList.toggle('done', done);
+    const button = card.querySelector('.dn');
+    button.textContent = done ? '✓ Revised' : 'Mark as revised';
+    button.setAttribute('aria-pressed', String(done));
+    card.querySelectorAll('[data-rating]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rating === cardState(idx))));
+  }
+  renderDashboard();
+  updateProgress();
 }
 
 async function toggleRevised(idx, btn) {
-  const card = btn.closest('.card');
-  const isNowRevised = !revisedIndices.has(idx);
-
-  if (isNowRevised) {
-    revisedIndices.add(idx);
-    card.classList.add('done');
-    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg> Revised';
-    const summary = card.querySelector('summary');
-    if (summary && !summary.querySelector('.cs-done-pill')) {
-      const pill = document.createElement('span');
-      pill.className = 'cs-done-pill';
-      pill.title = 'Mastered';
-      pill.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg> Mastered';
-      summary.appendChild(pill);
-    }
-  } else {
-    revisedIndices.delete(idx);
-    card.classList.remove('done');
-    btn.textContent = 'Mark as revised';
-    const pill = card.querySelector('.cs-done-pill');
-    if (pill) pill.remove();
-  }
-
-  updateProgress();
-
+  const revised = !revisedIndices.has(idx);
+  if (revised) revisedIndices.add(idx);
+  else revisedIndices.delete(idx);
+  syncCard(idx);
+  btn.disabled = true;
   try {
-    await fetch('/api/interview/cheatsheet/revise', {
+    const result = await fetch('/api/interview/cheatsheet/revise', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tech: currentTech, card_index: idx, revised: isNowRevised })
+      body: JSON.stringify({ tech: currentTech, card_index: idx, revised })
     });
-  } catch (err) {
-    console.warn('Cheatsheet revise save failed:', err);
+    if (!result.ok) throw new Error();
+  } catch {
+    showToast('Revision updated on this page only. Could not save your progress.');
+  } finally {
+    btn.disabled = false;
   }
 }
 
 function hideTechNav() {
-  const nav = document.getElementById('csTechNav');
-  const addBar = document.getElementById('csAddTechBar');
-  const toggleBtn = document.getElementById('csSwitchTechBtn');
-  if (nav) {
-    nav.style.display = 'none';
-  }
-  if (addBar) {
-    addBar.style.display = 'none';
-  }
-  if (toggleBtn) {
-    toggleBtn.classList.remove('is-active');
-    toggleBtn.setAttribute('aria-label', 'Switch technology');
-    toggleBtn.setAttribute('aria-expanded', 'false');
-    toggleBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path></svg> <span>Switch Technology</span>';
-  }
+  toggleTechNav(false);
 }
 
 function toggleTechNav(forceShow) {
-  const nav = document.getElementById('csTechNav');
-  const toggleBtn = document.getElementById('csSwitchTechBtn');
-  if (!nav) return;
-  const isCurrentlyHidden = (nav.style.display === 'none' || getComputedStyle(nav).display === 'none');
-  const show = typeof forceShow === 'boolean' ? forceShow : isCurrentlyHidden;
-
-  nav.style.display = show ? 'flex' : 'none';
-  if (toggleBtn) {
-    toggleBtn.classList.toggle('is-active', show);
-    toggleBtn.setAttribute('aria-label', show ? 'Hide technologies' : 'Switch technology');
-    toggleBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
-    toggleBtn.innerHTML = show
-      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> <span>Hide Technologies</span>'
-      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path></svg> <span>Switch Technology</span>';
-  }
+  const button = cs('SwitchTechBtn');
+  const show = forceShow ?? (button.getAttribute('aria-expanded') !== 'true');
+  const returnFocus = cs('TechNav').contains(document.activeElement) || cs('AddTechBar')?.contains(document.activeElement);
+  if (show) setDisclosure(cs('Personalize'), false);
+  else toggleAddTechBar(false);
+  button.setAttribute('aria-expanded', String(show));
+  cs('TechNav').style.display = show ? 'grid' : 'none';
+  if (!show && returnFocus) button.focus();
 }
 
 let currentSelectedResumeId = {{ ((selected_resume_id or "latest") if signed_in else "")|tojson }};
 
-function renderCheatsheetError(tech, errorMsg) {
-  const grid = document.getElementById('csGrid');
-  if (!grid) return;
-  const safeTech = escapeHtml(tech || '');
-  const safeAttrTech = safeTech.replace(/"/g, '&quot;');
-  const safeErr = escapeHtml(errorMsg || '');
-  grid.innerHTML = `
-    <div class="cs-error-card">
-      <div class="cs-error-title">Could not load ${safeTech} cheat sheet</div>
-      <div class="cs-error-desc">${safeErr}</div>
-      <button type="button" class="cs-action-btn" data-tech="${safeAttrTech}" onclick="selectTechnology(this.dataset.tech, null)">
-        Retry
-      </button>
-    </div>
-  `;
-}
-
-async function retryCheatsheetGeneration() {
-  if (!currentTech) return;
-  showLoader(`Retrying AI generation for ${currentTech}…`);
-  try {
-    const res = await fetch(`/api/interview/cheatsheet?tech=${encodeURIComponent(currentTech)}&force_ai=true`);
-    const data = await res.json();
-    hideLoader();
-    if (res.ok && data && data.cards) {
-      cheatsheetCards = data.cards;
-      structuredCards = data.structured_cards || [];
-      blueprintSummary = data.blueprint_summary || null;
-      cheatsheetSource = data.source || 'template';
-      cardStates = data.card_states || {};
-      revisedIndices = new Set(data.revised_indices || []);
-      renderCards();
-    }
-  } catch (e) {
-    hideLoader();
-    console.warn('Retry failed:', e);
-  }
-}
-
-async function selectTechnology(tech, btn) {
-  if (!tech) return;
+// Replace the complete deck together so the title, flashcard and progress always agree.
+function loadSheet(data, role, tech = data.tech_name) {
   currentTech = tech;
-  document.querySelectorAll('.cs-tech-pill').forEach(b => {
-    const isMatch = (b === btn || b.dataset.tech === tech);
-    b.classList.toggle('active', isMatch);
-    b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+  cheatsheetCards = data.cards;
+  structuredCards = data.structured_cards || [];
+  blueprintSummary = data.blueprint_summary || null;
+  cheatsheetSource = data.source || 'curated';
+  cardStates = data.card_states || {};
+  revisedIndices = new Set(data.revised_indices || []);
+  activeCategory = 'All';
+  activeTier = 'all';
+  cramPlanIds = null;
+  studyIdx = 0;
+  studyRevealed = false;
+  searchQuery = '';
+  cs('Search').value = '';
+  cs('Grid').replaceChildren();
+  cs('LoadError').hidden = true;
+  resetMatches();
+  setDisclosure(cs('FilterBtn'), false);
+  cs('TechNav').querySelectorAll('.cs-tech-pill').forEach(button => {
+    const active = button.dataset.tech === tech;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
   });
+  updateCheatSheetHeading(data, role);
+  renderCards();
+  setCheatsheetMode(cheatsheetSource === 'template' && csMode === 'cram' ? 'library' : csMode);
+}
 
-  // Hide technologies list once candidate selects which tech cheatsheet they want to see
+async function fetchSheet(tech, regenerate) {
+  if (!tech) return;
   hideTechNav();
-
-  showLoader(`Loading ${tech} cheatsheet…`);
+  showLoader(regenerate ? `Generating a new sheet for ${tech}…` : `Loading ${tech}…`);
   try {
-    const res = await fetch(`/api/interview/cheatsheet?tech=${encodeURIComponent(tech)}`);
-    const data = await res.json();
+    const query = new URLSearchParams({tech});
+    if (regenerate) query.set('force_ai', 'true');
+    const response = await fetch('/api/interview/cheatsheet?' + query);
+    const data = await response.json();
+    if (!response.ok || !Array.isArray(data.cards)) throw new Error(data.error || 'No cards');
+    loadSheet(data, data.target_role, tech);
+  } catch {
+    cs('LoadError').hidden = false;
+    cs('ErrorText').textContent = `Could not load ${tech}. Your current sheet is still available.`;
+    cs('Retry').onclick = () => fetchSheet(tech, regenerate);
+  } finally {
     hideLoader();
-
-    if (res.ok && data && data.cards) {
-      cheatsheetCards = data.cards;
-      structuredCards = data.structured_cards || [];
-      blueprintSummary = data.blueprint_summary || null;
-      cheatsheetSource = data.source || 'curated';
-      cardStates = data.card_states || {};
-      revisedIndices = new Set(data.revised_indices || []);
-      activeCategory = 'All';
-      activeTier = csMode === 'cram' ? 'must' : 'all';
-      cramPlanIds = null;
-      studyIdx = 0;
-      studyRevealed = false;
-
-      const titleEl = document.getElementById('csTechTitle');
-      const subEl = document.getElementById('csSubText');
-      if (titleEl) titleEl.textContent = `${data.tech_name} interview cheatsheet`;
-      if (subEl) {
-        const rolePart = data.target_role ? `Tailored for ${data.target_role} interviews. ` : '';
-        const matchPart = data.used_in_resume ? 'Matched in your selected resume. ' : (data.has_resume_tailoring ? 'Not listed in your selected resume — includes transferable framing. ' : '');
-        subEl.textContent = `${data.total_cards} cards. ${rolePart}${matchPart}Tap a card to open it: interview answer, example, use case, and tip.`;
-      }
-
-      renderCards();
-      if (csMode === 'study') renderStudyCard();
-      if (csMode === 'cram') document.querySelectorAll('.cs-grid .card').forEach(c => { if (!c.hidden) c.open = true; });
-    } else {
-      const errMsg = (data && data.error) || 'Failed to load cheat sheet. Please try again.';
-      showToast(errMsg, 'error');
-      renderCheatsheetError(tech, errMsg);
-    }
-  } catch (err) {
-    hideLoader();
-    console.error('Failed to load technology cheatsheet:', err);
-    const errMsg = 'Network error while loading cheat sheet. Please check your connection and retry.';
-    showToast(errMsg, 'error');
-    renderCheatsheetError(tech, errMsg);
   }
+}
+
+function retryCheatsheetGeneration() {
+  return fetchSheet(currentTech, true);
+}
+
+function selectTechnology(tech) {
+  return fetchSheet(tech, false);
 }
 
 function toggleAddTechBar(show) {
   const bar = document.getElementById('csAddTechBar');
   const input = document.getElementById('csNewTechInput');
   const status = document.getElementById('csAddStatus');
+  document.querySelector('.cs-add-tech-btn')?.setAttribute('aria-expanded', String(show));
   if (bar) bar.style.display = show ? 'block' : 'none';
   if (status) status.style.display = 'none';
-  if (show && input) {
-    input.focus();
-  }
+  if (show && input) input.focus();
 }
 
 async function addCustomTechnology(e) {
@@ -3653,7 +2007,7 @@ async function addCustomTechnology(e) {
       toggleAddTechBar(false);
 
       // Check if pill already exists
-      let existingPill = document.querySelector(`.cs-tech-pill[data-tech="${data.tech_name}"]`);
+      const existingPill = [...cs('TechNav').querySelectorAll('.cs-tech-pill')].find(b => b.dataset.tech === data.tech_name);
       if (!existingPill) {
         const nav = document.getElementById('csTechNav');
         const addBtn = nav ? nav.querySelector('.cs-add-tech-btn') : null;
@@ -3675,38 +2029,10 @@ async function addCustomTechnology(e) {
         if (addBtn && nav) {
           nav.insertBefore(wrap, addBtn);
         }
-        existingPill = pillBtn;
       }
 
-      // Switch to the newly added tech
-      cheatsheetCards = data.cards;
-      structuredCards = data.structured_cards || [];
-      blueprintSummary = data.blueprint_summary || null;
-      cheatsheetSource = data.source || 'curated';
-      cardStates = data.card_states || {};
-      revisedIndices = new Set(data.revised_indices || []);
-      currentTech = data.tech_name;
-      activeCategory = 'All';
-      activeTier = csMode === 'cram' ? 'must' : 'all';
-      cramPlanIds = null;
-      studyIdx = 0;
-      studyRevealed = false;
+      loadSheet(data, data.target_role);
 
-      const titleEl = document.getElementById('csTechTitle');
-      const subEl = document.getElementById('csSubText');
-      if (titleEl) titleEl.textContent = `${data.tech_name} interview cheatsheet`;
-      if (subEl) {
-        const rolePart = data.target_role ? `Tailored for ${data.target_role} interviews. ` : '';
-        const matchPart = data.used_in_resume ? 'Matched in your selected resume. ' : (data.has_resume_tailoring ? 'Not listed in your selected resume — includes transferable framing. ' : '');
-        subEl.textContent = `${data.total_cards} cards. ${rolePart}${matchPart}Tap a card to open it: interview answer, example, use case, and tip.`;
-      }
-
-      document.querySelectorAll('.cs-tech-pill').forEach(b => {
-        b.classList.toggle('active', b === existingPill);
-        b.setAttribute('aria-pressed', b === existingPill ? 'true' : 'false');
-      });
-
-      renderCards();
       hideTechNav();
       showToast(`Added ${data.tech_name} cheat sheet`, 'success', 3000);
     } else {
@@ -3725,7 +2051,7 @@ async function addCustomTechnology(e) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Add Technology';
+      submitBtn.textContent = 'Add technology';
     }
   }
 }
@@ -3764,7 +2090,7 @@ function exportCurrentCheatsheet() {
 }
 
 async function copySnippet(btn) {
-  const codeEl = btn.nextElementSibling ? btn.nextElementSibling.querySelector('code') : null;
+  const codeEl = btn.closest('.cs-code').querySelector('code');
   const text = codeEl ? codeEl.textContent : '';
   if (!text) return;
   try {
@@ -3884,43 +2210,28 @@ function applyResumeListAndTailoring(data) {
     roleInput.value = data.target_role;
   }
 
-  const nav = document.getElementById('csTechNav');
-  if (nav && data.resume_technologies) {
-    const customWraps = [...nav.querySelectorAll('.cs-tech-pill-wrap')];
-    const addBtn = nav.querySelector('.cs-add-tech-btn');
-    nav.innerHTML = '';
-    data.resume_technologies.forEach((t, i) => {
-      const pill = document.createElement('button');
-      pill.type = 'button';
-      pill.className = `cs-tech-pill ${i === 0 ? 'active' : ''}`;
-      pill.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
-      pill.setAttribute('data-tech', t);
-      pill.onclick = () => selectTechnology(t, pill);
-      pill.innerHTML = `<span>${escapeHtml(t)}</span><span class="cs-tech-tag">Resume</span>`;
-      nav.appendChild(pill);
+  updateResumeSheet(data);
+}
+
+function updateResumeSheet(data) {
+  if (data.resume_technologies) {
+    const nav = cs('TechNav');
+    const custom = [...nav.querySelectorAll('.cs-tech-pill-wrap')];
+    const addButton = nav.querySelector('.cs-add-tech-btn');
+    const detected = data.resume_technologies.map(tech => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cs-tech-pill';
+      button.dataset.tech = tech;
+      button.textContent = tech;
+      button.onclick = () => selectTechnology(tech);
+      return button;
     });
-    customWraps.forEach(w => nav.appendChild(w));
-    if (addBtn) nav.appendChild(addBtn);
+    nav.replaceChildren(...detected, ...custom.filter(wrap =>
+      !data.resume_technologies.includes(wrap.querySelector('.cs-tech-pill').dataset.tech)));
+    if (addButton) nav.appendChild(addButton);
   }
-
-  currentTech = data.active_technology || 'FastAPI';
-  if (data.cheatsheet && data.cheatsheet.cards) {
-    cheatsheetCards = data.cheatsheet.cards;
-    structuredCards = data.cheatsheet.structured_cards || [];
-    blueprintSummary = data.cheatsheet.blueprint_summary || null;
-    cheatsheetSource = data.cheatsheet.source || 'curated';
-    revisedIndices = new Set(data.cheatsheet.revised_indices || []);
-    activeCategory = 'All';
-
-    const titleEl = document.getElementById('csTechTitle');
-    const subEl = document.getElementById('csSubText');
-    if (titleEl) titleEl.textContent = `${data.cheatsheet.tech_name} interview cheatsheet`;
-    if (subEl) {
-      const rolePart = data.target_role ? `Tailored for ${data.target_role} interviews. ` : '';
-      subEl.textContent = `${data.cheatsheet.total_cards} cards. ${rolePart}Tap a card to open it: interview answer, example, use case, and tip.`;
-    }
-    renderCards();
-  }
+  if (data.cheatsheet?.cards) loadSheet(data.cheatsheet, data.target_role, data.active_technology);
 }
 
 async function deleteSelectedCheatsheetResume() {
@@ -3984,42 +2295,9 @@ async function switchCheatsheetResume(resumeId) {
         }
       }
 
-      const nav = document.getElementById('csTechNav');
-      if (nav && data.resume_technologies) {
-        const customWraps = [...nav.querySelectorAll('.cs-tech-pill-wrap')];
-        const addBtn = nav.querySelector('.cs-add-tech-btn');
-        nav.innerHTML = '';
-        data.resume_technologies.forEach((t, i) => {
-          const pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = `cs-tech-pill ${i === 0 ? 'active' : ''}`;
-          pill.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
-          pill.setAttribute('data-tech', t);
-          pill.onclick = () => selectTechnology(t, pill);
-          pill.innerHTML = `<span>${escapeHtml(t)}</span><span class="cs-tech-tag">Resume</span>`;
-          nav.appendChild(pill);
-        });
-        customWraps.forEach(w => nav.appendChild(w));
-        if (addBtn) nav.appendChild(addBtn);
-      }
+      updateResumeSheet(data);
 
-      currentTech = data.active_technology || 'FastAPI';
-      if (data.cheatsheet && data.cheatsheet.cards) {
-        cheatsheetCards = data.cheatsheet.cards;
-        revisedIndices = new Set(data.cheatsheet.revised_indices || []);
-        activeCategory = 'All';
-
-        const titleEl = document.getElementById('csTechTitle');
-        const subEl = document.getElementById('csSubText');
-        if (titleEl) titleEl.textContent = `${data.cheatsheet.tech_name} interview cheatsheet`;
-        if (subEl) {
-          const rolePart = data.target_role ? `Tailored for ${data.target_role} interviews. ` : '';
-          subEl.textContent = `${data.cheatsheet.total_cards} cards. ${rolePart}Tap a card to open it: interview answer, example, use case, and tip.`;
-        }
-
-        renderCards();
-      }
-      showToast('Tailored cheatsheets updated for ' + (data.target_role || 'resume'), 'success', 3000);
+      showToast('Cheat sheets updated for ' + (data.target_role || 'resume'), 'success', 3000);
     } else {
       syncDropdownsToPrevious();
       showToast((data && data.error) || 'Failed to switch resume. Please try again.', 'error');
@@ -4064,15 +2342,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const pick = visible[Math.floor(Math.random() * visible.length)];
       visible.forEach(c => c.open = false);
       pick.open = true;
-      pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      pick.querySelector('summary').focus({preventScroll: true});
+      pick.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start'});
     });
   }
 
   // Keyboard shortcut '/' to search
   window.addEventListener('keydown', e => {
-    if (e.key === '/' && document.activeElement !== searchInput) {
+    if (e.key === '/' && !e.target.matches('input, textarea, [contenteditable]')) {
       const csView = document.getElementById('viewCheatsheet');
-      if (csView && csView.style.display !== 'none' && searchInput) {
+      if (csView && !csView.hidden && csMode !== 'study' && searchInput) {
         e.preventDefault();
         searchInput.focus();
       }
