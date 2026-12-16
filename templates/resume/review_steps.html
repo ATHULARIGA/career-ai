@@ -1,0 +1,8 @@
+<ol class="review-steps" aria-label="Resume review steps">
+    {% for label in ["Add resume", "Analysis", "Review changes", "Edit & compare", "Download"] %}
+    <li {% if loop.index == step %}aria-current="step"{% elif loop.index < step %}class="is-complete"{% endif %}>
+        <span aria-hidden="true">{% if loop.index < step %}✓{% else %}{{ loop.index }}{% endif %}</span>
+        <strong>{{ label }}</strong>
+    </li>
+    {% endfor %}
+</ol>

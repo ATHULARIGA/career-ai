@@ -3,42 +3,7 @@
 {% block meta_desc %}{% if is_sample_report %}Read a sample ATS scorecard for a staff software engineer. Compare two resume bullets before and after editing and learn how to verify the impact figures.{% else %}Comprehensive AI analysis of dimensional ATS score, keyword coverage, recruiter simulation, and tailored gap fixes.{% endif %}{% endblock %}
 
 {% block extra_head %}
-<style>
-.rd-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; }
-.rd-actions > a, .rd-actions button { white-space: normal; overflow-wrap: anywhere; }
-@media (max-width: 600px) {
-    .rd-actions {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-    }
-    .rd-actions > a, .rd-actions button {
-        min-width: 0;
-        box-sizing: border-box;
-        justify-content: center;
-        text-align: center;
-    }
-    .rd-actions > form > button { width: 100%; height: 100%; }
-}
-.rd-priority-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-.rd-priority-card { border:1px solid var(--ui-border); border-radius:10px; padding:14px; background:var(--ui-surface-subtle); }
-.rd-priority-card h3 { margin:0 0 8px; font-size:1rem; }
-.rd-priority-card ul { margin:0 0 10px; padding-left:18px; }
-.rd-score-breakdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
-.rd-score-breakdown > div { border:1px solid var(--ui-border); border-radius:9px; padding:11px; }
-.rd-score-breakdown strong { display:block; font-size:1.25rem; margin-top:4px; }
-.rd-copy-btn { border:1px solid var(--ui-border); background:transparent; color:var(--ui-text); border-radius:6px; padding:4px 8px; cursor:pointer; font-size:.76rem; }
-.rd-copy-btn:hover { border-color:var(--ui-primary); }
-.rd-score-help { margin-top:12px; border-top:1px solid var(--ui-border); padding-top:10px; }
-.rd-score-help summary { cursor:pointer; font-weight:700; color:var(--ui-primary); }
-.rd-score-help p { margin:8px 0 0; color:var(--ui-text-muted); line-height:1.5; }
-.rd-action-note { color:var(--ui-text-muted); font-size:.88rem; margin:0 0 10px; }
-.rd-apply-btn { margin-left:6px; }
-.rd-suggestion-editor { width:100%; min-height:72px; margin-top:8px; padding:9px; border:1px solid var(--ui-border); border-radius:7px; background:var(--ui-surface); color:var(--ui-text); resize:vertical; box-sizing:border-box; }
-.rd-compare-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 0; padding:12px 14px; border:1px solid var(--ui-primary); border-radius:9px; background:rgba(59,130,246,.08); }
-@media (max-width:600px) { .rd-compare-banner { align-items:flex-start; flex-direction:column; } }
-@media (max-width:800px) { .rd-priority-grid, .rd-score-breakdown { grid-template-columns:1fr; } }
-</style>
+<link rel="stylesheet" href="/static/resume-review.css?v=7">
 {% endblock %}
 
 {% block content %}
@@ -50,21 +15,13 @@
   });
 </script>
 {% endif %}
-<section class="rd-page">
-    <div class="rd-container">
-        <header class="rd-header">
+<section class="review-page">
+    <div class="review-container">
+        {% with step=2 %}{% include "review_steps.html" %}{% endwith %}
+        <header class="review-head report-head">
             <div>
-                <p class="rd-eyebrow">Step 2 of 5 · Resume analysis</p>
-                <h1>{{ "Sample ATS Resume Report" if is_sample_report else "Candidate report" }}</h1>
-                <p class="rd-meta">
-                    {% if analysis_inputs.target_role %}
-                    <span>Role: <strong>{{ analysis_inputs.target_role }}</strong></span>
-                    {% else %}
-                    <span>Role: <strong>Not specified</strong></span>
-                    {% endif %}
-                    <span>Region: <strong>{{ analysis_inputs.region or "US" }}</strong></span>
-                    <span>JD mode: <strong>{{ "On" if analysis_inputs.has_job_description else "Off" }}</strong></span>
-                </p>
+                <h1>{{ "Sample ATS Resume Report" if is_sample_report else "Resume report" }}</h1>
+                <p>{{ analysis_inputs.target_role or "General review" }} · {{ analysis_inputs.region or "US" }} · {{ "With job description" if analysis_inputs.has_job_description else "Role only" }}</p>
             </div>
             <div class="rd-actions">
                 {% if is_sample_report %}
@@ -88,7 +45,7 @@
                 {% else %}
                 <button type="button" class="btn-primary" onclick="openFixModal()">Tailor LaTeX Resume</button>
                 {% endif %}
-                <a href="/interview/new" class="btn-primary">Mock Interview</a>
+                <a href="/interview/new" class="btn-secondary">Mock Interview</a>
                 {% endif %}
             </div>
         </header>
@@ -107,11 +64,11 @@
         {% set match_percent = report.job_match_percent or 0 %}
 
         <nav class="rd-tabs" id="dashboardTabs" aria-label="Dashboard sections">
-            <button type="button" class="rd-tab-btn rd-tab-active" data-target="tab-overview">Overview</button>
-            <button type="button" class="rd-tab-btn" data-target="tab-deepdive">Deep Dive</button>
-            <button type="button" class="rd-tab-btn" data-target="tab-nextsteps">Next Steps</button>
-            <button type="button" class="rd-tab-btn" data-target="tab-history">History</button>
-            <button type="button" class="rd-tab-btn" data-target="tab-multirole">Compare Roles</button>
+            <button type="button" class="rd-tab-btn rd-tab-active" aria-pressed="true" aria-controls="tab-overview" data-target="tab-overview">Overview</button>
+            <button type="button" class="rd-tab-btn" aria-pressed="false" aria-controls="tab-deepdive" data-target="tab-deepdive">Deep Dive</button>
+            <button type="button" class="rd-tab-btn" aria-pressed="false" aria-controls="tab-nextsteps" data-target="tab-nextsteps">Next Steps</button>
+            <button type="button" class="rd-tab-btn" aria-pressed="false" aria-controls="tab-history" data-target="tab-history">History</button>
+            <button type="button" class="rd-tab-btn" aria-pressed="false" aria-controls="tab-multirole" data-target="tab-multirole">Compare Roles</button>
         </nav>
         {% if not is_sample_report and resume_versions and resume_versions|length > 1 %}
         {% set latest_version = resume_versions[-1] %}
@@ -123,27 +80,33 @@
         {% endif %}
 
         <div id="tab-overview" data-motion-panel class="rd-tab-content rd-active-section">
-            <section class="rd-score-grid rd-score-grid-4">
-                <div class="rd-stat">
-                    <p>Overall Score</p>
-                    <h3>{{ overall }}/10</h3>
-                    <span>{{ scores.get("Status") or "Needs Review" }} · 0–10 overall fit</span>
+            <section class="review-summary" aria-label="Resume scores">
+                <div class="review-overall">
+                    <div class="review-ring">
+                        <svg viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke-width="8">
+                            <circle cx="60" cy="60" r="54" stroke="currentColor" opacity=".12"/>
+                            <circle cx="60" cy="60" r="54" pathLength="100" transform="rotate(-90 60 60)"
+                                    stroke="var(--coral)" stroke-linecap="round" stroke-dasharray="{{ overall|float * 10 }} 100"/>
+                        </svg>
+                        <strong>{{ overall }}<small>/10</small></strong>
+                    </div>
+                    <div>
+                        <span>Overall score</span>
+                        <h2>{{ scores.get("Status") or "Needs review" }}</h2>
+                        <p>{{ analysis_inputs.target_role or 'General resume review' }}</p>
+                    </div>
                 </div>
-                <div class="rd-stat">
-                    <p>ATS Readable</p>
-                    <h3>{{ ats }}/10</h3>
-                    <span>Structure &amp; Parsing · 0–10 readability</span>
-                </div>
-                <div class="rd-stat">
-                    <p>Keyword Coverage</p>
-                    <h3>{{ coverage }}%</h3>
-                    <span>Lexical Alignment · role keywords found</span>
-                </div>
-                <div class="rd-stat rd-score-card">
-                    <p class="rd-score-card-title">Job Match</p>
-                    <h3 class="rd-score-card-value">{{ match_percent }}%</h3>
-                    <span>Requirements Met · evidence matched</span>
-                </div>
+                <dl class="review-metrics">
+                    {% for label, score, unit, maximum in [('ATS readability', ats, '/10', 10), ('Keyword coverage', coverage, '%', 100), ('Job match', match_percent, '%', 100)] %}
+                    <div>
+                        <dt>{{ label }}</dt>
+                        <dd>
+                            <span aria-hidden="true"><i style="width:{{ score|float * 100 / maximum }}%"></i></span>
+                            <strong>{{ score }}{{ unit }}</strong>
+                        </dd>
+                    </div>
+                    {% endfor %}
+                </dl>
             </section>
 
             <section class="rd-panel rd-panel-mt" aria-labelledby="resume-priority-heading">
@@ -155,43 +118,46 @@
                 <h2 id="resume-priority-heading">Your action plan</h2>
                 <div class="rd-priority-grid">
                     <div class="rd-priority-card">
-                        <h3>1. Strengthen your evidence</h3>
+                        <h3><span>01</span>Show your contribution</h3>
                         <p>{{ (critical if critical is string else critical.issue) or "Lead with a specific result to make your contribution clear." }}</p>
-                        <p class="rd-muted">{{ rewrite.before if rewrite else "Start with the strongest bullet in your most recent role." }}</p>
-                        <a class="btn-secondary" href="{{ editor_url }}">Review changes →</a>
+                        {% if rewrite %}<blockquote>{{ rewrite.before }}</blockquote>{% endif %}
+                        <a class="review-next" href="{{ editor_url }}">Review changes →</a>
                     </div>
                     <div class="rd-priority-card">
-                        <h3>2. Check job keywords</h3>
+                        <h3><span>02</span>Check keywords</h3>
                         {% if gap %}
                         <p><strong>{{ gap if gap is string else gap.keyword }}</strong></p>
                         <p>{{ gap.reason or "Include this skill only if you can show how you used it." }}</p>
                         {% else %}
                         <p>Check that each important skill matches the job description and appears in a relevant example.</p>
                         {% endif %}
-                        <a class="btn-secondary" href="{{ editor_url }}#checks">Compare skills →</a>
+                        <a class="review-next" href="{{ editor_url }}#checks">Compare skills →</a>
                     </div>
                     <div class="rd-priority-card">
-                        <h3>3. Verify impact</h3>
-                        <p>{{ metric.before or "Review your project outcomes, dates and metrics." }}</p>
-                        <p class="rd-muted">{{ metric.metric_hint or "For example, report the hours saved per week if you have records." }}</p>
-                        <a class="btn-secondary" href="{{ editor_url }}#visual">Edit text →</a>
+                        <h3><span>03</span>Verify impact</h3>
+                        {% if metric.before %}<blockquote>{{ metric.before }}</blockquote>{% endif %}
+                        <p>{{ metric.metric_hint or "For example, report the hours saved per week if you have records." }}</p>
+                        <a class="review-next" href="{{ editor_url }}#visual">Edit text →</a>
                     </div>
                 </div>
             </section>
 
-            <section class="rd-panel rd-panel-mt" aria-labelledby="score-breakdown-heading">
+            <section class="rd-panel" aria-labelledby="score-breakdown-heading">
                 <h2 id="score-breakdown-heading">Score breakdown</h2>
                 <div class="rd-score-breakdown">
-                {% for key, value in scores.items() if key not in ['Overall', 'Status'] %}
-                    <div><span>{{ key }}</span><strong>{{ value }}{% if key == 'ATS' %}/10{% elif key != 'Keyword Coverage' and key != 'Job Match' %}/10{% else %}%{% endif %}</strong></div>
-                {% endfor %}
+                    {% for key, value in scores.items() if key not in ['Overall', 'Status', 'ATS', 'Keyword Coverage', 'Job Match'] %}
+                    <div>
+                        <span>{{ 'Action verbs' if key == 'ActionVerbs' else key }}</span>
+                        <strong>{{ value }}{% if value is number and key != 'Readiness' %}/10{% endif %}</strong>
+                    </div>
+                    {% endfor %}
                 </div>
-                <details class="rd-score-help">
+                <details class="rd-score-help" {% if is_sample_report %}open{% endif %}>
                     <summary>How these scores are calculated</summary>
                     <p>ATS readability measures structure and parsing. Keyword coverage compares your resume with the target role or job description. Job match reflects how many important requirements have clear evidence in your resume.</p>
                 </details>
                 {% if resume_versions and resume_versions|length > 1 %}
-                <p class="rd-action-note" style="margin-top:12px;"><a href="#tab-history" onclick="document.querySelector('[data-target=tab-history]').click()">Compare this review with your previous version →</a></p>
+                <p class="rd-action-note"><a href="#tab-history" onclick="document.querySelector('[data-target=tab-history]').click()">Compare this review with your previous version →</a></p>
                 {% endif %}
             </section>
 
@@ -202,8 +168,8 @@
                 <p><strong>Sample role.</strong> {{ report.jd_text }}</p>
                 {% for edit in report.targeted_rewrites %}
                 <h3>{{ "Describe the workload" if loop.first else "Measure release reliability" }}</h3>
-                <p><strong>Before</strong> &nbsp;{{ edit.before }}</p>
-                <p><strong>After</strong> &nbsp;{{ edit.after }}</p>
+                <p class="review-before"><strong>Before</strong> {{ edit.before }}</p>
+                <p class="review-after"><strong>After</strong> {{ edit.after }}</p>
                 {% if loop.first %}
                 <p>Verify volume with a daily count of unique transactions. If a message can be retried, counting every Kafka delivery could inflate the figure. Without a verified count, describe the processing steps you owned and leave out the number.</p>
                 {% else %}
@@ -234,9 +200,9 @@
             <section class="rd-panel-critical">
                 <h2 class="rd-critical-title">
                     <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    Critical Changes Required
+                    Priority edits
                 </h2>
-                <p class="rd-critical-desc">Address these items immediately to improve your {{ report.job_match_percent }}% job match.</p>
+                <p class="rd-critical-desc">Start with the examples that best match the role.</p>
                 <ul class="rd-critical-list">
                     {% for change in report.critical_changes_required %}
                     <li class="rd-critical-item"><strong>{{ change }}</strong> <button type="button" class="rd-copy-btn rd-apply-btn" onclick="jumpToRewrite({{ loop.index0 }})">Fix this</button></li>
@@ -247,7 +213,7 @@
 
             <div class="rd-grid-2 rd-grid-mt">
                 {% set rec = report.recruiter_simulation if report.recruiter_simulation is mapping else {} %}
-                <section class="rd-panel" id="rewrite-mode">
+                <section class="rd-panel">
                     <h2>Recruiter simulation</h2>
                     <p><strong>First impression:</strong> {{ rec.get("first_impression") or "N/A" }}</p>
                     <p><strong>Likely outcome:</strong> {{ rec.get("likely_outcome") or "N/A" }}</p>
@@ -278,7 +244,7 @@
                     
                     {% set missing_crit = bench.get("missing_critical") if bench.get("missing_critical") is iterable and bench.get("missing_critical") is not string else [] %}
                     {% if missing_crit %}
-                    <p class="rd-missing-critical-title">Missing Critical Gaps</p>
+                    <p class="rd-missing-critical-title">Missing requirements</p>
                     <ul class="rd-missing-critical-list">
                         {% for item in missing_crit %}
                         <li>{{ item }}</li>
@@ -346,7 +312,7 @@
 
             <div class="rd-grid-2">
                 <section class="rd-panel">
-                    <h2>Rewrite mode</h2>
+                    <h2 id="rewrite-mode">Rewrite suggestions</h2>
                     <p class="rd-action-note">Review these suggestions in the editor to apply changes and see an updated estimate.</p>
                     {% if report.targeted_rewrites %}
                         {% for item in report.targeted_rewrites %}
@@ -623,10 +589,12 @@
 
         tabs.forEach(function(tab) {
             tab.addEventListener("click", function() {
-                tabs.forEach(function(t) { t.classList.remove("rd-tab-active"); });
+                tabs.forEach(function(t) {
+                    t.classList.toggle("rd-tab-active", t === tab);
+                    t.setAttribute("aria-pressed", String(t === tab));
+                });
                 contents.forEach(function(c) { c.classList.remove("rd-active-section"); });
 
-                tab.classList.add("rd-tab-active");
                 var targetId = tab.getAttribute("data-target");
                 var targetEl = document.getElementById(targetId);
                 if (targetEl) targetEl.classList.add("rd-active-section");
@@ -643,8 +611,8 @@
                 return;
             }
             var isDark = document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
-            var lineColor = isDark ? '#60a5fa' : '#1e40af';
-            var fillColor = isDark ? 'rgba(96, 165, 250, 0.14)' : 'rgba(30, 64, 175, 0.1)';
+            var lineColor = isDark ? '#ff8977' : '#b53524';
+            var fillColor = isDark ? 'rgba(255, 137, 119, 0.14)' : 'rgba(181, 53, 36, 0.1)';
             var tickColor = isDark ? '#cbd5e1' : '#475569';
             var gridColor = isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(15, 23, 42, 0.08)';
             new Chart(chartCanvas, {
@@ -722,7 +690,7 @@
         if (deepDive) deepDive.click();
         window.setTimeout(function() {
             var target = document.getElementById('rewrite-item-' + index) || document.getElementById('rewrite-mode');
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (target) target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: 'center' });
         }, 60);
     }
     function handleDrop(e) {

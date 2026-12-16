@@ -2,12 +2,19 @@
 {% block title %}LaTeX Resume Editor | ResuMate{% endblock %}
 {% block meta_desc %}Review your changes, edit LaTeX and preview your resume side by side.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="/static/resume-fix.css?v=4">
+<link rel="stylesheet" href="/static/resume-review.css?v=7">
+<link rel="stylesheet" href="/static/resume-fix.css?v=10">
 {% endblock %}
 
 {% block content %}
 {% set has_source = latex_code %}
+{% macro icon(path, size=17) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="{{ path }}"/></svg>
+{%- endmacro %}
 <div class="rf-wrap">
+  <div class="review-page rf-progress">
+    {% with step=3 %}{% include "review_steps.html" %}{% endwith %}
+  </div>
   <header class="rf-header">
     <div class="rf-heading">
       <a href="/resume/{{ report_id }}" class="rf-back" aria-label="Back to Audit" title="Back to Audit">
@@ -19,9 +26,9 @@
     {% if has_source %}
     <div class="rf-actions-bar">
       <span id="saveStatus" role="status"></span>
-      <button type="button" class="rf-btn" id="undoDraft" disabled>↶ Undo</button>
-      <button type="button" class="rf-btn" id="historyBtn">History</button>
-      <button type="button" class="rf-btn rf-btn-primary" id="downloadPdf">Download PDF ↓</button>
+      <button type="button" class="rf-btn" id="undoDraft" disabled>{{ icon('M4 10h10a6 6 0 0 1 6 6v2M9 5l-5 5 5 5') }}Undo</button>
+      <button type="button" class="rf-btn" id="historyBtn">{{ icon('M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2') }}History</button>
+      <button type="button" class="rf-btn rf-btn-primary" id="downloadPdf">{{ icon('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5') }}Download PDF</button>
     </div>
     {% endif %}
   </header>
@@ -37,15 +44,21 @@
   <div id="rfWorkspace" class="rf-workspace-shell" data-view="review">
     <div class="rf-workspace-toolbar">
       <nav class="rf-nav" aria-label="Resume views">
-        {% for key, label in [('review','Review changes'),('visual','Edit text'),('compare','Compare'),('workspace','Code + Preview'),('preview','Final preview')] %}
+        {% for key, label, path in [
+          ('review','Review changes','M9 6h11M9 12h11M9 18h11M2 5l1.5 1.5L6 4M2 11l1.5 1.5L6 10M3 18h1'),
+          ('visual','Edit text','M15 5l4 4M4 20l1-5L17 3a2.8 2.8 0 0 1 4 4L9 19z'),
+          ('compare','Compare','M12 3v18M8 5H3v14h5m8-14h5v14h-5'),
+          ('workspace','Code + Preview','m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16'),
+          ('preview','Final preview','M2 12q10-16 20 0-10 16-20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')
+        ] %}
         <button type="button" class="rf-nav-btn" data-view="{{ key }}" aria-pressed="{{ 'true' if key == 'review' else 'false' }}">
-          {{ label }}{% if key == 'review' %}<span class="rf-badge-count" id="pendingCount"></span>{% endif %}
+          {{ icon(path) }}{{ label }}{% if key == 'review' %}<span class="rf-badge-count" id="pendingCount"></span>{% endif %}
         </button>
         {% endfor %}
       </nav>
       <div class="rf-tools">
         <button type="button" class="rf-btn" id="checksBtn">Checks</button>
-        <button type="button" class="rf-btn rf-split-compile" id="compileBtn">Compile</button>
+        <button type="button" class="rf-btn rf-split-compile" id="compileBtn">{{ icon('M6 4l13 8-13 8z',15) }}Compile</button>
         <button type="button" class="rf-btn rf-workspace-fullscreen" onclick="toggleWorkspaceFullscreen()" aria-label="Open workspace fullscreen">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
           <span>Fullscreen</span>
@@ -60,21 +73,32 @@
         </div>
         <div id="panelScroll">
           <div id="reviewPanel">
-            <p class="rf-step">Step 3 of 5 · Review suggestions</p>
+            <div class="rf-review-art" aria-hidden="true" hidden>
+              <svg width="116" height="90" viewBox="0 0 116 90" fill="none" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="25" y="14" width="48" height="62" rx="6" transform="rotate(-13 49 45)" fill="var(--paper-back)" stroke="var(--paper-edge)" stroke-width="1.5"/>
+                <g transform="rotate(7 62 40)">
+                  <rect x="36" y="5" width="51" height="68" rx="6" stroke="var(--paper-edge)" stroke-width="1.5" fill="#fffaf5"/>
+                  <path d="M47 20h16M47 41h18" stroke="#4c403b" stroke-width="3"/>
+                  <path d="M47 27h30m-30 6h24m-24 15h25m-25 6h28m-28 6h18" stroke="#b6aca5" stroke-width="2.5"/>
+                </g>
+                <circle cx="85" cy="62" r="17" fill="var(--coral)" stroke="var(--paper)" stroke-width="3"/>
+                <path d="m78 62 5 5 9-10" stroke="#27130f" stroke-width="2.5"/>
+                <path d="M10 22h10m-5-5v10m82-6h10m-5-5v10" stroke="var(--coral)" stroke-width="2"/>
+              </svg>
+            </div>
             <h2 id="reviewTitle">Choose your changes</h2>
-            <p class="rf-muted">Only accepted edits go into your draft. Check the facts before accepting a rewrite.</p>
+            <p class="rf-muted" id="reviewIntro"></p>
             <div id="reviewCards"></div>
+            <div id="reviewKeywords"></div>
             <button class="rf-btn rf-btn-primary" data-next="visual">Continue to editing →</button>
           </div>
           <div id="visualPanel" hidden>
-            <p class="rf-step">Step 4 of 5 · Edit and compare</p>
             <h2>Edit your resume</h2>
-            <p class="rf-muted">Select text on the page or choose a line below. Use Code + Preview for advanced formatting.</p>
+            <p class="rf-muted">Select a line here or in the preview. For layout changes, use Code + Preview.</p>
             <div id="textFields"></div>
             <button class="rf-btn rf-btn-primary" data-next="compare">Compare versions →</button>
           </div>
           <div id="checksPanel" hidden>
-            <p class="rf-step">Step 5 of 5 · Check and download</p>
             <h2>Ready to send?</h2>
             <p id="checkSummary" role="status"></p>
             <ul id="checkList"></ul>
@@ -85,8 +109,13 @@
               <button class="rf-btn rf-btn-primary" id="confirmDownload">Download PDF ↓</button>
               <a class="rf-btn rf-btn-primary" id="readyDownload" hidden download>Download PDF ↓</a>
             </div>
-            <h3 id="matchTitle">Job keywords</h3>
-            <div id="keywordGroups"></div>
+            <div id="checksKeywords">
+              <section class="rf-keywords" aria-labelledby="matchTitle" hidden>
+                <h3 id="matchTitle">Job keywords</h3>
+                <div id="keywordGroups"></div>
+                <p class="rf-muted" id="keywordHint">Only include skills you can back up with an example.</p>
+              </section>
+            </div>
             <p class="rf-muted">Both estimates use the same local scoring rules for impact, clarity and job fit. They can differ from the initial AI audit.</p>
           </div>
           <div id="historyPanel" hidden>
@@ -120,7 +149,7 @@
             <button class="rf-btn" id="showChecks" type="button">Next step →</button>
           </div>
         </div>
-        <iframe id="compiledResumePdf" title="Resume PDF preview" hidden></iframe>
+        <div id="compiledResumePdf" role="region" aria-label="Resume PDF preview" tabindex="0" hidden></div>
         <div id="previewScroll" tabindex="0" aria-label="Resume document">
           <article id="htmlPreviewFallback" class="rf-preview-paper"></article>
         </div>
@@ -299,6 +328,6 @@ function showToast(msg) {
 }
 
 </script>
-<script src="/static/resume-editor.js?v=2"></script>
+<script src="/static/resume-editor.js?v=7"></script>
 {% endif %}
 {% endblock %}

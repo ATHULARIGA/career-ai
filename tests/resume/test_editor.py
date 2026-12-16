@@ -1,7 +1,9 @@
 """Regression coverage for owner-scoped review, approval and export."""
 import io
+import re
 
 import pytest
+from bs4 import BeautifulSoup
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
@@ -76,6 +78,23 @@ def test_no_stale_pdf_on_compile_failure(workspace, monkeypatch):
     monkeypatch.setattr("routers.resume.compile_latex_pdf", fail)
     assert client.get(path + "/compiled.pdf?revision=1").status_code == 503
     assert seen == [edited]
+
+
+def test_editor_can_load_the_local_pdf_preview(workspace):
+    from main import app
+
+    client, path, _ = workspace
+    page = BeautifulSoup(client.get(path + "/fix").text, "html.parser")
+    assert page.select_one('[role="region"][aria-label="Resume PDF preview"][tabindex="0"]')
+    script = page.select_one('script[src^="/static/resume-editor.js"]')
+    with TestClient(app) as public:
+        editor = public.get(script["src"])
+        modules = re.findall(r"""['"](/static/vendor/[^'"]+\.mjs)['"]""", editor.text)
+        assert len(set(modules)) == 2  # PDF.js and its worker must both ship.
+        for url in modules:
+            response = public.get(url)
+            assert response.status_code == 200
+            assert "javascript" in response.headers["content-type"]
 
 
 def test_multipage_standard_pdf(workspace):

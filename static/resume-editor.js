@@ -2,9 +2,11 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const data = JSON.parse($('resumeData').textContent);
+  // Match the line endings exposed by the editor's textarea.
+  data.original = data.original.replace(/\r\n?/g, '\n');
   const paper = $('htmlPreviewFallback');
   const original = $('originalPaper');
-  const frame = $('compiledResumePdf');
+  const pages = $('compiledResumePdf');
   const status = $('splitCompileStatus');
   const selectors = 'h2, .rf-paper-contact, h3, .rf-paper-row, .rf-paper-skill, li, p';
   const blocks = root => Array.from(root.querySelectorAll(selectors));
@@ -179,24 +181,49 @@
   }
 
   const proposalEdits = new Map();
+  // The fallback audit can mistake a wrapped line or profile link for a bullet.
+  // Keep the original indexes so saved decisions still belong to the same edits.
+  function reviewQueue() {
+    const originalLines = new Set(blocks(original).map(line => key(text(line))));
+    return data.changes.map((change, i) => ({change, i})).filter(({change, i}) => {
+      if (data.decisions[i] || change.tailored !== change.original + '.') return true;
+      return originalLines.has(key(change.original)) && !/https?:\/\/|www\.|@\w/i.test(change.original);
+    });
+  }
+  let queue, pending;
+  const keywordPanel = document.querySelector('.rf-keywords');
+  function placeKeywords() {
+    const host = workspace.dataset.view === 'review' && !pending ? $('reviewKeywords') : $('checksKeywords');
+    if (keywordPanel.parentNode !== host) host.append(keywordPanel);
+  }
   function renderReview() {
     const list = $('reviewCards');
     list.replaceChildren();
     const find = indexSource(editor.value);
-    const pending = data.changes.filter((_,i)=>!data.decisions[i]).length;
-    $('pendingCount').textContent = pending;
-    $('reviewTitle').textContent = pending ? pending+' suggestion'+(pending===1?'':'s')+' to review' : 'Review complete';
-    if (!data.changes.length) list.append(make('p','No suggested rewrites. You can still edit your text or check job keywords.'));
-    data.changes.forEach((change,i)=>{
-      const card = make('div','','rf-review-card');
+    $('reviewPanel').classList.toggle('rf-clear', !pending);
+    document.querySelector('.rf-review-art').hidden = !!pending;
+    $('reviewTitle').textContent = pending ? pending+' suggestion'+(pending===1?'':'s')+' to review'
+      : queue.length ? 'Review complete' : 'No rewrites to review';
+    $('reviewIntro').textContent = pending ? 'Edit the suggested wording if needed. Only accept changes that are accurate.'
+      : queue.length ? 'Compare your draft with the original or keep editing below.'
+      : isOriginal() ? 'Your original resume is unchanged. You can still edit the text or adjust the layout.'
+      : 'Your draft is ready for a final read. Check the wording and layout before downloading.';
+    placeKeywords();
+    queue.forEach(({change,i},position)=>{
+      const card = make('article','','rf-review-card');
       const state = data.decisions[i];
       const recommendation = /^recommended additions:/i.test(change.tailored);
       const target = recommendation ? change.tailored.split(':').slice(1).join(':').trim() : change.tailored;
       const already = key(lines(paper)).includes(key(target));
       const apply = find(change.original);
-      card.append(make('strong',change.section));
-      if (!recommendation) card.append(make('p',change.original,'rf-muted'));
-      card.append(make('p',change.tailored,'rf-proposal'),make('p',change.reason,'rf-muted'));
+      const header = make('header','','rf-card-head');
+      header.append(make('span',String(position+1).padStart(2,'0')),make('strong',change.section));
+      card.append(header);
+      if (!recommendation) {
+        card.append(make('div','Original','rf-caption'),make('p',change.original,'rf-before'));
+      }
+      card.append(make('div',recommendation?'Skills to confirm':already?'In your draft':'Suggested wording','rf-caption'),
+        make('p',change.tailored,'rf-proposal'),make('p',change.reason,'rf-muted rf-reason'));
       const tools = make('div','','rf-tools rf-wrap-tools');
       function decide(value,source=editor.value) {
         const decisions = {...data.decisions};
@@ -204,13 +231,14 @@
         commit({source,decisions});
       }
       if (state) {
-        tools.append(make('strong',state==='accepted'?'Accepted':'Skipped'));
+        card.dataset.decision=state;
+        header.append(make('strong',state==='accepted'?'Accepted':'Skipped','rf-decision'));
         if (state==='skipped') tools.append(button('Reconsider',()=>decide(null)));
       } else {
         const input = document.createElement('textarea');
         input.value = proposalEdits.get(i) ?? target;
         input.oninput = () => proposalEdits.set(i,input.value);
-        input.rows = recommendation ? 2 : 3;
+        input.rows = Math.min(6, Math.max(2, Math.ceil(input.value.length / 54)));
         input.setAttribute('aria-label','Proposed change '+(i+1));
         input.className = 'rf-jd-textarea';
         if (!already) {
@@ -242,7 +270,7 @@
           decide('skipped',next);
         }));
       }
-      card.append(tools);
+      if (tools.childElementCount) card.append(tools);
       list.append(card);
     });
   }
@@ -319,10 +347,14 @@
     markDifferences(original,paper);
     markDifferences(paper,original);
     const mode=workspace.dataset.view;
+    queue = reviewQueue();
+    pending = queue.filter(({i})=>!data.decisions[i]).length;
+    $('pendingCount').textContent = pending || '';
+    $('previewTitle').textContent = previewLabel(mode);
     if (mode==='review') renderReview();
     if (mode==='visual') visualFields();
     if (mode==='history') renderHistory();
-    $('pendingCount').textContent = data.changes.filter((c,i)=>!data.decisions[i]).length;
+    keywordPanel.hidden = true;
     assessment = null;
     const run=++analysisRun;
     $('scoreEstimate').textContent = 'Checking…';
@@ -344,21 +376,26 @@
         result.issues.unshift('Incomplete LaTeX document. Check the beginning and end.');
       if (text(original.querySelector('h2')||original).split('\n')[0]!==text(paper.querySelector('h2')||paper).split('\n')[0])
         result.issues.unshift('The name or header changed. Confirm your identity.');
-      const pending = data.changes.filter((c,i)=>!data.decisions[i]).length;
       if (pending) result.issues.push(pending+' pending suggestion'+(pending===1?' is':'s are')+' excluded from this draft.');
       assessment=result;
       if (pdf) displayPdf();
-      $('scoreEstimate').textContent='Estimate  '+result.before+' → '+result.after+' / 10';
-      $('checksBtn').textContent='Checks · '+result.issues.length;
+      const score = result.before===result.after ? result.after : result.before+' → '+result.after;
+      $('scoreEstimate').textContent='Estimated score  '+score+'/10';
+      $('checksBtn').textContent=result.issues.length ? 'Checks · '+result.issues.length : 'Checks';
       $('checkSummary').textContent=result.issues.length?'Review the following before sharing.':'No issues detected by the automated checks.';
       $('checkList').replaceChildren(...result.issues.map(s=>make('li',s)));
       $('matchTitle').textContent=result.job?'Job description keywords':'Role keywords';
       const keywords=$('keywordGroups');
       keywords.replaceChildren();
-      for(const [group,label] of [['matched','Matched'],['missing','Missing'],['confirm','New · verify experience']]) {
+      for(const [group,label] of [['missing','Missing from your draft'],['confirm','New skills to verify'],['matched','Already included']]) {
         const values=result.keywords[group];
-        keywords.append(make('strong',label+' ('+values.length+')'),make('p',values.join(' · ')||'None','rf-muted'));
+        if (!values.length) continue;
+        const tags=make('ul','','rf-tags');
+        for (const word of values) tags.append(make('li',word));
+        keywords.append(make('div',label,'rf-caption'),tags);
       }
+      $('keywordHint').hidden=!result.keywords.missing.length && !result.keywords.confirm.length;
+      keywordPanel.hidden=!keywords.childElementCount;
       $('confirmDownload').disabled=!after;
       $('confirmDownload').textContent=result.issues.length?'I reviewed these · Download PDF':'Download PDF ↓';
     } catch (err) {
@@ -369,16 +406,37 @@
     }
   }
 
+  function isOriginal() {
+    return editor.value.trim() === data.original.trim();
+  }
+  function previewLabel(mode) {
+    if (mode==='compare') return 'Updated draft';
+    return isOriginal() ? 'Original resume' : 'Current draft';
+  }
+  const progressSteps = document.querySelectorAll('.rf-progress .review-steps li');
+  function updateProgress(mode) {
+    const step = mode === 'review' ? 3 : ['preview','checks'].includes(mode) ? 5 : 4;
+    progressSteps.forEach((item, index) => {
+      const number = index + 1;
+      item.classList.toggle('is-complete', number < step);
+      if (number === step) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+      item.querySelector('span').textContent = number < step ? '✓' : number;
+    });
+  }
   function view(mode) {
     const tools=['review','history','visual','checks'];
     workspace.dataset.view=mode;
+    updateProgress(mode);
     workspace.querySelectorAll('.rf-nav-btn').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.view===mode)));
     $('reviewPane').hidden=!tools.includes(mode);
     $('originalPane').hidden=mode!=='compare';
     workspace.querySelector('.rf-split-code').hidden=mode!=='workspace';
-    $('previewTitle').textContent=mode==='compare'?'Updated draft':'Current draft';
+    $('previewTitle').textContent=previewLabel(mode);
     for (const name of tools) $(name+'Panel').hidden=name!==mode;
-    $('panelName').textContent=({review:'Review changes',visual:'Visual editor',history:'Saved drafts',checks:'Final checks'})[mode]||'';
+    $('panelName').textContent=({review:'Review changes',visual:'Edit text',history:'Saved drafts',checks:'Final checks'})[mode]||'';
+    for (const name of ['history','checks']) $(name+'Btn').setAttribute('aria-pressed',String(mode===name));
+    placeKeywords();
     $('panelScroll').scrollTop=0;
     $('showChecks').hidden=mode==='checks';
     $('showChecks').textContent=mode==='review'?'Edit text →':mode==='visual'?'Compare →':'Checks →';
@@ -416,22 +474,55 @@
       ready.download = standard ? 'resume-standard.pdf' : 'resume.pdf';
       ready.textContent = 'Download ' + pdf.label + ' ↓';
     } else ready.removeAttribute('href');
-    const show = pdf && ['preview','workspace','checks'].includes(workspace.dataset.view) && !pdf.blocked;
-    frame.hidden=!show;
-    $('previewScroll').hidden=!!show;
-    status.textContent=show?pdf.label:'Text preview';
-    if (show && frame.getAttribute('src')!==pdf.url) frame.src=pdf.url;
+    const previewMode = ['preview','workspace','checks'].includes(workspace.dataset.view);
+    const show = previewMode && pdf?.rendered;
+    pages.hidden = !show;
+    $('previewScroll').hidden = !!show;
+    status.textContent = show ? pdf.label : previewMode && pdf?.rendering ? 'Rendering PDF…' : 'Text preview';
   }
-  document.addEventListener('securitypolicyviolation',event=>{
-    if (event.effectiveDirective==='frame-src' && !frame.hidden && pdf) {
-      pdf.blocked=true;
-      displayPdf();
-      showToast('Embedded viewer blocked. The PDF is still available for download.');
+  // Render the exact download locally, including in browsers without a PDF plugin.
+  // Keep the text preview until every page of the current revision is available.
+  async function renderPdf(current, blob) {
+    let task;
+    try {
+      const pdfjs = await import('/static/vendor/pdfjs-5.4.624/pdf.min.mjs');
+      if (pdf !== current) return;
+      pdfjs.GlobalWorkerOptions.workerSrc = '/static/vendor/pdfjs-5.4.624/pdf.worker.min.mjs';
+      task = pdfjs.getDocument({data: await blob.arrayBuffer(), isEvalSupported: false, useWasm: false});
+      const doc = await task.promise;
+      const fragment = document.createDocumentFragment();
+      // Bound bitmap memory for unusually long documents and large page sizes.
+      const pixelBudget = Math.min(4200000, 20000000 / doc.numPages);
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (pdf !== current) return;
+        const page = await doc.getPage(i);
+        const {width, height} = page.getViewport({scale: 1});
+        const scale = Math.min(1700 / width, Math.sqrt(pixelBudget / (width * height)));
+        const viewport = page.getViewport({scale});
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise;
+        const content = await page.getTextContent();
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', 'Page ' + i + ' of ' + doc.numPages + '. ' + content.items.map(item=>item.str).join(' '));
+        fragment.append(canvas);
+      }
+      if (pdf !== current) return;
+      pages.replaceChildren(fragment);
+      pages.scrollTop = 0;
+      current.rendered = true;
+    } catch {
+      if (pdf === current) showToast('Showing the text preview. You can still download the PDF.');
+    } finally {
+      current.rendering = false;
+      if (pdf === current) displayPdf();
+      if (task) await task.destroy();
     }
-  });
+  }
   function discardPdf() {
     if (pdf) URL.revokeObjectURL(pdf.url);
-    frame.removeAttribute('src');
+    pages.replaceChildren();
     pdf=null;
     displayPdf();
   }
@@ -453,8 +544,10 @@
     const blob=await response.blob();
     if (source!==editor.value) return;
     if (await blob.slice(0,5).text()!=='%PDF-') throw new Error('Invalid PDF response. Please retry.');
+    if (source!==editor.value) return;
     discardPdf();
-    pdf={url:URL.createObjectURL(blob),label:exact?'LaTeX PDF':'Standard PDF',source};
+    pdf={url:URL.createObjectURL(blob),label:exact?'LaTeX PDF':'Standard PDF',source,rendering:true};
+    renderPdf(pdf,blob);
     if (!exact && !demo) showToast('LaTeX unavailable. Standard PDF uses the text preview layout.');
     displayPdf();
   }

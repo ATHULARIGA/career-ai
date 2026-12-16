@@ -3,612 +3,209 @@
 {% block meta_desc %}Compare your resume with a job description, find missing skills and improve your bullet points. View a sample report or sign in for a free daily review.{% endblock %}
 
 {% block extra_head %}
-<style>
-    .rr-source-tabs {
-        display: inline-flex;
-        background: var(--ui-surface-subtle, #2b2a29);
-        padding: 3px;
-        border-radius: 10px;
-        border: 1px solid var(--ui-border, #454340);
-        margin-bottom: 20px;
-        gap: 4px;
-        flex-wrap: wrap;
-    }
-
-    .rr-source-btn {
-        border: none;
-        background: transparent;
-        color: var(--ui-text-muted);
-        font-weight: 600;
-        font-size: 0.86rem;
-        padding: 8px 16px;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .rr-source-btn.active {
-        background: var(--ui-surface);
-        color: var(--ui-text);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    }
-
-    .rr-source-panel {
-        display: none;
-        margin-bottom: 20px;
-    }
-
-    .rr-source-panel.active {
-        display: block;
-    }
-
-    /* Saved Resumes List */
-    .rr-saved-list {
-        display: grid;
-        gap: 10px;
-    }
-
-    .rr-saved-card {
-        background: var(--ui-surface);
-        border: 1px solid var(--ui-border);
-        border-radius: 10px;
-        padding: 14px 16px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        cursor: pointer;
-        transition: all 0.15s ease;
-    }
-
-    .rr-saved-card:hover {
-        border-color: var(--ui-border-strong);
-        background: var(--ui-surface-subtle);
-    }
-
-    .rr-saved-card.selected {
-        border-color: var(--ui-primary, #3b82f6);
-        background: rgba(59, 130, 246, 0.05);
-        box-shadow: 0 0 0 1px var(--ui-primary, #3b82f6);
-    }
-
-    .rr-saved-info {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .rr-saved-radio {
-        accent-color: var(--ui-primary, #3b82f6);
-        width: 16px;
-        height: 16px;
-        cursor: pointer;
-    }
-
-    .rr-saved-title {
-        display: block;
-        font-size: 1.05rem;
-        font-weight: 700;
-        color: var(--ui-text);
-        margin: 0 0 3px;
-    }
-
-    .rr-saved-meta {
-        font-size: 1rem;
-        color: var(--ui-text-muted);
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        flex-wrap: wrap;
-    }
-
-    .rr-pill {
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 999px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-    }
-
-    .rr-pill-latex {
-        background: #dbeafe;
-        color: #1e40af;
-        border: 1px solid #bfdbfe;
-    }
-
-    .theme-dark .rr-pill-latex {
-        background: rgba(59, 130, 246, 0.25);
-        color: #93c5fd;
-        border-color: rgba(59, 130, 246, 0.4);
-    }
-
-    .rr-pill-pdf {
-        background: #d1fae5;
-        color: #065f46;
-        border: 1px solid #a7f3d0;
-    }
-
-    .theme-dark .rr-pill-pdf {
-        background: rgba(16, 185, 129, 0.25);
-        color: #6ee7b7;
-        border-color: rgba(16, 185, 129, 0.4);
-    }
-
-    .rr-del-btn {
-        background: transparent;
-        border: 1px solid transparent;
-        color: var(--ui-text-muted);
-        padding: 6px 10px;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 0.82rem;
-        font-weight: 600;
-        transition: all 0.15s;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-    }
-
-    .rr-del-btn:hover {
-        color: #ef4444;
-        background: rgba(239, 68, 68, 0.1);
-        border-color: rgba(239, 68, 68, 0.2);
-    }
-
-    .rr-upgrade-link {
-        color: #1e3a8a;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        font-weight: 700;
-    }
-
-    .theme-dark .rr-upgrade-link {
-        color: #93c5fd;
-    }
-
-    /* Textarea editor for LaTeX */
-    .rr-latex-textarea {
-        width: 100%;
-        min-height: 220px;
-        background: var(--ui-bg, #1a1918);
-        border: 1px solid var(--ui-border, #454340);
-        border-radius: 10px;
-        color: #e2e8f0;
-        font-family: 'IBM Plex Mono', Consolas, Menlo, monospace;
-        font-size: 0.88rem;
-        line-height: 1.5;
-        padding: 14px;
-        box-sizing: border-box;
-        resize: vertical;
-    }
-
-    .rr-latex-textarea:focus {
-        border-color: var(--ui-primary, #3b82f6);
-        outline: none;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-    }
-
-    .rr-save-check {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.85rem;
-        color: var(--ui-text, #f1f5f9);
-        margin-top: 10px;
-        cursor: pointer;
-    }
-
-    .rr-save-check input {
-        accent-color: var(--ui-primary, #3b82f6);
-        width: 15px;
-        height: 15px;
-    }
-
-    .rr-advanced-toggle {
-        margin-top: 16px;
-        border: 1px solid var(--ui-border, #e2e8f0);
-        border-radius: 10px;
-        background: var(--ui-surface-subtle, #f8fafc);
-        padding: 12px 16px;
-    }
-
-    .theme-dark .rr-advanced-toggle {
-        background: #252423;
-        border-color: #3c3a38;
-    }
-
-    .theme-dark .rr-advanced-body {
-        border-top-color: #3c3a38;
-    }
-
-    .rr-advanced-toggle summary {
-        cursor: pointer;
-        list-style: none;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 0.92rem;
-        font-weight: 600;
-        color: var(--ui-text);
-    }
-
-    .rr-advanced-toggle summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .rr-advanced-toggle summary .rr-adv-hint {
-        font-size: 0.82rem;
-        font-weight: 400;
-        color: var(--ui-text-muted);
-        margin-left: 8px;
-    }
-
-    .rr-advanced-toggle summary svg {
-        transition: transform 0.15s ease;
-        flex-shrink: 0;
-    }
-
-    .rr-advanced-toggle[open] summary svg {
-        transform: rotate(180deg);
-    }
-
-    .rr-advanced-body {
-        margin-top: 16px;
-        padding-top: 14px;
-        border-top: 1px solid var(--ui-border);
-    }
-
-    .rr-flow { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0 0 20px; }
-    .rr-flow-step { border:1px solid var(--ui-border); border-radius:10px; padding:11px 12px; background:var(--ui-surface-subtle); }
-    .rr-flow-step strong { display:block; font-size:.84rem; }
-    .rr-flow-step span { display:block; color:var(--ui-text-muted); font-size:.76rem; margin-top:3px; line-height:1.35; }
-    .rr-dropzone { display:flex; align-items:center; gap:12px; border:1.5px dashed var(--ui-border-strong); border-radius:12px; padding:18px; cursor:pointer; background:var(--ui-surface-subtle); transition:.15s ease; }
-    .rr-dropzone:hover, .rr-dropzone-active { border-color:var(--ui-primary); background:rgba(59,130,246,.08); }
-    .rr-dropzone-label { font-weight:700; }
-    .rr-dropzone-hint { display:block; color:var(--ui-text-muted); font-size:.8rem; margin-top:3px; }
-    .rr-file-hidden { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
-    .rr-loader-steps { display:grid; gap:7px; margin-top:10px; font-size:.82rem; color:var(--ui-text-muted); }
-    .rr-loader-step { display:flex; align-items:center; gap:7px; }
-    .rr-loader-step::before { content:'○'; color:var(--ui-text-muted); }
-    .rr-loader-step.active { color:var(--ui-text); font-weight:700; }
-    .rr-loader-step.active::before { content:'●'; color:var(--ui-primary); }
-    .rr-sample-cta { display:inline-flex; align-items:center; gap:8px; margin-top:12px; color:var(--ui-primary); font-weight:700; text-decoration:none; }
-    .rr-sample-cta:hover { text-decoration:underline; }
-    .rr-form-message { margin:12px 0 0; padding:10px 12px; border:1px solid #ef4444; border-radius:8px; color:#fecaca; background:rgba(127,29,29,.25); }
-    .rr-draft-status { color:var(--ui-text-muted,#cbd5e1); font-size:.82rem; margin-left:8px; }
-    .rr-plan-note { margin:10px 0 0; color:var(--ui-text-muted); font-size:.86rem; }
-    .rr-progress { height:6px; border-radius:99px; background:var(--ui-border); overflow:hidden; margin-top:12px; }
-    .rr-progress-bar { height:100%; width:8%; background:var(--ui-primary); transition:width .35s ease; }
-    @media (max-width:700px) { .rr-flow { grid-template-columns:repeat(2,minmax(0,1fr)); } .rr-dropzone { align-items:flex-start; } }
-</style>
+<link rel="stylesheet" href="/static/resume-review.css?v=7">
 {% endblock %}
 
 {% block content %}
 {% set can_review = request.session.get("user_email") %}
-<section class="rr-page">
-    <div class="rr-container">
-        <div class="rr-header">
-            <p class="rr-eyebrow">Step 1 of 5 · Resume Review</p>
-            <h1>{{ "Role-targeted resume analysis" if can_review else "Free ATS resume checker" }}</h1>
-            <p>
-                Pick or upload your resume, enter your target role, and get instant ATS scoring and rewrite suggestions.
-            </p>
-            <a class="rr-sample-cta" href="/resume/demo">Try the sample report instantly — no upload needed →</a>
-        </div>
-
-        <div class="rr-flow" aria-label="Resume review steps">
-            <div class="rr-flow-step"><strong>1. Add resume</strong><span>Choose your resume, target role and job description.</span></div>
-            <div class="rr-flow-step"><strong>2. Analyze</strong><span>Review your score and three priorities.</span></div>
-            <div class="rr-flow-step"><strong>3. Review changes</strong><span>Accept, edit or skip each suggestion.</span></div>
-            <div class="rr-flow-step"><strong>4. Edit and compare</strong><span>Compare drafts and updated estimates.</span></div>
-            <div class="rr-flow-step"><strong>5. Download</strong><span>Check details and save your PDF.</span></div>
-        </div>
-
+{% set source = 'saved' if saved_resumes and not saved_resumes[0].is_sample else 'file' %}
+{% macro save_options(kind) %}
+    {% if can_review %}
+    <div class="review-save">
+        <label for="resumeTitle{{ kind }}">Resume title <small>Optional</small></label>
+        <input id="resumeTitle{{ kind }}" name="resume_title" type="text" placeholder="e.g. Product designer · June">
+        <label class="review-check"><input type="checkbox" name="save_resume" value="1" id="saveResume{{ kind }}" checked>Save this resume to my account</label>
+    </div>
+    {% endif %}
+{% endmacro %}
+<section class="review-page">
+    <div class="review-container">
+        {% with step=1 %}{% include "review_steps.html" %}{% endwith %}
+        <header class="review-head">
+            <div>
+                <h1>{{ "Resume review" if can_review else "Free ATS resume checker" }}</h1>
+                {% if can_review %}
+                <p>See how your resume matches the role and which bullets to rewrite.</p>
+                {% else %}
+                <p><a href="/login">Sign in</a> before adding your resume, or explore the sample report.</p>
+                {% endif %}
+            </div>
+            <a class="review-sample" href="/resume/demo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 16v-3m4 3V8m4 8v-6"/></svg>
+                View sample report <span aria-hidden="true">↗</span>
+            </a>
+        </header>
         {% if quota_error %}
-        <p class="al-error" style="margin-bottom:10px;">{{ quota_error }} <a href="/pricing"
-                style="text-decoration: underline;">Upgrade</a></p>
+        <p class="review-error" role="alert">{{ quota_error }} <a href="/pricing">Upgrade</a></p>
         {% endif %}
-
-        {% if general_error %}
-        <p class="al-error" style="margin-bottom:12px;">
-            {{ general_error }}
-        </p>
-        {% endif %}
+        {% if general_error %}<p class="review-error" role="alert">{{ general_error }}</p>{% endif %}
 
         {% if can_review %}
-        <form id="resumeReviewForm" action="/upload" method="post" enctype="multipart/form-data" class="rr-form" data-busy-state>
+        <form id="resumeReviewForm" action="/upload" method="post" enctype="multipart/form-data" class="review-sheet">
         {% else %}
-        <div class="rr-form">
+        <div class="review-sheet">
         {% endif %}
-            <!-- Hidden inputs tracking resume source -->
-            <input type="hidden" name="source_type" id="sourceTypeInput"
-                value="{% if saved_resumes %}saved{% else %}latex{% endif %}">
-            <input type="hidden" name="saved_resume_id" id="savedResumeIdInput"
-                value="{% if saved_resumes %}{{ saved_resumes[0].id }}{% else %}0{% endif %}">
+            <input type="hidden" name="source_type" id="sourceTypeInput" value="{{ source }}">
+            <div class="review-columns">
+                <section aria-labelledby="resume-heading">
+                    <h2 id="resume-heading">Your resume</h2>
+                    <div class="review-methods" role="group" aria-label="Resume input method">
+                        {% for key, label, icon in [
+                            ('file', 'Upload', 'M4 15v4h16v-4M12 15V4m-5 5 5-5 5 5'),
+                            ('latex', 'LaTeX', 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16'),
+                            ('saved', 'Saved', 'M6 4h12v17l-6-4-6 4z')
+                        ] %}
+                        <button type="button" id="btnTab{{ key|capitalize }}" aria-pressed="{{ 'true' if source == key else 'false' }}"
+                                aria-controls="panel{{ key|capitalize }}" data-source="{{ key }}" onclick="switchResumeSource(this.dataset.source)">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{ icon }}"/></svg>
+                            {{ label }}{% if key == 'saved' %}<span id="savedCountBadge">{{ saved_resumes|length }}</span>{% endif %}
+                        </button>
+                        {% endfor %}
+                    </div>
 
-            <!-- Resume Source Navigation Tabs -->
-            <div class="rr-field">
-                <label style="margin-bottom: 8px; display: block; font-size: 0.95rem; font-weight: 700;">Resume Input
-                    Method</label>
-                <div class="rr-source-tabs">
-                    <button type="button" class="rr-source-btn {% if saved_resumes %}active{% endif %}" id="btnTabSaved"
-                        onclick="switchResumeSource('saved')">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                            <polyline points="7 3 7 8 15 8"></polyline>
-                        </svg>
-                        Saved Resumes (<span id="savedCountBadge">{{ saved_resumes|length }}</span>)
-                    </button>
-                    <button type="button" class="rr-source-btn {% if not saved_resumes %}active{% endif %}"
-                        id="btnTabLatex" onclick="switchResumeSource('latex')">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <polyline points="16 18 22 12 16 6"></polyline>
-                            <polyline points="8 6 2 12 8 18"></polyline>
-                        </svg>
-                        Paste LaTeX Code
-                    </button>
-                    <button type="button" class="rr-source-btn" id="btnTabFile" onclick="switchResumeSource('file')">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="17 8 12 3 7 8"></polyline>
-                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                        </svg>
-                        Attach Resume File (.pdf, .tex)
-                    </button>
-                </div>
-            </div>
-
-            <!-- TAB 1: Saved Resumes -->
-            <div id="panelSaved" data-motion-panel class="rr-source-panel {% if saved_resumes %}active{% endif %}">
-                <div class="rr-saved-list" id="savedResumesList" {% if not saved_resumes %}style="display:none;" {%
-                    endif %}>
-                    {% for r in saved_resumes %}
-                    <div class="rr-saved-card {% if loop.first %}selected{% endif %}" id="savedCard{{ r.id }}">
-                        <label class="rr-saved-info" for="savedRadio{{ r.id }}" style="cursor: pointer; margin: 0; width: 100%;">
-                            <input type="radio" name="savedRadio" id="savedRadio{{ r.id }}" value="{{ r.id }}"
-                                class="rr-saved-radio" {% if loop.first %}checked{% endif %}
-                                data-role="{{ r.target_role or '' }}"
-                                onchange="selectSavedResume({{ r.id|int }}, this.dataset.role || '')">
-                            <span style="display: block; flex: 1;">
-                                <strong class="rr-saved-title">{{ r.title }}</strong>
-                                <span class="rr-saved-meta">
-                                    <span
-                                        class="rr-pill {% if r.resume_type == 'latex' %}rr-pill-latex{% else %}rr-pill-pdf{% endif %}">{{
-                                        r.resume_type }}</span>
-                                    {% if r.is_sample %}
-                                    <span class="rr-pill"
-                                        style="background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; font-weight: 700;">Sample</span>
-                                    {% endif %}
-                                    {% if r.target_role %}
-                                    <span>&bull; {{ r.target_role }}</span>
-                                    {% endif %}
-                                </span>
-                            </span>
-                        </label>
-                        {% if not r.is_sample %}
-                        <button type="button" class="rr-del-btn"
-                            data-title="{{ r.title }}"
-                            onclick="deleteSavedResume(event, {{ r.id|int }}, this.dataset.title || '')"
-                            title="Delete this saved resume" aria-label="Delete saved resume {{ r.title }}">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2">
-                                <polyline points="3 6 5 6 21 6"></polyline>
-                                <path
-                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
-                                </path>
+                    <fieldset id="panelFile" aria-labelledby="btnTabFile" data-motion-panel {% if source != 'file' %}hidden disabled{% endif %}>
+                        <label for="file" id="resumeDropZone" class="review-drop"
+                               ondragover="event.preventDefault();this.classList.add('dragging')" ondragleave="this.classList.remove('dragging')" ondrop="handleResumeDrop(event)">
+                            <svg width="118" height="88" viewBox="0 0 118 88" fill="none" aria-hidden="true">
+                                <g stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="27" y="13" width="48" height="61" rx="6" transform="rotate(-15 51 44)" fill="var(--paper-back)" stroke="var(--paper-edge)" stroke-width="1.5"/>
+                                    <g transform="rotate(7 62 41)">
+                                        <rect x="37" y="6" width="51" height="68" rx="6" fill="#fffaf5" stroke="var(--paper-edge)" stroke-width="1.5"/>
+                                        <circle cx="51" cy="22" r="7" fill="#ffcec0"/>
+                                        <circle cx="51" cy="20" r="2.5" fill="#c24328"/>
+                                        <path d="M46.5 26q4.5-7 9 0" fill="#c24328"/>
+                                        <path d="M63 19h14M63 25h10M46 37h32M46 50h21" stroke="#443d39" stroke-width="2.5"/>
+                                        <path d="M46 42h27M46 55h30M46 60h19" stroke="#beb5ae" stroke-width="2.5"/>
+                                    </g>
+                                    <circle cx="85" cy="63" r="17" fill="var(--coral)" stroke="var(--tint)" stroke-width="3"/>
+                                    <path class="upload-arrow" d="M85 70V56m-6 6 6-6 6 6" stroke="#251713" stroke-width="2.4"/>
+                                    <path class="upload-check" d="m78 63 5 5 9-10" stroke="#251713" stroke-width="2.4"/>
+                                    <path d="M11 28h9m-4.5-4.5v9M97 21h11m-5.5-5.5v11" stroke="var(--coral)" stroke-width="2"/>
+                                </g>
                             </svg>
-                            Delete
-                        </button>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                    <div class="rr-saved-card" id="savedCardNone">
-                        <label class="rr-saved-info" for="savedRadioNone" style="cursor: pointer; margin: 0; width: 100%;">
-                            <input type="radio" name="savedRadio" id="savedRadioNone" value="none"
-                                class="rr-saved-radio" onchange="clearSavedResumeSelection()">
-                            <span style="display: block; flex: 1;">
-                                <strong class="rr-saved-title">None (Start with a blank form)</strong>
-                                <span class="rr-saved-meta">
-                                    <span>Upload custom PDF or paste fresh LaTeX source</span>
-                                </span>
-                            </span>
+                            <strong id="resumeFileLabel" aria-live="polite">Drop your resume here</strong>
+                            <span class="review-file-hint">PDF or .tex · Up to 10 MB</span>
+                            <span class="review-browse">Browse files</span>
+                            <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf" aria-label="Choose a PDF or LaTeX resume" onchange="onResumeFileSelected(this)">
                         </label>
-                    </div>
-                </div>
-                <div id="savedEmptyState"
-                    style="background: var(--ui-surface-subtle, #2b2a29); border: 1px dashed var(--ui-border, #454340); border-radius: 10px; padding: 28px 20px; text-align: center; {% if saved_resumes %}display:none;{% endif %}">
-                    <div
-                        style="width: 44px; height: 44px; border-radius: 50%; background: var(--ui-surface, #252423); border: 1px solid var(--ui-border, #454340); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; color: var(--ui-primary, #3b82f6);">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                            <polyline points="7 3 7 8 15 8"></polyline>
-                        </svg>
-                    </div>
-                    <h4 style="margin: 0 0 6px; font-size: 1rem; font-weight: 700; color: var(--ui-text, #f8fafc);">No
-                        Saved Resumes Yet</h4>
-                    <p
-                        style="font-size: 0.9rem; color: var(--ui-text-muted, #cbd5e1); margin: 0 auto 16px; max-width: 420px; line-height: 1.5;">
-                        Paste your LaTeX code or upload a resume file and check "Save this resume to my account" to
-                        store it here for instant 1-click selection in future audits.
-                    </p>
-                    <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                        <button type="button" class="btn-primary" style="font-size: 0.88rem; padding: 8px 16px;"
-                            onclick="loadSampleResumeTemplate()">
-                            Load Sample Resume
-                        </button>
-                        <button type="button" class="btn-secondary" style="font-size: 0.88rem; padding: 8px 16px;"
-                            onclick="switchResumeSource('latex')">
-                            Paste Custom LaTeX
-                        </button>
-                        <button type="button" class="btn-secondary" style="font-size: 0.88rem; padding: 8px 16px;"
-                            onclick="switchResumeSource('file')">
-                            Attach Resume File
-                        </button>
-                    </div>
-                </div>
-                <p id="savedHelpText"
-                    style="font-size: 1rem; color: var(--ui-text-muted, #cbd5e1); margin-top: 10px; {% if not saved_resumes %}display:none;{% endif %}">
-                    Select any saved resume to immediately review or tailor it against a new job description.
-                </p>
-            </div>
+                        {{ save_options('File') }}
+                    </fieldset>
 
-            <!-- TAB 2: Paste LaTeX Code -->
-            <div id="panelLatex" data-motion-panel class="rr-source-panel {% if not saved_resumes %}active{% endif %}">
-                <div class="rr-field">
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <label for="latexCode" style="margin: 0; font-weight: 700;">Paste LaTeX Source Code
-                            (\documentclass...)</label>
-                        <button type="button" class="btn-secondary"
-                            style="font-size: 0.85rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;"
-                            onclick="loadSampleResumeTemplate()">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                <polyline points="14 2 14 8 20 8"></polyline>
-                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                <line x1="16" y1="17" x2="8" y2="17"></line>
-                                <polyline points="10 9 9 9 8 9"></polyline>
-                            </svg>
-                            Load Sample Template
-                        </button>
-                    </div>
-                    <textarea id="latexCode" name="latex_code" class="rr-latex-textarea"
-                        placeholder="\documentclass[a4paper,9.5pt]{article}&#10;\begin{document}&#10;\textbf{JORDAN TAYLOR}...&#10;\end{document}"></textarea>
-                </div>
-                <div class="rr-grid-2" style="margin-top: 10px;">
-                    <div class="rr-field">
-                        <label for="resumeTitleLatex">Resume Title (Optional)</label>
-                        <input id="resumeTitleLatex" type="text" name="resume_title_latex"
-                            placeholder="e.g. Jordan Taylor - Python Developer (LaTeX)">
-                    </div>
-                    <div class="rr-field" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
-                        <label class="rr-save-check">
-                            <input type="checkbox" name="save_resume_latex" id="saveResumeLatex" {% if can_review %}checked{% else %}disabled{% endif %}>
-                            Save this resume to my account for next time
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 3: Attach File (.pdf or .tex) -->
-            <div id="panelFile" data-motion-panel class="rr-source-panel">
-                <div class="rr-field rr-file-field">
-                    <label for="file">Resume File (.pdf or .tex)</label>
-                    <label for="file" id="resumeDropZone" class="rr-dropzone" ondragover="event.preventDefault();this.classList.add('rr-dropzone-active')" ondragleave="this.classList.remove('rr-dropzone-active')" ondrop="handleResumeDrop(event)">
-                        <span aria-hidden="true" style="font-size:1.4rem;">↑</span><span><span id="resumeFileLabel" class="rr-dropzone-label">Drop your resume here or click to browse</span><span class="rr-dropzone-hint">PDF or LaTeX · Max 10MB</span></span>
-                        <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf,text/plain" class="rr-file-hidden" onchange="onResumeFileSelected(this)">
-                    </label>
-                </div>
-                <div class="rr-grid-2" style="margin-top: 10px;">
-                    <div class="rr-field">
-                        <label for="resumeTitleFile">Resume Title (Optional)</label>
-                        <input id="resumeTitleFile" type="text" name="resume_title_file"
-                            placeholder="e.g. Master PDF Resume">
-                    </div>
-                    <div class="rr-field" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
-                        <label class="rr-save-check">
-                            <input type="checkbox" name="save_resume_file" id="saveResumeFile" {% if can_review %}checked{% else %}disabled{% endif %}>
-                            Save this resume to my account for next time
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Primary Target Role -->
-            <div class="rr-field">
-                <label for="target_role">Target role</label>
-                <input id="target_role" type="text" name="target_role" aria-describedby="resumeDraftStatus"
-                    value="{{ (memory.target_role if memory else '') }}" placeholder="Backend Engineer">
-                <span id="resumeDraftStatus" class="rr-draft-status" aria-live="polite"></span>
-            </div>
-
-            <!-- Optional Advanced Targeting & Job Description -->
-            <details class="rr-advanced-toggle">
-                <summary>
-                    <span>Advanced options <span class="rr-adv-hint">(Optional: Job description, Seniority, Region, Company tier)</span></span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </summary>
-                <div class="rr-advanced-body">
-                    <div class="rr-grid-2 rr-grid-compact">
-                        <div class="rr-field">
-                            <label for="seniority">Seniority</label>
-                            <select id="seniority" name="seniority">
-                                <option value="">Select level</option>
-                                <option>Intern</option>
-                                <option>Entry-Level</option>
-                                <option>Mid-Level</option>
-                                <option>Senior</option>
-                                <option>Lead</option>
-                            </select>
+                    <fieldset id="panelLatex" aria-labelledby="btnTabLatex" data-motion-panel hidden disabled>
+                        <div class="review-between">
+                            <label for="latexCode">LaTeX source</label>
+                            <button type="button" class="review-text-btn" onclick="loadSampleResumeTemplate()">Load sample template</button>
                         </div>
-                        <div class="rr-field">
-                            <label for="region">Region mode</label>
-                            <select id="region" name="region">
-                                <option value="US">US</option>
-                                <option value="India">India</option>
-                                <option value="EU">EU</option>
-                            </select>
-                        </div>
-                    </div>
+                        <textarea id="latexCode" name="latex_code" rows="8" spellcheck="false" oninput="showResumeFormMessage('')" placeholder="\documentclass{article}&#10;\begin{document}&#10;  ...&#10;\end{document}"></textarea>
+                        {{ save_options('Latex') }}
+                    </fieldset>
 
-                    <div class="rr-grid-2 rr-grid-compact">
-                        <div class="rr-field">
-                            <label for="company_tier">Target Company Tier</label>
-                            <select id="company_tier" name="company_tier">
-                                <option value="General">General (Default)</option>
-                                <option value="FAANG">FAANG / Big Tech</option>
-                                <option value="Startup">Growth Startups</option>
-                                <option value="Enterprise">Traditional Enterprise</option>
-                            </select>
+                    <fieldset id="panelSaved" aria-labelledby="btnTabSaved" data-motion-panel {% if source != 'saved' %}hidden disabled{% endif %}>
+                        <input type="hidden" name="saved_resume_id" id="savedResumeIdInput" value="{{ saved_resumes[0].id if saved_resumes else 0 }}">
+                        <div id="savedResumesList">
+                            {% for r in saved_resumes %}
+                            <div class="review-saved" id="savedCard{{ r.id }}">
+                                <label>
+                                    <input type="radio" name="savedRadio" value="{{ r.id }}" {% if loop.first %}checked{% endif %}
+                                           data-role="{{ r.target_role or '' }}" onchange="selectSavedResume(this)">
+                                    <span>
+                                        <strong>{{ r.title }}</strong>
+                                        <small>{{ 'LaTeX' if r.resume_type == 'latex' else 'PDF' }}{% if r.is_sample %} · Sample{% elif r.target_role %} · {{ r.target_role }}{% endif %}</small>
+                                    </span>
+                                </label>
+                                {% if not r.is_sample %}
+                                <button type="button" class="review-text-btn" data-title="{{ r.title }}"
+                                        onclick="deleteSavedResume(event, {{ r.id|int }}, this.dataset.title)"
+                                        aria-label="Delete saved resume {{ r.title }}">Delete</button>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
                         </div>
-                        <div class="rr-field">
-                            <label for="job_link">Job link (optional)</label>
-                            <input type="url" id="job_link" name="job_link" placeholder="https://linkedin.com/jobs/view/12345">
+                        <div id="savedEmptyState" {% if saved_resumes %}hidden{% endif %}>
+                            <p>No saved resumes yet. Save one when you upload a file or paste LaTeX.</p>
+                            <button type="button" class="review-text-btn" onclick="loadSampleResumeTemplate()">Load sample resume</button>
                         </div>
+                        <button type="button" class="review-text-btn" onclick="clearSavedResumeSelection()">Choose another file →</button>
+                    </fieldset>
+                    <p id="resumeFormMessage" class="review-error" role="alert" hidden></p>
+                </section>
+                <section class="review-target" aria-labelledby="target-heading">
+                    <h2 id="target-heading">Target job</h2>
+                    <div>
+                        <div class="review-between">
+                            <label for="target_role">Target role</label>
+                            <small id="resumeDraftStatus" aria-live="polite"></small>
+                        </div>
+                        <input id="target_role" type="text" name="target_role" aria-describedby="resumeDraftStatus"
+                               value="{{ memory.target_role if memory else '' }}" placeholder="e.g. Backend engineer">
                     </div>
-
-                    <div class="rr-field" style="margin-top:14px;">
-                        <label for="job_description">Or paste Job description</label>
-                        <textarea id="job_description" name="job_description" rows="5"
-                            placeholder="Paste the full job description to improve alignment, benchmark quality, and keyword suggestions."></textarea>
+                    <div>
+                        <label for="job_description">Job description <small>Optional</small></label>
+                        <textarea id="job_description" name="job_description" rows="4"
+                                  placeholder="Paste the job description to check for missing skills and keywords."></textarea>
                     </div>
-                </div>
-            </details>
-
-            {% if can_review %}
-            <div class="rr-actions">
-                <button type="submit" class="rr-submit" id="submitReviewBtn">Run Role Review &rarr;</button>
+                    <div>
+                        <label for="job_link">Or use a job link <small>Optional</small></label>
+                        <input type="url" id="job_link" name="job_link" placeholder="https://…">
+                    </div>
+                    <details class="review-options">
+                        <summary>More options <small>Seniority, region, company tier</small></summary>
+                        <div class="review-options-body">
+                            <div>
+                                <label for="seniority">Seniority</label>
+                                <select id="seniority" name="seniority">
+                                    <option value="">Select level</option>
+                                    <option>Intern</option>
+                                    <option>Entry-Level</option>
+                                    <option>Mid-Level</option>
+                                    <option>Senior</option>
+                                    <option>Lead</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="region">Region</label>
+                                <select id="region" name="region">
+                                    <option value="US">US</option>
+                                    <option value="India">India</option>
+                                    <option value="EU">EU</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="company_tier">Company tier</label>
+                                <select id="company_tier" name="company_tier">
+                                    <option value="General">General</option>
+                                    <option value="FAANG">FAANG / Big Tech</option>
+                                    <option value="Startup">Growth Startups</option>
+                                    <option value="Enterprise">Traditional Enterprise</option>
+                                </select>
+                            </div>
+                        </div>
+                    </details>
+                </section>
             </div>
-            {% if user_plan != 'premium' %}
-            <p class="rr-plan-note">Free plan: {% if resume_quota and resume_quota.remaining is defined %}{{ resume_quota.remaining }} review{{ '' if resume_quota.remaining == 1 else 's' }} remaining today.{% else %}Your daily review allowance applies.{% endif %} Premium unlocks higher limits and exports. <a href="/pricing">See plans</a></p>
-            {% endif %}
-            <p id="resumeFormMessage" class="rr-form-message" role="alert" hidden></p>
+            <div class="review-footer">
+                {% if can_review %}
+                    {% if user_plan != 'premium' %}
+                    <p>{% if resume_quota and resume_quota.remaining is defined %}{{ resume_quota.remaining }} review{{ '' if resume_quota.remaining == 1 else 's' }} left today{% else %}Daily review limit applies{% endif %} · <a href="/pricing">See plans</a></p>
+                    {% endif %}
+                    <button type="submit" class="review-primary" id="submitReviewBtn">Review my resume <span aria-hidden="true">→</span></button>
+                {% else %}
+                    <p>Check your match for the role and see which bullets to rewrite.</p>
+                    <a href="/login" class="review-primary">Sign in to run review <span aria-hidden="true">→</span></a>
+                {% endif %}
+            </div>
+        {% if can_review %}
         </form>
-            {% else %}
-            <div class="rr-actions" style="display:flex; flex-wrap:wrap; gap:10px;">
-                <a href="/resume/demo" class="btn-secondary" style="text-decoration:none;">View sample report</a>
-                <a href="/login" class="rr-submit" style="text-decoration:none;">Sign in to run review &rarr;</a>
-            </div>
+        {% else %}
         </div>
-        <section class="rr-form" aria-labelledby="match-guide">
+        <section class="review-guide" aria-labelledby="match-guide">
             <h2 id="match-guide">How to read your ATS score</h2>
             <p>Sign in to check your resume within the free daily limit. The score estimates how well your resume matches the role. Employers use different screening criteria.</p>
-            <p>If a job asks for API testing and your bullet says “Worked on backend quality,” describe the test you actually wrote. For example, “Added Python tests for expired tokens and verified that the API rejected each request.” Only include work you can explain.</p>
+            <p>If a job asks for API testing, replace “Worked on backend quality” with a specific example of a test you wrote. Only include work you can explain.</p>
+            <blockquote>Added Python tests for expired tokens and verified that the API rejected each request.</blockquote>
             <p>Use the <a href="/roadmap/python-developer">Python developer roadmap</a> to spot skills to learn, then try <a href="/interview">AI mock interview practice</a> to explain a project in your own words.</p>
         </section>
-            {% endif %}
+        {% endif %}
     </div>
 </section>
 
@@ -629,70 +226,34 @@
 {% endif %}
 
 <script>
-    // Switch input tabs (saved, latex, file)
     function switchResumeSource(source) {
         document.getElementById('sourceTypeInput').value = source;
-
-        // Toggle buttons
-        const btnSaved = document.getElementById('btnTabSaved');
-        const btnLatex = document.getElementById('btnTabLatex');
-        const btnFile = document.getElementById('btnTabFile');
-        if (btnSaved) btnSaved.classList.remove('active');
-        if (btnLatex) btnLatex.classList.remove('active');
-        if (btnFile) btnFile.classList.remove('active');
-
-        // Toggle panels
-        const panelSaved = document.getElementById('panelSaved');
-        const panelLatex = document.getElementById('panelLatex');
-        const panelFile = document.getElementById('panelFile');
-        if (panelSaved) panelSaved.classList.remove('active');
-        if (panelLatex) panelLatex.classList.remove('active');
-        if (panelFile) panelFile.classList.remove('active');
-
-        if (source === 'saved' && panelSaved) {
-            if (btnSaved) btnSaved.classList.add('active');
-            panelSaved.classList.add('active');
-        } else if (source === 'latex') {
-            if (btnLatex) btnLatex.classList.add('active');
-            panelLatex.classList.add('active');
-        } else if (source === 'file') {
-            if (btnFile) btnFile.classList.add('active');
-            panelFile.classList.add('active');
-        }
+        document.querySelectorAll('.review-methods button').forEach(button => {
+            const active = button.dataset.source === source;
+            button.setAttribute('aria-pressed', String(active));
+            const panel = document.getElementById(button.getAttribute('aria-controls'));
+            panel.hidden = panel.disabled = !active;
+        });
+        showResumeFormMessage('');
     }
 
-    // Select a saved resume card
-    function selectSavedResume(id, targetRole) {
-        document.getElementById('savedResumeIdInput').value = id;
-        document.querySelectorAll('.rr-saved-card').forEach(c => c.classList.remove('selected'));
-        const card = document.getElementById('savedCard' + id);
-        if (card) {
-            card.classList.add('selected');
-            const radio = card.querySelector('input[type="radio"]');
-            if (radio) radio.checked = true;
-        }
-        const roleInput = document.getElementById('target_role');
-        if (targetRole && roleInput && !roleInput.value.trim()) {
-            roleInput.value = targetRole;
-        }
+    function selectSavedResume(radio) {
+        document.getElementById('savedResumeIdInput').value = radio.value;
+        const role = document.getElementById('target_role');
+        if (!role.value.trim()) role.value = radio.dataset.role || '';
+        showResumeFormMessage('');
     }
 
-    // Clear saved resume selection (None option)
     function clearSavedResumeSelection() {
-        const input = document.getElementById('savedResumeIdInput');
-        if (input) input.value = '';
-        document.querySelectorAll('.rr-saved-card').forEach(c => c.classList.remove('selected'));
-        const noneCard = document.getElementById('savedCardNone');
-        if (noneCard) {
-            noneCard.classList.add('selected');
-            const radio = noneCard.querySelector('input[type="radio"]');
-            if (radio) radio.checked = true;
-        }
+        document.getElementById('savedResumeIdInput').value = '0';
+        document.querySelectorAll('[name="savedRadio"]').forEach(radio => radio.checked = false);
+        switchResumeSource('file');
+        document.getElementById('btnTabFile').focus();
     }
 
     // Sample authentic LaTeX resume template
     {% raw %}
-    const SAMPLE_LATEX_TEMPLATE = `\documentclass[a4paper,9.5pt]{article}
+    const SAMPLE_LATEX_TEMPLATE = `\\documentclass[a4paper,9.5pt]{article}
 
 % -------------------------
 % Layout
@@ -871,64 +432,58 @@
     }
 
     function onResumeFileSelected(input) {
-        const file = input && input.files ? input.files[0] : null;
-        const label = document.getElementById('resumeFileLabel');
-        if (!file) return;
-        if (file.size > 10 * 1024 * 1024) { showResumeFormMessage('Please choose a file smaller than 10MB.'); input.value = ''; return; }
-        const allowed = ['application/pdf', 'text/plain', 'application/x-tex'];
-        const extOk = /\.(pdf|tex)$/i.test(file.name);
-        if (!extOk && !allowed.includes(file.type)) { showResumeFormMessage('Please upload a PDF or LaTeX file.'); input.value = ''; return; }
-        showResumeFormMessage('');
-        if (label) label.textContent = file.name;
+        const file = input.files[0];
         const zone = document.getElementById('resumeDropZone');
-        if (zone) zone.classList.add('rr-dropzone-active');
+        let error = '';
+        if (file && file.size > 10 * 1024 * 1024) error = 'Choose a file of 10 MB or less.';
+        else if (file && !/\.(pdf|tex)$/i.test(file.name)) error = 'Choose a PDF or .tex file.';
+        if (error) input.value = '';
+        const ready = file && !error;
+        zone.classList.toggle('has-file', Boolean(ready));
+        document.getElementById('resumeFileLabel').textContent = ready ? file.name : 'Drop your resume here';
+        zone.querySelector('.review-browse').textContent = ready ? 'Replace file' : 'Browse files';
+        showResumeFormMessage(error);
     }
 
     function showResumeFormMessage(message) {
         const box = document.getElementById('resumeFormMessage');
-        if (!box) return;
-        box.textContent = message || '';
+        box.textContent = message;
         box.hidden = !message;
     }
+
     function handleResumeDrop(e) {
         e.preventDefault();
+        e.currentTarget.classList.remove('dragging');
+        if (!e.dataTransfer.files.length) return;
         const input = document.getElementById('file');
-        if (input && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; onResumeFileSelected(input); }
+        input.files = e.dataTransfer.files;
+        onResumeFileSelected(input);
     }
 
-    // Delete a saved resume
-    async function deleteSavedResume(e, id, title) {
-        e.stopPropagation();
-        if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
-
+    async function deleteSavedResume(event, id, title) {
+        if (!confirm(`Delete “${title}” from your saved resumes?`)) return;
+        const button = event.currentTarget;
+        button.disabled = true;
         try {
             const res = await fetch(`/resume/saved/${id}/delete`, {
-                method: 'POST',
-                headers: { 'Accept': 'application/json' }
+                method: 'POST', headers: { 'Accept': 'application/json' }
             });
-            const card = document.getElementById('savedCard' + id);
-            if (card) {
-                card.style.opacity = '0.3';
-                card.remove();
+            if (!res.ok || (await res.json()).status !== 'success') throw new Error();
+            document.getElementById('savedCard' + id).remove();
+            const remaining = document.querySelectorAll('[name="savedRadio"]');
+            document.getElementById('savedCountBadge').textContent = remaining.length;
+            document.getElementById('savedEmptyState').hidden = remaining.length > 0;
+            const selected = document.getElementById('savedResumeIdInput');
+            if (selected.value === String(id)) {
+                selected.value = '0';
+                if (remaining.length) {
+                    remaining[0].checked = true;
+                    selected.value = remaining[0].value;
+                }
             }
-            const remaining = document.querySelectorAll('.rr-saved-card');
-            const badge = document.getElementById('savedCountBadge');
-            if (badge) badge.textContent = remaining.length;
-
-            if (remaining.length === 0) {
-                const emptyState = document.getElementById('savedEmptyState');
-                const list = document.getElementById('savedResumesList');
-                const help = document.getElementById('savedHelpText');
-                if (emptyState) emptyState.style.display = 'block';
-                if (list) list.style.display = 'none';
-                if (help) help.style.display = 'none';
-                document.getElementById('savedResumeIdInput').value = '0';
-            } else {
-                const firstId = remaining[0].id.replace('savedCard', '');
-                selectSavedResume(firstId, '');
-            }
-        } catch (err) {
-            alert('Failed to delete saved resume. Please try again.');
+        } catch {
+            button.disabled = false;
+            showResumeFormMessage('Could not delete this resume. Please try again.');
         }
     }
 
@@ -944,7 +499,7 @@
             const saved = JSON.parse(localStorage.getItem(draftKey) || '{}');
             draftFields.forEach(function(id) {
                 const field = document.getElementById(id);
-                if (field && !field.value && saved[id]) field.value = saved[id];
+                if (field && saved[id] && (!field.value || field.tagName === 'SELECT')) field.value = saved[id];
             });
             if (Object.keys(saved).length && draftStatus) draftStatus.textContent = 'Draft restored';
         } catch (err) {}
@@ -954,74 +509,51 @@
             field.addEventListener('input', function() {
                 const draft = {};
                 draftFields.forEach(function(key) { const el = document.getElementById(key); if (el && el.value) draft[key] = el.value; });
-                try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch (err) {}
+                try { localStorage.setItem(draftKey, JSON.stringify(draft)); } catch (err) { return; }
                 if (draftStatus) draftStatus.textContent = 'Draft saved';
             });
         });
 
+        const submit = document.getElementById('submitReviewBtn');
+        let timer;
+        window.addEventListener('pageshow', function () {
+            clearInterval(timer);
+            loader.hidden = true;
+            submit.disabled = false;
+            form.removeAttribute('aria-busy');
+        });
         form.addEventListener("submit", function (e) {
             showResumeFormMessage('');
             const source = document.getElementById('sourceTypeInput').value;
 
-            // Copy active resume title and save checkbox into main submission fields
-            let title = "";
-            let save = "";
-            if (source === 'latex') {
-                const code = document.getElementById('latexCode').value.trim();
-                if (!code) {
-                    showResumeFormMessage('Please paste your LaTeX code before running the review.');
-                    e.preventDefault();
-                    return;
-                }
-                title = document.getElementById('resumeTitleLatex').value;
-                save = document.getElementById('saveResumeLatex').checked ? '1' : '';
-            } else if (source === 'file') {
-                const fileInput = document.getElementById('file');
-                if (!fileInput.files || fileInput.files.length === 0) {
-                    showResumeFormMessage('Please attach a PDF or .tex file.');
-                    e.preventDefault();
-                    return;
-                }
-                title = document.getElementById('resumeTitleFile').value;
-                save = document.getElementById('saveResumeFile').checked ? '1' : '';
-            } else if (source === 'saved') {
-                const savedId = document.getElementById('savedResumeIdInput').value;
-                if (!savedId || savedId === '0') {
-                    showResumeFormMessage('Please select a saved resume.');
-                    e.preventDefault();
-                    return;
-                }
+            let error;
+            if (source === 'latex' && !document.getElementById('latexCode').value.trim()) {
+                error = 'Paste your LaTeX code before running the review.';
+            } else if (source === 'file' && !document.getElementById('file').files.length) {
+                error = 'Please attach a PDF or .tex file.';
+            } else if (source === 'saved' && !Number(document.getElementById('savedResumeIdInput').value)) {
+                error = 'Please select a saved resume.';
+            }
+            if (error) {
+                e.preventDefault();
+                showResumeFormMessage(error);
+                document.getElementById('resumeFormMessage').scrollIntoView({block: 'nearest'});
+                return;
             }
 
-            // Append title & save inputs
-            let hTitle = document.getElementById('hiddenTitleInput');
-            if (!hTitle) {
-                hTitle = document.createElement('input');
-                hTitle.type = 'hidden';
-                hTitle.name = 'resume_title';
-                hTitle.id = 'hiddenTitleInput';
-                form.appendChild(hTitle);
-            }
-            hTitle.value = title;
-
-            let hSave = document.getElementById('hiddenSaveInput');
-            if (!hSave) {
-                hSave = document.createElement('input');
-                hSave.type = 'hidden';
-                hSave.name = 'save_resume';
-                hSave.id = 'hiddenSaveInput';
-                form.appendChild(hSave);
-            }
-            hSave.value = save;
-
+            form.setAttribute('aria-busy', 'true');
+            submit.disabled = true;
             loader.hidden = false;
             const steps = loader.querySelectorAll('.rr-loader-step');
             const progressBar = document.getElementById('resumeProgressBar');
             const progressTrack = loader.querySelector('.rr-progress');
             let step = 0;
+            steps.forEach((item, index) => item.classList.toggle('active', index === 0));
+            document.getElementById('resumeLoaderText').textContent = steps[0].textContent + '...';
+            progressTrack.setAttribute('aria-valuenow', '8');
             if (progressBar) progressBar.style.width = '8%';
-            window.setInterval(function() {
-                if (step >= steps.length - 1) return;
+            timer = window.setInterval(function() {
+                if (step >= steps.length - 1) return clearInterval(timer);
                 steps[step].classList.remove('active');
                 step += 1;
                 steps[step].classList.add('active');
