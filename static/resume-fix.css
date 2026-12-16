@@ -1,6 +1,6 @@
 /* The editor shares its palette with the form and report in resume-review.css. */
-.rf-wrap ::selection { background: rgba(255, 102, 84, 0.22); }
-.rf-wrap { -webkit-tap-highlight-color: rgba(255, 102, 84, 0.18); }
+.rf-wrap ::selection { background: color-mix(in srgb, var(--review-red) 22%, transparent); }
+.rf-wrap { -webkit-tap-highlight-color: color-mix(in srgb, var(--review-red) 18%, transparent); }
 html:root .rf-wrap :focus-visible,
 html:root .rf-wrap textarea:focus {
   outline: 2px solid var(--ring) !important;
@@ -71,12 +71,12 @@ html:root .rf-wrap textarea:focus {
   color: var(--ink) !important;
 }
 .rf-wrap :is(.rf-split-compile, .rf-btn-primary) {
-  background: var(--coral);
+  background: var(--review-red);
   border-color: transparent;
-  color: var(--on-coral) !important;
+  color: var(--on-red) !important;
   padding-inline: 17px;
 }
-.rf-wrap :is(.rf-split-compile, .rf-btn-primary):hover { background: var(--coral-hover); color: var(--on-coral) !important; }
+.rf-wrap :is(.rf-split-compile, .rf-btn-primary):hover { background: var(--review-red-hover); color: var(--on-red) !important; }
 .rf-wrap button:disabled {
   color: var(--muted) !important;
   background: var(--inset);
@@ -322,7 +322,7 @@ body:has(.rf-expanded) { overflow: hidden; }
 .rf-review-card textarea { line-height: 1.55; }
 .rf-wrap-tools, #advancedTools { flex-wrap: wrap; }
 .rf-editable { cursor: text; }
-[data-view="visual"] .rf-editable:hover { background: #fff3ed; outline: 1px solid #ed9c86; }
+[data-view="visual"] .rf-editable:hover { background: #fff4f4; outline: 1px solid var(--review-red); }
 .rf-edit-line {
   display:block;
   width:100%;
