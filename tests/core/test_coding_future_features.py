@@ -1,6 +1,10 @@
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 import db.backend as db
+from main import app
+from routers import coding
 from services.coding import coding_platform
 
 
@@ -12,6 +16,27 @@ def _set_temp_sqlite(tmp_path: Path) -> Path:
     coding_platform.reset_submission_ts_cache()
     coding_platform.init_coding_tables()
     return db_path
+
+
+def test_guest_progress_survives_refresh_and_repeated_polling(tmp_path, monkeypatch):
+    _set_temp_sqlite(tmp_path)
+    monkeypatch.setattr(coding, "CODING_ASYNC_JUDGE", True)
+    guest = TestClient(app)
+    response = guest.post("/coding/api/submit", data={
+        "problem_id": "reverse-string",
+        "language": "python",
+        "code": "def solve(input_data):\n    return input_data.strip()[::-1]\n",
+    })
+    job_id = response.json()["judge_job"]["job_id"]
+    for _ in range(2):
+        progress = guest.get(f"/coding/judge-status/{job_id}").json()
+        assert progress["solved_count"] == 1
+        assert len(progress["timeline"]) == 1
+        assert progress["timeline"][0]["status"] == "Accepted"
+    editor = guest.get("/coding?problem=reverse-string").text
+    assert 'id="lcSolvedCount">1</strong>' in editor
+    assert "SUBMIT · Accepted" in editor
+    assert TestClient(app).get(f"/coding/judge-status/{job_id}").status_code == 404
 
 
 def test_judge_queue_and_timeline(tmp_path):

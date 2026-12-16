@@ -1,0 +1,48 @@
+{% macro icon(name, size=17) -%}
+{% set shapes = {
+  'calendar': 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
+  'code': 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  'arrow': 'M4 12h16m-6-6 6 6-6 6',
+  'back': 'M20 12H4m6 6-6-6 6-6',
+  'shuffle': 'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-4c1-2 2-4 5-4h2m-3-3 3 3-3 3',
+  'bookmark': 'M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4Z',
+  'clock': 'M21 13a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 1h4m-2 7v5l3 2M19 6l2-2',
+  'run': 'M6 4v16l13-8Z',
+  'hint': 'M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm1 3h4',
+  'expand': 'M14 4h6v6M4 14v6h6M4 20l6-6m4-4 6-6',
+  'reset': 'M3 4v6h6M4 10a8 8 0 1 1 1 7',
+  'format': 'M4 5h16M9 10h11M9 15h7M4 20h16M3 10l3 2.5L3 15',
+  'settings': 'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  'down': 'm6 9 6 6 6-6'
+} %}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ shapes[name] }}"/></svg>
+{%- endmacro %}
+
+{% macro plan_art(slug) %}
+<svg class="cp-plan-art" viewBox="0 0 68 60" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true">
+  {% if slug == 'top-interview' %}
+  <path d="m6 36 28 15 28-15M6 44l28 15 28-15" opacity=".42"/>
+  <path d="m6 27 28 15 28-15v5L34 47 6 32Z" fill="currentColor" fill-opacity=".24"/>
+  <path d="M6 19 34 4l28 15-28 15Z" fill="currentColor" fill-opacity=".12"/>
+  <path d="m25 18 9 5 10-9" stroke-width="3"/>
+  {% elif slug == 'easy-starter' %}
+  <path d="m7 39 27 15 27-15M7 34l27 15 27-15" opacity=".36"/>
+  <path d="m7 28 14-8 14 8-14 8Z M21 20v-8l14 8v8M21 12l14-8 14 8-14 8 M21 36v8L7 36v-8m14 8 14-8 14 8-14 8Z" fill="currentColor" fill-opacity=".12"/>
+  <path d="m35 20 14-8v16l-14 8v-8Zm0 24 14-8v7l-14 8Z" fill="currentColor" fill-opacity=".48"/>
+  {% elif slug == 'graphs-dp' %}
+  <path d="m34 11 20 13v21L34 55l-21-10V24Z" opacity=".4" stroke-dasharray="3 4"/>
+  <path d="M13 45V24l21-13 20 13v21M13 24l21 13 20-13"/>
+  {% for x,y in [(34,11),(13,24),(54,24),(13,45),(34,37),(54,45)] %}
+  <circle cx="{{ x }}" cy="{{ y }}" r="5.5" fill="{{ 'currentColor' if loop.first or loop.index == 5 else 'var(--paper)' }}"/>
+  {% endfor %}
+  {% elif slug == 'arrays-window' %}
+  <path d="m4 36 18 10 42-23M4 43l18 10 42-23" opacity=".4"/>
+  <path d="M4 21 18 14 36 24 22 31Zm0 0v9l18 10 14-7v-9m-14 7v9M32 21l14-7 18 10-14 7Zm18 10v9l14-7v-9" fill="currentColor" fill-opacity=".12"/>
+  <path d="m18 12 14-7 18 10-14 7Zm0 0v12l18 10 14-7V15m-14 7v12" fill="currentColor" fill-opacity=".54"/>
+  {% else %}
+  <path d="m5 41 16 9 42-23M5 47l16 9 42-23" opacity=".36"/>
+  <path d="m6 32 14 8 14-8-14-8Zm14 8v6l14-8v-6M20 24v-6l14-8 14 8-14 8-14-8m14 8v6l14-8v-6" fill="currentColor" fill-opacity=".16"/>
+  <path d="M48 24V3l13 5-13 5" fill="currentColor" fill-opacity=".7"/>
+  {% endif %}
+</svg>
+{% endmacro %}

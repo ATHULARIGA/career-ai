@@ -3,605 +3,13 @@
 {% block canonical %}{{ PUBLIC_BASE_URL }}/coding{% if not problem.custom %}/problems/{{ problem.id }}{% endif %}{% endblock %}
 
 {% block extra_head %}
-<style>
-/* ── LeetCode-Style 3-Pane Coding Workspace ── */
-.lc-page {
-  max-width: 1520px;
-  margin: 0 auto;
-  padding: 10px 12px 32px;
-}
-.lc-topbar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  margin-bottom: 8px;
-}
-.theme-dark .lc-topbar {
-  background: #1e1d1c;
-  border-color: #333230;
-}
-.lc-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.lc-topbar-center {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-}
-.theme-dark .lc-topbar-center {
-  background: #141312;
-  border-color: #333230;
-}
-.lc-topbar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-@media (max-width: 980px) {
-  .lc-topbar {
-    grid-template-columns: 1fr;
-  }
-  .lc-topbar-center {
-    justify-self: start;
-  }
-  .lc-topbar-right {
-    justify-content: flex-start;
-  }
-}
-.lc-btn-run {
-  padding: 6px 14px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.theme-dark .lc-btn-run {
-  background: #2b2a28;
-  border-color: #3f3e3b;
-  color: #f5f5f4;
-}
-.lc-btn-submit {
-  padding: 6px 16px;
-  border-radius: 6px;
-  border: 1px solid #16a34a;
-  background: rgba(44, 190, 96, 0.14);
-  color: #15803d;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.theme-dark .lc-btn-submit {
-  background: rgba(44, 190, 96, 0.18);
-  border-color: rgba(44, 190, 96, 0.45);
-  color: #2cbe60;
-}
-.lc-btn-subtle {
-  padding: 6px 11px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #475569;
-  font-size: 0.83rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.theme-dark .lc-btn-subtle {
-  color: #b8b5b2;
-}
-.lc-btn-subtle:hover {
-  background: rgba(148, 163, 184, 0.14);
-}
-.lc-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-.theme-dark .lc-back-link {
-  background: #1a1918;
-  border-color: #4a4845;
-  color: #f5f5f4;
-}
-.lc-select {
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: 0.86rem;
-  font-weight: 600;
-}
-.theme-dark .lc-page .lc-select {
-  background: #1a1918 !important;
-  border-color: #4a4845 !important;
-  color: #f5f5f4 !important;
-}
-.lc-kpi-pill {
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
-}
-.theme-dark .lc-kpi-pill {
-  background: #1a1918;
-  color: #d5d3d1;
-  border-color: #3c3a38;
-}
-.lc-workspace {
-  display: grid;
-  grid-template-columns: minmax(320px, var(--lc-left-w, 47%)) 6px minmax(380px, 1fr);
-  gap: 0;
-  align-items: start;
-}
-.lc-resizer {
-  width: 6px;
-  height: 100%;
-  min-height: 520px;
-  cursor: col-resize;
-  border-radius: 4px;
-  transition: background 0.15s;
-}
-.lc-resizer:hover,
-.lc-resizer.dragging {
-  background: rgba(255, 75, 75, 0.45);
-}
-@media (max-width: 980px) {
-  .lc-workspace {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .lc-resizer {
-    display: none;
-  }
-}
-.lc-card {
-  border-radius: 10px;
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
-  overflow: hidden;
-}
-.theme-dark .lc-card {
-  background: #252423;
-  border-color: #3c3a38;
-}
-.lc-left-card {
-  display: flex;
-  flex-direction: column;
-  max-height: 780px;
-}
-.lc-tabbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
-  flex-wrap: wrap;
-}
-.theme-dark .lc-tabbar {
-  background: #1f1e1d;
-  border-bottom-color: #3c3a38;
-}
-.lc-tabbar-tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.lc-tab-btn {
-  padding: 6px 12px;
-  border-radius: 7px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #475569;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.lc-tab-btn.active {
-  background: #ffffff;
-  color: #0f172a;
-  border-color: #cbd5e1;
-}
-.theme-dark .lc-tab-btn {
-  color: #a8a5a2;
-}
-.theme-dark .lc-tab-btn.active {
-  background: #2f2e2c;
-  color: #f5f5f4;
-  border-color: #4a4845;
-}
-.lc-left-body {
-  padding: 18px 20px;
-  overflow-y: auto;
-}
-.lc-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.lc-title-row h1 {
-  margin: 0;
-  font-size: 1.38rem;
-  line-height: 1.25;
-}
-.lc-badges {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: 14px;
-}
-.lc-diff {
-  font-size: 0.76rem;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-.lc-easy { background: rgba(0, 184, 163, 0.14); color: #00b8a3; }
-.lc-medium { background: rgba(255, 192, 30, 0.14); color: #ffc01e; }
-.lc-hard { background: rgba(255, 55, 95, 0.14); color: #ff375f; }
-.lc-tag {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
-}
-.theme-dark .lc-tag {
-  background: #2c2b29;
-  color: #d5d3d1;
-  border: 1px solid #3c3a38;
-}
-.lc-desc {
-  font-size: 0.94rem;
-  line-height: 1.68;
-  white-space: pre-line;
-  margin: 0 0 20px;
-}
-.lc-ex-block {
-  margin-bottom: 14px;
-  padding: 2px 0 2px 14px;
-  border-left: 2px solid #cbd5e1;
-}
-.theme-dark .lc-ex-block {
-  border-left-color: #4a4845;
-}
-.lc-ex-pre {
-  margin: 6px 0 0;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.lc-constraint-code {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.82rem;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-}
-.theme-dark .lc-constraint-code {
-  background: #2c2b29;
-  border-color: #3c3a38;
-  color: #e7e5e4;
-}
-.lc-editor-status {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px 12px;
-  font-size: 0.76rem;
-  color: var(--ui-text-muted);
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
-.theme-dark .lc-editor-status {
-  background: #1f1e1d;
-  border-top-color: #333230;
-}
-.lc-right-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.lc-ace {
-  width: 100%;
-  height: 360px;
-}
-.theme-dark .lc-ace .ace_editor,
-.theme-dark .lc-ace .ace_gutter {
-  background-color: #1e1d1c !important;
-}
-.theme-dark .lc-ace .ace_gutter {
-  color: #6b6865 !important;
-}
-.lc-subbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 12px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
-}
-.theme-dark .lc-subbar {
-  background: #1e1d1c;
-  border-bottom-color: #2e2d2b;
-}
-.lc-lang-ghost {
-  border: 0 !important;
-  background: transparent !important;
-  color: inherit !important;
-  font-size: 0.84rem;
-  font-weight: 600;
-  padding: 3px 6px;
-  cursor: pointer;
-}
-.lc-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 0;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  font-size: 0.92rem;
-}
-.lc-icon-btn:hover {
-  background: rgba(148, 163, 184, 0.14);
-  color: #0f172a;
-}
-.theme-dark .lc-icon-btn {
-  color: #93908d;
-}
-.theme-dark .lc-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #f5f5f4;
-}
-.lc-console-body {
-  padding: 14px 16px;
-}
-.lc-verdict-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.lc-verdict-title {
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-.lc-verdict-ok { color: #10b981; }
-.lc-verdict-bad { color: #ef4444; }
-.lc-case-pills {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.lc-case-pill {
-  padding: 5px 12px;
-  border-radius: 7px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.lc-case-pill.active {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
-}
-.theme-dark .lc-case-pill {
-  background: #1a1918;
-  border-color: #3c3a38;
-  color: #d5d3d1;
-}
-.theme-dark .lc-case-pill.active {
-  background: #2f2e2c;
-  color: #ffffff;
-  border-color: #ff4b4b;
-}
-.lc-io-box {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 8px;
-}
-.theme-dark .lc-io-box {
-  background: #1a1918;
-  border-color: #3c3a38;
-}
-.lc-io-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--ui-text-muted);
-  margin-bottom: 3px;
-}
-.lc-textarea {
-  width: 100%;
-  padding: 9px 11px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.85rem;
-  box-sizing: border-box;
-}
-.theme-dark .lc-page .lc-textarea {
-  background: #1a1918 !important;
-  border-color: #4a4845 !important;
-  color: #f5f5f4 !important;
-}
-.lc-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  margin-right: 6px;
-}
-.lc-dot-ok { background: #10b981; }
-.lc-dot-bad { background: #ef4444; }
-/* ── Layouts Popover & Modes ── */
-.lc-layout-wrap { position: relative; display: inline-flex; }
-.lc-layout-menu {
-  display: none;
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 280px;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16);
-  z-index: 60;
-}
-.theme-dark .lc-layout-menu {
-  background: #252423;
-  border-color: #3c3a38;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
-}
-.lc-layout-menu.open { display: block; }
-.lc-layout-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 10px;
-}
-.lc-layout-opt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 8px;
-  border: 1.5px solid #e2e8f0;
-  background: #f8fafc;
-  color: inherit;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.lc-layout-opt.active { border-color: #2cbe60; }
-.theme-dark .lc-layout-opt { background: #1a1918; border-color: #3c3a38; }
-.theme-dark .lc-layout-opt.active { border-color: #2cbe60; }
-.lc-layout-thumb {
-  width: 100%;
-  height: 44px;
-  display: grid;
-  gap: 3px;
-}
-.lc-thumb-box { background: #cbd5e1; border-radius: 3px; }
-.theme-dark .lc-thumb-box { background: #3c3a38; }
-.lc-focus-btn {
-  width: 100%;
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f1f5f9;
-  color: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.theme-dark .lc-focus-btn { background: #2f2e2c; border-color: #4a4845; }
-.theme-dark .lc-focus-btn.active { border-color: #2cbe60; color: #2cbe60; }
-
-/* Layout Mode Variants */
-.lc-workspace.layout-leet {
-  grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.15fr) minmax(300px, 0.95fr);
-  gap: 10px;
-}
-.lc-workspace.layout-leet .lc-resizer { display: none; }
-.lc-workspace.layout-leet .lc-right-stack { display: contents; }
-.lc-workspace.layout-leet #lcEditorCard .lc-ace { height: 640px; }
-.lc-workspace.layout-leet #lcConsoleCard { max-height: 780px; overflow-y: auto; }
-@media (max-width: 1120px) {
-  .lc-workspace.layout-leet { grid-template-columns: 1fr; }
-  .lc-workspace.layout-leet .lc-right-stack { display: flex; }
-}
-.lc-workspace.layout-stacked {
-  grid-template-columns: 1fr;
-  gap: 12px;
-}
-.lc-workspace.layout-stacked .lc-resizer { display: none; }
-.lc-workspace.layout-stacked .lc-left-card { max-height: 360px; }
-.lc-workspace.layout-focus {
-  grid-template-columns: 1fr;
-}
-.lc-workspace.layout-focus .lc-left-card,
-.lc-workspace.layout-focus .lc-resizer { display: none; }
-.lc-workspace.layout-focus #lcEditorCard .lc-ace { height: 430px; }
-.lc-page .cp-tab-panel { display: none; }
-.lc-page .cp-tab-panel.active { display: block; }
-.lc-err-box {
-  padding: 12px 14px;
-  border-radius: 8px;
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.84rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-  margin-bottom: 12px;
-}
-.theme-dark .lc-err-box {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.4);
-  color: #fca5a5;
-}
-</style>
+<link rel="stylesheet" href="/static/coding-practice.css?v=1">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=1">
 {% endblock %}
 
 {% block content %}
-<section class="lc-page">
+{% from "_practice_icons.html" import icon %}
+<section class="practice lc-page">
   <form id="editorForm" method="post" action="/coding/run">
     <input type="hidden" name="problem_id" value="{{ selected_problem_id }}">
     <input type="hidden" name="code" id="codeField" value="{{ code|e }}">
@@ -612,7 +20,6 @@
     <p class="al-error cp-alert-inline" style="margin-bottom:10px;">{{ premium_notice }} <a href="/pricing">Upgrade</a></p>
     {% endif %}
 
-    <!-- Slim LeetCode-style Top Action Bar -->
     {% set ns = namespace(cur_idx=0) %}
     {% for p in problems %}
       {% if p.id == selected_problem_id %}{% set ns.cur_idx = loop.index0 %}{% endif %}
@@ -621,15 +28,15 @@
     {% set next_p = problems[(ns.cur_idx + 1) % (problems|length)] if problems else None %}
     <div class="lc-topbar">
       <div class="lc-topbar-left">
-        <a class="lc-back-link" href="/coding/problems">&larr; Problem List</a>
+        <a class="lc-back-link" href="/coding/problems">{{ icon('back') }} Problems</a>
         {% if prev_p and next_p %}
-        <div style="display:inline-flex; gap:4px;">
-          <a class="lc-back-link" style="padding:7px 9px;" href="/coding?problem={{ prev_p.id }}&language={{ language }}" title="Previous Problem">&lsaquo;</a>
-          <a class="lc-back-link" style="padding:7px 9px;" href="/coding?problem={{ next_p.id }}&language={{ language }}" title="Next Problem">&rsaquo;</a>
-          <button type="button" class="lc-back-link" style="padding:7px 9px; cursor:pointer;" onclick="pickRandomProblem()" title="Random Problem">&#8644;</button>
+        <div class="lc-problem-nav">
+          <a class="lc-back-link" href="/coding?problem={{ prev_p.id }}&language={{ language }}" aria-label="Previous problem" title="Previous problem">&lsaquo;</a>
+          <a class="lc-back-link" href="/coding?problem={{ next_p.id }}&language={{ language }}" aria-label="Next problem" title="Next problem">&rsaquo;</a>
+          <button type="button" class="lc-back-link" onclick="pickRandomProblem()" title="Random Problem">{{ icon('shuffle') }}</button>
         </div>
         {% endif %}
-        <select id="problem" name="problem" aria-label="Select Coding Problem" class="lc-select" style="max-width:210px;"
+        <select id="problem" name="problem" aria-label="Select Coding Problem" class="lc-select"
                 onchange="window.location.href='/coding?problem=' + encodeURIComponent(this.value) + '&language=' + encodeURIComponent(document.getElementById('language').value);">
           {% for p in problems %}
           <option value="{{ p.id }}" {% if p.id == selected_problem_id %}selected{% endif %}>
@@ -637,23 +44,18 @@
           </option>
           {% endfor %}
         </select>
-        <span class="lc-kpi-pill">Solved: <strong id="lcSolvedCount">{{ solved_count }}</strong><strong>/{{ problems|length }}</strong></span>
+      </div>
+      <div class="lc-progress">
+        <span><strong id="lcSolvedCount">{{ solved_count }}</strong> / {{ problems|length }} solved</span>
+        <span>{{ daily_goal.streak_days if daily_goal else 0 }} day streak</span>
         {% if timed_state.enabled %}
         <span id="timedStatus" class="lc-kpi-pill">{{ "Expired" if timed_state.expired else "Live" }} · {{ timed_state.duration_min }}m</span>
         <span id="timedCountdown" class="lc-kpi-pill" data-remaining="{{ timed_state.remaining_sec }}">--:--</span>
         {% endif %}
       </div>
 
-      <div class="lc-topbar-center">
-        <button id="runBtn" type="button" class="lc-btn-run">&#9654; Run</button>
-        <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% endif %}>
-          &#9729; Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
-        </button>
-        <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% endif %}>Hint</button>
-      </div>
-
       <div class="lc-topbar-right">
-        <span class="lc-kpi-pill">Streak: <strong>{{ daily_goal.streak_days if daily_goal else 0 }}d</strong></span>
+
         <select id="timed_mode" name="timed_mode" aria-label="Timed Mode" class="lc-select">
           <option value="off" {% if not timed_mode %}selected{% endif %}>Timer: Off</option>
           <option value="35" {% if timed_mode == "35" %}selected{% endif %}>35m Interview</option>
@@ -688,7 +90,7 @@
                 <div class="lc-layout-thumb" style="grid-template-columns: 1fr 1fr 1fr;">
                   <div class="lc-thumb-box"></div><div class="lc-thumb-box"></div><div class="lc-thumb-box"></div>
                 </div>
-                <span>Leet (3-Col)</span>
+                <span>Three columns</span>
               </button>
               <button type="button" class="lc-layout-opt" data-layout="stacked" onclick="setWorkspaceLayout('stacked')">
                 <div class="lc-layout-thumb" style="grid-template-rows: 1fr 1fr;">
@@ -706,10 +108,10 @@
                     <div class="lc-thumb-box"></div><div class="lc-thumb-box"></div>
                   </div>
                 </div>
-                <span>Notes Split</span>
+                <span>With notes</span>
               </button>
             </div>
-            <button type="button" id="lcFocusBtn" class="lc-focus-btn" onclick="setWorkspaceLayout('focus')">Focus Mode</button>
+            <button type="button" id="lcFocusBtn" class="lc-focus-btn" onclick="setWorkspaceLayout('focus')">Focus mode</button>
           </div>
         </div>
       </div>
@@ -721,19 +123,19 @@
       <div class="lc-card lc-left-card cp-tab-scope">
         <div class="lc-tabbar">
           <div class="lc-tabbar-tabs">
-            <button type="button" class="lc-tab-btn cp-tab-btn active" data-tab="lc-desc-tab">Description</button>
-            <button type="button" class="lc-tab-btn cp-tab-btn" data-tab="lc-editorial-tab">Editorial &amp; Review</button>
-            <button type="button" class="lc-tab-btn cp-tab-btn" data-tab="lc-subs-tab">Submissions</button>
+            <button type="button" class="lc-tab-btn active" data-tab="lc-desc-tab">Description</button>
+            <button type="button" class="lc-tab-btn" data-tab="lc-editorial-tab">Review</button>
+            <button type="button" class="lc-tab-btn" data-tab="lc-subs-tab">Submissions</button>
           </div>
         </div>
 
         <div class="lc-left-body">
-          <div id="lc-desc-tab" class="cp-tab-panel active">
+          <div id="lc-desc-tab" class="lc-tab-panel active">
             <div class="lc-title-row">
               <h1>{{ problem.title }}</h1>
             </div>
             <div class="lc-badges">
-              <span class="lc-diff lc-{{ (problem.difficulty or 'medium')|lower }}">{{ problem.difficulty }}</span>
+              <span class="level {{ (problem.difficulty or 'medium')|lower }}">{{ problem.difficulty }}</span>
               {% if problem.acceptance_rate %}
               <span class="lc-tag">{{ "%.1f"|format(problem.acceptance_rate) }}% Acceptance</span>
               {% endif %}
@@ -749,27 +151,30 @@
 
             {% if problem.sample_tests %}
             {% for t in problem.sample_tests %}
-            <div class="lc-ex-block">
-              <strong style="font-size:0.88rem;">Example {{ loop.index }}:</strong>
-              <pre class="lc-ex-pre"><strong>Input:</strong> {{ t.input }}
-<strong>Output:</strong> {{ t.expected }}</pre>
-            </div>
+            <section class="lc-ex-block">
+              <h3>Example {{ loop.index }}</h3>
+              <div class="lc-example">
+                <div><span class="lc-io-label">Input</span><pre class="lc-ex-pre">{{ t.input }}</pre></div>
+                <div><span class="lc-io-label">Output</span><pre class="lc-ex-pre">{{ t.expected }}</pre></div>
+              </div>
+            </section>
             {% endfor %}
             {% endif %}
 
             {% if problem.constraints %}
-            <h3 style="font-size:0.9rem; margin:16px 0 6px;">Constraints:</h3>
+            <h3 style="font-size:0.9rem; margin:16px 0 6px;">Constraints</h3>
             <ul style="margin:0; padding-left:18px; font-size:0.9rem; line-height:1.75;">
               {% for c in problem.constraints %}<li><code class="lc-constraint-code">{{ c }}</code></li>{% endfor %}
             </ul>
             {% endif %}
 
-            <p class="cp-muted" style="margin-top:16px; font-size:0.84rem;">
-              {{ problem.hidden_tests|length }} hidden testcases are evaluated in Submit mode.
+            <p class="lc-muted" style="margin-top:16px; font-size:0.84rem;">
+              {% set hidden = problem.hidden_tests|length %}
+              {% if hidden %}Submitting also runs {{ hidden }} hidden test case{{ '' if hidden == 1 else 's' }}.{% endif %}
             </p>
           </div>
 
-          <div id="lc-editorial-tab" class="cp-tab-panel">
+          <div id="lc-editorial-tab" class="lc-tab-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
               <strong style="font-size:0.95rem;">AI Code Review &amp; Optimal Approach</strong>
               {% if request.session.get("user_email") %}
@@ -782,7 +187,7 @@
 
             <div id="lcEditorialContent">
               {% if code_review %}
-              <div class="cp-case ok" style="margin-bottom:12px;">
+              <div class="lc-case ok" style="margin-bottom:12px;">
                 <p><strong>Code Review</strong></p>
                 <p>{{ code_review.summary }}</p>
                 <ul>{% for note in code_review.notes %}<li>{{ note }}</li>{% endfor %}</ul>
@@ -790,14 +195,14 @@
               {% endif %}
 
               {% if editorial %}
-              <div class="cp-case ok" style="margin-bottom:12px;">
+              <div class="lc-case ok" style="margin-bottom:12px;">
                 <p><strong>Editorial Compare</strong></p>
                 <p>{{ editorial.approach }}</p>
-                <div class="cp-result-meta">
+                <div class="lc-result-meta">
                   <span>Optimal: <strong>{{ editorial.optimal_complexity }}</strong></span>
                   <span>Your Estimate: <strong>{{ editorial.user_complexity }}</strong></span>
                 </div>
-                <p class="cp-muted">{{ editorial.comparison }}</p>
+                <p class="lc-muted">{{ editorial.comparison }}</p>
                 <p><strong>Pitfalls Checklist</strong></p>
                 <ul>{% for p in editorial.pitfalls %}<li>{{ p }}</li>{% endfor %}</ul>
                 <p><strong>Next Step</strong>: {{ editorial.next_step }}</p>
@@ -805,36 +210,39 @@
               {% endif %}
 
               {% if followups %}
-              <div class="cp-case ok">
+              <div class="lc-case ok">
                 <p><strong>Mock Interview Follow-ups</strong></p>
                 <ol>{% for f in followups %}<li>{{ f }}</li>{% endfor %}</ol>
               </div>
               {% endif %}
 
               {% if not code_review and not editorial and not followups %}
-              <p class="cp-muted">Click <strong>Analyze My Code</strong> or Run/Submit to see complexity analysis and optimal approach.</p>
+              <p class="lc-muted">Click <strong>Analyze My Code</strong> or Run/Submit to see complexity analysis and optimal approach.</p>
               {% endif %}
             </div>
           </div>
 
-          <div id="lc-subs-tab" class="cp-tab-panel">
+          <div id="lc-subs-tab" class="lc-tab-panel">
             <div id="lcSubsTimeline" class="cp-timeline">
+              {% if not request.session.get("user_email") %}
+              {% set problem_timeline = problem_attempts %}
+              {% endif %}
               {% if problem_timeline %}
               {% for t in problem_timeline %}
-              <div class="cp-case {{ 'ok' if t.status == 'Accepted' else 'bad' }}" style="margin-bottom:10px;">
+              <div class="lc-case {{ 'ok' if t.status == 'Accepted' else 'bad' }}" style="margin-bottom:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                   <strong>{{ t.mode|upper }} · {{ t.status }} · {{ t.score }} · {{ t.runtime_ms }} ms</strong>
                   {% if t.code_preview %}
                   <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="loadTimelineCode(this)" data-code="{{ t.code_preview|e }}">Load into Editor</button>
                   {% endif %}
                 </div>
-                {% if t.failure_reason %}<p class="cp-muted">Failure: {{ t.failure_reason }}</p>{% endif %}
-                {% if t.explanation %}<p class="cp-muted">Notes: {{ t.explanation }}</p>{% endif %}
+                {% if t.failure_reason %}<p class="lc-muted">Failure: {{ t.failure_reason }}</p>{% endif %}
+                {% if t.explanation %}<p class="lc-muted">Notes: {{ t.explanation }}</p>{% endif %}
                 {% if t.code_preview %}<pre class="lc-ex-pre">{{ t.code_preview }}</pre>{% endif %}
               </div>
               {% endfor %}
               {% else %}
-              <p class="cp-muted">No submissions for this problem yet.</p>
+              <p class="lc-muted">No submissions for this problem yet.</p>
               {% endif %}
             </div>
           </div>
@@ -848,19 +256,20 @@
       <div class="lc-right-stack">
         <!-- Code Editor Card -->
         <div class="lc-card" id="lcEditorCard">
-          <div class="lc-tabbar" style="padding:6px 12px;">
-            <div style="display:flex; align-items:center; gap:7px;">
-              <span style="font-size:0.84rem; font-weight:700; color:#2cbe60;">&lt;/&gt;</span>
-              <span style="font-size:0.84rem; font-weight:700;">Code</span>
-            </div>
-            <div style="display:flex; align-items:center; gap:2px;">
-              <button type="button" class="lc-icon-btn" onclick="toggleEditorExpand(this)" title="Maximize / Restore Editor">&#x2922;</button>
+          <div class="lc-tabbar">
+            <strong class="lc-code-title">{{ icon('code',20) }} Code</strong>
+            <div class="lc-actions">
+              <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% endif %}>{{ icon('hint',16) }} Hint</button>
+              <button id="runBtn" type="button" class="lc-btn-run">{{ icon('run',15) }} Run</button>
+              <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% endif %}>
+                Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
+              </button>
             </div>
           </div>
           <div class="lc-subbar">
             <div style="display:flex; align-items:center; gap:10px;">
               <select id="language" name="language" aria-label="Programming Language" class="lc-lang-ghost">
-                <option value="python" {% if language == "python" %}selected{% endif %}>Python3</option>
+                <option value="python" {% if language == "python" %}selected{% endif %}>Python 3</option>
                 <option value="java" {% if language == "java" %}selected{% endif %}>Java</option>
                 <option value="cpp" {% if language == "cpp" %}selected{% endif %}>C++</option>
                 <option value="javascript" {% if language == "javascript" %}selected{% endif %}>JavaScript</option>
@@ -868,9 +277,9 @@
               <button type="button" id="lcAutoPill" class="lc-btn-subtle" style="font-size:0.78rem; padding:3px 8px;" onclick="updateEditorSetting('autocomplete', !getEditorSettings().autocomplete)" title="Toggle Autocomplete">Auto</button>
             </div>
             <div style="display:flex; align-items:center; gap:2px;">
-              <button type="button" id="lcFormatBtn" class="lc-icon-btn" onclick="formatEditorCode()" title="Format Code">&#8801;</button>
+              <button type="button" id="lcFormatBtn" class="lc-icon-btn" onclick="formatEditorCode()" title="Format Code">{{ icon('format',18) }}</button>
               <div class="lc-layout-wrap" id="lcSettingsWrap">
-                <button type="button" id="lcSettingsBtn" class="lc-icon-btn" onclick="toggleSettingsMenu()" title="Editor Settings">&#9881;</button>
+                <button type="button" id="lcSettingsBtn" class="lc-icon-btn" onclick="toggleSettingsMenu()" title="Editor Settings">{{ icon('settings',18) }}</button>
                 <div id="lcSettingsMenu" class="lc-layout-menu" style="width:260px;">
                   <div style="font-size:0.88rem; font-weight:700; margin-bottom:10px;">Editor Settings</div>
                   <div style="display:flex; flex-direction:column; gap:10px; font-size:0.82rem;">
@@ -909,7 +318,8 @@
                   </div>
                 </div>
               </div>
-              <button type="button" id="resetBtn" class="lc-icon-btn" title="Reset to Default Code">&#8634;</button>
+              <button type="button" id="resetBtn" class="lc-icon-btn" title="Reset to Default Code">{{ icon('reset',17) }}</button>
+              <button type="button" class="lc-icon-btn" id="lcExpandBtn" onclick="toggleEditorExpand()" aria-pressed="false" title="Maximize or restore editor">{{ icon('expand',16) }}</button>
             </div>
           </div>
           <div id="editorCode" class="lc-ace"></div>
@@ -924,16 +334,16 @@
         <div class="lc-card cp-tab-scope" id="lcConsoleCard">
           <div class="lc-tabbar">
             <div class="lc-tabbar-tabs">
-              <button type="button" class="lc-tab-btn cp-tab-btn {% if not show_result_tab %}active{% endif %}" data-tab="lc-testcase-tab">Testcase</button>
-              <button type="button" class="lc-tab-btn cp-tab-btn {% if show_result_tab %}active{% endif %}" data-tab="lc-result-tab">Test Result</button>
-              <button type="button" class="lc-tab-btn cp-tab-btn" data-tab="lc-notes-tab">Custom Input &amp; Notes</button>
+              <button type="button" class="lc-tab-btn {% if not show_result_tab %}active{% endif %}" data-tab="lc-testcase-tab">Test cases</button>
+              <button type="button" class="lc-tab-btn {% if show_result_tab %}active{% endif %}" data-tab="lc-result-tab">Results</button>
+              <button type="button" class="lc-tab-btn" data-tab="lc-notes-tab">Input &amp; notes</button>
             </div>
-            <button type="button" class="lc-btn-subtle" onclick="toggleConsoleDrawer(this)" aria-label="Toggle Testcase Drawer">&#8964;</button>
+            <button type="button" class="lc-btn-subtle" onclick="toggleConsoleDrawer(this)" id="lcDrawerBtn" aria-controls="lcConsoleBody" aria-expanded="true" aria-label="Toggle test panel">{{ icon('down',18) }}</button>
           </div>
 
           <div class="lc-console-body" id="lcConsoleBody">
             <!-- Testcase Tab -->
-            <div id="lc-testcase-tab" class="cp-tab-panel {% if not show_result_tab %}active{% endif %}">
+            <div id="lc-testcase-tab" class="lc-tab-panel {% if not show_result_tab %}active{% endif %}">
               {% if problem.sample_tests %}
               <div class="lc-case-pills">
                 {% for t in problem.sample_tests %}
@@ -954,23 +364,23 @@
               </div>
               {% endfor %}
               <div class="lc-sample-pane" data-sample-idx="custom" style="display:none;">
-                <div class="lc-io-label" style="margin-bottom:4px;">Custom Test Input (used on Run when this tab is selected)</div>
-                <textarea id="lcInlineCustomInput" rows="3" class="lc-textarea" spellcheck="false" placeholder="Enter custom stdin...">{{ last_custom_input }}</textarea>
+                <label for="lcInlineCustomInput" class="lc-io-label">Custom input for Run</label>
+                <textarea id="lcInlineCustomInput" aria-label="Custom test input" rows="3" class="lc-textarea" spellcheck="false" placeholder="Enter custom stdin...">{{ last_custom_input }}</textarea>
               </div>
               {% endif %}
             </div>
 
             <!-- Test Result Tab -->
-            <div id="lc-result-tab" class="cp-tab-panel {% if show_result_tab %}active{% endif %}">
+            <div id="lc-result-tab" aria-live="polite" class="lc-tab-panel {% if show_result_tab %}active{% endif %}">
               {% if judge_job and (judge_job.status == "queued" or judge_job.status == "running") %}
-              <div class="cp-case cp-queue-panel" data-job-id="{{ judge_job.job_id }}" data-problem-id="{{ selected_problem_id }}" data-language="{{ language }}">
+              <div class="lc-case cp-queue-panel" data-job-id="{{ judge_job.job_id }}" data-problem-id="{{ selected_problem_id }}" data-language="{{ language }}">
                 <p><strong>Judge Queue</strong> · <span id="jobStatusText">{{ judge_job.status }}</span></p>
-                <p class="cp-muted">Your submission is in queue. Auto-refreshing when ready.</p>
+                <p class="lc-muted">Your submission is in queue. Auto-refreshing when ready.</p>
               </div>
               {% endif %}
 
               {% if hint_result %}
-              <div class="cp-case ok" style="margin-bottom:10px;">
+              <div class="lc-case ok" style="margin-bottom:10px;">
                 <p><strong>Hint Ladder · Level {{ hint_result.level }}</strong></p>
                 <p>{{ hint_result.hint }}</p>
               </div>
@@ -987,7 +397,7 @@
                   {% if result.complexity %}
                   <span class="lc-kpi-pill">Est: <strong>{{ result.complexity.estimated }}</strong></span>
                   {% endif %}
-                  <button type="button" class="lc-btn-subtle" onclick="document.querySelector('[data-tab=\'lc-testcase-tab\']').click()">Open Testcase</button>
+                  <button type="button" class="lc-btn-subtle" onclick="document.querySelector('[data-tab=\'lc-testcase-tab\']').click()">View test cases</button>
                 </div>
               </div>
 
@@ -1022,13 +432,13 @@
               {% endif %}
 
               {% elif not hint_result and not (judge_job and (judge_job.status == "queued" or judge_job.status == "running")) %}
-              <p class="cp-muted" style="margin:0;">Click <strong>Run</strong> or <strong>Submit</strong> to see execution results.</p>
+              <p class="lc-muted" style="margin:0;">Click <strong>Run</strong> or <strong>Submit</strong> to see execution results.</p>
               {% endif %}
             </div>
 
             <!-- Custom Input & Notes Tab -->
-            <div id="lc-notes-tab" class="cp-tab-panel">
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div id="lc-notes-tab" class="lc-tab-panel">
+              <div class="lc-example">
                 <div>
                   <label class="lc-io-label" for="custom_input" style="display:block;">Custom Input (Run only)</label>
                   <textarea id="custom_input" name="custom_input" rows="3" class="lc-textarea" spellcheck="false" placeholder="Custom stdin...">{{ last_custom_input }}</textarea>
@@ -1046,20 +456,20 @@
   </form>
 
   <!-- Optional Insights Drawer (Collapsed by default so workspace stays clean) -->
-  <details class="cp-advanced" style="margin-top:16px;">
+  <details class="lc-insights" style="margin-top:16px;">
     <summary>
       <span>Advanced Insights</span>
-      <span class="cp-advanced-hint">Readiness, mastery, study plan, and contest</span>
+      <span class="lc-insights-hint">Readiness, consistency and speed</span>
     </summary>
-    <div class="cp-advanced-body">
-      <div class="cp-panel cp-panel-compact">
-        <div class="cp-result-meta">
+    <div class="lc-insights-body">
+      <div class="lc-insights-inner">
+        <div class="lc-result-meta">
           <span>Interview Readiness: <strong>{{ readiness.score }} ({{ readiness.band }})</strong></span>
           <span>Consistency: <strong>{{ readiness.consistency }}</strong></span>
           <span>Speed Score: <strong>{{ readiness.speed_score }}</strong></span>
         </div>
         {% if recommended_problem and recommended_problem.id %}
-        <p class="cp-note-line">
+        <p class="lc-note">
           Recommended next: <a href="/coding?problem={{ recommended_problem.id }}" class="cp-problem-link">{{ recommended_problem.title }}</a>
         </p>
         {% endif %}
@@ -1098,7 +508,7 @@ function toggleSettingsMenu() {
 }
 
 function getEditorSettings() {
-  const defaults = { fontSize: "13.5px", tabSize: 4, keyboard: "default", autocomplete: true, wrap: false };
+  const defaults = { fontSize: "13.5px", tabSize: 4, keyboard: "default", autocomplete: true, wrap: matchMedia("(max-width: 860px)").matches };
   try {
     const raw = localStorage.getItem("lc_editor_settings");
     return raw ? Object.assign({}, defaults, JSON.parse(raw)) : defaults;
@@ -1135,8 +545,8 @@ function applyEditorSettings(s) {
   if (wEl) wEl.checked = Boolean(s.wrap);
   const autoPill = document.getElementById("lcAutoPill");
   if (autoPill) {
-    autoPill.style.opacity = s.autocomplete ? "1" : "0.45";
-    autoPill.textContent = s.autocomplete ? "Auto" : "Auto Off";
+    autoPill.setAttribute("aria-pressed", String(s.autocomplete));
+    autoPill.textContent = s.autocomplete ? "Auto on" : "Auto off";
   }
 }
 
@@ -1210,6 +620,9 @@ function setWorkspaceLayout(mode) {
   else if (mode === "stacked") ws.classList.add("layout-stacked");
   else if (mode === "focus") ws.classList.add("layout-focus");
 
+  if (ws.classList.contains("expanded")) toggleEditorExpand();
+  const drawer = document.getElementById("lcDrawerBtn");
+  if (drawer.getAttribute("aria-expanded") === "false") toggleConsoleDrawer(drawer);
   if (mode === "note") {
     const notesBtn = document.querySelector('[data-tab="lc-notes-tab"]');
     if (notesBtn) notesBtn.click();
@@ -1232,7 +645,7 @@ function showSampleCase(idx, btn) {
   lcUseInlineCustom = (idx === "custom");
   document.querySelectorAll(".lc-sample-pane").forEach((el) => {
     const val = el.dataset.sampleIdx;
-    el.style.display = (String(val) === String(idx)) ? "block" : "none";
+    el.style.display = (String(val) === String(idx)) ? "" : "none";
   });
   btn.parentElement.querySelectorAll(".lc-case-pill").forEach((b) => b.classList.remove("active"));
   btn.classList.add("active");
@@ -1240,33 +653,30 @@ function showSampleCase(idx, btn) {
 
 function showResultCase(idx, btn) {
   document.querySelectorAll(".lc-result-pane").forEach((el) => {
-    el.style.display = Number(el.dataset.resultIdx) === idx ? "block" : "none";
+    el.style.display = Number(el.dataset.resultIdx) === idx ? "" : "none";
   });
   btn.parentElement.querySelectorAll(".lc-case-pill").forEach((b) => b.classList.remove("active"));
   btn.classList.add("active");
 }
 
-function toggleEditorExpand(btn) {
-  const editorEl = document.getElementById("editorCode");
-  const consoleCard = document.getElementById("lcConsoleCard");
-  if (!editorEl) return;
-  const expanded = editorEl.dataset.expanded === "1";
-  editorEl.dataset.expanded = expanded ? "0" : "1";
-  editorEl.style.height = expanded ? "360px" : "600px";
-  if (consoleCard) consoleCard.style.display = expanded ? "block" : "none";
-  if (window.ace) ace.edit(editorEl).resize();
+function toggleEditorExpand() {
+  const workspace = document.querySelector('.lc-workspace');
+  const expanded = workspace.classList.toggle('expanded');
+  document.getElementById('lcExpandBtn').setAttribute('aria-pressed', String(expanded));
 }
 
 function toggleConsoleDrawer(btn) {
-  const body = document.getElementById("lcConsoleBody");
-  const editorEl = document.getElementById("editorCode");
-  if (!body) return;
-  const collapsed = body.style.display === "none";
-  body.style.display = collapsed ? "block" : "none";
-  btn.innerHTML = collapsed ? "&#8964;" : "&#8963;";
-  if (editorEl) {
-    editorEl.style.height = collapsed ? "360px" : "560px";
-    if (window.ace) ace.edit(editorEl).resize();
+  const card = document.getElementById('lcConsoleCard');
+  const collapsed = card.classList.toggle('collapsed');
+  btn.setAttribute('aria-expanded', String(!collapsed));
+}
+
+function openResults() {
+  const card = document.getElementById('lcConsoleCard');
+  if (card.closest('.lc-workspace').classList.contains('expanded')) toggleEditorExpand();
+  card.querySelector('[data-tab="lc-result-tab"]').click();
+  if (card.getBoundingClientRect().bottom > innerHeight || card.getBoundingClientRect().top < 0) {
+    card.scrollIntoView({block: 'nearest'});
   }
 }
 
@@ -1290,16 +700,16 @@ function renderAjaxTimeline(timeline) {
   const box = document.getElementById("lcSubsTimeline");
   if (!box || !Array.isArray(timeline)) return;
   if (!timeline.length) {
-    box.innerHTML = '<p class="cp-muted">No submissions for this problem yet.</p>';
+    box.innerHTML = '<p class="lc-muted">No submissions for this problem yet.</p>';
     return;
   }
   box.innerHTML = timeline.map((t) => `
-    <div class="cp-case ${t.status === "Accepted" ? "ok" : "bad"}" style="margin-bottom:10px;">
+    <div class="lc-case ${t.status === "Accepted" ? "ok" : "bad"}" style="margin-bottom:10px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <strong>${escHtml((t.mode || "").toUpperCase())} · ${escHtml(t.status)} · ${escHtml(t.score)} · ${escHtml(t.runtime_ms)} ms</strong>
         ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" data-code="${escHtml(t.code_preview)}" onclick="loadTimelineCode(this)">Load into Editor</button>` : ""}
       </div>
-      ${t.failure_reason ? `<p class="cp-muted">Failure: ${escHtml(t.failure_reason)}</p>` : ""}
+      ${t.failure_reason ? `<p class="lc-muted">Failure: ${escHtml(t.failure_reason)}</p>` : ""}
       ${t.code_preview ? `<pre class="lc-ex-pre">${escHtml(t.code_preview)}</pre>` : ""}
     </div>
   `).join("");
@@ -1310,14 +720,14 @@ function renderAjaxEditorial(editorial) {
   if (!box || !editorial) return;
   const pitfalls = (editorial.pitfalls || []).map((p) => `<li>${escHtml(p)}</li>`).join("");
   box.innerHTML = `
-    <div class="cp-case ok" style="margin-bottom:12px;">
+    <div class="lc-case ok" style="margin-bottom:12px;">
       <p><strong>Editorial Compare</strong></p>
       <p>${escHtml(editorial.approach || "")}</p>
-      <div class="cp-result-meta">
+      <div class="lc-result-meta">
         <span>Optimal: <strong>${escHtml(editorial.optimal_complexity || "")}</strong></span>
         <span>Your Estimate: <strong>${escHtml(editorial.user_complexity || "")}</strong></span>
       </div>
-      <p class="cp-muted">${escHtml(editorial.comparison || "")}</p>
+      <p class="lc-muted">${escHtml(editorial.comparison || "")}</p>
       ${pitfalls ? `<p><strong>Pitfalls Checklist</strong></p><ul>${pitfalls}</ul>` : ""}
       <p><strong>Next Step</strong>: ${escHtml(editorial.next_step || "")}</p>
     </div>
@@ -1341,10 +751,10 @@ async function requestAiCodeReview() {
     const notes = (rev.bugs_or_edge_cases || []).map((n) => `<li>${escHtml(n)}</li>`).join("");
     const optCode = rev.optimal_code ? `<pre class="lc-ex-pre" style="margin-top:8px;">${escHtml(rev.optimal_code)}</pre>` : "";
     box.innerHTML = `
-      <div class="cp-case ok">
+      <div class="lc-case ok">
         <p><strong>${rev.source === "ai" ? "AI Code Review" : "Code Review"}</strong></p>
         <p>${escHtml(rev.summary)}</p>
-        <div class="cp-result-meta">
+        <div class="lc-result-meta">
           <span>Time: <strong>${escHtml(rev.time_complexity)}</strong></span>
           <span>Space: <strong>${escHtml(rev.space_complexity)}</strong></span>
         </div>
@@ -1391,28 +801,14 @@ function renderAjaxResult(result) {
         <span class="lc-kpi-pill">Passed: <strong>${result.passed}/${result.total}</strong></span>
         <span class="lc-kpi-pill">Runtime: <strong>${result.runtime_ms} ms</strong></span>
         ${compHtml}
-        <button type="button" class="lc-btn-subtle" onclick="document.querySelector('[data-tab=\\'lc-testcase-tab\\']').click()">Open Testcase</button>
+        <button type="button" class="lc-btn-subtle" onclick="document.querySelector('[data-tab=\\'lc-testcase-tab\\']').click()">View test cases</button>
       </div>
     </div>
     ${errHtml}
     ${cases.length ? `<div class="lc-case-pills">${pillsHtml}</div>${panesHtml}` : ""}
   `;
 
-  // Activate Test Result tab & expand drawer if collapsed
-  const consoleCard = document.getElementById("lcConsoleCard");
-  const consoleBody = document.getElementById("lcConsoleBody");
-  if (consoleCard) {
-    consoleCard.querySelectorAll(".cp-tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
-    consoleCard.querySelectorAll(".cp-tab-panel").forEach((p) => p.classList.remove("active"));
-    const tabBtn = consoleCard.querySelector('[data-tab="lc-result-tab"]');
-    if (tabBtn) tabBtn.classList.add("active");
-    panel.classList.add("active");
-  }
-  if (consoleBody && consoleBody.style.display === "none") {
-    consoleBody.style.display = "block";
-    document.getElementById("editorCode").style.height = "360px";
-    if (window.ace) ace.edit(document.getElementById("editorCode")).resize();
-  }
+  openResults();
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -1424,6 +820,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const resetBtn = document.getElementById("resetBtn");
   const idemKeyField = document.getElementById("idemKeyField");
   const actionButtons = [runBtn, hintBtn, submitBtn].filter(Boolean);
+  const lockedButtons = actionButtons.filter(btn => btn.disabled);
   const actionLabels = {
     "/coding/run": "Running...",
     "/coding/hint": "Getting Hint...",
@@ -1436,7 +833,6 @@ document.addEventListener("DOMContentLoaded", function () {
   const countdownEl = document.getElementById("timedCountdown");
   const timedStatusEl = document.getElementById("timedStatus");
   const queuePanel = document.querySelector(".cp-queue-panel");
-  const activeFileTabName = document.getElementById("activeFileTabName");
 
   const editor = ace.edit("editorCode");
   editor.setOptions({
@@ -1447,16 +843,11 @@ document.addEventListener("DOMContentLoaded", function () {
     showPrintMargin: false,
   });
   editor.session.setUseWorker(false);
+  editor.renderer.setPadding(14);
+  editor.renderer.setScrollMargin(12, 12);
+  editor.textInput.getElement().setAttribute('aria-label', 'Solution code');
+  new ResizeObserver(() => editor.resize()).observe(editor.container);
 
-  function sourceFileForLanguage(lang) {
-    if (lang === "python") return "main.py";
-    if (lang === "java") return "Main.java";
-    if (lang === "cpp") return "main.cpp";
-    return "main.js";
-  }
-  function syncFileNames() {
-    if (activeFileTabName) activeFileTabName.textContent = sourceFileForLanguage(languageSelect.value);
-  }
   function aceMode(lang) {
     if (lang === "python") return "ace/mode/python";
     if (lang === "java") return "ace/mode/java";
@@ -1483,7 +874,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function clearBusyState() {
     actionButtons.forEach((btn) => {
       if (!btn) return;
-      btn.disabled = false;
+      btn.disabled = lockedButtons.includes(btn);
       if (btn.dataset.origLabel) btn.innerHTML = btn.dataset.origLabel;
     });
   }
@@ -1509,13 +900,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const panel = document.getElementById("lc-result-tab");
         if (panel) {
           panel.innerHTML = '<div class="lc-verdict-row"><div class="lc-verdict-title">Judging...</div><span class="lc-kpi-pill">Queued</span></div>';
-          const cc = document.getElementById("lcConsoleCard");
-          if (cc) {
-            cc.querySelectorAll(".cp-tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
-            cc.querySelectorAll(".cp-tab-panel").forEach((p) => p.classList.remove("active"));
-            cc.querySelector('[data-tab="lc-result-tab"]')?.classList.add("active");
-            panel.classList.add("active");
-          }
+          openResults();
         }
         const pollJob = async () => {
           const jr = await fetch("/coding/judge-status/" + encodeURIComponent(data.judge_job.job_id), { credentials: "same-origin" });
@@ -1546,7 +931,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (sc) sc.textContent = String(data.solved_count);
       }
       if (data.editorial) renderAjaxEditorial(data.editorial);
-      if (data.timeline) renderAjaxTimeline(data.timeline);
+      if (data.timeline?.length) renderAjaxTimeline(data.timeline);
       const saveEl = document.getElementById("lcSaveStatus");
       if (saveEl) saveEl.textContent = "Saved";
     } catch (e) {
@@ -1557,6 +942,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
   function submitTo(action, triggerButton) {
+    if (triggerButton?.disabled) return;
     if (action === "/coding/run") {
       runInPlace("/coding/api/run", action, triggerButton);
       return;
@@ -1586,7 +972,6 @@ document.addEventListener("DOMContentLoaded", function () {
   editor.setValue(initialCode, -1);
   editor.session.setMode(aceMode(languageSelect.value));
   syncTheme();
-  syncFileNames();
   const cursorPosEl = document.getElementById("lcCursorPos");
   const saveStatusEl = document.getElementById("lcSaveStatus");
   if (cursorPosEl) {
@@ -1628,7 +1013,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
   languageSelect.addEventListener("change", function () {
     syncCodeFromEditor();
-    syncFileNames();
     const pid = problemSelect ? problemSelect.value : "{{ selected_problem_id }}";
     window.location.href = "/coding?problem=" + encodeURIComponent(pid) + "&language=" + encodeURIComponent(languageSelect.value);
   });
@@ -1653,16 +1037,22 @@ document.addEventListener("DOMContentLoaded", function () {
     exec: function () { if (!timedLocked) submitTo("/coding/submit", submitBtn); }
   });
 
-  document.querySelectorAll(".cp-tab-btn[data-tab]").forEach((btn) => {
+  document.querySelectorAll(".lc-tab-btn[data-tab]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
     btn.addEventListener("click", function () {
       const scope = btn.closest(".cp-tab-scope");
       const target = btn.dataset.tab;
       if (!scope || !target) return;
-      scope.querySelectorAll(".cp-tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
-      scope.querySelectorAll(".cp-tab-panel").forEach((p) => p.classList.remove("active"));
+      if (scope.classList.contains('collapsed')) toggleConsoleDrawer(document.getElementById('lcDrawerBtn'));
+      scope.querySelectorAll(".lc-tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
+      scope.querySelectorAll(".lc-tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       const panel = scope.querySelector("#" + target);
-      if (panel) panel.classList.add("active");
+      if (panel) {
+        panel.classList.add("active");
+        panel.parentElement.scrollTop = 0;
+      }
+      scope.querySelectorAll('.lc-tab-btn').forEach(tab => tab.setAttribute('aria-pressed', String(tab === btn)));
     });
   });
 
@@ -1707,6 +1097,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const savedLayout = localStorage.getItem("lc_workspace_layout");
     if (savedLayout && savedLayout !== "default") setWorkspaceLayout(savedLayout);
   } catch (e) {}
+  if (document.querySelector("#lc-result-tab.active")) openResults();
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".lc-layout-menu.open").forEach(menu => {
+        menu.classList.remove("open");
+        menu.previousElementSibling.focus();
+      });
+    }
+  });
   document.addEventListener("click", function (e) {
     const wrap = document.querySelector(".lc-layout-wrap");
     const menu = document.getElementById("lcLayoutMenu");

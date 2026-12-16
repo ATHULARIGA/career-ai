@@ -4,1023 +4,80 @@
 {% block og_title %}Coding Interview Practice & Algorithm Problems | ResuMate{% endblock %}
 {% block og_desc %}Solve curated technical coding interview challenges with real-time test runs and hints.{% endblock %}
 {% block extra_head %}
-<style>
-/* ── Coding Problems Page Styles ── */
-.cp-list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.cp-header-btn {
-  text-decoration: none;
-  display: inline-block;
-  font-size: 1.0rem;
-  padding: 11px 22px;
-}
-.cp-filter-card {
-  margin-bottom: 20px;
-  padding: 20px 24px;
-}
-.cp-filter-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-}
-.cp-filter-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-.theme-dark .cp-filter-title {
-  color: #f5f4f2;
-}
-.cp-filter-clear {
-  font-size: 1.0rem;
-  color: #1e40af;
-  background-color: transparent;
-  font-weight: 700;
-  text-decoration: underline;
-}
-.cp-filter-clear:hover, .cp-filter-clear:focus {
-  color: #1e3a8a;
-}
-.theme-dark .cp-filter-clear {
-  color: #ff4b4b;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.82rem;
-}
-.theme-dark .cp-filter-clear:hover, .theme-dark .cp-filter-clear:focus {
-  color: #ff6262;
-}
-.cp-toolbar-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.cp-search-pill-wrap {
-  position: relative;
-  flex: 1;
-  min-width: 220px;
-  max-width: 380px;
-}
-.cp-search-pill-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #64748b;
-  pointer-events: none;
-}
-.theme-dark .cp-search-pill-icon {
-  color: #93908d;
-}
-.cp-search-pill {
-  width: 100%;
-  padding: 9px 14px 9px 38px !important;
-  border-radius: 999px !important;
-  border: 1.5px solid #cbd5e1 !important;
-  background: #f8fafc !important;
-  color: #0f172a !important;
-  font-size: 0.94rem !important;
-}
-.theme-dark .cp-search-pill {
-  background: #2b2a29 !important;
-  border-color: #3c3a38 !important;
-  color: #f5f4f2 !important;
-}
-.theme-dark .cp-search-pill:focus {
-  border-color: #ff4b4b !important;
-  outline: none;
-}
-.cp-popover-wrap {
-  position: relative;
-}
-.cp-icon-circle-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
-  color: #1e293b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  position: relative;
-  transition: all 0.15s ease;
-}
-.cp-icon-circle-btn:hover,
-.cp-icon-circle-btn[aria-expanded="true"] {
-  border-color: #3b82f6;
-  background: #eff6ff;
-}
-.theme-dark .cp-icon-circle-btn {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  color: #d5d3d1;
-}
-.theme-dark .cp-icon-circle-btn:hover,
-.theme-dark .cp-icon-circle-btn[aria-expanded="true"] {
-  border-color: #ff4b4b;
-  color: #ffffff;
-  background: #353331;
-}
-.cp-filter-dot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #ff4b4b;
-  display: none;
-}
-.cp-popover-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 60;
-  min-width: 220px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
-}
-.cp-popover-menu[hidden] {
-  display: none !important;
-}
-@media (max-width: 640px) {
-  .cp-popover-menu {
-    left: auto;
-    right: 0;
-    max-width: calc(100vw - 32px);
-  }
-}
-.theme-dark .cp-popover-menu {
-  background: #252423;
-  border-color: #3c3a38;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
-}
-.cp-sort-item {
-  width: 100%;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  padding: 9px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: #0f172a;
-  cursor: pointer;
-  text-align: left;
-}
-.cp-sort-item:hover,
-.cp-sort-item.active {
-  background: #f1f5f9;
-}
-.theme-dark .cp-sort-item {
-  color: #e7e5e4;
-}
-.theme-dark .cp-sort-item:hover,
-.theme-dark .cp-sort-item.active {
-  background: #353331;
-}
-.cp-sort-divider {
-  height: 1px;
-  background: #e2e8f0;
-  margin: 6px 4px;
-}
-.theme-dark .cp-sort-divider {
-  background: #3c3a38;
-}
-.cp-filter-popover {
-  min-width: 260px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.cp-filter-popover label {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 700;
-  margin-bottom: 4px;
-  color: #475569;
-}
-.theme-dark .cp-filter-popover label {
-  color: #a8a5a2;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-.cp-filter-popover select {
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-}
-.theme-dark .cp-filter-popover select {
-  background: #1a1918 !important;
-  border-color: #615e5b !important;
-  color: #f5f4f2 !important;
-  border-radius: 4px !important;
-}
-.theme-dark .cp-filter-popover select:focus {
-  border-color: #ff4b4b !important;
-  outline: none;
-}
-.cp-tags-hidden .cp-problem-chip {
-  display: none !important;
-}
-.cp-freq-high {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #be123c;
-  background: #ffe4e6;
-  border: 1px solid #fecdd3;
-  border-radius: 6px;
-  padding: 3px 8px;
-}
-.cp-freq-medium {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #1d4ed8;
-  background: #dbeafe;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  padding: 3px 8px;
-}
-.theme-dark .cp-freq-high {
-  color: #fda4af;
-  background: rgba(244, 63, 94, 0.14);
-  border-color: rgba(244, 63, 94, 0.35);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.74rem;
-}
-.theme-dark .cp-freq-medium {
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.14);
-  border-color: rgba(59, 130, 246, 0.35);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.74rem;
-}
-.cp-top-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
-.cp-top-cards .cp-daily-card {
-  margin-bottom: 0;
-  height: 100%;
-  box-sizing: border-box;
-}
-.cp-challenge-select {
-  padding: 9px 12px;
-  border-radius: 8px;
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 0.9rem;
-}
-.theme-dark .cp-challenge-select {
-  background: #1a1918 !important;
-  border-color: #615e5b !important;
-  color: #f5f4f2 !important;
-  border-radius: 4px !important;
-}
-.cp-topic-extra {
-  display: none;
-}
-.cp-topic-bar.expanded .cp-topic-extra {
-  display: inline-block;
-}
-.cp-daily-card {
-  margin-bottom: 16px;
-  padding: 16px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  border: 1.5px solid #3b82f6 !important;
-}
-.cp-top-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
-}
-.cp-top-cards .cp-daily-card {
-  margin-bottom: 0;
-  height: 100%;
-  box-sizing: border-box;
-}
-.cp-challenge-select {
-  padding: 9px 12px;
-  border-radius: 8px;
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 0.9rem;
-}
-.theme-dark .cp-challenge-select {
-  background: #1a1918 !important;
-  border-color: #615e5b !important;
-  color: #f5f4f2 !important;
-  border-radius: 4px !important;
-}
-.cp-topic-extra {
-  display: none;
-}
-.cp-topic-bar.expanded .cp-topic-extra {
-  display: inline-block;
-}
-.theme-dark .cp-daily-card {
-  border: 1px solid #3c3a38 !important;
-  background: #252423;
-}
-.cp-daily-eyebrow {
-  margin: 0 0 4px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #64748b;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-.theme-dark .cp-daily-eyebrow {
-  color: #a8a5a2;
-}
-.cp-daily-title {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-.theme-dark .cp-daily-title {
-  color: #f5f4f2;
-}
-.cp-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.cp-star-btn {
-  background: transparent;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 8px 11px;
-  font-size: 1.05rem;
-  line-height: 1;
-  cursor: pointer;
-  color: #64748b;
-  transition: all 0.15s ease;
-}
-.cp-star-btn:hover {
-  border-color: #f59e0b;
-  color: #f59e0b;
-}
-.cp-star-btn.starred {
-  color: #f59e0b;
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.12);
-}
-.theme-dark .cp-star-btn {
-  border-color: #615e5b;
-  color: #93908d;
-  border-radius: 4px;
-}
-.theme-dark .cp-star-btn.starred {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.6);
-  background: rgba(245, 158, 11, 0.14);
-}
-.cp-progress-card {
-  margin-bottom: 18px;
-  padding: 18px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.cp-progress-main {
-  flex: 1;
-  min-width: 240px;
-}
-.cp-progress-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.cp-progress-title {
-  font-size: 1.0rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-.theme-dark .cp-progress-title {
-  color: #f5f4f2;
-}
-.cp-progress-meta {
-  font-size: 0.86rem;
-  color: #475569;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-.theme-dark .cp-progress-meta {
-  color: #a8a5a2;
-}
-.cp-progress-track {
-  height: 8px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  overflow: hidden;
-}
-.theme-dark .cp-progress-track {
-  background: #2b2a29;
-}
-.cp-progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: #10b981;
-  transition: width 0.25s ease;
-}
-.theme-dark .cp-progress-fill {
-  background: #ff4b4b;
-}
-.cp-status-solved {
-  background-color: #ecfdf5;
-  color: #065f46;
-  border: 1.5px solid #10b981;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  display: inline-block;
-}
-.cp-status-attempted {
-  background-color: #fef3c7;
-  color: #92400e;
-  border: 1.5px solid #f59e0b;
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  display: inline-block;
-}
-.theme-dark .cp-status-solved {
-  background-color: rgba(16, 185, 129, 0.16);
-  color: #34d399;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cp-status-attempted {
-  background-color: rgba(245, 158, 11, 0.16);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.cp-topic-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--ui-border);
-}
-.theme-dark .cp-topic-bar {
-  border-top-color: #3c3a38;
-}
-.cp-topic-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #1e293b;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.cp-topic-pill:hover {
-  border-color: #3b82f6;
-}
-.cp-topic-pill.active {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
-}
-.theme-dark .cp-topic-pill {
-  background: #252423;
-  color: #d5d3d1;
-  border-color: #615e5b;
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cp-topic-pill:hover {
-  border-color: #615e5b;
-  color: #ffffff;
-}
-.theme-dark .cp-topic-pill.active {
-  background: #3f3e3b !important;
-  color: #ffffff !important;
-  border-color: #a8a5a2 !important;
-  font-weight: 700;
-}
-.cp-problem-chip {
-  cursor: pointer;
-}
-.cp-acceptance-badge {
-  font-size: 0.84rem;
-  color: #475569;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: #f1f5f9;
-}
-.theme-dark .cp-acceptance-badge {
-  color: #a8a5a2;
-  background: #1a1918;
-  border: 1px solid #3c3a38;
-  font-size: 0.76rem;
-}
-@media (max-width: 768px) {
-  .cp-filter-grid {
-    grid-template-columns: 1fr;
-  }
-}
-.cp-filter-field {
-  margin: 0;
-}
-.cp-filter-field input,
-.cp-filter-field select {
-  font-size: 1.0rem;
-  border: 1.5px solid #64748b !important;
-  border-radius: 8px;
-  padding: 10px 14px;
-  color: #0f172a;
-  background-color: #ffffff;
-  width: 100%;
-}
-.theme-dark .cp-filter-field input,
-.theme-dark .cp-filter-field select {
-  background-color: #252423;
-  color: #d5d3d1;
-  border: 1px solid #615e5b !important;
-  border-radius: 4px;
-}
-.theme-dark .cp-filter-field input:focus,
-.theme-dark .cp-filter-field select:focus {
-  border-color: #ff4b4b !important;
-  outline: none;
-}
-.cp-filter-submit {
-  padding: 11px 22px;
-  font-size: 1.0rem;
-  cursor: pointer;
-}
-.cp-problems-card {
-  padding: 24px;
-}
-.cp-count-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  border-bottom: 1.5px solid var(--ui-border);
-  padding-bottom: 12px;
-}
-.cp-count-text {
-  font-size: 1.0rem;
-  font-weight: 600;
-  color: #334155;
-}
-.theme-dark .cp-count-bar {
-  border-bottom-color: #3c3a38;
-}
-.theme-dark .cp-count-text {
-  color: #93908d;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.85rem;
-}
-.cp-problems-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.cp-problem-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 12px;
-  background: var(--ui-bg);
-  transition: transform 0.15s, border-color 0.15s;
-}
-.theme-dark .cp-problem-row {
-  background: #252423;
-  border: 1px solid #3c3a38;
-  border-radius: 6px;
-}
-.theme-dark .cp-problem-row:hover {
-  background: #2f2e2c;
-  border-color: #615e5b;
-}
-.cp-problem-body {
-  flex: 1;
-  min-width: 0;
-}
-.cp-problem-name {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-.theme-dark .cp-problem-name {
-  color: #f5f4f2;
-}
-.cp-problem-name a {
-  color: inherit;
-  text-underline-offset: 0.18em;
-}
-.cp-problem-row p,
-.cp-problem-desc {
-  margin: 0 0 12px;
-  font-size: 1.05rem !important;
-  color: #1e293b !important;
-  line-height: 1.55;
-}
-.theme-dark .cp-problem-row p,
-.theme-dark .cp-problem-desc {
-  color: #d5d3d1 !important;
-}
-.cp-tag-group {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.cp-badge-easy {
-  background-color: #ecfdf5;
-  color: #065f46;
-  border: 1.5px solid #a7f3d0;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 1.0rem;
-  font-weight: 700;
-  display: inline-block;
-}
-.cp-badge-medium {
-  background-color: #fef3c7;
-  color: #78350f;
-  border: 1.5px solid #fde68a;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 1.0rem;
-  font-weight: 700;
-  display: inline-block;
-}
-.cp-badge-hard {
-  background-color: #fef2f2;
-  color: #991b1b;
-  border: 1.5px solid #fecaca;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 1.0rem;
-  font-weight: 700;
-  display: inline-block;
-}
-.cp-problem-chip {
-  padding: 4px 12px;
-  font-size: 1.0rem;
-  border-radius: 999px;
-  border: 1.5px solid #64748b;
-  color: #0f172a;
-  background-color: #f8fafc;
-  display: inline-block;
-}
-.theme-dark .cp-badge-easy {
-  background-color: rgba(16, 185, 129, 0.14);
-  color: #6ee7b7;
-  border: 1px solid rgba(16, 185, 129, 0.38);
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cp-badge-medium {
-  background-color: rgba(245, 158, 11, 0.14);
-  color: #fbbf24;
-  border: 1px solid rgba(245, 158, 11, 0.38);
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cp-badge-hard {
-  background-color: rgba(255, 75, 75, 0.14);
-  color: #ff6b6b;
-  border: 1px solid rgba(255, 75, 75, 0.4);
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.theme-dark .cp-problem-chip {
-  color: #d5d3d1;
-  background-color: #2b2a29;
-  border: 1px solid #615e5b;
-  border-radius: 4px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.78rem;
-}
-.cp-solve-btn {
-  text-decoration: none;
-  display: inline-block;
-  padding: 10px 22px;
-  font-size: 1.0rem;
-  font-weight: 700;
-}
-.cp-empty-text {
-  text-align: center;
-  color: #334155;
-  padding: 40px 0;
-  margin: 0;
-  font-size: 1.0rem;
-}
-.theme-dark .cp-empty-text {
-  color: #93908d;
-}
-.cp-std-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 18px;
-  align-items: start;
-}
-.cp-std-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  position: sticky;
-  top: 76px;
-}
-.cp-side-card {
-  padding: 16px 18px !important;
-  margin-bottom: 0 !important;
-  border-radius: 12px;
-}
-.cp-prog-bar-wrap {
-  width: 100%;
-  height: 7px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  overflow: hidden;
-  margin: 8px 0 10px;
-}
-.theme-dark .cp-prog-bar-wrap {
-  background: #1a1918;
-}
-.cp-prog-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: #10b981;
-}
-@media (max-width: 980px) {
-  .cp-std-grid {
-    grid-template-columns: 1fr;
-  }
-  .cp-std-sidebar {
-    position: static;
-  }
-}
-.cp-plans-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-@media (max-width: 900px) {
-  .cp-plans-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 520px) {
-  .cp-plans-grid {
-    grid-template-columns: 1fr;
-  }
-}
-.cp-plan-card {
-  text-align: left;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.12s ease;
-}
-.cp-plan-card:hover {
-  border-color: #64748b;
-  transform: translateY(-1px);
-}
-.cp-plan-card.active {
-  border-color: #0f172a;
-  box-shadow: 0 0 0 1px #0f172a;
-}
-.theme-dark .cp-plan-card {
-  background: #252423;
-  border-color: #3c3a38;
-  color: #f5f5f4;
-}
-.theme-dark .cp-plan-card:hover {
-  border-color: #615e5b;
-}
-.theme-dark .cp-plan-card.active {
-  background: #2f2e2c;
-  border-color: #f5f5f4;
-  box-shadow: 0 0 0 1px #f5f5f4;
-}
-.cp-plan-title {
-  font-size: 0.9rem;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-.cp-plan-sub {
-  font-size: 0.76rem;
-  color: #64748b;
-  margin-bottom: 8px;
-}
-.theme-dark .cp-plan-sub {
-  color: #a8a5a2;
-}
-.cp-plan-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: #475569;
-}
-.theme-dark .cp-plan-meta {
-  color: #d5d3d1;
-}
-.cp-stage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.cp-stage-card { border: 1px solid rgba(148,163,184,0.3); border-radius: 10px; padding: 10px; }
-.cp-stage-card strong { display: block; font-size: 0.82rem; }
-.cp-stage-card small { display: block; color: var(--ui-text-muted); margin-top: 3px; }
-.cp-stage-card p { margin: 7px 0 0; color: var(--ui-text-muted); font-size: 0.75rem; line-height: 1.35; }
-.cp-stage-card.is-mock { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.06); }
-.cp-stage-card .cp-stage-action { margin-top: 8px; width: 100%; }
-.cp-stage-progress { height: 5px; border-radius: 99px; background: rgba(148,163,184,0.2); margin: 8px 0; overflow: hidden; }
-.cp-stage-progress span { display: block; height: 100%; background: #22c55e; }
-.cp-next-action { margin-top: 12px; padding: 12px 14px; border: 1px solid rgba(59,130,246,0.35); border-radius: 10px; background: rgba(59,130,246,0.07); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cp-next-action strong { display: block; }
-.cp-next-action small { color: var(--ui-text-muted); }
-.cp-beginner-note { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 0.8rem; }
-@media (max-width: 760px) {
-  .cp-stage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cp-topic-bar[aria-label="Select a playlist week"] { overflow-x: auto; flex-wrap: nowrap; justify-content: flex-start; padding-bottom: 5px; }
-  .cp-topic-bar[aria-label="Select a playlist week"] .cp-week-pill { flex: 0 0 auto; }
-  .cp-problems-card .cp-toolbar-row { position: sticky; top: 0; z-index: 20; padding: 8px 0; background: var(--ui-surface, #fff); }
-  .theme-dark .cp-problems-card .cp-toolbar-row { background: #252423; }
-}
-</style>
+<link rel="stylesheet" href="/static/coding-practice.css?v=1">
+<link rel="stylesheet" href="/static/coding-library.css?v=1">
 {% endblock %}
 {% block content %}
-<section class="rr-page">
-  <div class="rr-container" style="max-width: 1320px;">
-    <div class="rr-header cp-list-header" style="margin-bottom: 14px;">
-      <div>
-        <p class="rr-eyebrow">Coding Practice</p>
-        <h1>Problem List</h1>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-        <a class="btn-secondary cp-header-btn" href="/coding/rounds/new">Schedule Round &rarr;</a>
-        <a class="rr-submit cp-header-btn" href="/coding">Open Workspace &rarr;</a>
-      </div>
+{% from "_practice_icons.html" import icon, plan_art %}
+<section class="practice cp-catalog">
+  <header class="cp-heading">
+    <h1>Coding practice</h1>
+    <div class="cp-heading-actions">
+      <a class="practice-btn" href="/coding/rounds/new">{{ icon('calendar') }} Schedule round</a>
+      <a class="practice-btn primary" href="/coding">{{ icon('code', 19) }} Open workspace</a>
     </div>
+  </header>
 
-    <section class="rr-form" aria-labelledby="coding-guide-heading" style="margin-bottom: 20px;">
-      <h2 id="coding-guide-heading" style="font-size: 1.15rem; margin: 0 0 6px;">Coding interview practice guide</h2>
-      <p style="margin: 0; color: var(--ui-text-muted);">Start with <a href="/coding/problems/binary-search-index">Binary Search Index</a>, trace the decisions in <a href="/coding/problems/house-robber">House Robber</a> or try expanding around centers in <a href="/coding/problems/longest-palindromic-substring">Longest Palindromic Substring</a>. Find a project in the <a href="/roadmap">developer roadmaps</a> and see how to describe it in a <a href="/resume/demo">sample resume review</a>.</p>
-      <details style="margin-top: 12px;">
-        <summary style="cursor: pointer; font-weight: 600;">Browse worked examples by technique</summary>
-        {% for topic, guides in practice_groups.items() %}
-        <p><strong>{{ topic }}</strong><br>
-          {% for guide in guides %}
-          <a href="/coding/problems/{{ guide.id }}">{{ guide.title }}</a>{% if not loop.last %} · {% endif %}
-          {% endfor %}
-        </p>
-        {% endfor %}
-      </details>
-    </section>
+  {% if study_plans %}
+  <details class="cp-plans" open>
+    <summary>Study plans <span id="cpActivePlan"></span>{{ icon('down') }}</summary>
+    <div class="cp-plans-grid" id="cpStudyPlans" role="group" aria-label="Study plans">
+      {% for sp in study_plans %}
+      <button type="button" class="cp-plan-card {% if plan_filter == sp.slug %}active{% endif %}" data-plan="{{ sp.slug }}" onclick="selectStudyPlan('{{ sp.slug }}')" title="{{ sp.subtitle }}">
+        {{ plan_art(sp.slug) }}
+        <strong>{{ sp.title }}</strong>
+        <span class="cp-plan-meta">{{ sp.solved }} / {{ sp.total }} solved</span>
+        <span class="cp-meter"><span style="width: {{ sp.pct }}%"></span></span>
+      </button>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
 
-    <div class="cp-std-grid">
-      <!-- Left Main Column: Study Plans + Topics + Unified Toolbar & Problem List -->
-      <div>
-        {% if study_plans %}
-        <div class="cp-plans-grid" id="cpStudyPlans" role="group" aria-label="Study Plans">
-          {% for sp in study_plans %}
-          <button type="button" class="cp-plan-card {% if plan_filter == sp.slug %}active{% endif %}" data-plan="{{ sp.slug }}" onclick="selectStudyPlan('{{ sp.slug }}')">
-            <div class="cp-plan-title">{{ sp.title }}</div>
-            <div class="cp-plan-sub">{{ sp.subtitle }}</div>
-            <div class="cp-plan-meta">
-              <span>{{ sp.solved }}/{{ sp.total }} solved</span>
-              <span>{{ sp.pct }}%</span>
-            </div>
-          </button>
+  <div class="cp-std-grid">
+    <div class="cp-library-main">
+      <section id="dsaPlaylistGuide" class="practice-panel" aria-labelledby="dsa-playlist-heading" {% if plan_filter != 'dsa-8-week' %}style="display:none"{% endif %}>
+        <h2 id="dsa-playlist-heading">8-week DSA sequence</h2>
+        <div class="cp-topic-bar" role="group" aria-label="Select a playlist week">
+          <button type="button" class="cp-topic-pill cp-week-pill {% if not week_filter %}active{% endif %}" data-week="" onclick="selectPlaylistWeek('')">All weeks</button>
+          {% for stage in playlist_stages %}
+          <button type="button" class="cp-topic-pill cp-week-pill {% if week_filter == stage.slug %}active{% endif %}" data-week="{{ stage.slug }}" data-week-tags="{{ stage.topics|join('|')|lower|e }}" title="{{ stage.goal }}" aria-label="{{ stage.label }}" onclick="selectPlaylistWeek('{{ stage.slug }}')">{% if stage.slug == 'w8' %}Week 8<span> mocks</span>{% else %}{{ stage.label }}{% endif %}</button>
           {% endfor %}
         </div>
-        {% endif %}
-
-        <section id="dsaPlaylistGuide" class="rr-form" aria-labelledby="dsa-playlist-heading" style="margin: 0 0 12px;{% if plan_filter != 'dsa-8-week' %} display:none;{% endif %}">
-          <h2 id="dsa-playlist-heading" style="font-size: 1.05rem; margin: 0 0 6px;">8-week DSA sequence</h2>
-          <p style="margin: 0 0 10px; color: var(--ui-text-muted);"><strong>How it works:</strong> choose a stage, solve the recommended problems, review your misses, then move to the next stage.</p>
-          <button type="button" class="rr-submit" onclick="selectPlaylistWeek('w1-2')">Start Week 1 &rarr;</button>
-          <div id="cpNextAction" class="cp-next-action" aria-live="polite">
-            <div><strong>Recommended next step</strong><small>Select a week to get your next problem.</small></div>
-            <button type="button" class="rr-submit" id="cpNextActionBtn" style="padding:7px 12px;">Choose a week &rarr;</button>
-          </div>
-          <p style="margin: 0 0 8px; color: var(--ui-text-muted);">Follow the reel’s suggested order. Finish each stage before moving to the next:</p>
-          <ol style="margin: 0; padding-left: 20px; color: var(--ui-text-muted);">
-            <li><strong>Weeks 1–2:</strong> Arrays, strings and hashing — build fluency with lookup, counting and traversal patterns.</li>
-            <li><strong>Week 3:</strong> Two pointers, sorting and binary search — practise choosing the right ordering or search invariant.</li>
-            <li><strong>Week 4:</strong> Linked lists, stacks and queues — trace pointer and push/pop state on paper before coding.</li>
-            <li><strong>Week 5:</strong> Trees — solve traversal problems first, then compare recursive and iterative approaches.</li>
-            <li><strong>Week 6:</strong> Graphs with BFS and DFS — identify nodes, edges, visited state and the traversal goal.</li>
-            <li><strong>Week 7:</strong> Recursion and basic dynamic programming — define the state, base case and transition before implementation.</li>
-            <li><strong>Week 8:</strong> Timed mock tests — practise solving under interview conditions and review every miss afterward.</li>
-          </ol>
-          <div class="cp-topic-bar" role="group" aria-label="Select a playlist week" style="margin: 12px 0 0;">
-            <span style="align-self: center; color: var(--ui-text-muted); font-size: 0.86rem;">Practise:</span>
-            <button type="button" class="cp-topic-pill cp-week-pill {% if not week_filter %}active{% endif %}" data-week="" onclick="selectPlaylistWeek('')">All weeks</button>
-            {% for stage in playlist_stages %}
-            <button type="button" class="cp-topic-pill cp-week-pill {% if week_filter == stage.slug %}active{% endif %}" data-week="{{ stage.slug }}" data-week-tags="{{ stage.topics|join('|')|lower|e }}" title="{{ stage.goal }}" onclick="selectPlaylistWeek('{{ stage.slug }}')">{{ stage.label }}</button>
-            {% endfor %}
-          </div>
-          <div class="cp-stage-grid" aria-label="Playlist progress">
-            {% for stage in playlist_stage_progress %}
-            <div class="cp-stage-card {% if stage.slug == 'w8' %}is-mock{% endif %}">
-              <strong>{{ stage.label }}</strong>
-              {% if stage.slug == 'w8' %}
-              <small>Timed mock stage</small>
-              {% else %}
-              <small>{{ stage.solved }}/{{ stage.total }} solved · {{ stage.pct }}%</small>
-              <div class="cp-stage-progress" role="progressbar" aria-valuenow="{{ stage.pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ stage.label }} progress"><span style="width: {{ stage.pct }}%;"></span></div>
-              {% endif %}
-              <p>{{ stage.criteria }}</p>
-              {% if stage.slug == 'w8' %}
-              <a class="rr-submit cp-stage-action" href="/coding/rounds/new">Start mock &rarr;</a>
-              {% else %}
-              <button type="button" class="cp-topic-pill cp-stage-action" onclick="selectPlaylistWeek('{{ stage.slug }}')">Open stage</button>
-              {% endif %}
+        <div id="cpNextAction" class="cp-next-action" aria-live="polite">
+          <div><strong>Recommended next step</strong><small>Select a week to get your next problem.</small></div>
+          <button type="button" class="practice-btn primary" id="cpNextActionBtn" onclick="selectPlaylistWeek('w1-2')">Start week 1</button>
+        </div>
+        <details>
+          <summary>Weekly goals and progress {{ icon('down') }}</summary>
+          {% for stage in playlist_stage_progress %}
+          <div class="cp-stage">
+            <div><strong>{{ stage.label }} · {{ stage.topics | join(', ') if stage.topics else 'Timed practice' }}</strong>
+              <p>{{ stage.goal }} {{ stage.criteria }}</p>
             </div>
-            {% endfor %}
+            {% if stage.slug == 'w8' %}
+            <a class="practice-btn" href="/coding/rounds/new">Start mock</a>
+            {% else %}
+            <button type="button" class="practice-btn" onclick="selectPlaylistWeek('{{ stage.slug }}')">{{ stage.solved }}/{{ stage.total }} solved {{ icon('arrow', 14) }}</button>
+            {% endif %}
           </div>
-          <a class="btn-secondary" href="/coding/rounds/new" style="display: inline-block; margin-top: 10px;">Schedule a timed mock &rarr;</a>
-          <h3 style="font-size: 0.98rem; margin: 16px 0 6px;">How to master each week</h3>
-          <ol style="margin: 0; padding-left: 20px; color: var(--ui-text-muted);">
-            <li>Learn the pattern, then solve one easy problem without looking at a solution.</li>
-            <li>Complete 3–5 problems that use the same pattern; explain the time and space complexity aloud.</li>
-            <li>Review every miss the next day, re-solve it from a blank editor, and bookmark the pattern you missed.</li>
-            <li>Move on only when you can solve two representative problems consecutively within 25 minutes each.</li>
-            <li>At the end of each week, take a timed set without notes and record the problems you could not finish.</li>
-          </ol>
-          <p style="margin: 10px 0 0; color: var(--ui-text-muted);"><strong>Daily target:</strong> 45–60 minutes, five days a week: 10 minutes review, 25–35 minutes solving, and 10 minutes explaining or revising. Consistency and re-solving are what turn patterns into interview skill.</p>
-        </section>
-
-        {% if topic_counts %}
-        <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic" style="margin-bottom: 12px;">
-          <button type="button" class="cp-topic-pill {% if not topic_filter %}active{% endif %}" data-topic="" onclick="selectTopicFilter('')">
-            All Topics ({{ problems|length }})
-          </button>
-          {% for tname, tcount in topic_counts %}
-          <button type="button" class="cp-topic-pill {% if loop.index > 8 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter(this.dataset.topic || '')">
-            {{ tname }} ({{ tcount }})
-          </button>
           {% endfor %}
-          {% if topic_counts|length > 8 %}
-          <button type="button" id="cpTopicMoreBtn" class="cp-topic-pill" onclick="toggleMoreTopics(this)">More ({{ topic_counts|length - 8 }}) &#9662;</button>
+          <h3>How to master each week</h3>
+          <p>Practice five days a week. Spend 10 minutes reviewing, 25–35 minutes solving and 10 minutes explaining the time and space costs.</p>
+          <p>Start with one easy problem, then solve three to five with the same pattern. Bookmark mistakes and retry them the next day. Move on when you can solve two in a row in under 25 minutes each.</p>
+          <a href="/coding/rounds/new">Schedule a timed mock →</a>
+        </details>
+      </section>
+
+      <section class="practice-panel cp-library-problems-card" aria-label="Problem list">
+        <div class="cp-list-heading">
+          <h2>Problems <span id="cpCountText" role="status" aria-label="{{ visible_count }} problem{{ '' if visible_count == 1 else 's' }} available">{{ visible_count }}</span></h2>
+          <button type="button" id="cpBeginnerToggle" role="switch" aria-checked="false" onclick="toggleBeginnerMode()" title="Show three problems per page">Beginner mode</button>
+          {% if pick_random_id %}
+          <a class="cp-random" href="/coding?problem={{ pick_random_id }}" aria-label="Pick Random" title="Pick a random problem">{{ icon('shuffle') }} <span>Pick random</span></a>
           {% endif %}
         </div>
-        {% endif %}
-
-        <!-- Unified Toolbar + Problems Card -->
-        <div class="rr-form cp-problems-card">
-          <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" style="margin-bottom: 12px;" onsubmit="event.preventDefault(); applyProblemFilters();">
+          <form id="cpFilterForm" method="get" action="/coding/problems" class="cp-toolbar-row" onsubmit="event.preventDefault(); applyProblemFilters();">
             <input type="hidden" id="cp-topic" name="topic" value="{{ topic_filter or '' }}">
             <input type="hidden" id="cp-plan" name="plan" value="{{ plan_filter or '' }}">
             <input type="hidden" id="cp-week" name="week" value="{{ week_filter or '' }}">
@@ -1031,20 +88,21 @@
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
-              <input type="text" id="cp-search" name="q" class="cp-search-pill" placeholder="Search questions" aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
+              <input type="search" id="cp-search" name="q" class="cp-search-pill" placeholder="Search problems" aria-label="Search problems" value="{{ query }}" oninput="applyProblemFilters()">
             </div>
 
             <!-- Sort Popover -->
             <div class="cp-popover-wrap">
-              <button type="button" id="cpSortMenuBtn" class="cp-icon-circle-btn" aria-label="Sort problems" aria-expanded="false" onclick="toggleCpPopover('cpSortPopover', 'cpSortMenuBtn')">
+              <button type="button" id="cpSortMenuBtn" class="cp-icon-circle-btn" aria-controls="cpSortPopover" aria-label="Sort problems" aria-expanded="false" onclick="toggleCpPopover('cpSortPopover', 'cpSortMenuBtn')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M7 15V4"></path><path d="M3 8l4-4 4 4"></path>
                   <path d="M17 9v11"></path><path d="M13 16l4 4 4-4"></path>
                 </svg>
+                <span>Sort</span>
               </button>
               <div id="cpSortPopover" class="cp-popover-menu" hidden>
                 <button type="button" class="cp-sort-item active" data-sort="default" onclick="setSortMode('default', this)">
-                  <span>Custom</span><span class="cp-sort-check">&#10003;</span>
+                  <span>Default order</span><span class="cp-sort-check">&#10003;</span>
                 </button>
                 <button type="button" class="cp-sort-item" data-sort="freq_desc" onclick="setSortMode('freq_desc', this)">
                   <span>Frequency</span><span class="cp-sort-check"></span>
@@ -1059,19 +117,19 @@
                   <span>Question ID</span><span class="cp-sort-check"></span>
                 </button>
                 <div class="cp-sort-divider"></div>
-                <button type="button" id="cpToggleTagsBtn" class="cp-sort-item" onclick="toggleRowTags()">
-                  <span>Tags</span><span id="cpTagsEyeIcon" aria-hidden="true">&#128065;</span>
+                <button type="button" id="cpToggleTagsBtn" class="cp-sort-item" aria-pressed="true" onclick="toggleRowTags()">
+                  <span>Show tags</span><span id="cpTagsEyeIcon" aria-hidden="true">✓</span>
                 </button>
               </div>
             </div>
 
             <!-- Filter Popover -->
             <div class="cp-popover-wrap">
-              <button type="button" id="cpFilterMenuBtn" class="cp-icon-circle-btn" aria-label="Filter problems" aria-expanded="false" onclick="toggleCpPopover('cpFilterPopover', 'cpFilterMenuBtn')">
+              <button type="button" id="cpFilterMenuBtn" class="cp-icon-circle-btn" aria-controls="cpFilterPopover" aria-label="Filters for problems" aria-expanded="false" onclick="toggleCpPopover('cpFilterPopover', 'cpFilterMenuBtn')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                 </svg>
-                <span id="cpFilterDot" class="cp-filter-dot"></span>
+                <span>Filters</span><span id="cpFilterDot" class="cp-filter-dot"></span>
               </button>
               <div id="cpFilterPopover" class="cp-popover-menu cp-filter-popover" hidden>
                 <div>
@@ -1114,20 +172,26 @@
               </div>
             </div>
 
-            <button type="button" id="cpClearFiltersBtn" class="cp-filter-clear" style="border:none; cursor:pointer; {% if not (query or (difficulty and difficulty != 'All') or company or (status_filter and status_filter != 'All') or (frequency_filter and frequency_filter != 'All') or topic_filter) %}display:none;{% endif %}" onclick="resetProblemFilters()">Clear filters</button>
-
-            <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
-              <button type="button" id="cpBeginnerToggle" class="cp-topic-pill" onclick="toggleBeginnerMode()" aria-pressed="false">Beginner mode</button>
-              <span class="cp-count-text" id="cpCountText" aria-live="polite" style="font-size:0.84rem;">
-                {{ visible_count }} problem{{ "" if visible_count == 1 else "s" }} available
-              </span>
-              {% if pick_random_id %}
-              <a class="btn-secondary cp-header-btn" style="padding:6px 12px; font-size:0.82rem;" href="/coding?problem={{ pick_random_id }}">Pick Random &rarr;</a>
-              {% endif %}
-            </div>
           </form>
+        {% if topic_counts %}
+        <div class="cp-topic-bar" id="cpTopicBar" role="group" aria-label="Filter by topic">
+          <button type="button" class="cp-topic-pill {% if not topic_filter %}active{% endif %}" data-topic="" aria-label="All Topics ({{ problems|length }})" onclick="selectTopicFilter('')">
+            All topics
+          </button>
+          {% for tname, tcount in topic_counts %}
+          <button type="button" class="cp-topic-pill {% if loop.index > 6 %}cp-topic-extra{% endif %} {% if topic_filter and topic_filter|lower == tname|lower %}active{% endif %}" data-topic="{{ tname }}" onclick="selectTopicFilter(this.dataset.topic || '')">
+            {{ tname }} <span>{{ tcount }}</span>
+          </button>
+          {% endfor %}
+          {% if topic_counts|length > 6 %}
+          <button type="button" id="cpTopicMoreBtn" aria-expanded="false" class="cp-topic-pill" onclick="toggleMoreTopics(this)">More {{ icon("down", 14) }}</button>
+          {% endif %}
+          <button type="button" id="cpClearFiltersBtn" style="display:none" onclick="resetProblemFilters()">Clear<span> filters</span></button>
+        </div>
+        {% endif %}
 
-      <div class="cp-problems-stack" id="cpProblemsStack">
+        <div class="cp-column-titles" aria-hidden="true"><span>Problem</span><span>Difficulty</span><span>Acceptance</span></div>
+      <div class="cp-library-problems-stack" id="cpProblemsStack">
         {% for p in problems %}
         {% set p_status = (statuses or {}).get(p.id, '') %}
         {% set p_companies = (problem_companies or {}).get(p.id, []) %}
@@ -1136,7 +200,7 @@
         {% set diff_rank = 1 if diff_l == 'easy' else (2 if diff_l == 'medium' else 3) %}
         {% set freq_pair = (problem_freq or {}).get(p.id, ('low', 35)) %}
         <div
-          class="cp-problem-row"
+          class="cp-library-problem-row"
           data-id="{{ p.id }}"
           data-order="{{ loop.index0 }}"
           data-diff-rank="{{ diff_rank }}"
@@ -1152,134 +216,99 @@
           data-status="{{ p_status }}"
           {% if not is_visible %}hidden style="display:none;"{% endif %}
         >
-          <div class="cp-problem-body">
-            <h2 class="cp-problem-name">{% if not p.custom %}<a href="/coding/problems/{{ p.id }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h2>
-            <p class="cp-problem-desc">
-              {{ p.description[:170] }}{% if p.description|length > 170 %}...{% endif %}
-            </p>
-            <div class="cp-tag-group">
-              {% if p_status == 'solved' %}
-              <span class="cp-status-solved">&#10003; Solved</span>
-              {% elif p_status == 'attempted' %}
-              <span class="cp-status-attempted">&#9680; Attempted</span>
-              {% endif %}
-
-              {% if (p.difficulty or '')|lower == 'easy' %}
-              <span class="cp-badge-easy">Easy</span>
-              {% elif (p.difficulty or '')|lower == 'medium' %}
-              <span class="cp-badge-medium">Medium</span>
-              {% else %}
-              <span class="cp-badge-hard">Hard</span>
-              {% endif %}
-
-              {% if p.acceptance_rate %}
-              <span class="cp-acceptance-badge">{{ "%.1f"|format(p.acceptance_rate) }}% acceptance</span>
-              {% endif %}
-
-              {% if freq_pair[0] == 'high' %}
-              <span class="cp-freq-high">High Freq</span>
-              {% elif freq_pair[0] == 'medium' %}
-              <span class="cp-freq-medium">Med Freq</span>
-              {% endif %}
-
-              {% for t in p.tags %}
-              <button type="button" class="cp-problem-chip" data-topic="{{ t }}" onclick="selectTopicFilter(this.dataset.topic || '')">{{ t }}</button>
-              {% endfor %}
+          <button type="button" class="cp-star-btn" data-star-id="{{ p.id }}" onclick="toggleBookmark('{{ p.id }}', this)" aria-label="Bookmark {{ p.title }}" title="Bookmark problem">{{ icon('bookmark',18) }}</button>
+          <div class="cp-library-problem-body">
+            <h3 class="cp-library-problem-name">{% if not p.custom %}<a href="/coding/problems/{{ p.id }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h3>
+            <p class="cp-library-problem-desc">{{ p.description[:170] }}{% if p.description|length > 170 %}…{% endif %}</p>
+            <div class="cp-library-tag-group">
+              {% if p_status == 'solved' %}<span class="solved">✓ Solved</span>{% elif p_status == 'attempted' %}<span>Attempted</span>{% endif %}
+              {% if freq_pair[0] in ['high', 'medium'] %}<span class="cp-frequency">{{ 'High' if freq_pair[0] == 'high' else 'Medium' }} Frequency</span>{% endif %}
+              {% for t in p.tags %}<button type="button" class="cp-library-problem-chip" data-topic="{{ t }}" onclick="selectTopicFilter(this.dataset.topic)">{{ t }}</button>{% endfor %}
             </div>
           </div>
-          <div class="cp-row-actions">
-            <button type="button" class="cp-star-btn" data-star-id="{{ p.id }}" onclick="toggleBookmark('{{ p.id }}', this)" aria-label="Bookmark {{ p.title }}" title="Bookmark problem">&#9734;</button>
-            <a class="rr-submit cp-solve-btn" href="/coding?problem={{ p.id }}" aria-label="Solve {{ p.title }}">Solve &rarr;</a>
-          </div>
+          <span class="level {{ diff_l }}">{{ p.difficulty }}</span>
+          <span class="cp-acceptance">{% if p.acceptance_rate %}<span title="{{ '%.1f'|format(p.acceptance_rate) }}% acceptance">{{ "%.1f"|format(p.acceptance_rate) }}%<span class="cp-sr"> acceptance</span></span>{% else %}—{% endif %}</span>
+          <a class="cp-library-solve-btn" href="/coding?problem={{ p.id }}" aria-label="Solve {{ p.title }}">Solve {{ icon('arrow', 15) }}</a>
         </div>
         {% endfor %}
       </div>
-
-      <p class="cp-empty-text" id="cpEmptyText" {% if visible_count > 0 %}hidden style="display:none;"{% endif %}>No problems found matching your current filters.</p>
-      <div id="cpPaginationBar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.2);">
-        <div style="display:flex; align-items:center; gap:6px;">
-          <select id="cpPageSize" aria-label="Problems per page" class="cp-challenge-select" style="padding:5px 10px; font-size:0.82rem;" onchange="cpCurrentPage = 1; renderCpPagination();">
+      <p id="cpEmptyText" {% if visible_count > 0 %}hidden{% endif %}>No matching problems. Try another search or clear your filters.</p>
+      <div id="cpPaginationBar">
+        <div>
+          <select id="cpPageSize" aria-label="Problems per page" onchange="updatePageSize()">
             <option value="3">3 / page</option>
             <option value="25" selected>25 / page</option>
             <option value="50">50 / page</option>
             <option value="9999">All</option>
           </select>
-          <span id="cpPageInfo" style="font-size:0.82rem; color:var(--ui-text-muted);"></span>
+          <span id="cpPageInfo"></span>
         </div>
-        <div id="cpPageBtns" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"></div>
+        <div id="cpPageBtns"></div>
       </div>
+      </section>
     </div>
-      </div>
-
-      <!-- Right Sidebar: Daily Challenge, Progress, Timed Challenges, Coding Rounds -->
-      <aside class="cp-std-sidebar">
-        {% if daily_challenge %}
-        {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
-        <div class="rr-form cp-side-card cp-daily-card" style="display:block;">
-          <p class="cp-daily-eyebrow" style="margin-bottom:6px;">Daily Challenge &middot; {{ daily_date }}</p>
-          <h2 class="cp-daily-title" style="font-size:1.05rem; margin:0 0 8px;">{{ daily_challenge.title }}</h2>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div style="display:flex; gap:6px; align-items:center;">
-              {% if (daily_challenge.difficulty or '')|lower == 'easy' %}
-              <span class="cp-badge-easy">Easy</span>
-              {% elif (daily_challenge.difficulty or '')|lower == 'medium' %}
-              <span class="cp-badge-medium">Medium</span>
-              {% else %}
-              <span class="cp-badge-hard">Hard</span>
-              {% endif %}
-              {% if daily_status == 'solved' %}
-              <span class="cp-status-solved">&#10003; Solved</span>
-              {% endif %}
-            </div>
-            <a class="btn-secondary cp-header-btn" style="padding:7px 14px; font-size:0.84rem;" href="/coding?problem={{ daily_challenge.id }}">
-              {{ "Review →" if daily_status == 'solved' else "Solve →" }}
-            </a>
-          </div>
+    <aside class="cp-std-sidebar" aria-label="Practice resources">
+      {% if daily_challenge %}
+      {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
+      <section class="practice-panel cp-daily-card">
+        <div class="cp-day">{{ icon('calendar',18) }} Daily Challenge <time datetime="{{ daily_date }}">{{ daily_date[8:] }} {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][daily_date[5:7]|int - 1] }}</time></div>
+        <h2>{{ daily_challenge.title }}</h2>
+        <div class="cp-daily-action">
+          <span class="level {{ daily_challenge.difficulty|lower }}">{{ daily_challenge.difficulty }}</span>
+          {% if daily_status == 'solved' %}<span class="solved">✓ Solved</span>{% endif %}
+          <a class="practice-btn" href="/coding?problem={{ daily_challenge.id }}">{{ 'Review' if daily_status == 'solved' else 'Solve' }} {{ icon('arrow', 16) }}</a>
         </div>
-        {% endif %}
-
-        {% if progress %}
-        <div class="rr-form cp-side-card" data-motion-section>
-          <div style="display:flex; justify-content:space-between; align-items:baseline;">
-            <p class="cp-daily-eyebrow" style="margin:0;">Progress:</p>
-            <strong style="font-size:0.95rem;">{{ progress.solved }}/{{ progress.total }} ({{ progress.pct }}%)</strong>
-          </div>
-          <div class="cp-prog-bar-wrap">
-            <div class="cp-prog-bar-fill" style="width: {{ progress.pct }}%;"></div>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:var(--ui-text-muted);">
-            <span>Easy <strong style="color:#10b981;">{{ progress.by_difficulty.Easy[0] }}</strong>/{{ progress.by_difficulty.Easy[1] }}</span>
-            <span>Med <strong style="color:#f59e0b;">{{ progress.by_difficulty.Medium[0] }}</strong>/{{ progress.by_difficulty.Medium[1] }}</span>
-            <span>Hard <strong style="color:#ef4444;">{{ progress.by_difficulty.Hard[0] }}</strong>/{{ progress.by_difficulty.Hard[1] }}</span>
-          </div>
+      </section>
+      {% endif %}
+      {% if progress %}
+      <section class="practice-panel cp-progress" aria-label="Progress: {{ progress.solved }} of {{ progress.total }} solved">
+        <div class="cp-score">
+          <div class="cp-ring" style="--pct: {{ progress.pct }}%">{{ progress.pct }}%</div>
+          <div><h2>Your progress</h2><p>{{ progress.solved }} of {{ progress.total }} solved</p></div>
         </div>
-        {% endif %}
-
-        <div class="rr-form cp-side-card" data-motion-section>
-          <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Timed Coding Challenges</p>
-          <p class="cp-progress-meta" style="margin:0 0 10px;">Solve a timed set &amp; get an end-of-challenge report.</p>
-          <form method="post" action="/coding/challenge/start" style="display:flex; flex-direction:column; gap:8px; margin:0;">
-            <select name="preset" aria-label="Choose timed challenge preset" class="cp-challenge-select" style="width:100%;">
-              <option value="sprint">Quick Sprint (20m)</option>
-              <option value="interview" selected>Standard Interview (45m)</option>
-              <option value="hardcore">Hardcore Contest (60m)</option>
-            </select>
-            <button type="submit" class="btn-secondary cp-header-btn" style="width:100%;">Start Timed Set &rarr;</button>
-          </form>
+        {% for name, counts in progress.by_difficulty.items() %}
+        <div class="cp-stat {{ name|lower }}">
+          <span>{{ name }}</span>
+          <span class="cp-meter"><span style="width: {{ (100 * counts[0] / counts[1]) if counts[1] else 0 }}%"></span></span>
+          <span>{{ counts[0] }} / {{ counts[1] }}</span>
         </div>
-
-        <div class="rr-form cp-side-card" data-motion-section>
-          <p class="cp-daily-eyebrow" style="margin-bottom:4px;">Shareable Coding Rounds</p>
-          <p class="cp-progress-meta" style="margin:0 0 10px;">Schedule a test with custom or bank questions &amp; get emailed results.</p>
-          <a href="/coding/rounds/new" class="btn-secondary cp-header-btn" style="display:block; text-align:center;">Schedule Coding Round &rarr;</a>
-        </div>
-
-        {% set share_next_url = '/coding/problems#shareProfileCard' %}
-        {% set share_is_demo = false %}
-        {% set share_in_account = false %}
-        {% include "_share_profile_card.html" %}
-      </aside>
-    </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      <section class="practice-panel">
+        <h2>{{ icon('clock',19) }} Timed challenge</h2>
+        <p>Practice under a time limit and review your results at the end.</p>
+        <form method="post" action="/coding/challenge/start">
+          <select name="preset" aria-label="Choose timed challenge preset">
+            <option value="sprint">Quick sprint · 20 min</option>
+            <option value="interview" selected>Standard interview · 45 min</option>
+            <option value="hardcore">Hardcore contest · 60 min</option>
+          </select>
+          <button type="submit" class="practice-btn">Start timed set {{ icon('arrow') }}</button>
+        </form>
+      </section>
+      <section class="practice-panel cp-guides" aria-labelledby="coding-guide-heading">
+        <h2 id="coding-guide-heading">Practice guide</h2>
+        <p>Start with <a href="/coding/problems/binary-search-index">Binary Search Index</a>, trace decisions in <a href="/coding/problems/house-robber">House Robber</a> or try <a href="/coding/problems/longest-palindromic-substring">Longest Palindromic Substring</a>.</p>
+        <details>
+          <summary>Examples by technique {{ icon('down') }}</summary>
+          {% for topic, guides in practice_groups.items() %}
+          <h3>{{ topic }}</h3>
+          {% for guide in guides %}<a href="/coding/problems/{{ guide.id }}">{{ guide.title }}</a>{% endfor %}
+          {% endfor %}
+          <p>Pick a project from the <a href="/roadmap">developer roadmaps</a> and see how to describe it in a <a href="/resume/demo">sample resume review</a>.</p>
+        </details>
+      </section>
+      <section class="practice-panel">
+        <h2>Shareable coding rounds</h2>
+        <p>Choose questions, share a test link and get results by email.</p>
+        <a href="/coding/rounds/new" class="practice-btn">Schedule a round {{ icon('arrow') }}</a>
+      </section>
+      {% set share_next_url = '/coding/problems#shareProfileCard' %}
+      {% set share_is_demo = false %}
+      {% set share_in_account = false %}
+      {% include "_share_profile_card.html" %}
+    </aside>
   </div>
 </section>
 
@@ -1308,7 +337,7 @@ function renderBookmarkButtons() {
     const pid = btn.dataset.starId;
     const isStarred = bookmarks.has(pid);
     btn.classList.toggle('starred', isStarred);
-    btn.innerHTML = isStarred ? '&#9733;' : '&#9734;';
+    btn.title = isStarred ? 'Remove bookmark' : 'Bookmark problem';
     btn.setAttribute('aria-pressed', isStarred ? 'true' : 'false');
   });
 }
@@ -1359,7 +388,8 @@ function toggleMoreTopics(btn) {
   const bar = document.getElementById('cpTopicBar');
   if (!bar) return;
   const expanded = bar.classList.toggle('expanded');
-  btn.innerHTML = expanded ? 'Less &#9652;' : `More (${bar.querySelectorAll('.cp-topic-extra').length}) &#9662;`;
+  btn.setAttribute('aria-expanded', String(expanded));
+  btn.firstChild.textContent = expanded ? 'Less ' : 'More ';
 }
 
 function toggleRowTags() {
@@ -1367,13 +397,23 @@ function toggleRowTags() {
   const eye = document.getElementById('cpTagsEyeIcon');
   if (!stack) return;
   const hiddenNow = stack.classList.toggle('cp-tags-hidden');
-  if (eye) eye.style.opacity = hiddenNow ? '0.45' : '1';
+  if (eye) eye.textContent = hiddenNow ? '' : '✓';
+  document.getElementById('cpToggleTagsBtn').setAttribute('aria-pressed', String(!hiddenNow));
 }
 
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.cp-popover-wrap')) {
     document.querySelectorAll('.cp-popover-menu').forEach((m) => { m.hidden = true; });
     document.querySelectorAll('.cp-icon-circle-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const button = document.querySelector('.cp-icon-circle-btn[aria-expanded="true"]');
+  if (button) {
+    button.click();
+    button.focus();
   }
 });
 
@@ -1386,13 +426,10 @@ function selectStudyPlan(slug) {
   document.querySelectorAll('#cpStudyPlans .cp-plan-card').forEach((card) => {
     card.classList.toggle('active', (card.dataset.plan || '').toLowerCase() === next.toLowerCase() && next !== '');
   });
-  const playlistGuide = document.getElementById('dsaPlaylistGuide');
-  if (playlistGuide) playlistGuide.style.display = next === 'dsa-8-week' ? '' : 'none';
+  const week = document.getElementById('cp-week');
+  week.value = '';
   if (next === 'dsa-8-week') {
-    const savedWeek = window.localStorage.getItem('resumate:dsa-week') || '';
-    const weekInput = document.getElementById('cp-week');
-    if (weekInput && !weekInput.value && savedWeek) weekInput.value = savedWeek;
-    document.querySelectorAll('.cp-week-pill').forEach((btn) => btn.classList.toggle('active', (btn.dataset.week || '') === ((weekInput && weekInput.value) || '')));
+    try { week.value = localStorage.getItem('resumate:dsa-week') || ''; } catch {}
   }
   applyProblemFilters();
 }
@@ -1415,27 +452,25 @@ function selectPlaylistWeek(week) {
   const weekInput = document.getElementById('cp-week');
   if (!weekInput) return;
   weekInput.value = week || '';
-  if (week) window.localStorage.setItem('resumate:dsa-week', week);
-  document.querySelectorAll('.cp-week-pill').forEach((btn) => {
-    btn.classList.toggle('active', (btn.dataset.week || '') === (week || ''));
-  });
+  try { localStorage.setItem('resumate:dsa-week', week); } catch {}
   applyProblemFilters();
 }
 
-let cpBeginnerMode = false;
+function updatePageSize() {
+  const size = document.getElementById('cpPageSize').value;
+  document.getElementById('cpBeginnerToggle').setAttribute('aria-checked', String(size === '3'));
+  cpCurrentPage = 1;
+  renderCpPagination();
+}
 
 function toggleBeginnerMode() {
-  cpBeginnerMode = !cpBeginnerMode;
-  const btn = document.getElementById('cpBeginnerToggle');
   const pageSize = document.getElementById('cpPageSize');
-  if (btn) {
-    btn.setAttribute('aria-pressed', cpBeginnerMode ? 'true' : 'false');
-    btn.textContent = cpBeginnerMode ? 'Beginner mode on' : 'Beginner mode';
-    btn.classList.toggle('active', cpBeginnerMode);
+  if (pageSize.value === '3') pageSize.value = pageSize.dataset.previous || '25';
+  else {
+    pageSize.dataset.previous = pageSize.value;
+    pageSize.value = '3';
   }
-  if (pageSize) pageSize.value = cpBeginnerMode ? '3' : '25';
-  cpCurrentPage = 1;
-  applyProblemFilters();
+  updatePageSize();
 }
 
 function updateNextAction(rows, week) {
@@ -1444,7 +479,7 @@ function updateNextAction(rows, week) {
   if (!panel || !btn) return;
   const label = panel.querySelector('strong');
   const hint = panel.querySelector('small');
-  const stageButton = week ? document.querySelector(`.cp-week-pill[data-week="${week}"]`) : null;
+  const stageButton = [...document.querySelectorAll('.cp-week-pill')].find(b => b.dataset.week === week);
   const stageLabel = stageButton ? stageButton.textContent.trim() : '';
   if (week === 'w8') {
     if (label) label.textContent = 'Ready for a timed mock?';
@@ -1455,12 +490,19 @@ function updateNextAction(rows, week) {
   }
   if (!week) {
     if (label) label.textContent = 'Recommended next step';
-    if (hint) hint.textContent = 'Select a week to get one focused next problem.';
+    if (hint) hint.textContent = 'Choose a week to see your next problem.';
     btn.textContent = 'Start Week 1 →';
     btn.onclick = () => selectPlaylistWeek('w1-2');
     return;
   }
   const next = rows.find((row) => row.dataset.matched === '1' && row.dataset.status !== 'solved');
+  if (!rows.some(row => row.dataset.matched === '1')) {
+    label.textContent = stageLabel;
+    hint.textContent = 'No matches with these filters. Try a different week.';
+    btn.textContent = 'All weeks';
+    btn.onclick = () => selectPlaylistWeek('');
+    return;
+  }
   if (!next) {
     if (label) label.textContent = `${stageLabel} complete`;
     if (hint) hint.textContent = 'Great work. Review your misses or move to the next stage.';
@@ -1468,10 +510,10 @@ function updateNextAction(rows, week) {
     btn.onclick = () => selectPlaylistWeek('');
     return;
   }
-  const title = next.querySelector('.cp-problem-name')?.textContent.trim() || 'next problem';
-  const href = next.querySelector('.cp-solve-btn')?.getAttribute('href') || '#';
-  if (label) label.textContent = `Next for ${stageLabel}: ${title}`;
-  if (hint) hint.textContent = 'Solve this one, then review the explanation before continuing.';
+  const title = next.querySelector('.cp-library-problem-name')?.textContent.trim() || 'next problem';
+  const href = next.querySelector('.cp-library-solve-btn')?.getAttribute('href') || '#';
+  if (label) label.textContent = title;
+  if (hint) hint.textContent = `Up next in ${stageLabel}`;
   btn.textContent = 'Solve now →';
   btn.onclick = () => { window.location.href = href; };
 }
@@ -1491,6 +533,11 @@ function resetProblemFilters() {
   if (compEl) compEl.value = '';
   if (statusEl) statusEl.value = 'All';
   if (freqEl) freqEl.value = 'All';
+  document.querySelectorAll('#cpSortPopover button[data-sort]').forEach(btn => {
+    const selected = btn.dataset.sort === 'default';
+    btn.classList.toggle('active', selected);
+    btn.querySelector('.cp-sort-check').textContent = selected ? '✓' : '';
+  });
   if (sortEl) sortEl.value = 'default';
   if (topicEl) topicEl.value = '';
   if (planEl) planEl.value = '';
@@ -1513,15 +560,22 @@ function applyProblemFilters() {
   const topic = ((document.getElementById('cp-topic') || {}).value || '').trim().toLowerCase();
   const plan = ((document.getElementById('cp-plan') || {}).value || '').trim().toLowerCase();
   const week = ((document.getElementById('cp-week') || {}).value || '').trim().toLowerCase();
+  document.getElementById('dsaPlaylistGuide').style.display = plan === 'dsa-8-week' ? '' : 'none';
+  document.querySelectorAll('.cp-plan-card, #cpTopicBar [data-topic]').forEach(btn =>
+    btn.setAttribute('aria-pressed', String(btn.classList.contains('active'))));
+  const activePlan = document.getElementById('cpActivePlan');
+  if (activePlan) activePlan.textContent = document.querySelector('.cp-plan-card.active strong')?.textContent || '';
   const weekTags = {};
   document.querySelectorAll('.cp-week-pill[data-week]').forEach((button) => {
     const slug = button.dataset.week || '';
+    button.classList.toggle('active', slug === week);
+    button.setAttribute('aria-pressed', String(slug === week));
     if (slug) weekTags[slug] = (button.dataset.weekTags || '').split('|').filter(Boolean);
   });
   const bookmarks = getBookmarks();
 
   const stack = document.getElementById('cpProblemsStack');
-  const rows = [...document.querySelectorAll('#cpProblemsStack .cp-problem-row')];
+  const rows = [...document.querySelectorAll('#cpProblemsStack .cp-library-problem-row')];
   rows.sort((a, b) => {
     if (sortMode === 'freq_desc') return Number(b.dataset.freqScore) - Number(a.dataset.freqScore) || Number(a.dataset.order) - Number(b.dataset.order);
     if (sortMode === 'diff_asc') return Number(a.dataset.diffRank) - Number(b.dataset.diffRank) || Number(a.dataset.order) - Number(b.dataset.order);
@@ -1531,8 +585,9 @@ function applyProblemFilters() {
     if (sortMode === 'id_asc') return (a.dataset.id || '').localeCompare(b.dataset.id || '');
     return Number(a.dataset.order) - Number(b.dataset.order);
   });
-  if (stack) {
-    rows.forEach((row) => stack.appendChild(row));
+  if (stack && stack.dataset.sort !== sortMode) {
+    stack.dataset.sort = sortMode;
+    stack.replaceChildren(...rows);
   }
 
   let visibleCount = 0;
@@ -1574,10 +629,14 @@ function applyProblemFilters() {
 
   const countEl = document.getElementById('cpCountText');
   if (countEl) {
-    countEl.textContent = `${visibleCount} problem${visibleCount === 1 ? '' : 's'} available`;
+    countEl.textContent = visibleCount;
+    countEl.setAttribute('aria-label', `${visibleCount} problem${visibleCount === 1 ? '' : 's'} available`);
   }
   const emptyEl = document.getElementById('cpEmptyText');
   if (emptyEl) {
+    emptyEl.textContent = week === 'w8'
+      ? 'Week 8 is for timed mocks. Choose an earlier week to practice individual problems.'
+      : 'No matching problems. Try another search or clear your filters.';
     emptyEl.hidden = visibleCount > 0;
     emptyEl.style.display = visibleCount > 0 ? 'none' : '';
   }
@@ -1602,7 +661,7 @@ function applyProblemFilters() {
   if (plan) params.set('plan', (document.getElementById('cp-plan') || {}).value);
   if (week) params.set('week', (document.getElementById('cp-week') || {}).value);
   const qs = params.toString();
-  history.replaceState(null, '', qs ? `/coding/problems?${qs}` : '/coding/problems');
+  if (location.search.slice(1) !== qs) history.replaceState(null, '', '/coding/problems' + (qs ? '?' + qs : '') + location.hash);
 }
 
 let cpCurrentPage = 1;
@@ -1610,13 +669,13 @@ let cpCurrentPage = 1;
 function setCpPage(page) {
   cpCurrentPage = page;
   renderCpPagination();
-  const card = document.querySelector('.cp-problems-card');
-  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const card = document.querySelector('.cp-library-problems-card');
+  if (card) card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
 
 function renderCpPagination() {
   const pageSize = Number((document.getElementById('cpPageSize') || {}).value || 25);
-  const rows = [...document.querySelectorAll('#cpProblemsStack .cp-problem-row')];
+  const rows = [...document.querySelectorAll('#cpProblemsStack .cp-library-problem-row')];
   const matched = rows.filter((r) => {
     if (r.dataset.matched !== undefined) return r.dataset.matched === '1';
     return !r.hidden && r.style.display !== 'none';
@@ -1646,25 +705,21 @@ function renderCpPagination() {
   }
   let html = `<button type="button" class="cp-topic-pill" ${cpCurrentPage === 1 ? 'disabled style="opacity:0.45;"' : ''} onclick="setCpPage(${cpCurrentPage - 1})">&lsaquo; Prev</button>`;
   for (let p = 1; p <= totalPages; p++) {
-    html += `<button type="button" class="cp-topic-pill ${p === cpCurrentPage ? 'active' : ''}" onclick="setCpPage(${p})">${p}</button>`;
+    if (totalPages > 7 && p !== 1 && p !== totalPages && Math.abs(p - cpCurrentPage) > 1) {
+      if (p === 2 || p === totalPages - 1) html += '<span>…</span>';
+      continue;
+    }
+    html += `<button type="button" ${p === cpCurrentPage ? 'aria-current="page"' : ''} class="cp-topic-pill ${p === cpCurrentPage ? 'active' : ''}" onclick="setCpPage(${p})">${p}</button>`;
   }
   html += `<button type="button" class="cp-topic-pill" ${cpCurrentPage === totalPages ? 'disabled style="opacity:0.45;"' : ''} onclick="setCpPage(${cpCurrentPage + 1})">Next &rsaquo;</button>`;
   btns.innerHTML = html;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const initialWeek = new URLSearchParams(window.location.search).get('week') || '';
-  const weekInput = document.getElementById('cp-week');
-  if (weekInput) weekInput.value = initialWeek;
-  document.querySelectorAll('.cp-week-pill').forEach((btn) => {
-    btn.classList.toggle('active', (btn.dataset.week || '') === initialWeek);
-  });
+  const plans = document.querySelector('.cp-plans');
+  if (plans && matchMedia('(max-width: 760px)').matches) plans.open = false;
   renderBookmarkButtons();
-  document.querySelectorAll('#cpProblemsStack .cp-problem-row').forEach((r) => {
-    r.dataset.matched = (!r.hidden && r.style.display !== 'none') ? '1' : '0';
-  });
-  renderCpPagination();
-  if (initialWeek) applyProblemFilters();
+  applyProblemFilters();
 });
 </script>
 {% endblock %}

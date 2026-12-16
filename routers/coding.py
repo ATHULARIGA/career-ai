@@ -496,12 +496,31 @@ def coding_judge_status(request: Request, job_id: str):
     if status == "completed":
         pid = str(job.get("problem_id") or "")
         lang = str(job.get("language") or "python")
-        user_email = request.session.get("user_email", "")
-        statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+        result = job.get("result") or {}
+        attempts = request.session.get("coding_attempts", [])
+        # The background judge cannot update a guest's session. Reflect its
+        # result once, even if the browser polls the same completed job again.
+        if not user_email and job.get("mode") == "submit" and result.get("status") and not any(
+            attempt.get("job_id") == job_id for attempt in attempts
+        ):
+            attempts = [{
+                "job_id": job_id,
+                "problem_id": pid,
+                "language": lang,
+                "mode": "submit",
+                "status": result["status"],
+                "score": f"{result.get('passed', 0)}/{result.get('total', 0)}",
+                "runtime_ms": result.get("runtime_ms", 0),
+                "timestamp": job["created_ts"],
+            }, *attempts[:14]]
+            request.session["coding_attempts"] = attempts
+        statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
         payload["redirect_url"] = f"/coding?problem={pid}&language={lang}&job_id={job_id}"
-        payload["result"] = job.get("result") or {}
+        payload["result"] = result
         payload["solved_count"] = sum(1 for v in statuses.values() if v == "solved")
-        payload["timeline"] = get_problem_timeline(user_email, pid, limit=12)
+        payload["timeline"] = get_problem_timeline(user_email, pid, limit=12) if user_email else [
+            attempt for attempt in attempts if attempt.get("problem_id") == pid
+        ][:12]
     elif status == "failed":
         payload["error"] = str(job.get("error_text") or "Judge failed.")
     return JSONResponse(payload)

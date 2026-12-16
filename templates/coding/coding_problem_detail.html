@@ -17,40 +17,34 @@
 {% endblock %}
 
 {% block extra_head %}
-<style>
-.problem-detail { max-width: 880px; }
-.problem-detail .rr-form { margin-bottom: 20px; }
-.problem-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.problem-detail .rr-submit { display: inline-block; text-decoration: none; }
-.problem-detail li + li { margin-top: 6px; }
-.problem-detail summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
-.problem-detail p { line-height: 1.65; }
-.problem-detail .practice-check { border-inline-start: 3px solid currentColor; padding-inline-start: 1rem; }
-</style>
+<link rel="stylesheet" href="/static/coding-practice.css?v=1">
+<link rel="stylesheet" href="/static/coding-guide.css?v=1">
 {% endblock %}
 
 {% block content %}
-<div class="rr-page">
-  <div class="rr-container problem-detail">
-    <header class="rr-header">
-      <a href="/coding/problems">All coding problems</a>
-      <h1>{{ problem.title }}</h1>
-      <div class="rr-chip-row">
-        <span class="rr-chip">{{ problem.difficulty }}</span>
-        {% for tag in problem.tags %}<span class="rr-chip">{{ tag }}</span>{% endfor %}
+{% from "_practice_icons.html" import icon %}
+<article class="practice problem-detail">
+    <a class="guide-back" href="/coding/problems">{{ icon("back") }} All coding problems</a>
+    <header class="cp-heading">
+      <div>
+        <h1>{{ problem.title }}</h1>
+        <div class="guide-tags">
+          <span class="level {{ problem.difficulty|lower }}">{{ problem.difficulty }}</span>
+          {% for tag in problem.tags %}<span>{{ tag }}</span>{% endfor %}
+        </div>
       </div>
+      <a class="practice-btn primary" href="/coding?problem={{ problem.id }}">{{ icon("code") }} Open coding editor</a>
     </header>
-    <section class="rr-form" aria-labelledby="problem-statement">
+    <section class="practice-panel" aria-labelledby="problem-statement">
       <h2 id="problem-statement">Problem statement</h2>
       <p>{{ problem.description }}</p>
       {% if problem.examples %}
-      <h2>Examples</h2>
       {% for example in problem.examples %}
       <h3>Example {{ loop.index }}</h3>
-      <p>Input</p>
-      <pre>{{ example.input | replace('\\n', '\n') }}</pre>
-      <p>Expected output</p>
-      <pre>{{ example.output | replace('\\n', '\n') }}</pre>
+      <div class="guide-example">
+        <div>Input<pre>{{ example.input | replace('\\n', '\n') }}</pre></div>
+        <div>Expected output<pre>{{ example.output | replace('\\n', '\n') }}</pre></div>
+      </div>
       {% if example.explanation %}<p>{{ example.explanation }}</p>{% endif %}
       {% endfor %}
       {% endif %}
@@ -61,18 +55,17 @@
         {% for constraint in constraints %}<li><code>{{ constraint }}</code></li>{% endfor %}
       </ul>
       {% endif %}
-      <a class="rr-submit" href="/coding?problem={{ problem.id }}">Open coding editor <span aria-hidden="true">&rarr;</span></a>
     </section>
     {% if hint %}
-    <section class="rr-form" aria-labelledby="approach">
+    <section class="practice-panel" aria-labelledby="approach">
       <h2 id="approach">{{ walkthrough.method if walkthrough and walkthrough.method else 'How to approach ' ~ problem.title }}</h2>
       <details>
-        <summary>Show a hint</summary>
+        <summary>Show a hint {{ icon("down") }}</summary>
         <p>{{ hint }}</p>
       </details>
       {% if walkthrough %}
       <details>
-        <summary>Worked example and complexity</summary>
+        <summary>Worked example and complexity {{ icon("down") }}</summary>
         <p>{{ walkthrough.example }}</p>
         {% if walkthrough.check %}
         <p class="practice-check"><strong>Check your reasoning.</strong> {{ walkthrough.check }}</p>
@@ -84,7 +77,7 @@
     </section>
     {% endif %}
     {% if related_problems or tracks %}
-    <section class="rr-form" aria-labelledby="related-problems">
+    <section class="practice-panel" aria-labelledby="related-problems">
       <h2 id="related-problems">Related practice problems</h2>
       <ul>
         {% for related in related_problems %}
@@ -97,6 +90,5 @@
       <p>Explain your solution aloud and discuss its trade-offs in a <a href="/interview">mock technical interview</a>.</p>
     </section>
     {% endif %}
-  </div>
-</div>
+</article>
 {% endblock %}

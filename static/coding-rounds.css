@@ -1,0 +1,112 @@
+.practice :is(.cc-card,.cc-report-hero,.cr-card,.crr-card,.crr-kpi) {
+  min-width:0; border-radius:14px; padding:var(--gap); background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.practice :is(.cr-card,.crr-card,.cc-report-hero) { margin-bottom:18px }
+.practice a.cc-link { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:14px; font-weight:650 }
+.practice a.cc-link:hover,.practice .cp-inline-link { color:var(--accent) }
+.practice .cc-caption { font:600 13px/1.5 var(--mono); color:var(--accent); margin-bottom:3px }
+.practice.cc-wrap { max-width:1400px; padding-top:26px }
+.cc-topbar,.cc-prob-tabs { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px }
+.cc-topbar { justify-content:space-between }
+.cc-topbar h1 { font-size:clamp(24px,2vw,30px) }
+.cc-timer { color:var(--accent); font:650 19px/1.5 var(--mono); margin-right:6px }
+.cc-prob-tabs { gap:8px }
+:is(.cc-wrap,.crt-wrap) .cc-prob-tab {
+  background:var(--paper); font-weight:650; font-size:14px; padding:10px 14px;
+  border-radius:9px; border:1px solid var(--line); overflow-wrap:anywhere;
+}
+:is(.cc-wrap,.crt-wrap) .cc-prob-tab.active { background:var(--tint); border-color:var(--accent) }
+.cc-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:14px; align-items:start }
+#ccEditor { height:clamp(310px,calc(100dvh - 410px),740px) }
+.cc-card h3 { margin-bottom:12px }
+.cc-report-scroll { overflow:auto; margin-top:14px }
+.practice :is(.cc-kpis,.crr-kpis) { display:grid; grid-template-columns:repeat(4,1fr); gap:12px }
+.crr-kpis { margin-bottom:16px }
+.cc-kpis { margin-top:20px }
+.cc-kpi { padding:14px; border-radius:10px; background:var(--inset) }
+.cc-kpi-label,.crr-kpi-label { color:var(--muted); font-size:13px; font-weight:650 }
+.cc-kpi-val,.crr-kpi-val { font-size:21px; font-weight:750; margin-top:4px }
+.cc-table,.crr-table { width:100%; border-collapse:collapse; font-size:14px }
+.practice :is(.cc-table,.crr-table) :is(th,td) { padding:14px 12px; text-align:left; border-bottom:1px solid var(--line) }
+.practice :is(.cc-table,.crr-table) th { color:var(--muted); background:var(--inset); font-size:13px }
+.crr-code { font:13px/1.6 var(--mono); padding:12px; background:var(--inset); border-radius:8px; overflow:auto }
+.crr-share-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.crr-link-input { flex:1 1 275px }
+.crr-banner,.cr-err { padding:14px; border-radius:10px; margin-bottom:16px; font-size:14px; font-weight:600 }
+.crr-banner { border:1px solid var(--line); background:var(--paper); color:var(--good) }
+.cr-err { background:var(--tint); color:var(--bad) }
+.practice.cr-wrap { max-width:1050px }
+.cr-head { margin-bottom:22px }
+.cr-head .cc-link { margin-bottom:14px }
+.cr-head p { color:var(--muted); margin-top:8px }
+.cr-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.cr-field label { display:block; font-size:14px; font-weight:650; margin-bottom:6px }
+.cr-field code { font:13px var(--mono); color:var(--muted) }
+.cr-wrap :is(.cr-input,.cr-textarea,.cr-select) { width:100%; display:block }
+.cr-wrap .cr-textarea { resize:vertical }
+#crBankCount { color:var(--accent); font-size:13px; font-weight:700 }
+.cr-bank-list { margin-top:12px; max-height:425px; overflow:auto; scrollbar-width:thin }
+.cr-bank-item,.cr-bank-left,.cr-custom-chip { display:flex; align-items:center; gap:10px; min-width:0; overflow-wrap:anywhere }
+.cr-bank-item,.cr-custom-chip { justify-content:space-between; padding:10px 8px; font-size:14px; border-bottom:1px solid var(--line); cursor:pointer }
+.cr-bank-item:hover,.cr-custom-chip { background:var(--inset) }
+.cr-bank-item:has(:checked) { background:var(--tint) }
+.cr-bank-left input { flex:none; width:16px; height:16px; margin:0 }
+.cr-custom-chip { margin-top:10px; cursor:auto; border-radius:8px }
+@media(max-width:860px) {
+  .cr-grid-2,.cc-grid { grid-template-columns:minmax(0,1fr) }
+  #crCreateForm>.cr-grid-2 { gap:0 }
+  .practice :is(.cc-kpis,.crr-kpis) { grid-template-columns:repeat(2,1fr) }
+  .cc-prob-tabs { gap:6px }
+  :is(.cc-wrap,.crt-wrap) .cc-prob-tab { padding:7px 10px; font-size:13px }
+  :is(.cc-wrap,.crt-wrap) .cc-topbar div { max-width:100% }
+  .cc-topbar .practice-btn { padding-inline:9px; font-size:13px }
+  .cc-timer { font-size:16px; margin:0 }
+  .cr-bank-list { max-height:310px }
+}
+@media(max-width:520px) {
+  .cr-wrap .rr-submit { width:100% }
+  .cc-prob-tabs { display:grid; grid-template-columns:minmax(0,1fr) }
+  :is(.cc-wrap,.crt-wrap) .cc-link { font-size:12px; gap:3px }
+  .cc-kpi-val,.crr-kpi-val { font-size:18px }
+  .crt-wrap .cc-topbar>div:last-child>span:first-child { flex:1 0 65%; overflow-wrap:anywhere }
+  .crt-wrap #crtFinishForm { margin-left:auto !important }
+  .cc-topbar .cc-timer { margin-left:auto }
+  .practice :is(.cc-kpis,.crr-kpis) { gap:8px }
+}
+/* Candidate view uses the same editor controls as solo practice. */
+.practice.crt-wrap { max-width:1500px; padding-top:22px }
+.crt-card { min-width:0; border-radius:13px; background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow) }
+.crt-card+.crt-card { margin-top:12px }
+.crt-pad { padding:var(--gap) }
+.crt-pad .cc-kpis { margin:18px 0 }
+.crt-input { width:100% }
+.crt-workspace { display:grid; grid-template-columns:clamp(320px,var(--crt-left-w,42%),calc(100% - 430px)) 12px minmax(0,1fr); align-items:start }
+.crt-workspace .lc-resizer { align-self:stretch }
+.crt-right-stack { min-width:0 }
+#crtAceEditor { width:100%; height:370px }
+#crtSettingsMenu { right:-36px }
+#crtLayoutMenu { right:auto; left:50%; transform:translateX(-50%); width:256px }
+.crt-workspace:is(.layout-stacked,.layout-focus) { grid-template-columns:minmax(0,1fr); gap:12px }
+.crt-workspace.layout-focus .crt-left-card { display:none }
+@media(min-width:1100px) {
+  .crt-workspace.layout-leet { grid-template-columns:minmax(0,1fr) minmax(400px,1.4fr) minmax(0,1fr); gap:12px }
+  .crt-workspace.layout-leet .crt-right-stack { display:contents }
+  .crt-workspace.layout-leet #crtConsoleCard { margin:0 }
+  .crt-workspace.layout-leet #crtAceEditor { height:580px }
+}
+@media(max-width:860px) {
+  .crt-workspace { grid-template-columns:minmax(0,1fr); gap:12px }
+  .crt-workspace .crt-left-card { max-height:46dvh !important }
+  .crt-wrap .cc-topbar>div:last-child { width:100%; position:relative }
+  .crt-wrap #crtLayoutWrap { position:static }
+  #crtLayoutMenu { top:100% }
+}
+@media(max-width:760px) {
+  .practice :is(.cc-table,.crr-table) thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .practice :is(.cc-table,.crr-table) tbody,.practice :is(.cc-table,.crr-table) { display:block }
+  .practice :is(.cc-table,.crr-table) tr:not([hidden]) { display:block; padding:12px; border:1px solid var(--line); border-radius:10px; margin-top:8px }
+  .practice :is(.cc-table,.crr-table) td { display:block; padding:4px 0; border:none; overflow-wrap:anywhere }
+  .practice :is(.cc-table,.crr-table) td[data-label] { display:flex; align-items:baseline; justify-content:space-between; gap:12px; text-align:right }
+  .practice :is(.cc-table,.crr-table) td[data-label]::before { content:attr(data-label); font-size:13px; color:var(--muted); text-align:left }
+  .cc-table a { display:inline-flex; min-height:36px; align-items:center }
+}

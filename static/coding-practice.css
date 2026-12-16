@@ -1,0 +1,86 @@
+/* The problem library, walkthroughs and editors use the interview palette. */
+#main-content {
+  --canvas:#f7f6f3; --paper:#fff; --ink:#201f1e; --muted:#66625e; --line:#e1ded9; --control:#cfcac4;
+  --inset:#f5f4f1; --tint:#fff3f3; --red:var(--brand-accent,#ff4b4b); --accent:#b52126;
+  --good:#08744d; --mid:#905700; --bad:#bc292e; --mono:'IBM Plex Mono',monospace;
+  --shadow:0 3px 8px #35240b05; --gap:clamp(16px,1.6vw,22px);
+  background:var(--canvas); color:var(--ink); color-scheme:light;
+}
+.theme-dark #main-content {
+  --canvas:#1c1b1a; --paper:#262524; --ink:#fbf9f6; --muted:#bbb6af; --line:#403e3b; --control:#5c5854;
+  --inset:#1f1e1d; --tint:#342424; --accent:var(--red); --good:#63d7ab; --mid:#f2b95c; --bad:#ff837c;
+  --shadow:0 4px 18px #0001; color-scheme:dark;
+}
+@media(min-width:901px) and (max-width:1400px) {
+  .navbar { padding-inline:2%; gap:12px }
+  .navbar .nav-links { gap:8px 12px }
+  .navbar .nav-user { max-width:9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .navbar .theme-toggle { margin-left:0 }
+}
+.practice, .practice *, .practice *::before, .practice *::after { box-sizing:border-box }
+.practice {
+  font:500 15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif; color:var(--ink);
+  width:min(1220px,93%); margin:auto; padding:clamp(24px,3.2vw,44px) 0 60px;
+}
+.practice :is(h1,h2,h3,p,form,ul,pre) { margin:0 }
+.practice :is(h1,h2,h3) { color:var(--ink); font-weight:750; line-height:1.3; letter-spacing:-.025em; overflow-wrap:anywhere }
+.practice h1 { font-size:clamp(28px,3.1vw,40px); letter-spacing:-.04em; font-weight:800 }
+.practice h2 { font-size:20px }
+.practice h3 { font-size:16px }
+.practice svg { flex-shrink:0; vertical-align:middle }
+.practice :is(button,summary,select) { cursor:pointer }
+.practice :is(button,select,input,textarea):not(.ace_text-input) { font-family:inherit }
+.practice button { background:transparent; border:none; padding:0; font-size:14px; color:var(--ink); font-weight:650 }
+.practice button:disabled { opacity:.55; cursor:default }
+.practice a { color:var(--ink); text-decoration:none }
+.practice a:hover { color:var(--accent) }
+.practice :is(a,button,summary,select,textarea,input,[tabindex="0"]):focus-visible:not(.ace_text-input,.ace_editor) { outline:2px solid var(--accent) !important; outline-offset:2px }
+.practice :is(select,input,textarea):not(.ace_text-input,[type=checkbox]) {
+  font-size:14px; padding:8px 10px; min-height:40px; border:1px solid var(--control) !important;
+  border-radius:8px; background:var(--paper) !important; color:var(--ink) !important; min-width:0; max-width:100%;
+}
+.practice ::placeholder { color:var(--muted) !important; opacity:1 }
+.practice input[type=checkbox] { accent-color:var(--accent) }
+.practice :is(select,input,textarea):focus:not(.ace_text-input) { border-color:var(--accent) !important; box-shadow:none !important }
+.practice summary { display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none; font-weight:700 }
+.practice summary::-webkit-details-marker { display:none }
+.practice details[open]>summary svg { transform:rotate(180deg) }
+.practice .practice-panel, .practice .cp-share-card {
+  background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:14px; padding:var(--gap); min-width:0;
+}
+.practice :is(.practice-btn,.btn-secondary,.rr-submit) {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+  border:1px solid var(--control) !important; border-radius:8px; background:var(--paper) !important;
+  font:700 14px/1.3 'Plus Jakarta Sans',system-ui,sans-serif; letter-spacing:-.01em; text-decoration:none;
+  color:var(--ink) !important; text-transform:none; min-height:40px; padding:9px 15px; width:auto; box-shadow:none;
+}
+.practice :is(.practice-btn,.btn-secondary,.rr-submit):hover { background:var(--inset) !important; border-color:var(--muted) !important }
+.practice :is(.practice-btn.primary,.rr-submit) { background:var(--red) !important; border-color:var(--red) !important; color:#1a1918 !important }
+.practice :is(.practice-btn.primary,.rr-submit):hover { background:#ff6969 !important; border-color:#ff6969 !important }
+.cp-heading, .cp-heading-actions { display:flex; justify-content:space-between; align-items:center; gap:12px }
+.cp-heading { margin-bottom:24px }
+.cp-heading-actions .practice-btn { min-height:44px }
+.practice .easy, .practice .solved { --tone:var(--good) }
+.practice .medium { --tone:var(--mid) }
+.practice .hard { --tone:var(--bad) }
+.practice :is(.level,.solved) { color:var(--tone); font-weight:650; font-size:13px }
+.practice .level { display:inline-flex; align-items:center; gap:7px }
+.practice .level::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor }
+.cp-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media(max-width:760px) {
+  .practice { width:calc(100% - 32px); padding-top:20px }
+  .cp-heading { flex-direction:column; align-items:stretch; gap:16px; margin-bottom:16px }
+  .cp-heading-actions { gap:8px }
+  .cp-heading-actions .practice-btn { padding-inline:6px; font-size:13px; flex:1; gap:6px }
+  .practice h2 { font-size:18px }
+}
+@media(max-width:369px) {
+  .cp-heading-actions svg { display:none }
+  .navbar { padding-inline:8px; gap:4px }
+  .navbar .logo { font-size:16px; gap:5px }
+  .navbar .nav-actions { gap:4px }
+  .navbar :is(.nav-pill-btn,.theme-toggle) { padding-inline:7px; font-size:12px }
+}
+@media(max-width:340px) {
+  .navbar .logo .logo-box { display:none }
+}

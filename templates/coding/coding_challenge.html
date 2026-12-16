@@ -1,82 +1,36 @@
 {% extends "layout.html" %}
 {% block title %}{{ challenge.title }} | Timed Coding Challenge | ResuMate{% endblock %}
 {% block extra_head %}
-<style>
-.cc-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
-.cc-topbar {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-  padding: 16px 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
-}
-.theme-dark .cc-topbar { background: #252423; border-color: #3c3a38; }
-.cc-timer {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 1.25rem; font-weight: 700;
-  padding: 6px 14px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-}
-.theme-dark .cc-timer { background: rgba(255, 75, 75, 0.14); color: #ff4b4b; border-color: rgba(255, 75, 75, 0.4); }
-.cc-prob-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.cc-prob-tab {
-  padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc;
-  color: #0f172a; text-decoration: none; font-weight: 600; font-size: 0.92rem;
-}
-.cc-prob-tab.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
-.theme-dark .cc-prob-tab { background: #252423; border-color: #3c3a38; color: #d5d3d1; }
-.theme-dark .cc-prob-tab.active { background: #ff4b4b; color: #1a1918; border-color: #ff4b4b; }
-.cc-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
-@media (max-width: 900px) { .cc-grid { grid-template-columns: 1fr; } }
-.cc-card { padding: 20px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; }
-.theme-dark .cc-card { background: #252423; border-color: #3c3a38; }
-.cc-ace { width: 100%; height: 360px; border-radius: 0; border: 0; }
-.theme-dark .cc-ace .ace_editor,
-.theme-dark .cc-ace .ace_gutter { background-color: #1e1d1c !important; }
-.theme-dark .cc-ace .ace_gutter { color: #6b6865 !important; }
-.cc-editor-status {
-  display: flex; justify-content: space-between; align-items: center; padding: 4px 12px;
-  font-size: 0.76rem; color: var(--ui-text-muted); border-top: 1px solid #e2e8f0; background: #f8fafc;
-}
-.theme-dark .cc-editor-status { background: #1f1e1d; border-top-color: #333230; }
-.cc-err-box {
-  margin-top: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.35);
-  background: rgba(239, 68, 68, 0.12); color: #fca5a5; font-family: monospace; font-size: 0.84rem; white-space: pre-wrap;
-}
-.cc-report-hero {
-  padding: 24px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: #ffffff; margin-bottom: 16px;
-}
-.theme-dark .cc-report-hero { background: #252423; border-color: #3c3a38; }
-.cc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
-.cc-kpi { padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; }
-.theme-dark .cc-kpi { background: #1a1918; border-color: #3c3a38; }
-.cc-kpi-label { font-size: 0.78rem; color: #64748b; text-transform: uppercase; font-weight: 700; }
-.cc-kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
-.cc-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-.cc-table th, .cc-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-.theme-dark .cc-table th, .theme-dark .cc-table td { border-bottom-color: #3c3a38; }
-</style>
+<link rel="stylesheet" href="/static/coding-practice.css?v=1">
+<link rel="stylesheet" href="/static/coding-rounds.css?v=1">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=1">
 {% endblock %}
 
 {% block content %}
-<section class="cc-wrap">
+{% from "_practice_icons.html" import icon %}
+<section class="practice lc-page cc-wrap">
   <div class="cc-topbar">
     <div>
-      <p class="rr-eyebrow" style="margin:0 0 4px;">Timed Coding Challenge</p>
-      <h1 style="margin:0; font-size:1.4rem;">{{ challenge.title }} ({{ challenge.duration_min }} min)</h1>
+      <p class="cc-caption">Timed coding challenge</p>
+      <h1>{{ challenge.title }} ({{ challenge.duration_min }} min)</h1>
     </div>
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
       {% if not challenge.finished %}
       <span id="ccTimer" class="cc-timer" data-remaining="{{ remaining_sec }}">--:--</span>
       <form id="ccFinishForm" method="post" action="/coding/challenge/finish" style="margin:0;">
-        <button type="submit" class="rr-submit" style="padding:9px 16px;">Finish &amp; View Report</button>
+        <button type="submit" class="practice-btn">Finish &amp; View Report</button>
       </form>
       {% endif %}
-      <a href="/coding/problems" class="btn-secondary">Back to Problems</a>
+      <a href="/coding/problems" class="cc-link">{{ icon("back") }} Problems</a>
     </div>
   </div>
 
   {% if challenge.finished and report %}
   <!-- End-of-Challenge Performance Report -->
   <div class="cc-report-hero">
-    <p class="rr-eyebrow" style="margin:0 0 4px;">Performance Report</p>
+    <p class="cc-caption">Performance Report</p>
     <h2 style="margin:0 0 6px;">{{ report.verdict }}</h2>
-    <p style="margin:0; color:var(--ui-text-muted);">
+    <p style="margin:0; color:var(--muted);">
       You solved <strong>{{ report.solved_count }} of {{ report.total_problems }}</strong> problems in <strong>{{ report.time_used_str }}</strong>.
     </p>
     <div class="cc-kpis">
@@ -101,7 +55,7 @@
 
   <div class="cc-card" style="margin-bottom:16px;">
     <h2 style="margin-top:0;">Problem-by-Problem Breakdown</h2>
-    <table class="cc-table">
+    <div class="cc-report-scroll"><table class="cc-table">
       <thead>
         <tr>
           <th>Problem</th>
@@ -110,23 +64,23 @@
           <th>Tests</th>
           <th>Attempts</th>
           <th>Runtime</th>
-          <th></th>
+          <th>Practice</th>
         </tr>
       </thead>
       <tbody>
         {% for row in report.rows %}
         <tr>
           <td><strong>{{ row.title }}</strong></td>
-          <td>{{ row.difficulty }}</td>
-          <td>{{ row.status }}</td>
-          <td>{{ row.passed }}/{{ row.total }}</td>
-          <td>{{ row.attempts }}</td>
-          <td>{{ row.runtime_ms }} ms</td>
+          <td data-label="Difficulty">{{ row.difficulty }}</td>
+          <td data-label="Status">{{ row.status }}</td>
+          <td data-label="Tests">{{ row.passed }}/{{ row.total }}</td>
+          <td data-label="Attempts">{{ row.attempts }}</td>
+          <td data-label="Runtime">{{ row.runtime_ms }} ms</td>
           <td><a href="/coding?problem={{ row.id }}" class="cp-inline-link">Practice &rarr;</a></td>
         </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% if report.strong_tags or report.weak_tags %}
     <div style="margin-top:16px; display:flex; gap:18px; flex-wrap:wrap;">
       {% if report.strong_tags %}
@@ -145,7 +99,7 @@
       {% for pr in presets %}
       <form method="post" action="/coding/challenge/start" style="margin:0;">
         <input type="hidden" name="preset" value="{{ pr.key }}">
-        <button type="submit" class="btn-secondary">{{ pr.title }} ({{ pr.duration_min }}m)</button>
+        <button type="submit" class="practice-btn">{{ pr.title }} ({{ pr.duration_min }}m)</button>
       </form>
       {% endfor %}
     </div>
@@ -165,16 +119,17 @@
 
   <div class="cc-grid">
     <div class="cc-card">
-      <h2 style="margin-top:0;">{{ problem.title }} <small style="font-weight:500;">({{ problem.difficulty }})</small></h2>
-      <p>{{ problem.description }}</p>
-      <h3>Examples</h3>
+      <h2>{{ problem.title }}</h2>
+      <div class="lc-badges"><span class="level {{ problem.difficulty|lower }}">{{ problem.difficulty }}</span></div>
+      <p class="lc-desc">{{ problem.description }}</p>
       {% for t in problem.sample_tests %}
-      <div style="margin-bottom:10px; padding:10px; border-radius:8px; background:rgba(148,163,184,0.12);">
-        <div><strong>Input:</strong></div>
-        <pre style="margin:4px 0;">{{ t.input }}</pre>
-        <div><strong>Expected:</strong></div>
-        <pre style="margin:4px 0;">{{ t.expected }}</pre>
-      </div>
+      <section class="lc-ex-block">
+        <h3>Example {{ loop.index }}</h3>
+        <div class="lc-example">
+          <div><span class="lc-io-label">Input</span><pre class="lc-ex-pre">{{ t.input }}</pre></div>
+          <div><span class="lc-io-label">Expected output</span><pre class="lc-ex-pre">{{ t.expected }}</pre></div>
+        </div>
+      </section>
       {% endfor %}
     </div>
 
@@ -183,27 +138,24 @@
         <input type="hidden" name="problem_id" value="{{ selected_problem_id }}">
         <input type="hidden" name="code" id="ccCodeField" value="{{ code|e }}">
         <input type="hidden" name="mode" id="ccModeField" value="submit">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 12px; border-bottom:1px solid rgba(148,163,184,0.2);">
-          <div style="display:flex; align-items:center; gap:7px;">
-            <span style="font-size:0.84rem; font-weight:700; color:#2cbe60;">&lt;/&gt;</span>
-            <span style="font-size:0.84rem; font-weight:700;">Code</span>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:0.82rem;" onclick="submitChallengeCode('run')">&#9654; Run</button>
-            <button type="button" class="rr-submit" style="padding:5px 14px; font-size:0.82rem;" onclick="submitChallengeCode('submit')">&#9729; Submit</button>
+        <div class="lc-tabbar">
+          <strong class="lc-code-title">{{ icon('code',20) }} Code</strong>
+          <div class="lc-actions">
+            <button type="button" class="lc-btn-run" onclick="submitChallengeCode('run')">{{ icon('run',15) }} Run</button>
+            <button type="button" class="lc-btn-submit" onclick="submitChallengeCode('submit')">Submit</button>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 12px; border-bottom:1px solid rgba(148,163,184,0.16);">
-          <select name="language" id="ccLang" style="border:0; background:transparent; color:inherit; font-weight:600; font-size:0.84rem;" onchange="window.location.href='/coding/challenge?problem={{ selected_problem_id }}&language=' + this.value">
-            <option value="python" {% if language == 'python' %}selected{% endif %}>Python3</option>
+        <div class="lc-subbar">
+          <select name="language" id="ccLang" aria-label="Programming language" class="lc-lang-ghost" onchange="window.location.href='/coding/challenge?problem={{ selected_problem_id }}&language=' + this.value">
+            <option value="python" {% if language == 'python' %}selected{% endif %}>Python 3</option>
             <option value="javascript" {% if language == 'javascript' %}selected{% endif %}>JavaScript</option>
             <option value="java" {% if language == 'java' %}selected{% endif %}>Java</option>
             <option value="cpp" {% if language == 'cpp' %}selected{% endif %}>C++</option>
           </select>
-          <button type="button" style="border:0; background:transparent; color:var(--ui-text-muted); cursor:pointer; font-size:0.9rem;" onclick="formatChallengeCode()" title="Format Code">&#8801; Format</button>
+          <button type="button" class="lc-btn-subtle" onclick="formatChallengeCode()">{{ icon('format',16) }} Format</button>
         </div>
-        <div id="ccEditor" class="cc-ace"></div>
-        <div class="cc-editor-status">
+        <div id="ccEditor" class="lc-ace"></div>
+        <div class="lc-editor-status">
           <span id="ccSaveStatus">Saved</span>
           <span id="ccCursorPos">Ln 1, Col 1</span>
         </div>
@@ -212,7 +164,7 @@
       {% if result %}
       <div style="margin:12px; padding:12px; border-radius:8px; border:1px solid {{ '#10b981' if result.status == 'Accepted' else '#ef4444' }};">
         <strong>{{ result.status }}</strong> &middot; Passed {{ result.passed }}/{{ result.total }} &middot; {{ result.runtime_ms }} ms
-        {% if result.status == 'Runtime Error' and result.cases %}<div class="cc-err-box">{{ result.cases[0].actual }}</div>{% endif %}
+        {% if result.status == 'Runtime Error' and result.cases %}<div class="lc-err-box">{{ result.cases[0].actual }}</div>{% endif %}
         {% if result.error %}<pre style="margin:6px 0 0; white-space:pre-wrap;">{{ result.error }}</pre>{% endif %}
       </div>
       {% endif %}
@@ -237,7 +189,10 @@ if (editorEl && window.ace) {
   const lang = (document.getElementById('ccLang') || {}).value || 'python';
   const modeMap = { python: 'python', javascript: 'javascript', java: 'java', cpp: 'c_cpp' };
   ccEditor.session.setMode('ace/mode/' + (modeMap[lang] || 'python'));
-  ccEditor.setOptions({ fontSize: '13.5px', showPrintMargin: false });
+  ccEditor.setOptions({ fontSize: '13.5px', showPrintMargin: false, wrap: matchMedia('(max-width: 860px)').matches });
+  ccEditor.renderer.setScrollMargin(12,12);
+  ccEditor.renderer.setPadding(12);
+  ccEditor.textInput.getElement().setAttribute('aria-label','Solution code');
   ccEditor.setValue(document.getElementById('ccCodeField').value || '', -1);
   ccEditor.selection.on('changeCursor', () => {
     const p = ccEditor.getCursorPosition();
