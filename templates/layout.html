@@ -19,17 +19,19 @@
   <meta property="og:description" content="{% block og_desc %}{{ self.meta_desc() }}{% endblock %}">
   <meta property="og:url" content="{{ self.canonical() }}">
   <meta property="og:site_name" content="ResuMate">
-  <meta property="og:image" content="{{ PUBLIC_BASE_URL }}/static/hero-bg.png">
+  {% set share_image = PUBLIC_BASE_URL ~ '/static/resumate-share.png' %}
+  {% set share_alt = 'ResuMate — Your AI-Powered Career Companion · resumate.quest' %}
+  <meta property="og:image" content="{{ share_image }}">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1408">
-  <meta property="og:image:height" content="768">
-  <meta property="og:image:alt" content="ResuMate AI career tools for resumes, interviews, coding, and roadmaps">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ share_alt }}">
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ self.title() }}">
   <meta name="twitter:description" content="{{ self.meta_desc() }}">
-  <meta name="twitter:image" content="{{ PUBLIC_BASE_URL }}/static/hero-bg.png">
-  <meta name="twitter:image:alt" content="ResuMate AI career tools for resumes, interviews, coding, and roadmaps">
+  <meta name="twitter:image" content="{{ share_image }}">
+  <meta name="twitter:image:alt" content="{{ share_alt }}">
 
   <meta name="google-site-verification" content="google0159a71a230a2359">
   {% if google_site_verification %}
@@ -47,7 +49,7 @@
         "name": "ResuMate",
         "alternateName": "ResuMate AI",
         "url": "{{ PUBLIC_BASE_URL }}/",
-        "logo": "{{ PUBLIC_BASE_URL }}/static/hero-bg.webp",
+        "logo": "{{ PUBLIC_BASE_URL }}/static/resumate-logo.png",
         "description": "AI-powered career coaching, ATS resume optimization, mock interviews, and career roadmap intelligence platform."
       },
       {

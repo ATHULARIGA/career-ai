@@ -2,6 +2,7 @@
 
 import json
 import re
+import struct
 import xml.etree.ElementTree as ET
 from urllib.robotparser import RobotFileParser
 
@@ -258,6 +259,22 @@ def test_auth_pages_have_noindex_header():
     for path in ("/login", "/signup", "/admin-login"):
         res = client.get(path, follow_redirects=False)
         assert "noindex" in res.headers.get("x-robots-tag", "").lower()
+
+
+def test_branded_share_card_and_organization_logo():
+    client = TestClient(app)
+    html = client.get("/").text
+    card = f"{PUBLIC_BASE_URL}/static/resumate-share.png"
+    assert f'property="og:image" content="{card}"' in html
+    assert f'name="twitter:image" content="{card}"' in html
+    assert 'property="og:image:width" content="1200"' in html
+    assert 'property="og:image:height" content="630"' in html
+    assert f'"logo": "{PUBLIC_BASE_URL}/static/resumate-logo.png"' in html
+    for name, size in [("share", (1200, 630)), ("logo", (512, 512))]:
+        image = client.get(f"/static/resumate-{name}.png")
+        assert image.status_code == 200
+        assert image.headers["content-type"] == "image/png"
+        assert struct.unpack(">II", image.content[16:24]) == size
 
 
 def test_schema_and_llms_full_txt():
