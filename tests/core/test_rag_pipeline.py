@@ -116,27 +116,15 @@ def test_score_resume_injects_semantic_rag_matches(monkeypatch):
     def fake_ai(system, user_prompt, **_kwargs):
         captured["prompt"] = user_prompt
         return {
-            "score": {k: 7.5 for k in [
-                "Impact", "Skills", "Projects", "ATS", "ActionVerbs",
-                "Alignment", "Quantification", "Clarity", "Formatting", "Keywords",
-            ]},
-            "keyword_gaps": [],
-            "critical_changes_required": ["Add latency metrics", "Clarify scope", "Quantify scale"],
-            "evidence": [],
-            "targeted_rewrites": [],
-            "quantification_suggestions": [],
-            "recruiter_simulation": {"first_impression": "Good", "strengths": [], "risks": [], "likely_outcome": "Advance to phone screen"},
-            "benchmarking": {"matched_requirements": 3, "total_requirements": 4, "missing_critical": [], "summary": "Solid"},
-            "interview_questions": [],
-            "region_advice": [],
-            "resume_links": [],
-            "job_match_percent": 82,
+            "evidence": [{"snippet": "Built FastAPI services with PostgreSQL connection pooling.", "topic": "method"}],
+            "job_match_percent": 82,  # Untrusted prediction must not override the source.
         }
 
     monkeypatch.setattr("services.resume.scoring.call_ai_with_fallback", fake_ai)
     monkeypatch.setattr(
         "services.rag.retriever.retrieve_context",
         lambda **_kwargs: [
+            {"content": "Old version only: DynamoDB."},
             {
                 "source_type": "resume",
                 "similarity": 0.89,
@@ -147,11 +135,13 @@ def test_score_resume_injects_semantic_rag_matches(monkeypatch):
 
     report = score_resume(
         text="Built FastAPI services with PostgreSQL connection pooling.",
-        job_description="Looking for backend engineer experienced in Python APIs and SQL.",
+        job_description="Looking for a backend engineer experienced in Rust and AWS.",
         target_role="Backend Engineer",
         user_email="dev@example.com",
     )
-    assert report["job_match_percent"] == 82
+    assert report["job_match_percent"] == 0  # Neither Rust nor AWS is evidenced.
+    assert report["review_mode"] == "ai_assisted"
+    assert "Old version only" not in captured["prompt"]
     assert "<semantic_rag_matches>" in captured["prompt"]
     assert "PostgreSQL connection pooling" in captured["prompt"]
 
@@ -175,33 +165,22 @@ def test_grader_uses_embeddings_and_falls_back_to_tfidf(monkeypatch):
     assert res_tfidf["method"] == "tfidf"
 
 
-def test_merged_links_dedupes_no_links_found_when_ai_links_present(monkeypatch):
+def test_review_uses_only_source_links_even_when_model_suggests_another(monkeypatch):
     from services.resume.scoring import score_resume
 
+    point = "Built a Python reporting service."
     monkeypatch.setattr(
         "services.resume.scoring.call_ai_with_fallback",
         lambda *_args, **_kwargs: {
-            "score": {k: 7.0 for k in [
-                "Impact", "Skills", "Projects", "ATS", "ActionVerbs",
-                "Alignment", "Quantification", "Clarity", "Formatting", "Keywords",
-            ]},
-            "keyword_gaps": [],
-            "critical_changes_required": ["A", "B", "C"],
-            "evidence": [],
-            "targeted_rewrites": [],
-            "quantification_suggestions": [],
-            "recruiter_simulation": {"first_impression": "Ok", "strengths": [], "risks": [], "likely_outcome": "Hold for later review"},
-            "benchmarking": {"matched_requirements": 1, "total_requirements": 2, "missing_critical": [], "summary": "Ok"},
-            "interview_questions": [],
-            "region_advice": [],
-            "resume_links": [{"url": "LinkedIn", "status": "needs_fix", "note": "Missing URL"}],
-            "job_match_percent": 50,
+            "evidence": [{"snippet": point, "topic": "impact"}],
+            "resume_links": [{"url": "https://invented.invalid", "status": "good"}],
         },
     )
-    report = score_resume(text="Software engineer resume without raw urls", target_role="Backend")
-    urls = [item.get("url") for item in report["link_validation"]]
-    assert "LinkedIn" in urls
-    assert "No links found" not in urls
+    url = "https://example.org/portfolio"
+    report = score_resume(text=f"{point}\n{url}\n{url}", target_role="Backend")
+    assert report["review_mode"] == "ai_assisted"
+    assert [item["url"] for item in report["link_validation"]] == [url]
+    assert score_resume(point)["link_validation"][0]["status"] == "missing"
 
 
 def test_extract_resume_bullets_skips_contact_header_and_formats_rest_api():

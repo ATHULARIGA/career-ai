@@ -89,6 +89,11 @@ def healthz():
     except Exception as exc:
         payload["db_connected"] = False
         payload["db_error"] = f"{type(exc).__name__}: {exc!s}"
+    try:
+        from services.resume.rubric import review_health
+        payload["resume_review"] = review_health()
+    except Exception:
+        payload["resume_review"] = {"retrieval_ok": False}
     return payload
 
 

@@ -219,6 +219,7 @@ def search_similar_chunks(
     user_email: Optional[str] = None,
     source_type: Optional[str] = None,
     include_global: bool = True,
+    source_id: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """Returns top_k most similar chunks filtered by tenant (user_email) and optional source_type."""
     ensure_vector_tables()
@@ -240,6 +241,10 @@ def search_similar_chunks(
     if source_type:
         where_clauses.append("source_type = ?")
         params.append(source_type)
+
+    if source_id is not None:
+        where_clauses.append("source_id = ?")
+        params.append(source_id)
 
     where_sql = " AND ".join(where_clauses)
 

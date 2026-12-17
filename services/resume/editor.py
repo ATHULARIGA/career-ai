@@ -6,6 +6,8 @@ import re
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
+from .coaching import rewrite
+from .rubric import _extract_resume_bullets
 from .scoring import build_fallback_modern_latex, extract_resume_skills, score_resume_heuristically
 
 
@@ -26,12 +28,18 @@ def suggestions(report):
     """Keep recommendations separate from real edits, and deduplicate overlapping audit results."""
     result = []
     seen = set()
+    source = report.get("resume_text") or ""
+    allowed = set(_extract_resume_bullets(source)) if source else None
     for entry in (report.get("diff_changes") or []) + (report.get("targeted_rewrites") or []):
         if not isinstance(entry, dict):
             continue
         old = str(entry.get("original") or entry.get("before") or "").strip()
         new = str(entry.get("tailored") or entry.get("after") or "").strip()
         if not new or new == old or old in seen or new.startswith("Aligned phrasing for target role:"):
+            continue
+        # Historical suggestions could contain unsupported figures. Never apply
+        # them to a different upload, or alter an already saved user draft.
+        if allowed is not None and (old not in allowed or new != rewrite(old)):
             continue
         seen.add(old)
         result.append(dict(section=entry.get("section") or "Experience", original=old,
@@ -81,24 +89,24 @@ def analyze(report, before, after):
     role = report.get("target_role") or ""
 
     def estimate(text):
-        return score_resume_heuristically(text, jd, role, company_tier=report.get("company_tier") or "General")["scores"]["Overall"]
+        # The editor compares two text drafts. Never apply a previous PDF's
+        # geometry to a changed draft that has not yet been rendered.
+        return score_resume_heuristically(
+            text, jd, role, seniority=report.get("seniority") or "",
+            region=report.get("region") or "US", company_tier=report.get("company_tier") or "General",
+        )
 
-    def contains(text, word):
-        return bool(re.search(r"(?<!\w)" + re.escape(word) + r"(?!\w)", text, re.I))
-
-    expected = list(extract_resume_skills(jd))
-    for gap in report.get("keyword_gaps") or []:
-        word = str(gap.get("keyword", "") if isinstance(gap, dict) else gap).strip()
-        if 1 < len(word) < 60 and (not jd or contains(jd, word)) and word.lower() not in expected:
-            expected.append(word.lower())
+    baseline, updated = estimate(before), estimate(after)
+    prior = {r["requirement"] for r in baseline["requirements"] if r["mentioned"]}
     groups = {"matched": [], "missing": [], "confirm": []}
-    for word in expected:
-        if not contains(after, word):
-            groups["missing"].append(word)
-        elif contains(before, word):
-            groups["matched"].append(word)
-        else:
-            groups["confirm"].append(word)
+    before_skills = set(extract_resume_skills(before))
+    after_skills = set(extract_resume_skills(after))
+    for item in updated["requirements"]:
+        if not item["keyword"]:
+            continue
+        label = item["requirement"]
+        group = "missing" if not item["mentioned"] else "matched" if label in prior else "confirm"
+        groups[group].append(label.lower())
     issues = []
     contact = r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}"
     emails = set(re.findall(contact, after))
@@ -123,7 +131,7 @@ def analyze(report, before, after):
         issues.append("Replace placeholders or example contact details.")
     if re.search(r"\b(?:and|with|across|for|using|to|by|via|of)\s*$", after, re.I | re.M):
         issues.append("Check for a sentence ending mid-thought.")
-    introduced = set(extract_resume_skills(after)) - set(extract_resume_skills(before))
+    introduced = after_skills - before_skills
     if introduced:
         issues.append("Verify newly listed skills — " + ", ".join(sorted(introduced)))
     # Flag substantially new accomplishments even when they contain no metrics.
@@ -134,7 +142,8 @@ def analyze(report, before, after):
                 and re.match(r"\W*(built|led|created|managed|increased|reduced|designed|delivered|launched|developed|achieved)\b", line, re.I)):
             issues.append("Confirm this new claim against your experience — " + line[:120])
             break
-    return dict(before=estimate(before), after=estimate(after), keywords=groups, issues=issues, job=bool(jd))
+    return dict(before=baseline["scores"]["Overall"], after=updated["scores"]["Overall"],
+                keywords=groups, issues=issues, job=bool(jd))
 
 
 def printable_pdf(rows):

@@ -608,10 +608,15 @@ def seed_default_sample_resume() -> int:
             conn.close()
 
 
-def save_user_resume(user_email: str, title: str, resume_type: str, raw_content: str, target_role: str = "") -> int:
+def save_user_resume(user_email: str, title: str, resume_type: str, raw_content: str, target_role: str = "", *, layout=None) -> int:
     email = (user_email or "").strip().lower()
     if not email or not raw_content.strip():
         return 0
+    # Version the internal representation. Readers continue to expose plain
+    # text to interview prep and support historical text-only saves.
+    if resume_type == "pdf_text" and layout:
+        resume_type = "pdf_review_v1"
+        raw_content = json.dumps({"text": raw_content, "layout": layout})
     t = (title or target_role or "My Resume").strip()[:80]
     now = int(time.time())
     conn = db.get_conn()
@@ -657,17 +662,16 @@ def get_user_saved_resumes(user_email: str) -> list:
     )
     rows = cur.fetchall()
     conn.close()
-    res = []
-    for r in rows:
-        res.append({
-            "id": r[0],
-            "title": r[1],
-            "resume_type": r[2],
-            "raw_content": r[3],
-            "target_role": r[4] or "",
-            "created_ts": r[5]
-        })
-    return res
+    return [_saved_resume(row) for row in rows]
+
+
+def _saved_resume(row):
+    result = dict(id=row[0], title=row[1], resume_type=row[2], raw_content=row[3],
+                  target_role=row[4] or "", created_ts=row[5])
+    if row[2] == "pdf_review_v1":
+        saved = json.loads(row[3])
+        result.update(resume_type="pdf_text", raw_content=saved["text"], layout=saved["layout"])
+    return result
 
 
 def get_saved_resume_by_id(resume_id: int, user_email: str) -> Optional[dict[str, Any]]:
@@ -714,14 +718,7 @@ def get_saved_resume_by_id(resume_id: int, user_email: str) -> Optional[dict[str
                 "created_ts": int(time.time()),
             }
         return None
-    return {
-        "id": r[0],
-        "title": r[1],
-        "resume_type": r[2],
-        "raw_content": r[3],
-        "target_role": r[4] or "",
-        "created_ts": r[5]
-    }
+    return _saved_resume(r)
 
 
 def delete_user_saved_resume(resume_id: int, user_email: str) -> bool:

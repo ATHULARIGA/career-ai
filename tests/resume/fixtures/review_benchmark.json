@@ -1,0 +1,203 @@
+[
+  {
+    "id": "R01",
+    "role": "Backend Engineer",
+    "level": "Mid-Level",
+    "job": "Required: Python, SQL and Docker. Preferred: AWS.",
+    "resume": "Casey Example\ncasey@example.invalid\nExperience\n- Built a Python service handling 500 requests per day.\n- Reduced reporting time by 25% by tuning SQL queries.\n- Automated Docker deployments and reduced rollbacks by 15%.\nEducation\nBSc\nSkills\nPython, SQL, Docker",
+    "expect": {
+      "match": 86,
+      "coverage": 75,
+      "overall": [
+        7,
+        10
+      ],
+      "above": [
+        "R02",
+        "R03",
+        "R04",
+        "R05"
+      ]
+    }
+  },
+  {
+    "id": "R02",
+    "role": "Backend Engineer",
+    "level": "Mid-Level",
+    "job": "Required: Python, SQL and Docker. Preferred: AWS.",
+    "resume": "Casey Example\ncasey@example.invalid\nExperience\n- Worked on improving internal tools.\n- Assisted with software releases.\n- Helped with reporting tasks.\nEducation\nBSc\nSkills\nPython, SQL, Docker",
+    "expect": {
+      "match": 0,
+      "coverage": 75,
+      "overall": [
+        1,
+        5
+      ],
+      "above": [
+        "R03"
+      ]
+    }
+  },
+  {
+    "id": "R03",
+    "role": "Backend Engineer",
+    "level": "Mid-Level",
+    "job": "Required: Python, SQL and Docker. Preferred: AWS.",
+    "resume": "Casey Example\ncasey@example.invalid\nSkills\nPython, SQL, Docker, AWS, Python, SQL, Docker, AWS\nEducation\nBSc",
+    "expect": {
+      "match": 0,
+      "coverage": 100,
+      "overall": [
+        0,
+        3
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R04",
+    "role": "Backend Engineer",
+    "level": "Mid-Level",
+    "job": "Required: Python, SQL and Docker. Preferred: AWS.",
+    "resume": "Casey Example\ncasey@example.invalid\nNo experience with Python, SQL, Docker or AWS.\nEducation\nBSc",
+    "expect": {
+      "match": 0,
+      "coverage": 0,
+      "overall": [
+        0,
+        3
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R05",
+    "role": "Backend Engineer",
+    "level": "Mid-Level",
+    "job": "Required: Python, SQL and Docker. Preferred: AWS.",
+    "resume": "Casey Example\ncasey@example.invalid\nExperience\n- Served 45 customers daily at a retail shop.\n- Managed inventory and reduced stock loss by 11%.\nEducation\nHigh school diploma",
+    "expect": {
+      "match": 0,
+      "coverage": 0,
+      "overall": [
+        2,
+        6
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R06",
+    "role": "Brand Manager",
+    "level": "Senior",
+    "job": "Required: brand strategy, media buying, campaign management. Preferred: creative direction.",
+    "resume": "Jamie Example\njamie@example.invalid\nWork Experience\n- Defined brand positioning across three regional markets.\n- Managed a $250000 media budget for an agency.\n- Launched seasonal campaigns and increased sales by 13%.\n- Led creative teams across 5 locations.\nEducation\nBA in Marketing",
+    "expect": {
+      "match": 100,
+      "coverage": 100,
+      "overall": [
+        7,
+        10
+      ],
+      "above": [
+        "R07"
+      ]
+    }
+  },
+  {
+    "id": "R07",
+    "role": "Brand Manager",
+    "level": "Senior",
+    "job": "Required: brand strategy, media buying, campaign management. Preferred: creative direction.",
+    "resume": "Jamie Example\njamie@example.invalid\nExperience\n- Assisted with sales presentations.\nSkills\nBrand strategy, media buying, campaign management, creative direction\nEducation\nBA in Marketing",
+    "expect": {
+      "match": 0,
+      "coverage": 100,
+      "overall": [
+        0,
+        5
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R08",
+    "role": "Teacher",
+    "level": "Entry-Level",
+    "job": "Lesson planning, teaching and assessment.",
+    "resume": "Morgan Example\nmorgan@example.invalid\nInternship\n- Taught math to 28 students across two classrooms.\n- Developed lesson planning guides and assessment rubrics for 3 classes.\nEducation\nBachelor of Education",
+    "expect": {
+      "match": 100,
+      "coverage": 100,
+      "overall": [
+        6,
+        10
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R09",
+    "role": "Registered Nurse",
+    "level": "Mid-Level",
+    "job": "Patient care and clinical documentation. Preferred: medication administration.",
+    "resume": "Drew Example\ndrew@example.invalid\nWork experience\n- Cared for 12 patients per shift on a surgical ward.\n- Improved clinical documentation through shift checklists.\nEducation\nBachelor of Nursing",
+    "expect": {
+      "match": 80,
+      "coverage": 67,
+      "overall": [
+        6,
+        10
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R10",
+    "role": "Cloud Engineer",
+    "level": "Senior",
+    "job": "Required: AWS or Azure, Kubernetes. Preferred: Terraform.",
+    "resume": "Taylor Example\ntaylor@example.invalid\nProjects\n- Deployed internal services to Azure using K8s for 4 teams.\n- Automated service alerts and cut downtime by 23%.\nSkills\nTerraform\nEducation\nBS degree",
+    "expect": {
+      "match": 80,
+      "coverage": 100,
+      "overall": [
+        5,
+        9
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R11",
+    "role": "Financial Analyst",
+    "level": "Mid-Level",
+    "job": "Required: Excel, financial reporting, forecasting.",
+    "resume": "Chris Example\nchris@example.invalid\nExperience\n- Automated financial reporting in Microsoft Excel, saving 10 hours monthly.\n- Built forecasting models for 12 locations.\nEducation\nMaster's in finance",
+    "expect": {
+      "match": 100,
+      "coverage": 100,
+      "overall": [
+        7,
+        10
+      ],
+      "above": []
+    }
+  },
+  {
+    "id": "R12",
+    "role": "Customer Support",
+    "level": "Entry-Level",
+    "job": "Required: customer service, ticketing. Preferred: troubleshooting.",
+    "resume": "Sky Example\nsky@example.invalid\nExperience\n- Served 60 customers a day and helped resolve complaints.\n- Managed the ticketing queue for 3 teams.\nSkills\nCustomer service, ticketing\nEducation\nDiploma",
+    "expect": {
+      "match": 80,
+      "coverage": 67,
+      "overall": [
+        6,
+        10
+      ],
+      "above": []
+    }
+  }
+]

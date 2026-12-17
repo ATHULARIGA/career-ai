@@ -16,6 +16,7 @@ def retrieve_context(
     top_k: int = 4,
     include_global: bool = True,
     min_similarity: float = 0.25,
+    source_id: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """Embeds a query and returns top_k matching chunks above min_similarity.
 
@@ -35,6 +36,7 @@ def retrieve_context(
             user_email=user_email,
             source_type=source_type,
             include_global=include_global,
+            source_id=source_id,
         )
         return [h for h in hits if float(h.get("similarity", 0.0)) >= min_similarity]
     except Exception as exc:

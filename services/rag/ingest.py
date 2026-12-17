@@ -26,13 +26,14 @@ def index_user_document(
     metadata: Optional[dict[str, Any]] = None,
     max_chars: int = 900,
     overlap_chars: int = 120,
+    embedding_timeout: int = 20,
 ) -> int:
     """Chunks a user document, generates embeddings, and upserts into the vector store."""
     chunks = chunk_text(text, max_chars=max_chars, overlap_chars=overlap_chars)
     if not chunks:
         return 0
 
-    embeddings = get_embeddings(chunks)
+    embeddings = get_embeddings(chunks, timeout=embedding_timeout)
     base_meta = dict(metadata or {})
     meta_list = [{**base_meta, "chunk_index": i} for i in range(len(chunks))]
 

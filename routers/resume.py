@@ -15,6 +15,7 @@ from fastapi.responses import (
 
 from core import *
 from services.resume.scoring import clean_scraped_jd
+from services.resume.resume_parser import extract_pdf
 from services.resume.latex_compile import LatexCompileError, compile_latex_pdf
 from services.resume.editor import analyze, editor_context, original_source, printable_pdf
 
@@ -86,7 +87,7 @@ async def _extract_resume_input(
     target_role: str,
     user_email: str,
     file: Optional[UploadFile],
-) -> tuple[str, str, str]:
+) -> tuple[str, str, str, dict]:
     should_save = save_resume in ("1", "on", "true") and bool(user_email)
     has_file = bool(file and file.filename)
 
@@ -98,7 +99,7 @@ async def _extract_resume_input(
         text = extract_text_from_latex(raw_latex) if raw_latex else saved.get("raw_content", "")
         if not target_role.strip() and saved.get("target_role"):
             target_role = saved.get("target_role")
-        return text, raw_latex, target_role
+        return text, raw_latex, target_role, saved.get("layout") or {}
 
     if source_type == "latex" or (latex_code.strip() and not has_file):
         raw_latex = latex_code.strip()
@@ -109,7 +110,7 @@ async def _extract_resume_input(
             raise ValueError("Could not extract enough readable text from the pasted LaTeX code.")
         if should_save:
             save_user_resume(user_email, resume_title.strip() or target_role.strip() or "LaTeX Resume", "latex", raw_latex, target_role)
-        return text, raw_latex, target_role
+        return text, raw_latex, target_role, {}
 
     if not has_file:
         raise ValueError("Please select a file to upload, paste your LaTeX code, or select a saved resume.")
@@ -121,18 +122,22 @@ async def _extract_resume_input(
     if filename.endswith(".tex"):
         raw_latex = content.decode("utf-8", errors="ignore")
         text = extract_text_from_latex(raw_latex)
+        if len(text.strip()) < 30:
+            raise ValueError("Could not extract enough readable text from this LaTeX file.")
         if should_save:
             save_user_resume(user_email, resume_title.strip() or file.filename or target_role.strip() or "LaTeX Resume", "latex", raw_latex, target_role)
-        return text, raw_latex, target_role
+        return text, raw_latex, target_role, {}
 
     if filename.endswith(".pdf"):
         content_type = (file.content_type or "").lower()
         if content_type and content_type not in ("application/pdf", "application/x-pdf", "binary/octet-stream"):
             raise ValueError("Invalid file type. Please upload a PDF.")
-        text = extract_text(file.filename, content)
+        text, layout = await asyncio.to_thread(extract_pdf, content)
+        if not text.strip():
+            raise ValueError("No selectable text found. Upload a text-based PDF or paste your LaTeX source.")
         if should_save:
-            save_user_resume(user_email, resume_title.strip() or file.filename or target_role.strip() or "PDF Resume", "pdf_text", text, target_role)
-        return text, "", target_role
+            save_user_resume(user_email, resume_title.strip() or file.filename or target_role.strip() or "PDF Resume", "pdf_text", text, target_role, layout=layout)
+        return text, "", target_role, layout
 
     raise ValueError("Only PDF (.pdf) and LaTeX (.tex) resumes are supported.")
 
@@ -233,13 +238,15 @@ async def upload(
         return _build_quota_exceeded_response(request, quota, user_email)
 
     try:
-        text, raw_latex, target_role = await _extract_resume_input(
+        text, raw_latex, target_role, layout = await _extract_resume_input(
             source_type, saved_resume_id, latex_code, save_resume, resume_title, target_role, user_email, file
         )
         if not text.strip():
             raise ValueError("Could not extract readable text from your resume. Please check the content.")
 
         final_jd = await asyncio.to_thread(_resolve_job_description, request, job_description, job_link)
+        saved_source = source_type == "saved" or (saved_resume_id > 0 and not (file and file.filename) and not latex_code.strip())
+        review_source_id = f"resume:{saved_resume_id}" if saved_source else "resume:latest"
         if user_email:
             def _index_resume_safe():
                 try:
@@ -248,7 +255,8 @@ async def upload(
                     index_user_document(
                         user_email=user_email,
                         source_type="resume",
-                        source_id=f"resume:{saved_resume_id or 'latest'}",
+                        source_id=review_source_id,
+                        embedding_timeout=6,
                         text=text,
                         metadata={"target_role": target_role or ""},
                     )
@@ -266,7 +274,9 @@ async def upload(
             seniority=seniority,
             region=region,
             company_tier=company_tier,
+            layout=layout,
             user_email=user_email,
+            review_source_id=review_source_id,
         )
         report["resume_text"] = text
         if raw_latex:
@@ -300,7 +310,7 @@ async def upload(
             "multi-model",
             success=not bool(report.get("error")),
             latency_ms=(time.time() - start) * 1000.0,
-            fallback_used=False,
+            fallback_used=report.get("review_mode") == "rules",
         )
     except Exception as e:
         log_event("resume_review_failed", "resume_review", metadata={"error": str(e)})
@@ -325,7 +335,7 @@ async def upload(
             "target_role": target_role,
             "seniority": seniority,
             "region": region,
-            "has_job_description": bool(job_description.strip()),
+            "has_job_description": bool(final_jd.strip()),
         },
     })
 
@@ -347,6 +357,8 @@ def export_resume_report(request: Request, format: str = "json"):
             f"Overall: {(report.get('scores') or {}).get('Overall', 0)}",
             f"ATS: {(report.get('scores') or {}).get('ATS', 0)}",
             f"Status: {(report.get('scores') or {}).get('Status', '')}",
+            report.get("notice") or "",
+            f"Job Match: {report.get('job_match_percent', 0)}%",
             f"Keyword Coverage: {report.get('keyword_coverage', 0)}%",
             "",
             "Top Keyword Gaps:",
@@ -491,7 +503,7 @@ async def fix_resume_with_upload(request: Request, report_id: int, file: UploadF
             update_resume_report_json(report_id, user_email, report)
             return RedirectResponse(f"/resume/{report_id}/fix", status_code=303)
 
-        text = await asyncio.to_thread(extract_text, file.filename, content)
+        text, layout = await asyncio.to_thread(extract_pdf, content)
         if not text.strip():
             report["fixed_resume_error"] = "Could not extract text from the uploaded PDF. Make sure it's not a scanned image."
             update_resume_report_json(report_id, user_email, report)
@@ -499,6 +511,7 @@ async def fix_resume_with_upload(request: Request, report_id: int, file: UploadF
 
         # Save the extracted text so future calls work without re-uploading
         report["resume_text"] = text
+        report["layout"] = layout
         report.pop("fixed_resume_error", None)
 
         from services.resume.scoring import generate_tailored_latex_resume
@@ -1066,7 +1079,10 @@ def test_fit_endpoint(
         return RedirectResponse(f"/resume/{report_id}#tab-multirole", status_code=303)
 
     from services.resume.scoring import score_resume_lightweight
-    result = score_resume_lightweight(resume_text, jd_text, target_role, company_tier)
+    result = score_resume_lightweight(
+        resume_text, jd_text, target_role, company_tier,
+        seniority=report.get("seniority", ""), region=report.get("region", "US"), layout=report.get("layout"),
+    )
     
     fit_entry = {
         "role": target_role,

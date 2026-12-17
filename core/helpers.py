@@ -15,6 +15,7 @@ from core.config import (
 from core.database import get_user_memory
 from core.security import current_user_plan
 from services.analytics.admin_analytics import dashboard_payload
+from services.resume.resume_parser import extract_text_from_latex as extract_text_from_latex
 from services.booking.booking_db import get_bookings
 from services.coding.coding_platform import (
     DEFAULT_PROBLEMS,
@@ -931,46 +932,6 @@ def _parse_problem_admin_payload(
         "starter_java": starter_java.strip() or defaults["starter_java"],
         "starter_cpp": starter_cpp.strip() or defaults["starter_cpp"],
     }
-
-
-def extract_text_from_latex(code: str) -> str:
-    """Extracts human-readable text from LaTeX code for ATS keyword parsing and scoring."""
-    if not code:
-        return ""
-    # Strip preamble if standard LaTeX document
-    if r"\begin{document}" in code:
-        code = code.split(r"\begin{document}", 1)[1]
-    if r"\end{document}" in code:
-        code = code.split(r"\end{document}", 1)[0]
-    lines = []
-    for line in code.splitlines():
-        trimmed = line.strip()
-        if trimmed.startswith('%'):
-            continue
-        idx = line.find('%')
-        if idx != -1 and (idx == 0 or line[idx - 1] != '\\'):
-            line = line[:idx]
-        lines.append(line)
-    text = '\n'.join(lines)
-    # Extract href text: \href{url}{text} -> text (url)
-    def _replace_href(m):
-        url = m.group(1).strip()
-        label = m.group(2).strip()
-        if url.startswith("mailto:"):
-            return label
-        return f"{label} ({url})"
-
-    text = re.sub(r'\\href\{([^{}]*)\}\{([^{}]*)\}', _replace_href, text)
-    # Strip common command tags with arguments
-    for _ in range(4):
-        text = re.sub(r'\\[a-zA-Z]+\*?\{([^{}]*)\}', r'\1', text)
-    # Strip standalone commands
-    text = re.sub(r'\\[a-zA-Z]+', ' ', text)
-    # Strip brackets and symbols
-    text = text.replace('{', ' ').replace('}', ' ').replace('&', ' ').replace('\\', ' ')
-    text = re.sub(r'[ \t]+', ' ', text)
-    text = re.sub(r'\n\s*\n', '\n\n', text)
-    return text.strip()
 
 
 async def read_upload_bounded(file: Any, max_bytes: int) -> bytes:
