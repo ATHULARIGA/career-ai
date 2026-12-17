@@ -50,731 +50,136 @@
 }
 </script>
 
-<style>
-/* ── Programmatic Roadmap Detail Styles ───────────────────────── */
-.rm-breadcrumb {
-  margin-bottom: 16px;
-  font-size: 1.0rem;
-  font-family: 'IBM Plex Mono', monospace;
-  color: #475569;
-}
-.theme-dark .rm-breadcrumb {
-  color: #93908d;
-}
-.rm-breadcrumb a {
-  color: #1e3a8a;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.theme-dark .rm-breadcrumb a {
-  color: #ff4b4b;
-}
-.rm-breadcrumb-sep {
-  margin: 0 6px;
-  color: var(--ui-border);
-}
-.rm-breadcrumb-current {
-  color: var(--ui-text);
-  font-weight: 600;
-}
-
-.rm-detail-hero {
-  padding: 36px 0 32px;
-  border-bottom: 1px solid var(--ui-border);
-  margin-bottom: 32px;
-}
-
-.rm-hero-title {
-  font-size: clamp(2.2rem, 3.5vw, 3rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  margin: 0 0 12px;
-  color: var(--ui-text);
-}
-
-.rm-hero-desc {
-  font-size: 1.15rem;
-  color: #334155;
-  max-width: 820px;
-  line-height: 1.65;
-  margin: 0;
-}
-.theme-dark .rm-hero-desc {
-  color: #d5d3d1;
-}
-
-.rm-meta-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 18px;
-  align-items: center;
-}
-
-.rm-meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.0rem;
-  color: #475569;
-}
-.theme-dark .rm-meta-item {
-  color: #93908d;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 0.85rem;
-}
-.rm-meta-item strong {
-  color: var(--ui-text);
-  font-weight: 700;
-}
-.rm-meta-dot {
-  color: var(--ui-border);
-}
-
-.rm-cta-banner {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 14px;
-  padding: 22px 26px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-bottom: 36px;
-  box-shadow: var(--ui-shadow);
-}
-.theme-dark .rm-cta-banner {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-.rm-cta-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-  color: var(--ui-text);
-}
-
-.rm-cta-desc {
-  font-size: 1.05rem;
-  color: #334155;
-  margin: 0;
-  line-height: 1.5;
-}
-.theme-dark .rm-cta-desc {
-  color: #d5d3d1;
-}
-
-.rm-cta-actions {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.rm-cta-btn {
-  text-decoration: none;
-  padding: 10px 18px;
-  font-size: 1.0rem;
-  font-weight: 600;
-}
-
-.rm-overview-section {
-  margin-bottom: 36px;
-}
-
-.rm-section-title {
-  font-size: 1.4rem;
-  font-weight: 700;
-  margin: 0 0 10px;
-  color: var(--ui-text);
-}
-
-.rm-overview-text {
-  font-size: 1.05rem;
-  color: #334155;
-  line-height: 1.75;
-  max-width: 900px;
-  margin: 0;
-}
-.theme-dark .rm-overview-text {
-  color: #cbd5e1;
-}
-
-.rm-canvas-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.rm-canvas-hint {
-  font-size: 1.0rem;
-  color: #475569;
-  margin: 0;
-}
-.theme-dark .rm-canvas-hint {
-  color: #94a3b8;
-}
-
-.rm-canvas-btn {
-  text-decoration: none;
-  font-size: 1.0rem;
-  padding: 8px 16px;
-}
-
-.rm-canvas-container {
-  position: relative;
-  background-color: var(--ui-surface);
-  background-image: radial-gradient(var(--ui-border) 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
-  border: 1px solid var(--ui-border);
-  border-radius: 16px;
-  height: 540px;
-  overflow: hidden;
-  box-shadow: var(--ui-shadow);
-  margin-bottom: 48px;
-}
-.theme-dark .rm-canvas-container {
-  background-color: #1a1918;
-  background-image: radial-gradient(#3c3a38 1.2px, transparent 1.2px);
-  border-color: #3c3a38;
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-#detail-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* Node styles */
-.node rect {
-  cursor: pointer;
-}
-.node text {
-  font-family: inherit;
-  pointer-events: none;
-  user-select: none;
-}
-.node-root rect { fill: #ff4b4b; stroke: #ff6262; stroke-width: 2px; }
-.node-root text { fill: #1a1918; font-weight: 700; font-size: 14px; }
-
-.node-cat rect { fill: #2b2a29; stroke: #615e5b; }
-.node-cat text { fill: #f5f4f2; font-weight: 600; font-size: 13px; }
-
-.node-leaf rect { fill: #252423; stroke: #3c3a38; }
-.node-leaf text { fill: #d5d3d1; font-weight: 500; font-size: 12px; }
-
-.link {
-  stroke: #615e5b;
-  stroke-width: 1.5px;
-  fill: none;
-  opacity: 0.8;
-}
-
-/* Phase Breakdown */
-.rm-phase-section {
-  margin-bottom: 40px;
-}
-
-.rm-phase-card {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 16px;
-  padding: 28px;
-  margin-bottom: 24px;
-  box-shadow: var(--ui-shadow);
-}
-.theme-dark .rm-phase-card {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  border-radius: 6px;
-  box-shadow: none;
-}
-
-.rm-phase-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 18px;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.rm-phase-badge {
-  font-size: 1.0rem;
-  font-weight: 600;
-  padding: 4px 12px;
-  margin-bottom: 8px;
-  display: inline-block;
-}
-
-.rm-phase-title {
-  font-size: 1.35rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-  color: var(--ui-text);
-}
-
-.rm-phase-summary {
-  font-size: 1.05rem;
-  color: #334155;
-  margin: 0;
-  max-width: 800px;
-  line-height: 1.6;
-}
-.theme-dark .rm-phase-summary {
-  color: #cbd5e1;
-}
-
-.rm-skill-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-  margin-top: 20px;
-}
-
-.rm-skill-item {
-  background: var(--ui-bg);
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.theme-dark .rm-skill-item {
-  background: #252423;
-  border-color: #3c3a38;
-  border-radius: 6px;
-}
-
-.rm-skill-name {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-  color: var(--ui-text);
-}
-
-.rm-skill-desc {
-  font-size: 1.0rem;
-  color: #334155;
-  line-height: 1.6;
-  margin: 0 0 10px;
-}
-.theme-dark .rm-skill-desc {
-  color: #cbd5e1;
-}
-
-.rm-tool-wrap {
-  margin-top: 6px;
-}
-
-.rm-tool-tag {
-  display: inline-block;
-  background: rgba(30, 64, 175, 0.08);
-  color: #1e40af;
-  border: 1px solid rgba(30, 64, 175, 0.25);
-  border-radius: 6px;
-  padding: 3px 10px;
-  font-size: 1.0rem;
-  font-weight: 600;
-  font-family: "IBM Plex Mono", monospace;
-  margin-right: 6px;
-  margin-top: 6px;
-}
-.theme-dark .rm-tool-tag {
-  background: rgba(255, 75, 75, 0.12);
-  border-color: rgba(255, 75, 75, 0.35);
-  color: #ff6b6b;
-  border-radius: 4px;
-}
-
-.rm-interview-tip {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--ui-border);
-  font-size: 1.0rem;
-  color: #065f46;
-  line-height: 1.55;
-}
-.theme-dark .rm-interview-tip {
-  border-color: #1f2937;
-  color: #34d399;
-}
-
-/* FAQ Accordion */
-.rm-faq-section {
-  margin-bottom: 50px;
-}
-.rm-project { scroll-margin-top: 6rem; }
-.rm-project .rm-faq-q { margin-top: 18px; }
-.rm-project ol { padding-inline-start: 1.4rem; }
-.rm-project li + li { margin-top: 8px; }
-
-.rm-faq-item {
-  background: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  padding: 18px 22px;
-  margin-bottom: 12px;
-}
-.theme-dark .rm-faq-item {
-  background: #2b2a29;
-  border-color: #3c3a38;
-  border-radius: 6px;
-}
-
-.rm-faq-q {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--ui-text);
-  margin: 0 0 8px;
-}
-
-.rm-faq-a {
-  font-size: 1.05rem;
-  color: #334155;
-  line-height: 1.65;
-  margin: 0;
-}
-.theme-dark .rm-faq-a {
-  color: #cbd5e1;
-}
-
-/* Explore Roadmaps */
-.rm-explore-section {
-  border-top: 1px solid var(--ui-border);
-  padding-top: 36px;
-  margin-bottom: 40px;
-}
-
-.rm-explore-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.rm-explore-chip {
-  text-decoration: none;
-  padding: 10px 18px;
-  font-size: 1.0rem;
-}
-
-.rm-explore-chip-highlight {
-  background: rgba(30, 64, 175, 0.08);
-  color: #1e40af;
-  border-color: rgba(30, 64, 175, 0.3);
-}
-.theme-dark .rm-explore-chip-highlight {
-  background: rgba(255, 75, 75, 0.14);
-  color: #ff4b4b;
-  border-color: rgba(255, 75, 75, 0.4);
-  border-radius: 4px;
-}
-.theme-dark .rm-cta-btn.btn-primary {
-  background: #ff4b4b !important;
-  color: #1a1918 !important;
-  border: 1px solid #ff4b4b !important;
-  border-radius: 4px !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-  text-transform: uppercase;
-}
-.theme-dark .rm-cta-btn.btn-secondary,
-.theme-dark .rm-canvas-btn {
-  background: #252423 !important;
-  color: #d5d3d1 !important;
-  border: 1px solid #615e5b !important;
-  border-radius: 4px !important;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace !important;
-}
-.theme-dark .rm-cta-btn.btn-secondary:hover,
-.theme-dark .rm-canvas-btn:hover {
-  border-color: #ff4b4b !important;
-  color: #ff4b4b !important;
-}
-</style>
+<link rel="stylesheet" href="/static/roadmaps.css?v=3">
 {% endblock %}
 
 {% block content %}
-<div class="rr-page">
-  <div class="rr-container">
-
-    <!-- Breadcrumb -->
-    <nav class="rm-breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Home</a>
-      <span class="rm-breadcrumb-sep">/</span>
-      <a href="/roadmap">Roadmaps</a>
-      <span class="rm-breadcrumb-sep">/</span>
-      <span class="rm-breadcrumb-current">{{ track.role_name }}</span>
-    </nav>
-
-    <!-- Hero Header -->
-    <header class="rm-detail-hero">
-      <p class="rr-eyebrow">CAREER ROADMAP 2026</p>
-      <h1 class="rm-hero-title">
-        {{ track.h1_title }}
-      </h1>
-      <p class="rm-hero-desc">
-        {{ track.tagline }}
-      </p>
-      {% if track.project %}
-      <a href="#portfolio-project">{{ track.project.title }} with a step-by-step checklist ↓</a>
-      {% endif %}
-
-      <div class="rm-meta-bar">
-        <div class="rm-meta-item">
-          <span>Avg. Salary:</span>
-          <strong>{{ track.avg_salary }}</strong>
-        </div>
-        <span class="rm-meta-dot">•</span>
-        <div class="rm-meta-item">
-          <span>Est. Learning Time:</span>
-          <strong>{{ track.est_time }}</strong>
-        </div>
-        <span class="rm-meta-dot">•</span>
-        <div class="rm-meta-item">
-          <span>Hiring Demand:</span>
-          <strong>{{ track.demand_level }}</strong>
-        </div>
-      </div>
-    </header>
-
-    <!-- Quick Conversion Action Banner -->
-    <div class="rm-cta-banner">
-      <div>
-        <h2 class="rm-cta-title">
-          Ready to verify your {{ track.role_name }} readiness?
-        </h2>
-        <p class="rm-cta-desc">
-          Run an instant ATS resume audit or test your knowledge in a realistic AI mock interview.
-        </p>
-      </div>
-      <div class="rm-cta-actions">
-        <a href="/resume?target_role={{ track.role_name | urlencode }}" class="rr-submit rm-cta-btn">
-          Audit Resume →
-        </a>
-        <a href="/interview/new?role={{ track.role_name | urlencode }}&topic={{ track.role_name | urlencode }}" class="btn-secondary rm-cta-btn">
-          Mock Interview →
-        </a>
-      </div>
+{% from "_roadmap_ui.html" import icon, legend, view_switch, map_controls %}
+<article class="roadmaps rm-guide">
+  <nav class="rm-breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a> {{ icon('next', 14) }}
+    <a href="/roadmap">Roadmaps</a> {{ icon('next', 14) }}
+    <span aria-current="page">{{ track.role_name }}</span>
+  </nav>
+  <header class="rm-heading">
+    <div>
+      <h1>{{ track.h1_title }}</h1>
+      <p>{{ track.tagline }}</p>
     </div>
-
-    <!-- Overview Text (SEO Content) -->
-    <section class="rm-overview-section">
-      <h2 class="rm-section-title">Market Overview & Hiring Expectations</h2>
-      <p class="rm-overview-text">
-        {{ track.overview }}
-      </p>
-    </section>
-
-    <!-- Interactive Canvas Graph -->
-    <section>
-      <div class="rm-canvas-header">
-        <div>
-          <h2 class="rm-section-title">Interactive Skill Graph</h2>
-          <p class="rm-canvas-hint">Scroll to zoom, drag to pan, and click nodes to view milestones.</p>
-        </div>
-        <a href="/career-map" class="btn-secondary rm-canvas-btn">
-          Custom Role Generator ↗
-        </a>
-      </div>
-
-      <div class="rm-canvas-container" id="detail-viewport">
-        <svg id="detail-svg"></svg>
-      </div>
-    </section>
-
-    <!-- Semantic Phase Breakdown for SEO Crawlers & Humans -->
-    <section class="rm-phase-section">
-      <h2 class="rm-section-title">
-        Step-by-Step Curriculum & Competencies
-      </h2>
-
-      {% for phase in track.phases %}
-      <article class="rm-phase-card">
-        <div class="rm-phase-header">
-          <div>
-            <span class="rr-chip rm-phase-badge">
-              {{ phase.badge }}
-            </span>
-            <h3 class="rm-phase-title">
-              {{ phase.title }}
-            </h3>
-            <p class="rm-phase-summary">
-              {{ phase.summary }}
-            </p>
-          </div>
-        </div>
-
-        <div class="rm-skill-grid">
-          {% for skill in phase.skills %}
-          <div class="rm-skill-item">
-            <div>
-              <h4 class="rm-skill-name">
-                {{ skill.name }}
-              </h4>
-              <p class="rm-skill-desc">
-                {{ skill.desc }}
-              </p>
-              <div class="rm-tool-wrap">
-                {% for tool in skill.tools %}
-                <span class="rm-tool-tag">{{ tool }}</span>
-                {% endfor %}
-              </div>
-            </div>
-
-            {% if skill.interview_tip %}
-            <div class="rm-interview-tip">
-              <strong>Interview Focus:</strong> {{ skill.interview_tip }}
-            </div>
-            {% endif %}
-          </div>
-          {% endfor %}
-        </div>
-      </article>
-      {% endfor %}
-    </section>
-
+    <a href="/career-map" class="rm-btn">{{ icon('path') }} Build a custom roadmap</a>
+  </header>
+  <dl class="rm-stats-grid">
+    <div><dt>Learning time</dt><dd>{{ track.est_time | lower }}</dd></div>
+    <div><dt>Average salary</dt><dd>{{ track.avg_salary }}</dd></div>
+    <div><dt>Hiring demand</dt><dd>{{ track.demand_level }}</dd></div>
     {% if track.project %}
-    <section class="rm-faq-section rm-project" id="portfolio-project" aria-labelledby="project-title">
-      <h2 class="rm-section-title" id="project-title">{{ track.project.title }}</h2>
-      <div class="rm-faq-item">
-        <p class="rm-faq-a">{{ track.project.exercise }}</p>
-        <h3 class="rm-faq-q">How to verify your project</h3>
-        <ol class="rm-faq-a">
+    <div><dt>Portfolio project</dt><dd><a class="rm-link" href="#portfolio-project">{{ track.project.title }} ↓</a></dd></div>
+    {% endif %}
+  </dl>
+
+  <section class="rm-canvas" id="detail-viewport" aria-label="Interactive skill map">
+    <div class="rm-canvas-bar">
+      <h2>Skill map</h2>
+      {{ view_switch() }}
+      {{ legend() }}
+      {{ map_controls('guide-') }}
+    </div>
+    <div class="rm-map" id="detail-svg"></div>
+    <p class="rm-hint">Drag to move the map. Pinch or hold Ctrl or ⌘ while scrolling to zoom.</p>
+  </section>
+
+  <section class="rm-overview">
+    <h2>What employers look for</h2>
+    <p>{{ track.overview }}</p>
+  </section>
+
+  <section class="rm-phases">
+    <h2>Learning path</h2>
+    {% for phase in track.phases %}
+    <article class="rm-phase-card" data-motion-section>
+      <header>
+        <span class="rm-label">{{ phase.badge }}</span>
+        <h3>{{ phase.title }}</h3>
+        <p>{{ phase.summary }}</p>
+      </header>
+      <div class="rm-skill-grid">
+        {% for skill in phase.skills %}
+        <section class="rm-skill-item">
+          <h4>{{ skill.name }}</h4>
+          <p>{{ skill.desc }}</p>
+          <div class="rm-tools">
+            {% for tool in skill.tools %}<span>{{ tool }}</span>{% endfor %}
+          </div>
+          {% if skill.interview_tip %}
+          <p class="rm-tip"><strong>Interview focus</strong>{{ skill.interview_tip }}</p>
+          {% endif %}
+        </section>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+  {% if track.project %}
+  <section class="rm-project" id="portfolio-project" aria-labelledby="project-title">
+    <span class="rm-label">{{ icon('folder') }} Portfolio project</span>
+    <h2 id="project-title">{{ track.project.title }}</h2>
+    <p>{{ track.project.exercise }}</p>
+    <div class="rm-checks">
+      <div>
+        <h3>How to verify your project</h3>
+        <ol>
           {% for check in track.project.checks %}
           <li>{{ check }}</li>
           {% endfor %}
         </ol>
-        <h3 class="rm-faq-q">What to put on your resume</h3>
-        <p class="rm-faq-a">{{ track.project.evidence }} Compare your bullet with the <a href="/resume/demo">sample resume report</a>.</p>
-        <h3 class="rm-faq-q">Interview question</h3>
-        <p class="rm-faq-a">{{ track.project.question }} <a href="/interview">Practice a mock interview</a></p>
       </div>
-      <div class="rm-explore-chips">
-        {% for problem in practice_problems %}
-        <a class="rr-chip rm-explore-chip" href="/coding/problems/{{ problem.id }}">{{ problem.title }} →</a>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
-
-    <!-- Frequently Asked Questions (FAQ) -->
-    <section class="rm-faq-section">
-      <h2 class="rm-section-title">Frequently Asked Questions</h2>
       <div>
-        {% for faq in track.faqs %}
-        <div class="rm-faq-item">
-          <h3 class="rm-faq-q">{{ faq.q }}</h3>
-          <p class="rm-faq-a">{{ faq.a }}</p>
-        </div>
-        {% endfor %}
+        <h3>What to put on your resume</h3>
+        <p>{{ track.project.evidence }} Compare your bullet with the <a href="/resume/demo">sample resume report</a>.</p>
+        <h3>Interview question</h3>
+        <p>{{ track.project.question }} <a href="/interview">Practice a mock interview</a></p>
       </div>
-    </section>
+    </div>
+    <h3>Related coding problems</h3>
+    <div class="rm-related">
+      {% for problem in practice_problems %}
+      <a class="rm-btn" href="/coding/problems/{{ problem.id }}">{{ problem.title }} {{ icon('arrow', 15) }}</a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
-    <!-- Explore Other Tracks -->
-    <section class="rm-explore-section">
-      <h2 class="rm-section-title">Explore Other 2026 Roadmaps</h2>
-      <div class="rm-explore-chips">
-        <a href="/roadmap/python-developer" class="rr-chip rm-explore-chip">Python Developer →</a>
-        <a href="/roadmap/react-frontend-engineer" class="rr-chip rm-explore-chip">React & Frontend →</a>
-        <a href="/roadmap/data-scientist" class="rr-chip rm-explore-chip">Data Scientist →</a>
-        <a href="/roadmap/devops-engineer" class="rr-chip rm-explore-chip">DevOps Engineer →</a>
-        <a href="/career-map" class="rr-chip rm-explore-chip rm-explore-chip-highlight">All Tracks & Custom Generator →</a>
-      </div>
-    </section>
+  <section class="rm-practice">
+    <h2>Practice for the {{ track.role_name }} role</h2>
+    <div class="rm-related">
+      <a href="/resume?target_role={{ track.role_name | urlencode }}" class="rm-btn primary">Audit resume {{ icon('arrow', 16) }}</a>
+      <a href="/interview/new?role={{ track.role_name | urlencode }}&amp;topic={{ track.role_name | urlencode }}" class="rm-btn">Mock interview {{ icon('arrow', 16) }}</a>
+    </div>
+  </section>
 
-  </div>
-</div>
+  <section class="rm-faq">
+    <h2>Frequently asked questions</h2>
+    {% for faq in track.faqs %}
+    <div>
+      <h3>{{ faq.q }}</h3>
+      <p>{{ faq.a }}</p>
+    </div>
+    {% endfor %}
+  </section>
 
-<script src="https://d3js.org/d3.v7.min.js"></script>
-<script>
-(function() {
-  const rootData = {{ track.mindmap_root | tojson }};
-  const viewport = document.getElementById('detail-viewport');
-  const width = viewport.clientWidth || 1120;
-  const height = 540;
-
-  const svg = d3.select("#detail-svg");
-  const g = svg.append("g");
-  const zoom = d3.zoom().scaleExtent([0.3, 2.5]).on("zoom", (e) => g.attr("transform", e.transform));
-  svg.call(zoom);
-
-  let id = 0;
-  function tag(n, d) {
-    n.id = id++;
-    n.depth = d;
-    if (n.children) n.children.forEach(c => tag(c, d + 1));
-  }
-  tag(rootData, 0);
-  // Collapse deeper nodes (depth >=2) so they start hidden
-  function collapseBeyond(node, maxDepth) {
-    if (node.depth >= maxDepth && node.children) {
-      node._children = node.children;
-      node.children = null;
-    } else if (node.children) {
-      node.children.forEach(c => collapseBeyond(c, maxDepth));
-    }
-  }
-  collapseBeyond(rootData, 2);
-  let nodes = [], links = [];
-  function flatten(n, p) {
-    nodes.push(n);
-    if (p) links.push({ source: p, target: n });
-    if (n.children) n.children.forEach(c => flatten(c, n));
-  }
-  flatten(rootData, null);
-
-  const sim = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(d => d.source.depth === 0 ? 170 : 110))
-    .force("charge", d3.forceManyBody().strength(-700))
-    .force("center", d3.forceCenter(width / 2, height / 2))
-    .force("collision", d3.forceCollide().radius(50));
-
-  const link = g.append("g").selectAll("path").data(links).enter().append("path")
-    .attr("class", "link");
-
-  const node = g.append("g").selectAll(".node").data(nodes).enter().append("g")
-    .attr("class", d => "node " + (d.depth === 0 ? "node-root" : (d.children ? "node-cat" : "node-leaf")))
-    .call(d3.drag()
-      .on("start", (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
-      .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
-      .on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); if (d.depth !== 0) { d.fx = null; d.fy = null; } }));
-
-  node.append("rect")
-    .attr("rx", 8)
-    .attr("ry", 8)
-    .attr("height", d => d.depth === 0 ? 40 : (d.depth === 1 ? 32 : 26))
-    .attr("y", d => d.depth === 0 ? -20 : (d.depth === 1 ? -16 : -13));
-
-  node.append("text")
-    .attr("text-anchor", "middle")
-    .attr("dy", 4)
-    .text(d => d.name);
-
-  node.selectAll("rect").attr("width", function(d) {
-    const textNode = this.parentNode.querySelector("text");
-    const tw = textNode ? textNode.getBBox().width : 60;
-    d.w = Math.max(70, tw + 24);
-    return d.w;
-  }).attr("x", d => -d.w / 2);
-
-  sim.on("tick", () => {
-    link.attr("d", d => {
-      const dx = d.target.x - d.source.x, dy = d.target.y - d.source.y;
-      const dr = Math.sqrt(dx * dx + dy * dy) * 1.5;
-      return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
-    });
-    node.attr("transform", d => `translate(${d.x},${d.y})`);
-  });
-})();
-</script>
-
+  <section>
+    <h2>Explore career roadmaps</h2>
+    <div class="rm-related">
+      <a href="/roadmap/python-developer" class="rm-btn">Python Developer {{ icon('arrow', 15) }}</a>
+      <a href="/roadmap/react-frontend-engineer" class="rm-btn">React &amp; Frontend {{ icon('arrow', 15) }}</a>
+      <a href="/roadmap/data-scientist" class="rm-btn">Data Scientist {{ icon('arrow', 15) }}</a>
+      <a href="/roadmap/devops-engineer" class="rm-btn">DevOps Engineer {{ icon('arrow', 15) }}</a>
+      <a href="/career-map" class="rm-link">Build a custom roadmap {{ icon('arrow', 15) }}</a>
+    </div>
+  </section>
+</article>
+<script type="application/json" id="rm-track-data">{{ track.mindmap_root | tojson }}</script>
+<script src="https://d3js.org/d3.v7.min.js" defer></script>
+<script src="/static/roadmap-graph.js?v=3" defer></script>
 {% endblock %}
