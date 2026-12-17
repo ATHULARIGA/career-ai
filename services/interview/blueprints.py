@@ -29,9 +29,21 @@ DEFAULT_LANG_BY_TECH: dict[str, str] = {
     "django": "python",
     "postgresql": "sql",
     "sql": "sql",
+    "snowflake": "sql",
+    "dbt": "sql",
     "react": "javascript",
     "nodejs": "javascript",
+    "javascript": "javascript",
     "typescript": "typescript",
+    "html": "html",
+    "css": "css",
+    "go": "go",
+    "golang": "go",
+    "rust": "rust",
+    "java": "java",
+    "spring": "java",
+    "cpp": "cpp",
+    "terraform": "hcl",
     "docker": "dockerfile",
     "kubernetes": "yaml",
     "aws": "bash",
@@ -293,7 +305,17 @@ def validate_blueprint_and_deck(blueprint: dict[str, Any], deck: dict[str, Any])
 
         # Guard against known fabricated metrics
         use_text = (card.get("typical_use") or "").lower()
-        for banned in ("320ms to 42ms", "45m+ rows", "40+ containerized", "mttr) by 60%"):
+        for banned in (
+            "320ms to 42ms",
+            "45m+ rows",
+            "40+ containerized",
+            "mttr) by 60%",
+            "cutting memory overhead by 35%",
+            "450ms to 85ms",
+            "saving weeks of maintenance",
+            "workloads 10x",
+            "workflows 10x",
+        ):
             if banned in use_text:
                 errors.append(f"Card {cid} contains fabricated metric: {banned}")
 

@@ -23,6 +23,7 @@ from core.database import (
     save_user_cheatsheet,
     update_cheatsheet_revised,
 )
+from db.repositories.cheatsheets import get_global_cheatsheet_deck
 from services.interview.blueprints import (
     build_plan,
     load_blueprint,
@@ -1910,11 +1911,13 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
         saved_records = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
         revised_indices = []
         cached_payload = None
+        was_custom = False
         current_resume_hash = compute_resume_hash(resume_text) if resume_text else ""
 
         for rec in saved_records:
             if rec.get("tech_name", "").lower() == tech_name.lower():
                 revised_indices = rec.get("revised_indices", [])
+                was_custom = bool(rec.get("is_custom"))
                 cs_obj = rec.get("cheatsheet")
                 if (
                     not force_ai
@@ -1939,7 +1942,7 @@ def api_interview_cheatsheet(request: Request, tech: str = "", resume_id: str = 
             )
             if user_email:
                 if payload.get("source") in ("curated", "ai_generated"):
-                    save_user_cheatsheet(user_email, payload["tech_name"], payload, is_custom=False, revised_indices=revised_indices)
+                    save_user_cheatsheet(user_email, payload["tech_name"], payload, is_custom=was_custom, revised_indices=revised_indices)
             else:
                 # Keep session cookie compact: store only lightweight metadata, not the full deck
                 request.session[f"revised_{payload['tech_name'].lower()}"] = revised_indices
@@ -2169,15 +2172,64 @@ async def api_interview_cheatsheet_plan(request: Request):
     level = str(body.get("level", "senior")).strip().lower()
     jd_text = str(body.get("jd_text", "")).strip()
     norm_key = resolve_tech_key(tech_name)
-    bp = load_blueprint(norm_key)
-    if not bp:
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    bp = None
+    cards: list[dict[str, Any]] = []
+
+    saved_ai_cards: list[dict[str, Any]] = []
+    if user_email:
+        for rec in get_user_cheatsheets(user_email):
+            if rec.get("tech_name", "").lower() == tech_name.lower():
+                cs_obj = rec.get("cheatsheet") or {}
+                if cs_obj.get("source") == "ai_generated" and cs_obj.get("structured_cards"):
+                    saved_ai_cards = list(cs_obj.get("structured_cards") or [])
+                break
+
+    if saved_ai_cards and has_bundled_cheatsheet(tech_name):
+        # User regenerated a curated deck with new AI topic IDs; align plan IDs to their deck.
+        cards = saved_ai_cards
+    else:
+        bp = load_blueprint(norm_key)
+        dk = load_deck(norm_key) if bp else None
+        cards = list((dk or {}).get("cards") or [])
+
+    if not bp or not cards:
+        global_entry = get_global_cheatsheet_deck(norm_key)
+        if not global_entry and tech_name.strip().lower() != norm_key:
+            global_entry = get_global_cheatsheet_deck(tech_name.strip().lower())
+        if global_entry:
+            g_bp = global_entry.get("blueprint") or {}
+            g_cards = (global_entry.get("deck") or {}).get("cards") or []
+            if isinstance(g_bp, dict) and g_bp.get("areas") and (saved_ai_cards or g_cards) and not (saved_ai_cards and has_bundled_cheatsheet(tech_name)):
+                bp = g_bp
+                cards = saved_ai_cards or list(g_cards)
+
+    if not cards:
+        if saved_ai_cards:
+            cards = saved_ai_cards
+        else:
+            cs = await asyncio.to_thread(get_cheatsheet_for_technology, tech_name, allow_ai=False)
+            cards = list(cs.get("structured_cards") or [])
+
+    if cards and (not bp or not bp.get("areas")):
+        topics = []
+        for idx, c in enumerate(cards):
+            tid = str(c.get("topic_id") or c.get("id") or f"topic-{idx + 1}")
+            cat = str(c.get("category") or "").strip().lower()
+            tier = str(c.get("tier") or ("must" if (cat != "q&a" and idx < 6) else "common"))
+            if tier not in ("must", "common", "deep"):
+                tier = "common"
+            t_level = str(c.get("level") or ("mid" if idx < 6 else "senior"))
+            if t_level not in ("entry", "mid", "senior"):
+                t_level = "mid"
+            topics.append({"id": tid, "tier": tier, "level": t_level, "weight": 8 if idx < 4 else 5})
+        bp = {"tech": norm_key or tech_name.lower(), "areas": [{"id": "core", "name": "Core Topics", "topics": topics}]}
+
+    if not bp or not cards:
         return JSONResponse({"plan_ids": [], "minutes_available": minutes, "level": level})
 
-    dk = load_deck(norm_key)
-    cards = (dk or {}).get("cards") or []
-    jd_weights = score_jd_relevance(cards, jd_text) if jd_text else {}
+    jd_weights = score_jd_relevance(cards, jd_text, tech_key=norm_key) if jd_text else {}
 
-    user_email = (request.session.get("user_email") or "").strip().lower()
     state_key = norm_key or tech_name.lower()
     states = (
         get_user_card_states(user_email, state_key)
@@ -2218,7 +2270,7 @@ async def api_interview_cheatsheet_jd(request: Request):
         return JSONResponse({"error": "Sign in to generate a tailored deck."}, status_code=401)
     cs = await asyncio.to_thread(get_cheatsheet_for_technology, tech_name, allow_ai=bool(user_email))
     cards = cs.get("structured_cards") or []
-    jd_weights = score_jd_relevance(cards, jd_text)
+    jd_weights = score_jd_relevance(cards, jd_text, tech_key=resolve_tech_key(tech_name))
     matched_topics = {tid for tid, w in jd_weights.items() if w > 1.0}
     matched_ids = [
         str(c.get("id") or c.get("topic_id") or "")

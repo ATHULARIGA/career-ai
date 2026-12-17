@@ -16,6 +16,7 @@ from typing import Any, Optional
 _log = logging.getLogger(__name__)
 
 from services.interview.blueprints import (
+    DEFAULT_LANG_BY_TECH,
     card_to_legacy_row,
     compute_topic_id,
     infer_tier_level_weight,
@@ -353,6 +354,43 @@ No emojis."""
     return cleaned
 
 
+def _strip_code_fences(raw_code: str) -> str:
+    text = (raw_code or "").strip()
+    m = re.match(r"^```[a-zA-Z0-9_+-]*\n([\s\S]*?)\n?```$", text)
+    return m.group(1).strip() if m else text
+
+
+def _infer_code_lang(norm_key: str, code_body: str) -> str:
+    tech_key = (norm_key or "").strip().lower()
+    body = (code_body or "").strip()
+    if not body:
+        return DEFAULT_LANG_BY_TECH.get(tech_key, "text")
+    mapped = DEFAULT_LANG_BY_TECH.get(tech_key)
+    if mapped and mapped != "python":
+        return mapped
+    lower = body.lower()
+    if any(k in lower for k in ("select ", "create table", "create index", "insert into", "alter table")):
+        return "sql"
+    if any(line.lstrip().startswith(("def ", "async def ", "from ", "import ", "class ", "@")) for line in body.splitlines()):
+        candidate_lang = "python"
+    elif mapped == "python":
+        candidate_lang = "python"
+    elif any(k in body for k in ("const ", "let ", "export ", "function ", "=>")):
+        return "typescript" if ": " in body or "interface " in body else "javascript"
+    else:
+        return mapped or "text"
+
+    if candidate_lang == "python" and not body.startswith("#"):
+        try:
+            import ast
+
+            ast.parse(body)
+            return "python"
+        except SyntaxError:
+            return "text"
+    return candidate_lang
+
+
 def _generate_custom_cards_via_ai(
     tech_name: str,
     target_role: str = "",
@@ -362,7 +400,8 @@ def _generate_custom_cards_via_ai(
     """
     Two-stage multi-provider LLM pipeline:
     1) Discovers the exact high-signal interview topics for `tech_name`.
-    2) Generates 22 to 28 production-grade cards covering EVERY discovered topic + Q&A.
+    2) Generates 16 to 28 neutral, globally cacheable cards covering discovered topics + Q&A.
+    Resume personalization happens strictly per-user downstream in tailor_cheatsheet_for_resume().
     """
     # Card-generation batches need a 30s timeout so larger JSON payloads don't time out.
     raw_providers = get_ai_providers(timeout=30)
@@ -370,58 +409,51 @@ def _generate_custom_cards_via_ai(
     if not providers:
         return []
 
-    # Prepare sanitized resume context (up to 3000 chars)
-    clean_resume = re.sub(r"\\[a-zA-Z]+(\[[^\]]*\])?(\{([^}]*)\})?", r"\3", resume_context or "")
-    clean_resume = re.sub(r"[\{\}\$\\\#\*\~]", "", clean_resume)
-    clean_resume = re.sub(r"\s+", " ", clean_resume).strip()[:3000]
-
     role_name = target_role.strip() or "Software Engineer"
     tech_clean = tech_name.strip()
 
-    if usage_info is None:
-        usage_info = check_tech_used_in_resume(resume_context, tech_clean) if resume_context else {
-            "used_in_resume": False,
-            "in_experience": False,
-            "in_skills_only": False,
-            "project_points": [],
-            "resume_match_status": "not_found",
-        }
+    # Stage 1: Topic Discovery using the already-resolved providers (1 LLM call).
+    discovered_topics = _discover_interview_topics_via_ai(tech_clean, role_name, providers=providers)
 
-    if usage_info.get("in_experience") and usage_info.get("project_points"):
-        bullets_preview = "; ".join(
-            f"[{pt['context']}] {pt['point']}" for pt in usage_info["project_points"][:4]
+    if discovered_topics:
+        seen_disc: set[str] = set()
+        unique_topics = []
+        for t in discovered_topics:
+            key = str(t.get("topic") or "").strip().lower()
+            if key and key not in seen_disc:
+                seen_disc.add(key)
+                unique_topics.append(t)
+        discovered_topics = unique_topics
+        mid = (len(discovered_topics) + 1) // 2
+        part_a = "\n".join(
+            f"- [{t['category']}] {t['topic']}: {t['focus']}" for t in discovered_topics[:mid]
         )
-        resume_usage_instruction = (
-            f"Resume Usage Status: CONFIRMED USED in candidate's work/project experience ({bullets_preview}). "
-            f"Tailor 'work_experience' directly to these real resume projects and metrics."
+        part_b = "\n".join(
+            f"- [{t['category']}] {t['topic']}: {t['focus']}" for t in discovered_topics[mid:]
         )
-    elif usage_info.get("used_in_resume"):
-        resume_usage_instruction = (
-            f"Resume Usage Status: LISTED in candidate's resume skills for {role_name}. "
-            f"Frame 'work_experience' around realistic {role_name} production scenarios connecting to their resume stack."
-        )
-    elif clean_resume:
-        resume_usage_instruction = (
-            f"Resume Usage Status: NOT FOUND on the candidate's resume. "
-            f"Do NOT claim or fabricate that the candidate already used {tech_clean} in their past jobs. "
-            f"Instead, frame 'work_experience' as how to bridge their existing resume stack to {tech_clean} in {role_name} interviews, "
-            f"and give honest interview framing tips."
-        )
+        batches: list[tuple[str, str]] = [
+            ("Discovered Topics Part 1", f"Cover EVERY topic below cleanly (1 card per topic):\n{part_a}"),
+        ]
+        if part_b:
+            batches.append(("Discovered Topics Part 2", f"Cover EVERY topic below cleanly (1 card per topic):\n{part_b}"))
     else:
-        resume_usage_instruction = "Resume Usage Status: No resume provided; tailor for a general senior candidate."
+        # Fallback to balanced category batches covering all 8 interview categories (including System Design).
+        batches = [
+            ("Basics & Architecture", "Basics (3 cards) and Architecture (3 cards): core runtime model, internals, and design philosophy."),
+            ("Concurrency, Performance & System Design", f"Concurrency (3 cards), Performance (3 cards), and System Design (2 cards): async/locking, latency profiling, scaling, and choosing {tech_clean} vs alternatives."),
+            ("Reliability, Security & Q&A", "Reliability (2 cards), Security (2 cards), and Q&A (4 cards prefixed with 'Q: ' and answered with 'A: ')."),
+        ]
 
-    # Stage 2: Generate in 3 parallel category batches to avoid max_tokens truncation
-    batches = [
-        ("Basics & Architecture", "Basics (3 cards) and Architecture (3 cards): core runtime model, internals, and design philosophy."),
-        ("Concurrency & Performance", "Concurrency (3 cards) and Performance (3 cards): async/locking, latency profiling, pooling, and scaling."),
-        ("Reliability, Security & Q&A", "Reliability (2 cards), Security (2 cards), and Q&A (4 cards prefixed with 'Q: ' and answered with 'A: ')."),
-    ]
+    neutral_framing = (
+        f"Context: Target role is '{role_name}'. Frame 'work_experience' as a realistic, neutral production use case "
+        f"(never invent personal past jobs, employer names, or fabricated percentage improvements)."
+    )
 
     def _run_batch(batch_name: str, batch_spec: str) -> list[list[str]]:
         batch_prompt = f"""You are a Principal Staff Engineer and Senior Technical Interviewer.
 Generate cards for "{tech_clean}" (Target Role: "{role_name}").
-Focus ONLY on: {batch_spec}
-{resume_usage_instruction}
+{batch_spec}
+{neutral_framing}
 
 Return valid JSON only:
 {{
@@ -430,14 +462,14 @@ Return valid JSON only:
       "category": "Basics|Architecture|Concurrency|Performance|Reliability|Security|System Design|Q&A",
       "title": "Concise topic title (or 'Q: <Question>' for Q&A)",
       "definition": "Clear 3-4 sentence spoken-length explanation (or 'A: <Model answer>' for Q&A).",
-      "code": "Valid, realistic snippet, CLI command, or config.",
+      "code": "Valid, runnable snippet, CLI command, or config (no '...' placeholders).",
       "work_experience": "Neutral typical production use case (never invent personal metrics).",
       "interview_tip": "What interviewers look for, follow-ups, and pitfalls to avoid."
     }}
   ]
 }}
 No emojis. Escape newlines as \\n."""
-        data = _invoke_json_llm(providers, batch_prompt, max_tokens=2400)
+        data = _invoke_json_llm(providers, batch_prompt, max_tokens=2800)
         out: list[list[str]] = []
         if data and isinstance(data, dict):
             for item in data.get("cards", []):
@@ -446,7 +478,7 @@ No emojis. Escape newlines as \\n."""
                 c_cat = str(item.get("category", "Basics")).strip()
                 c_title = str(item.get("title", "")).strip()
                 c_def = str(item.get("definition", "")).strip()
-                c_code = str(item.get("code", "")).strip()
+                c_code = _strip_code_fences(str(item.get("code", "")))
                 c_work = str(item.get("work_experience", "")).strip()
                 c_tip = str(item.get("interview_tip", "")).strip()
                 if c_title and (c_def or c_work):
@@ -454,7 +486,7 @@ No emojis. Escape newlines as \\n."""
         return out
 
     parsed_cards: list[list[str]] = []
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=len(batches)) as pool:
         futures = [pool.submit(_run_batch, b_name, b_spec) for b_name, b_spec in batches]
         for fut in as_completed(futures):
             try:
@@ -640,6 +672,9 @@ _STOP_WORDS = {
     "the", "and", "for", "with", "that", "this", "from", "into", "using",
     "used", "use", "built", "build", "over", "when", "what", "how", "why",
     "can", "are", "was", "were", "have", "has", "had", "not", "but", "all",
+    "code", "data", "api", "apis", "service", "services", "system", "systems",
+    "server", "web", "app", "application", "applications", "model", "production",
+    "team", "work", "scaling", "answer", "engineering",
 }
 
 
@@ -714,6 +749,7 @@ def tailor_cheatsheet_for_resume(
     used_in_resume = bool(usage_info.get("used_in_resume"))
     in_skills_only = bool(usage_info.get("in_skills_only"))
     role_mention = target_role or "Software Engineer"
+    first_qa_idx = next((i for i, c in enumerate(cards) if c and c[0] == "Q&A"), -1)
     tailored_cards = []
 
     for idx, card in enumerate(cards):
@@ -742,7 +778,7 @@ def tailor_cheatsheet_for_resume(
                 pt_text = lead_pt["point"]
                 c_use = f"In {ctx_name}: {pt_text}"
                 c_tip = f"Resume anchor ({ctx_name}): Lead with your concrete project work: '{pt_text}'. " + c_tip
-            elif c_cat == "Q&A":
+            elif idx == first_qa_idx:
                 lead_pt = project_points[0]
                 ctx_name = lead_pt["context"]
                 pt_text = lead_pt["point"]
@@ -751,13 +787,13 @@ def tailor_cheatsheet_for_resume(
             if idx == 0:
                 c_use = f"Listed in your {role_mention} resume skills: Prepare one concrete project example showing how you applied {tech_name or c_title} in practice."
                 c_tip = f"Resume check: {tech_name or 'This tech'} appears in your skills section without a detailed experience bullet—prepare one crisp 30-second production story. " + c_tip
-            elif c_cat == "Q&A":
+            elif idx == first_qa_idx:
                 c_tip = f"Resume anchor: Connect this {tech_name or 'topic'} question to the closest project on your resume. " + c_tip
         elif resume_context and not used_in_resume:
             if idx == 0:
                 c_use = f"Not listed on your selected resume yet — Recommended {role_mention} framing: Bridge from your existing stack and explain how you would apply {c_title}."
                 c_tip = f"Honest interview framing: {tech_name or 'This technology'} is not on your selected resume. State your transferable foundation rather than claiming prior production ownership. " + c_tip
-            elif c_cat == "Q&A":
+            elif idx == first_qa_idx:
                 c_tip = f"Transferable angle: Relate {c_title} to analogous patterns you built in your resume projects. " + c_tip
 
         tailored_cards.append([c_cat, c_title, c_say, c_code, c_use, c_tip])
@@ -791,12 +827,24 @@ def _load_global_ai_cache(norm_key: str) -> tuple[Any, Any, str]:
     return None, None, "template"
 
 
-def _build_ai_blueprint_and_deck(norm_key: str, canonical_name: str, raw_cards: list[list[str]]) -> tuple[Any, Any]:
+def _build_ai_blueprint_and_deck(
+    norm_key: str,
+    canonical_name: str,
+    raw_cards: list[list[str]],
+    *,
+    save_global: bool = True,
+) -> tuple[Any, Any]:
     areas_map: dict[str, Any] = {}
     deck_cards: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
     for idx, row in enumerate(raw_cards):
         c_cat, c_title, c_def, c_code, c_work, c_tip = (list(row) + [""] * 6)[:6]
+        c_code_clean = _strip_code_fences(c_code)
+        c_lang = _infer_code_lang(norm_key, c_code_clean)
         tid = compute_topic_id(norm_key, c_cat, c_title)
+        if tid in seen_ids:
+            continue
+        seen_ids.add(tid)
         tier, level, weight = infer_tier_level_weight(c_cat, c_title, idx)
         area_id = re.sub(r"[^a-z0-9]+", "-", c_cat.lower()).strip("-") or "core"
         if area_id not in areas_map:
@@ -817,7 +865,7 @@ def _build_ai_blueprint_and_deck(norm_key: str, canonical_name: str, raw_cards: 
             "question": c_title if c_title.startswith("Q:") else f"Explain {c_title}",
             "answer_30s": c_def,
             "deep_dive": "",
-            "code": {"lang": "text", "body": c_code},
+            "code": {"lang": c_lang, "body": c_code_clean},
             "typical_use": c_work,
             "pitfalls": [c_tip] if c_tip else [],
             "follow_ups": [],
@@ -831,12 +879,13 @@ def _build_ai_blueprint_and_deck(norm_key: str, canonical_name: str, raw_cards: 
     gen_dk = {"tech": norm_key, "version": "ai-v1", "cards": deck_cards}
     if validate_blueprint_and_deck(gen_bp, gen_dk):
         return None, None
-    try:
-        from db.repositories.cheatsheets import save_global_cheatsheet_deck
+    if save_global:
+        try:
+            from db.repositories.cheatsheets import save_global_cheatsheet_deck
 
-        save_global_cheatsheet_deck(norm_key, canonical_name, gen_bp, gen_dk, status="ai_unreviewed")
-    except Exception as exc:
-        _log.warning("Global cheatsheet cache write skipped for %s: %s", norm_key, exc)
+            save_global_cheatsheet_deck(norm_key, canonical_name, gen_bp, gen_dk, status="ai_unreviewed")
+        except Exception as exc:
+            _log.warning("Global cheatsheet cache write skipped for %s: %s", norm_key, exc)
     return gen_bp, gen_dk
 
 
@@ -946,14 +995,22 @@ def get_cheatsheet_for_technology(
 
     if allow_ai and (force_ai or (not is_curated and not (deck and deck.get("cards")))) and get_ai_providers():
         try:
-            raw_cards = _generate_custom_cards_via_ai(canonical_name, target_role, resume_text, usage_info=usage_info)
+            raw_cards = _generate_custom_cards_via_ai(canonical_name, target_role, "", usage_info=None)
         except Exception:
             _log.warning("AI cheatsheet generation failed for %s; falling back", canonical_name, exc_info=True)
             raw_cards = []
-        if raw_cards and len(raw_cards) >= 4 and not is_curated:
-            gen_bp, gen_dk = _build_ai_blueprint_and_deck(norm_key, canonical_name, raw_cards)
+        if raw_cards and len(raw_cards) >= 4:
+            gen_bp, gen_dk = _build_ai_blueprint_and_deck(
+                norm_key,
+                canonical_name,
+                raw_cards,
+                save_global=not is_curated,
+            )
             if gen_dk:
                 blueprint, deck, source = gen_bp, gen_dk, "ai_generated"
+                raw_cards = [card_to_legacy_row(c) for c in deck["cards"]]
+            else:
+                raw_cards = []
 
     base_structured = [dict(c) for c in deck["cards"]] if deck and deck.get("cards") else []
 

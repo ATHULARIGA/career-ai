@@ -2230,46 +2230,80 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
             ],
         ]
 
-    # Tailored domain cards for frontend, cloud, framework, runtime, language, general
+    # Tailored domain cards & idioms per detected domain (no cross-domain Python leaks or fake metrics)
     domain_focus = {
-        "frontend": (
-            "component rendering, virtual DOM / reactive state updates, and browser event-loop scheduling",
-            "const controller = new AbortController();\nfetch('/api/data', { signal: controller.signal });\n// Cleanup: controller.abort();",
-            "bundle splitting, memoization, Core Web Vitals (LCP, INP, CLS), and virtualization",
-            "XSS prevention, CSP headers, DOMPurify sanitization, and HttpOnly auth cookies",
-        ),
-        "cloud": (
-            "IAM least privilege, VPC subnet isolation, managed compute/storage, and multi-AZ resilience",
-            "{\n  \"Effect\": \"Allow\",\n  \"Action\": [\"s3:GetObject\"],\n  \"Resource\": \"arn:aws:s3:::prod-bucket/*\"\n}",
-            "autoscaling, edge CDN caching, PrivateLink endpoints, and FinOps cost optimization",
-            "KMS envelope encryption, Secrets Manager rotation, and private subnet isolation",
-        ),
-        "framework": (
-            "request/response lifecycle, dependency injection, schema validation, and middleware pipelines",
-            "def handle_request(payload: ValidatedSchema, db=Depends(get_db)):\n    return service.execute(payload, db)",
-            "async I/O concurrency, connection pooling, response caching, and serialization speed",
-            "RBAC authorization, parameterized DB queries, rate limiting, and CORS/CSRF hardening",
-        ),
-        "runtime": (
-            "event-loop/scheduler execution, memory heap & GC management, and non-blocking I/O",
-            "async function runWithTimeout(fn, ms = 5000) {\n  return Promise.race([fn(), rejectAfter(ms)]);\n}",
-            "stream processing with backpressure, worker pools, and flamegraph profiling",
-            "input validation, safe deserialization, dependency auditing, and resource limits",
-        ),
-        "language": (
-            "type system, memory/GC model, standard library primitives, and concurrency constructs",
-            "def process_items(items: list[str]) -> dict[str, int]:\n    return {k: len(k) for k in items if k}",
-            "algorithmic complexity, data structure selection, memory locality, and profiling",
-            "safe error handling, bounds/type validation, secure crypto/random APIs, and dependency hygiene",
-        ),
-        "general": (
-            "core architecture, execution lifecycle, and modular boundaries",
-            "config = {'timeout_ms': 5000, 'max_retries': 3, 'env': 'production'}",
-            "connection pooling, caching, payload efficiency, and p99 latency profiling",
-            "least privilege, input sanitization, secret management, and TLS encryption",
-        ),
+        "frontend": {
+            "arch": "component rendering, virtual DOM / reactive state updates, and browser event-loop scheduling",
+            "perf": "bundle splitting, memoization, Core Web Vitals (LCP, INP, CLS), and list virtualization",
+            "sec": "XSS prevention, CSP headers, safe DOM APIs, and HttpOnly auth cookies",
+            "basics": "const controller = new AbortController();\nfetch('/api/data', { signal: controller.signal });\n// Cleanup on unmount: controller.abort();",
+            "runtime": f"// Structured browser telemetry & error boundary tracking\nperformance.mark('{title_tech.lower()}-render-start');\n// Inspect render commits and long tasks (>50ms) in DevTools",
+            "conc": "async function runBounded(tasks, limit = 4) {\n  const inFlight = new Set();\n  for (const task of tasks) {\n    const p = Promise.resolve().then(task).finally(() => inFlight.delete(p));\n    inFlight.add(p);\n    if (inFlight.size >= limit) await Promise.race(inFlight);\n  }\n  return Promise.all(inFlight);\n}",
+            "retry": "async function fetchWithBackoff(url, attempts = 3) {\n  for (let i = 0; i < attempts; i++) {\n    const res = await fetch(url);\n    if (res.ok || i === attempts - 1) return res;\n    await new Promise((r) => setTimeout(r, (2 ** i) * 200 + Math.random() * 150));\n  }\n}",
+            "security": "// Enforce strict CSP & avoid unsafe innerHTML sinks\nconst node = document.createTextNode(userInput);\ncontainer.replaceChildren(node);",
+            "leak": "useEffect(() => {\n  const sub = stream.subscribe(onEvent);\n  return () => sub.unsubscribe();\n}, [stream]);",
+        },
+        "cloud": {
+            "arch": "IAM least privilege, VPC subnet isolation, managed compute/storage, and multi-AZ resilience",
+            "perf": "autoscaling policies, edge CDN caching, PrivateLink routing, and right-sized compute",
+            "sec": "KMS envelope encryption, Secrets Manager rotation, and private subnet isolation",
+            "basics": '{\n  "Effect": "Allow",\n  "Action": ["s3:GetObject"],\n  "Resource": "arn:aws:s3:::prod-bucket/*"\n}',
+            "runtime": f"# Verify {title_tech} control-plane identity, health & audit trails\n# 1. Inspect IAM caller identity & resource policies\n# 2. Check multi-AZ health probes and structured JSON audit logs",
+            "conc": "# Enforce queue depth limits, visibility timeouts & dead-letter queues\n# Set explicit concurrency caps so downstream databases never saturate",
+            "retry": "# Use adaptive SDK retries with exponential backoff + jitter\nexport RETRY_MODE=adaptive\nexport MAX_ATTEMPTS=4",
+            "security": "# Fail fast on missing secret configuration & block public bucket access\n: \"${API_SECRET:?Missing required API_SECRET}\"\n# Enforce KMS encryption at rest and least-privilege IAM roles",
+            "leak": "# Prevent leaked cloud resources with lifecycle policies & alarms\n# 1. Tag every resource (env, owner, ttl)\n# 2. Enable billing anomaly alerts and automated cleanup of unattached volumes",
+        },
+        "framework": {
+            "arch": "request/response lifecycle, dependency injection, schema validation, and middleware pipelines",
+            "perf": "async I/O concurrency, connection pooling, response caching, and serialization speed",
+            "sec": "RBAC authorization, parameterized DB queries, rate limiting, and CORS/CSRF hardening",
+            "basics": "def handle_request(payload: ValidatedSchema, db=Depends(get_db)):\n    return service.execute(payload, db)",
+            "runtime": f"# Inspect {title_tech} request lifecycle & middleware ordering\n# Request -> Auth/RateLimit -> Schema Validation -> Handler -> Response/Telemetry",
+            "conc": "import asyncio\nasync def run_bounded(items, limit=10):\n    sem = asyncio.Semaphore(limit)\n    async def work(x):\n        async with sem:\n            return await process(x)\n    return await asyncio.gather(*(work(i) for i in items))",
+            "retry": "import time, random\ndef retry_backoff(fn, attempts=3):\n    for i in range(attempts):\n        try:\n            return fn()\n        except Exception:\n            if i == attempts - 1: raise\n            time.sleep((2 ** i) + random.uniform(0, 0.5))",
+            "security": "import os\nAPI_SECRET = os.environ.get('API_SECRET')\nif not API_SECRET:\n    raise RuntimeError('Missing required API_SECRET')",
+            "leak": "try:\n    res = acquire_with_timeout(timeout=5.0)\n    return execute(res)\nfinally:\n    res.release()",
+        },
+        "runtime": {
+            "arch": "event-loop/scheduler execution, memory heap & GC management, and non-blocking I/O",
+            "perf": "stream processing with backpressure, worker pools, and flamegraph profiling",
+            "sec": "input validation, safe deserialization, dependency auditing, and resource limits",
+            "basics": "async function runWithTimeout(fn, ms = 5000) {\n  return Promise.race([fn(), rejectAfter(ms)]);\n}",
+            "runtime": f"// Inspect {title_tech} event-loop lag & heap allocations\nconst start = performance.now();\n// Track event-loop utilization and GC pause durations",
+            "conc": "async function runWithConcurrency(items, limit = 8) {\n  const queue = [...items];\n  const workers = Array.from({ length: limit }, async () => {\n    while (queue.length) await processItem(queue.shift());\n  });\n  await Promise.all(workers);\n}",
+            "retry": "async function retryWithJitter(fn, attempts = 3) {\n  for (let i = 0; i < attempts; i++) {\n    try { return await fn(); }\n    catch (err) { if (i === attempts - 1) throw err; await sleep((2 ** i) * 100 + Math.random() * 100); }\n  }\n}",
+            "security": "const apiSecret = process.env.API_SECRET;\nif (!apiSecret) throw new Error('Missing required API_SECRET');",
+            "leak": "const resource = await acquireWithTimeout(5000);\ntry { return await execute(resource); }\nfinally { await resource.release(); }",
+        },
+        "language": {
+            "arch": "type system, memory/GC model, standard library primitives, and concurrency constructs",
+            "perf": "algorithmic complexity, data structure selection, memory locality, and profiling",
+            "sec": "safe error handling, bounds/type validation, secure crypto/random APIs, and dependency hygiene",
+            "basics": "def process_items(items: list[str]) -> dict[str, int]:\n    return {k: len(k) for k in items if k}",
+            "runtime": f"# Profile {title_tech} execution & allocations before optimizing\n# Measure CPU flamegraphs and memory high-water marks under realistic inputs",
+            "conc": "# Bound concurrent workers and synchronize shared state cleanly\n# Prefer message passing or scoped synchronization over coarse shared locks",
+            "retry": "# Use explicit deadlines, idempotency keys, and bounded retries with jitter\n# Avoid retrying non-idempotent mutations or validation failures (4xx)",
+            "security": "# Validate types & bounds at process edges; fail closed when secrets are absent\n# Use constant-time comparison for tokens/signatures",
+            "leak": "# Guarantee deterministic cleanup of file descriptors, sockets & locks\n# Pair every acquire() with scoped cleanup or finally/defer/RAII",
+        },
+        "general": {
+            "arch": "core architecture, execution lifecycle, and modular boundaries",
+            "perf": "connection pooling, caching, payload efficiency, and tail-latency profiling",
+            "sec": "least privilege, input sanitization, secret management, and TLS encryption",
+            "basics": "config = {'timeout_ms': 5000, 'max_retries': 3, 'env': 'production'}",
+            "runtime": f"# Trace {title_tech} lifecycle end-to-end\n# Validate inputs -> Apply timeouts -> Emit structured metrics/logs -> Release resources",
+            "conc": "# Bound active concurrency with semaphores/worker pools and queue backpressure\n# Keep per-request state isolated and operations idempotent",
+            "retry": "# Exponential backoff + random jitter on transient failures only:\n# delay = min(cap, base * 2^attempt) + random_jitter",
+            "security": "# Enforce least-privilege credentials, schema validation & TLS in transit\n# Load secrets from environment/secret manager—never source code",
+            "leak": "# Enforce explicit timeouts on every external call and release pooled resources\n# Always pair acquisition with guaranteed cleanup on error paths",
+        },
     }
-    arch_desc, code_ex, perf_desc, sec_desc = domain_focus.get(domain, domain_focus["general"])
+    spec = domain_focus.get(domain, domain_focus["general"])
+    arch_desc = spec["arch"]
+    code_ex = spec["basics"]
+    perf_desc = spec["perf"]
+    sec_desc = spec["sec"]
 
     return [
         [
@@ -2284,16 +2318,16 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
             "Architecture",
             f"Under-the-Hood Internals & Lifecycle in {title_tech}",
             f"Internally, {title_tech} coordinates {arch_desc} while isolating state, resource lifecycles, and error boundaries so components scale predictably under load.",
-            f"# Inspect {title_tech} runtime diagnostics and structured logs\nimport logging\nlogger = logging.getLogger('{title_tech.lower()}')\nlogger.info('Subsystem initialized with defensive timeouts')",
-            f"Profiled {title_tech} execution paths in production, cutting memory overhead by 35%.",
+            spec["runtime"],
+            f"Profiled {title_tech} execution paths in production to eliminate hidden hot-path allocations and contention.",
             f"Compare {title_tech}'s internal execution model against its closest alternatives.",
         ],
         [
             "Concurrency",
             f"Concurrency, Async Execution & Race Condition Safety in {title_tech}",
             f"Scaling {title_tech} safely under concurrent traffic requires non-blocking I/O, bounded worker pools, immutable/isolated state, and idempotent operations to eliminate race conditions.",
-            "import asyncio\nasync def run_bounded(items, limit=10):\n    sem = asyncio.Semaphore(limit)\n    async def work(x):\n        async with sem:\n            return await process(x)\n    return await asyncio.gather(*(work(i) for i in items))",
-            f"Replaced unbounded concurrent calls in {title_tech} with semaphore-bounded async execution, preventing downstream saturation.",
+            spec["conc"],
+            f"Replaced unbounded concurrent calls in {title_tech} with bounded execution, preventing downstream saturation.",
             "Distinguish I/O-bound concurrency from CPU-bound parallelism and explain backpressure.",
         ],
         [
@@ -2301,14 +2335,14 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
             f"Performance Optimization & Bottleneck Profiling in {title_tech}",
             f"Optimizing {title_tech} centers on {perf_desc}. Measure p50/p95/p99 latency with profilers and traces before tuning so effort targets real bottlenecks.",
             f"# Performance checklist for {title_tech}:\n# 1. Reuse persistent connections / pools\n# 2. Batch or stream large payloads\n# 3. Cache hot reads with jittered TTLs",
-            f"Profiled critical {title_tech} hot paths, reducing p99 latency from 450ms to 85ms.",
-            "Quantify performance improvements with concrete metrics (latency, throughput, memory).",
+            f"Profiled critical {title_tech} hot paths with latency histograms to surface and fix tail-latency spikes.",
+            "Quantify performance changes with real measurements (latency percentiles, throughput, memory) from profiling.",
         ],
         [
             "Reliability",
             f"Timeouts, Retries with Backoff+Jitter & Circuit Breakers in {title_tech}",
             f"Production resilience in {title_tech} requires explicit timeouts on every I/O boundary, exponential backoff with random jitter on transient errors, and circuit breakers to fail fast when dependencies degrade.",
-            "import time, random\ndef retry_backoff(fn, attempts=3):\n    for i in range(attempts):\n        try:\n            return fn()\n        except Exception:\n            if i == attempts - 1: raise\n            time.sleep((2 ** i) + random.uniform(0, 0.5))",
+            spec["retry"],
             f"Added circuit breakers and jittered retries around {title_tech} integrations, eliminating cascading outages.",
             "Always pair exponential backoff with jitter to avoid synchronized retry storms.",
         ],
@@ -2316,7 +2350,7 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
             "Security",
             f"Security Hardening & Vulnerability Prevention in {title_tech}",
             f"Securing {title_tech} relies on {sec_desc}, strict schema validation at trust boundaries, and automated dependency vulnerability scanning in CI.",
-            "import os\nAPI_SECRET = os.environ.get('API_SECRET')\nif not API_SECRET:\n    raise RuntimeError('Missing required API_SECRET')",
+            spec["security"],
             f"Enforced secret rotation, strict input validation, and least-privilege access across {title_tech} services.",
             "Never hardcode credentials or trust unvalidated external payloads.",
         ],
@@ -2332,8 +2366,8 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
             "Q&A",
             f"Q: What are the most common production pitfalls with {title_tech} and how do you avoid them?",
             "A: The top pitfalls are missing I/O timeouts, unbounded queues/caches causing OOMs, N+1/blocking calls on hot paths, and unvalidated edge inputs. Avoid them by enforcing timeouts, bounded pools, structured observability, and automated integration tests.",
-            "try:\n    res = acquire_with_timeout(timeout=5.0)\n    return execute(res)\nfinally:\n    res.release()",
-            f"Resolved a production resource leak in {title_tech} by enforcing context managers and strict timeouts.",
+            spec["leak"],
+            f"Resolved a production resource leak in {title_tech} by enforcing scoped lifecycle cleanup and strict timeouts.",
             "Sharing a real bug you diagnosed and fixed demonstrates genuine hands-on seniority.",
         ],
         [
@@ -2354,10 +2388,10 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
         ],
         [
             "Q&A",
-            f"Q: How do you scale {title_tech} when traffic grows 10x?",
+            f"Q: How do you scale {title_tech} when traffic grows significantly?",
             "A: Profile first to find the true bottleneck, make application tiers stateless for horizontal autoscaling, add caching and async queues to smooth bursts, optimize hot-path serialization/queries, and partition data or state if needed.",
             "# Horizontal stateless scaling + Caching + Async offloading + Observability",
-            f"Scaled {title_tech} workloads 10x during peak events while keeping infrastructure cost growth sub-linear.",
+            f"Designed stateless horizontal scaling and queue-backed load shedding for {title_tech} traffic spikes.",
             "Always distinguish scaling stateless compute from scaling stateful storage.",
         ],
         [
@@ -2365,7 +2399,7 @@ def build_domain_deterministic_cards(tech_name: str, target_role: str, domain: s
             f"Q: When should you NOT use {title_tech}, and what are its trade-offs?",
             f"A: Every technology has trade-offs in learning curve, runtime overhead, ecosystem maturity, or operational cost. Avoid {title_tech} when simpler built-in primitives suffice or when its execution model conflicts with strict latency, memory, or team constraints.",
             "# Evaluate: Team expertise, ecosystem fit, operational cost, latency/consistency needs",
-            f"Recommended simpler alternatives over {title_tech} on small internal tools, saving weeks of maintenance.",
+            f"Chose simpler built-in primitives over {title_tech} for small internal services with low complexity requirements.",
             "Demonstrating pragmatic restraint instead of hype-driven engineering is a hallmark of senior engineers.",
         ],
     ]

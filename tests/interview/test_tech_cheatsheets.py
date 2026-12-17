@@ -782,4 +782,234 @@ def test_delete_uploaded_resume_in_cheatsheet_selector(signed_in_client):
     assert payload["cheatsheet"]["cards"]
 
 
+def test_shared_global_cache_excludes_resume_pii(monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+    import db.repositories.cheatsheets as repo
+
+    prompts = []
+    saved_globals = []
+
+    monkeypatch.setattr(cg, "get_ai_providers", lambda timeout=25: [("fake", ["m"], "Fake")])
+    monkeypatch.setattr(repo, "get_global_cheatsheet_deck", lambda key: None)
+    monkeypatch.setattr(
+        repo,
+        "save_global_cheatsheet_deck",
+        lambda *args, **kwargs: saved_globals.append((args, kwargs)),
+    )
+
+    def fake_invoke(providers, prompt, max_tokens=2000):
+        prompts.append(prompt)
+        if '"topics"' in prompt:
+            return {
+                "topics": [
+                    {"category": "Architecture" if i < 6 else "Q&A", "topic": f"Topic {i}", "focus": "Core internals"}
+                    for i in range(1, 13)
+                ]
+            }
+        start = 1 if "Topic 2" in prompt and "Topic 10" not in prompt else 7
+        return {
+            "cards": [
+                {
+                    "category": "Architecture" if i < 6 else "Q&A",
+                    "title": f"CustomTechX Topic {i}",
+                    "definition": "Grounded technical explanation with clear trade-offs.",
+                    "code": "const x = 1;",
+                    "work_experience": "Standard production integration pattern.",
+                    "interview_tip": "Explain failure modes clearly.",
+                }
+                for i in range(start, start + 6)
+            ]
+        }
+
+    monkeypatch.setattr(cg, "_invoke_json_llm", fake_invoke)
+
+    secret_project = "SecretBankLedgerPipeline"
+    payload = cg.get_cheatsheet_for_technology(
+        "CustomTechX",
+        resume_text=f"Projects:\n- Built {secret_project} with CustomTechX handling payment settlements.\nSkills: CustomTechX",
+        target_role="Staff Engineer",
+    )
+    assert payload["source"] == "ai_generated"
+    assert prompts
+    assert all(secret_project not in p for p in prompts)
+    assert len(saved_globals) == 1
+    _tech_key, _tech_name, saved_bp, saved_deck = saved_globals[0][0]
+    assert secret_project not in str(saved_bp)
+    assert secret_project not in str(saved_deck)
+    assert any(secret_project in c[5] for c in payload["cards"])
+
+
+def test_force_ai_curated_source_unique_ids_and_preserves_custom_flag(signed_in_client, monkeypatch):
+    from services.interview import cheatsheet_generator as cg
+    import db.repositories.cheatsheets as repo
+    from core.database import get_user_cheatsheets
+
+    saved_global_keys = []
+    monkeypatch.setattr(cg, "get_ai_providers", lambda timeout=25: [("fake", ["m"], "Fake")])
+    monkeypatch.setattr(
+        repo,
+        "save_global_cheatsheet_deck",
+        lambda key, *args, **kwargs: saved_global_keys.append(key),
+    )
+
+    call_n = {"n": 0}
+
+    def fake_invoke(providers, prompt, max_tokens=2000):
+        call_n["n"] += 1
+        if '"topics"' in prompt:
+            return {
+                "topics": [
+                    {"category": "Architecture" if i < 6 else "Q&A", "topic": f"Fresh Topic {i}", "focus": "Core design"}
+                    for i in range(1, 13)
+                ]
+            }
+        start = 1 if "Fresh Topic 2" in prompt and "Fresh Topic 10" not in prompt else 7
+        return {
+            "cards": [
+                {
+                    "category": "Architecture" if i < 6 else "Q&A",
+                    "title": f"Fresh Topic {i}",
+                    "definition": f"Detailed answer for fresh topic {i}.",
+                    "code": f"x_{i} = {i}",
+                    "work_experience": "Used in distributed APIs.",
+                    "interview_tip": "Highlight latency trade-offs.",
+                }
+                for i in range(start, start + 6)
+            ]
+        }
+
+    monkeypatch.setattr(cg, "_invoke_json_llm", fake_invoke)
+
+    # 1. Regenerate a curated tech ("Python"): must return source="ai_generated", not overwrite global curated cache, and use new topic IDs
+    from services.interview.blueprints import load_deck
+
+    bundled_ids = {c["id"] for c in load_deck("python")["cards"]}
+    regen_res = signed_in_client.get("/api/interview/cheatsheet?tech=Python&force_ai=1")
+    assert regen_res.status_code == 200
+    regen_data = regen_res.json()
+    assert regen_data["source"] == "ai_generated"
+    assert "python" not in saved_global_keys
+    sc_ids = [c["id"] for c in regen_data["structured_cards"]]
+    assert len(sc_ids) == len(set(sc_ids)) == len(regen_data["structured_cards"])
+    assert set(sc_ids).isdisjoint(bundled_ids)
+    assert all(cid.startswith("python-") for cid in sc_ids)
+
+    # 2. Custom technology stays marked is_custom=True after reload with force_ai=1
+    add_res = signed_in_client.post("/api/interview/cheatsheet/add", json={"tech": "CustomGraph"})
+    assert add_res.status_code == 200
+    reload_res = signed_in_client.get("/api/interview/cheatsheet?tech=CustomGraph&force_ai=1")
+    assert reload_res.status_code == 200
+    tech_list = signed_in_client.get("/api/interview/technologies").json()
+    assert "CustomGraph" in tech_list["custom_technologies"]
+    ctx = signed_in_client.get("/interview").context
+    email = ctx["request"].session["user_email"]
+    user_rows = [r for r in get_user_cheatsheets(email) if r["tech_name"].lower() == "customgraph"]
+    assert user_rows and user_rows[0]["is_custom"] is True
+
+
+def test_cheatsheet_study_plan_and_jd_for_custom_and_short_tech(signed_in_client, monkeypatch):
+    from db.repositories.cheatsheets import get_global_cheatsheet_deck, save_global_cheatsheet_deck
+
+    sample_cards = [
+        {
+            "id": f"rust-topic-{i}",
+            "topic_id": f"rust-topic-{i}",
+            "category": "Concurrency" if i == 1 else "Basics",
+            "title": "Tokio Async Runtime & Pinning" if i == 1 else f"Rust Ownership Concept {i}",
+            "answer_30s": "Tokio schedules tasks across worker threads using futures and wakers.",
+            "code_example": "tokio::spawn(async move { work().await });",
+            "typical_use": "High-concurrency network services.",
+            "follow_ups": ["Compare Send and Sync bounds."],
+            "tier": "must" if i <= 4 else "common",
+            "level": "mid",
+        }
+        for i in range(1, 7)
+    ]
+    sample_bp = {
+        "tech": "rust",
+        "areas": [
+            {
+                "id": "core",
+                "name": "Core Rust",
+                "topics": [
+                    {"id": c["topic_id"], "tier": c["tier"], "level": "mid", "weight": 8 if i == 0 else 5}
+                    for i, c in enumerate(sample_cards)
+                ],
+            }
+        ],
+    }
+    save_global_cheatsheet_deck("rust", "Rust", sample_bp, {"tech": "rust", "cards": sample_cards})
+    assert get_global_cheatsheet_deck("rust") is not None
+
+    # Cached custom/AI tech works in study planner
+    plan_res = signed_in_client.post(
+        "/api/interview/cheatsheet/plan",
+        json={"tech": "Rust", "minutes_available": 30, "level": "senior", "jd_text": "Need Tokio async concurrency"},
+    )
+    assert plan_res.status_code == 200
+    assert plan_res.json()["plan_ids"]
+
+    # Deterministic fallback tech without global blueprint still builds a non-empty plan
+    fallback_plan = signed_in_client.post(
+        "/api/interview/cheatsheet/plan",
+        json={"tech": "Elixir", "minutes_available": 30, "level": "senior"},
+    )
+    assert fallback_plan.status_code == 200
+    assert fallback_plan.json()["plan_ids"]
+
+    # JD scoring on non-bundled tech & short tech_key handling
+    jd_res = signed_in_client.post(
+        "/api/interview/cheatsheet/jd",
+        json={"tech": "Go", "jd_text": "Experience optimizing concurrency, latency profiling, and circuit breakers"},
+    )
+    assert jd_res.status_code == 200
+    assert jd_res.json()["matched_ids"]
+
+    from services.interview.blueprints import score_jd_relevance
+
+    short_cards = [{"id": "ai-1", "topic_id": "ai-1", "title": "Embeddings", "category": "Core", "answer_30s": "Vector indexing with ai retrieval."}]
+    assert score_jd_relevance(short_cards, "Need ai ranking skills", tech_key="").get("ai-1", 1.0) == 1.0
+    assert score_jd_relevance(short_cards, "Need ai ranking skills", tech_key="ai").get("ai-1", 1.0) > 1.0
+
+
+def test_tailor_attaches_unmatched_fallback_project_once():
+    from services.interview.cheatsheet_generator import tailor_cheatsheet_for_resume
+
+    cards = [
+        ["Architecture", "Memory Model", "Desc", "code", "work", "tip"],
+        ["Q&A", "Q: Zero-copy buffers?", "A: Details", "code", "work", "tip"],
+        ["Q&A", "Q: Graceful shutdown?", "A: Details", "code", "work", "tip"],
+        ["Q&A", "Q: Connection pooling?", "A: Details", "code", "work", "tip"],
+    ]
+    resume_text = "Projects:\n- Built AuroraInvoice generator for quarterly billing.\n"
+    tailored = tailor_cheatsheet_for_resume(cards, resume_text)
+    qa_with_project = [c for c in tailored if c[0] == "Q&A" and "AuroraInvoice" in c[5]]
+    assert len(qa_with_project) <= 1
+
+
+def test_deterministic_fallback_clean_snippets_and_code_lang():
+    from services.interview.cheatsheet_decks import build_domain_deterministic_cards
+    from services.interview.cheatsheet_generator import _infer_code_lang, _strip_code_fences
+
+    for tech, role, domain in [
+        ("NextUI", "Frontend Engineer", "frontend"),
+        ("Terraform", "Cloud Engineer", "cloud"),
+        ("Pulumi", "Platform Engineer", "general"),
+        ("Deno", "Backend Engineer", "runtime"),
+        ("Zig", "Systems Engineer", "language"),
+    ]:
+        cards = build_domain_deterministic_cards(tech, role, domain)
+        all_text = "\n".join(" ".join(str(x) for x in c) for c in cards).lower()
+        for banned in ("35%", "450ms to 85ms", "10x", "saving weeks of maintenance", "import asyncio", "import logging", "import os"):
+            assert banned not in all_text
+
+    code = _strip_code_fences("```rust\nfn main() { println!(\"hi\"); }\n```")
+    lang = _infer_code_lang("Rust", code)
+    assert lang == "rust"
+    assert code.startswith("fn main()")
+
+    # Pseudo-code labeled for Python falls back to 'text' when invalid Python syntax
+    py_lang = _infer_code_lang("Python", "Step 1 -> Validate => Persist -> Return")
+    assert py_lang == "text"
+
 
