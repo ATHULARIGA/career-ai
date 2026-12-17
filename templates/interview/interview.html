@@ -144,10 +144,11 @@
           <div class="iv-grid-3">
           <div class="iv-field">
             <label for="iv-difficulty">Difficulty</label>
+            {% set setup_difficulty = (config.difficulty if config else '') or 'intermediate' %}
             <select name="difficulty" id="iv-difficulty" aria-label="Interview Difficulty">
-              <option value="beginner">Beginner</option>
-              <option value="intermediate" selected>Intermediate</option>
-              <option value="advanced">Advanced</option>
+              <option value="beginner" {% if setup_difficulty == 'beginner' %}selected{% endif %}>Beginner</option>
+              <option value="intermediate" {% if setup_difficulty == 'intermediate' %}selected{% endif %}>Intermediate</option>
+              <option value="advanced" {% if setup_difficulty == 'advanced' %}selected{% endif %}>Advanced</option>
             </select>
           </div>
           <div class="iv-field">
@@ -164,10 +165,12 @@
           </div>
           <div class="iv-field">
             <label for="iv-persona">Interviewer persona</label>
+            {% set setup_persona = (config.persona if config else '') or 'Neutral' %}
+            {% if setup_persona == 'Pressure Test' and (user_plan or 'free') != 'premium' %}{% set setup_persona = 'Neutral' %}{% endif %}
             <select name="persona" id="iv-persona" aria-label="Interviewer Persona">
-              <option value="Friendly">Friendly</option>
-              <option value="Neutral" selected>Neutral</option>
-              <option value="Pressure Test" {% if (user_plan or "free") != "premium" %}disabled{% endif %}>Pressure Test (Premium)</option>
+              <option value="Friendly" {% if setup_persona == 'Friendly' %}selected{% endif %}>Friendly</option>
+              <option value="Neutral" {% if setup_persona == 'Neutral' %}selected{% endif %}>Neutral</option>
+              <option value="Pressure Test" {% if (user_plan or "free") != "premium" %}disabled{% endif %}{% if setup_persona == 'Pressure Test' %} selected{% endif %}>Pressure Test (Premium)</option>
             </select>
           </div>
           </div>
@@ -505,6 +508,8 @@ let isRecording = false;
 let silenceTimer = null;
 let candidateQuestionsText = '';
 let restartAttempts = 0;
+let turnPromptedAt = 0;
+let isSpeakingTts = false;
 const PERSONA = document.getElementById('ivChat-container')?.dataset.persona || 'Neutral';
 
 // ── Init ───────────────────────────────────────────────────────
@@ -754,12 +759,17 @@ async function sendMessage() {
 
   // Disable input while waiting, preserving draft in input.value until persisted
   if (isRecording) stopMic();
+  if (window.speechSynthesis) {
+    isSpeakingTts = false;
+    window.speechSynthesis.cancel();
+  }
   setComposerEnabled(false);
   addTypingIndicator();
 
   try {
     const chatMeta = document.getElementById('ivChat-container');
     const activeInterviewId = (chatMeta && chatMeta.dataset && chatMeta.dataset.interviewId) ? chatMeta.dataset.interviewId.trim() : '';
+    const answerTimeSec = turnPromptedAt > 0 ? Math.min(1800, Math.max(0.5, (Date.now() - turnPromptedAt) / 1000)) : 0;
     const res = await fetch('/interview/chat-json', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -769,6 +779,7 @@ async function sendMessage() {
         client_turn_id: pendingTurnId,
         conversation_history: conversationHistory.slice(),
         phase: currentPhase,
+        answer_time_sec: Number(answerTimeSec.toFixed(1)),
       }),
     });
     const data = await res.json();
@@ -783,6 +794,7 @@ async function sendMessage() {
 
     pendingTurnId = null;
     pendingTurnText = '';
+    turnPromptedAt = 0;
     input.value = '';
     autoGrow(input);
     addMessage('candidate', text);
@@ -821,12 +833,12 @@ async function endInterview() {
   if (!earlyExit) {
     if (!confirm('End the interview now? The session will be scored and your verdict will be revealed.')) return;
   }
-  // Force phase to closing so the AI gives a proper wrap-up
-  if (currentPhase === 'warmup' || currentPhase === 'interview') {
-    currentPhase = 'closing';
-    updatePhaseLabel();
+  const phaseEl = document.getElementById('ivPhaseLabel');
+  if (phaseEl && (currentPhase === 'warmup' || currentPhase === 'interview')) {
+    phaseEl.textContent = 'Wrapping up';
   }
-  triggerFinish();
+  const ok = await triggerFinish();
+  if (!ok) updatePhaseLabel();
 }
 
 function showFinishRetryBanner(msg) {
@@ -857,6 +869,10 @@ async function triggerFinish() {
   if (scoringInProgress || document.getElementById('ivVerdict').style.display === 'block') return;
   scoringInProgress = true;
   if (isRecording) stopMic();
+  if (window.speechSynthesis) {
+    isSpeakingTts = false;
+    window.speechSynthesis.cancel();
+  }
   clearSilenceTimer();
   const prevBanner = document.getElementById('ivFinishRetryBanner');
   if (prevBanner) prevBanner.remove();
@@ -883,13 +899,17 @@ async function triggerFinish() {
     if (!res.ok || (data && data.error)) {
       if (endBtn) endBtn.style.display = '';
       showFinishRetryBanner((data && data.error) || 'Temporary error scoring your session. Please retry.');
-      return;
+      return false;
     }
+    currentPhase = 'done';
+    updatePhaseLabel();
     showVerdict(data);
+    return true;
   } catch(e) {
     hideLoader();
     if (endBtn) endBtn.style.display = '';
     showFinishRetryBanner('Network error while scoring your session. Please retry.');
+    return false;
   } finally {
     scoringInProgress = false;
   }
@@ -985,6 +1005,7 @@ async function interviewerSpeaks(text, btnElement = null) {
   if (!window.speechSynthesis) return;
   if (!selectedVoice) initVoice(); // Ensure voices are initialized
   
+  isSpeakingTts = false;
   window.speechSynthesis.cancel();
   
   // Clear previous speaking states
@@ -993,17 +1014,26 @@ async function interviewerSpeaks(text, btnElement = null) {
 
   // Chunking for Chrome bug (splits by punctuation)
   const chunks = text.match(/[^.!?]+[.!?]*/g) || [text];
+  isSpeakingTts = true;
   
   for (let i = 0; i < chunks.length; i++) {
+    if (!isSpeakingTts) break;
     const utterance = new SpeechSynthesisUtterance(chunks[i].trim());
     utterance.voice = selectedVoice;
     utterance.rate = 0.95;
     
     // Last chunk marks completion
     if (i === chunks.length - 1) {
-      utterance.onend = () => { if (btnElement) btnElement.classList.remove('speaking'); };
+      utterance.onend = () => {
+        isSpeakingTts = false;
+        if (btnElement) btnElement.classList.remove('speaking');
+        resetSilenceTimer();
+      };
     }
-    utterance.onerror = () => { if (btnElement) btnElement.classList.remove('speaking'); };
+    utterance.onerror = () => {
+      isSpeakingTts = false;
+      if (btnElement) btnElement.classList.remove('speaking');
+    };
     
     window.speechSynthesis.speak(utterance);
     
@@ -1096,8 +1126,13 @@ async function startMic() {
   };
 
   try {
+    if (window.speechSynthesis) {
+      isSpeakingTts = false;
+      window.speechSynthesis.cancel();
+    }
     recognition.start();
     isRecording = true;
+    resetSilenceTimer();
     const btn = document.getElementById('ivMicBtn');
     btn.classList.add('recording');
     btn.title = 'Stop recording';
@@ -1128,6 +1163,10 @@ function startSilenceTimer() {
   clearSilenceTimer();
   const silenceEl = document.getElementById('ivSilence');
   silenceTimer = setTimeout(() => {
+    if (isSpeakingTts || isRecording) {
+      startSilenceTimer();
+      return;
+    }
     if (currentPhase === 'warmup' || currentPhase === 'interview') {
       if (PERSONA === 'Pressure Test') {
         silenceEl.textContent = 'Start with your key assumption.';
@@ -1230,6 +1269,9 @@ function setComposerEnabled(enabled) {
   document.getElementById('ivInput').disabled = !enabled;
   document.getElementById('ivSendBtn').disabled = !enabled;
   document.getElementById('ivMicBtn').disabled = !enabled;
+  if (enabled && !turnPromptedAt) {
+    turnPromptedAt = Date.now();
+  }
 }
 
 function updatePhaseLabel() {

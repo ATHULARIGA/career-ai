@@ -1,6 +1,8 @@
 import asyncio
 import datetime
+import inspect
 import json
+import re
 import uuid
 from typing import Any
 
@@ -47,7 +49,9 @@ from services.interview.interview_engine import (
     generate_opener,
     score_candidate_questions,
 )
-from services.interview.interview_feedback import analyze_answer, hiring_decision
+from services.interview.interview_feedback import analyze_answer, evaluate_answer_with_llm, hiring_decision
+
+_DEFAULT_ANALYZE_ANSWER = analyze_answer
 
 router = APIRouter()
 
@@ -101,6 +105,7 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
         "max_rounds": len(questions),
         "skill_gaps": [],
         "resume_context": resume_ctx,
+        "user_email": user_email,
         "fixed_questions": True,
         "drill_question": questions[0],
         "drill_questions": questions,
@@ -359,6 +364,62 @@ def _trim_history(history: list[Any], keep_recent: int = 9) -> list[Any]:
     return opener + recent
 
 
+def _summarize_trimmed_turns(history: list[Any], keep_recent: int = 9) -> str:
+    """Summarize dropped middle turns so long sessions retain topic continuity."""
+    if len(history) <= keep_recent + 1:
+        return ""
+    middle = history[1 : len(history) - keep_recent]
+    notes: list[str] = []
+    for turn in middle:
+        if not isinstance(turn, dict) or turn.get("kind"):
+            continue
+        text = " ".join(str(turn.get("text") or "").split())
+        if not text:
+            continue
+        speaker = turn.get("speaker")
+        if speaker == "interviewer":
+            notes.append(f"Q: {text[:110]}")
+        elif speaker == "candidate":
+            notes.append(f"A: {text[:80]}")
+        if len(notes) >= 6:
+            break
+    return " | ".join(notes)[:550]
+
+
+def _looks_like_candidate_question(message: str) -> bool:
+    """Detect whether the candidate asked a closing question even without '?'."""
+    text = " ".join((message or "").lower().replace("’", "'").split()).strip()
+    if not text:
+        return False
+    declines = {
+        "no", "nope", "none", "no questions", "no further questions",
+        "nothing else", "i'm good", "i am good", "all good", "that's all",
+        "nothing from my side", "no questions from my side", "thanks", "thank you",
+    }
+    stripped_punct = text.rstrip(".! ")
+    if stripped_punct in declines or stripped_punct.startswith(("no, ", "nope, ", "no thanks", "not really")):
+        return False
+    if "?" in text:
+        return True
+    first_word = text.split(maxsplit=1)[0]
+    if first_word in {"how", "what", "why", "where", "when", "who", "which", "can", "could", "would", "do", "does", "did", "is", "are", "will"}:
+        return True
+    return bool(re.search(r"\b(?:tell me|curious about|wonder|wondering|wanted to ask|ask about|explain how|what does|how does|how do|is there|are there)\b", text))
+
+
+def _call_compatible(fn: Any, *args: Any, **kwargs: Any) -> Any:
+    """Invoke fn passing extra context kwargs only when supported by its signature."""
+    try:
+        sig = inspect.signature(fn)
+        params = sig.parameters
+        if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+            return fn(*args, **kwargs)
+        filtered = {k: v for k, v in kwargs.items() if k in params}
+        return fn(*args, **filtered)
+    except (ValueError, TypeError):
+        return fn(*args, **kwargs)
+
+
 def _interview_questions(history: list[dict]) -> list[dict]:
     return [turn for turn in history if turn.get("speaker") == "interviewer" and not turn.get("kind")]
 
@@ -416,6 +477,10 @@ async def interview_chat_json(request: Request):
         return JSONResponse({"error": "empty message"}, status_code=400)
     client_turn_id = str(body.get("client_turn_id") or "").strip()[:80]
     req_interview_id = str(body.get("interview_id") or "").strip()
+    try:
+        answer_time_sec = max(0.0, min(1800.0, float(body.get("answer_time_sec") or 0.0)))
+    except (TypeError, ValueError):
+        answer_time_sec = 0.0
 
     conversation_history = body.get("conversation_history", [])
     # Validate types to prevent injection of bad history shapes
@@ -522,6 +587,8 @@ async def interview_chat_json(request: Request):
     cand_turn = {"speaker": "candidate", "text": candidate_message, "phase": current_phase}
     if helping or finish_for_feedback:
         cand_turn["kind"] = kind
+    elif answer_time_sec > 0:
+        cand_turn["answer_time_sec"] = round(answer_time_sec, 1)
     if client_turn_id:
         cand_turn["client_turn_id"] = client_turn_id
     conversation_history.append(cand_turn)
@@ -541,8 +608,9 @@ async def interview_chat_json(request: Request):
         else:
             next_phase = "closing"
 
-    # Gap 2: truncate history before sending to AI (keep opener + last 9)
+    # Gap 2: truncate history before sending to AI (keep opener + last 9) and preserve topic summary
     trimmed = _trim_history(conversation_history, keep_recent=9)
+    prior_summary = _summarize_trimmed_turns(conversation_history, keep_recent=9)
 
     follow_up = False
     if helping:
@@ -556,10 +624,13 @@ async def interview_chat_json(request: Request):
         reply = "I'll score your interview and show feedback based on the answers you gave."
     elif next_phase == "done":
         reply = "Thanks for taking the time to talk today. Let's look at your feedback."
-        first_word = candidate_message.split(maxsplit=1)[0].lower()
-        if candidate_message.endswith("?") or first_word in {"how", "what", "why", "where", "when", "who", "can", "could", "would", "do", "does"}:
+        if _looks_like_candidate_question(candidate_message):
             answer = await asyncio.to_thread(
-                generate_interviewer_response, conversation_history=trimmed, config=config, persona=persona, phase="questions_for_me",
+                generate_interviewer_response,
+                conversation_history=trimmed,
+                config={**config, "user_email": session_email, "prior_summary": prior_summary},
+                persona=persona,
+                phase="questions_for_me",
             )
             reply = f"{answer}\n\n{reply}"
     elif next_drill_question is not None:
@@ -572,7 +643,7 @@ async def interview_chat_json(request: Request):
         reply = await asyncio.to_thread(
             generate_interviewer_response,
             conversation_history=trimmed,
-            config={**config, "allow_probe": allow_probe},
+            config={**config, "allow_probe": allow_probe, "user_email": session_email, "prior_summary": prior_summary},
             persona=persona,
             phase=next_phase,
         )
@@ -771,7 +842,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
     # Keep each technical question and its follow-up in one scored exchange.
     exchanges = []
     exchange = {"question": f"Tell me about your approach to {config.get('topic', 'General')}.",
-                "clarifications": [], "answers": []}
+                "clarifications": [], "answers": [], "answer_times": []}
     follow_up_question = None
     for turn in conversation_history:
         speaker = turn.get("speaker")
@@ -785,7 +856,7 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                 else:
                     if exchange["answers"]:
                         exchanges.append(exchange)
-                    exchange = {"question": turn.get("text", ""), "clarifications": [], "answers": []}
+                    exchange = {"question": turn.get("text", ""), "clarifications": [], "answers": [], "answer_times": []}
                     follow_up_question = None
         elif speaker == "candidate" and not kind and turn.get("phase") not in excluded_phases:
             if follow_up_question:
@@ -794,14 +865,68 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
             elif exchange["answers"]:
                 # Legacy transcripts can contain consecutive answers without a new interviewer turn.
                 exchanges.append(exchange)
-                exchange = {**exchange, "clarifications": list(exchange["clarifications"]), "answers": []}
+                exchange = {**exchange, "clarifications": list(exchange["clarifications"]), "answers": [], "answer_times": []}
             exchange["answers"].append(turn.get("text", ""))
+            try:
+                t_sec = float(turn.get("answer_time_sec") or 0.0)
+            except (TypeError, ValueError):
+                t_sec = 0.0
+            if t_sec > 0:
+                exchange["answer_times"].append(t_sec)
     if exchange["answers"]:
         exchanges.append(exchange)
+
+    round_topic = str(config.get("topic") or "General")
+    round_type_val = str(config.get("round_type") or "technical")
+    diff_val = str(config.get("difficulty") or "intermediate")
 
     async def score_all():
         nonlocal partial
         deadline = asyncio.get_event_loop().time() + 45.0
+        using_real_analyzer = analyze_answer is _DEFAULT_ANALYZE_ANSWER
+        sem = asyncio.Semaphore(4)
+
+        async def _prep_exchange(exch: dict[str, Any]) -> tuple[str, Any]:
+            if asyncio.get_event_loop().time() > deadline:
+                return "", None
+            q_txt = exch["question"]
+            if exch["clarifications"]:
+                context = "\n\n".join(exch["clarifications"])
+                q_txt = f"{q_txt}\n\nClarification given to the candidate:\n{context}"
+            ans_txt = "\nAdditional detail: ".join(exch["answers"])
+            async with sem:
+                try:
+                    ideal_val = await asyncio.to_thread(
+                        _call_compatible,
+                        generate_ideal_answer,
+                        q_txt,
+                        role=role,
+                        difficulty=diff_val,
+                        company=company,
+                        round_type=round_type_val,
+                    ) if q_txt else "N/A"
+                except Exception:
+                    ideal_val = ""
+                llm_eval_val = None
+                if using_real_analyzer and ans_txt.strip():
+                    try:
+                        llm_eval_val = await asyncio.to_thread(
+                            evaluate_answer_with_llm,
+                            q_txt,
+                            ans_txt,
+                            ideal_val or "",
+                            round_type_val,
+                            role,
+                            diff_val,
+                            company,
+                            round_topic,
+                        )
+                    except Exception:
+                        llm_eval_val = None
+                return ideal_val, llm_eval_val
+
+        precomputed = await asyncio.gather(*(_prep_exchange(ex) for ex in exchanges)) if exchanges else []
+
         for candidate_count, exchange in enumerate(exchanges, start=1):
             if asyncio.get_event_loop().time() > deadline:
                 partial = True
@@ -813,18 +938,26 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
             if exchange["clarifications"]:
                 context = "\n\n".join(exchange["clarifications"])
                 question_for_grading += f"\n\nClarification given to the candidate:\n{context}"
+            ideal, pre_llm_eval = precomputed[candidate_count - 1]
+            ans_time_total = round(sum(exchange.get("answer_times") or []), 1)
             try:
-                ideal = await asyncio.to_thread(generate_ideal_answer, question_for_grading) if question_for_grading else "N/A"
-            except Exception:
-                ideal = "N/A"
-            try:
+                extra_kw: dict[str, Any] = {
+                    "role": role,
+                    "difficulty": diff_val,
+                    "company": company,
+                    "topic": round_topic,
+                }
+                if using_real_analyzer:
+                    extra_kw["llm_eval"] = pre_llm_eval
                 result = await asyncio.to_thread(
+                    _call_compatible,
                     analyze_answer,
                     question=question_for_grading,
                     answer=answer,
                     ideal_answer=ideal,
-                    round_type=str(config.get("round_type", "technical")),
-                    answer_time_sec=0,
+                    round_type=round_type_val,
+                    answer_time_sec=ans_time_total,
+                    **extra_kw,
                 )
             except Exception as exc:
                 logger.warning("analyze_answer failed on round %s: %s", candidate_count, exc)
@@ -841,6 +974,9 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                 "rubric": result.get("rubric", {}),
                 "strengths": result.get("strengths", []),
                 "improvements": result.get("improvements", []),
+                "weak_topics": result.get("weak_topics", []),
+                "grading_method": result.get("grading_method", "heuristic"),
+                "voice_pace": result.get("voice_pace", {}),
             })
             if score is not None:
                 scored_timeline.append({"overall": score, "score": score})
@@ -997,6 +1133,7 @@ def generate(
         "skill_gaps": skill_gaps,
         "resume_context": (resume_context or "")[:2000],
         "selected_resume_id": selected_resume or request.session.get("selected_resume_id", ""),
+        "user_email": user_email,
         "fixed_questions": False,
     }
     if user_email:
@@ -1022,7 +1159,7 @@ def generate(
     request.session.pop("resume_context", None)
     request.session.pop("last_resume_report", None)
     request.session["interview_config"] = {
-        k: v for k, v in gen_config.items() if k != "resume_context"
+        k: v for k, v in gen_config.items() if k not in ("resume_context", "user_email")
     }
     log_event(
         "interview_started",

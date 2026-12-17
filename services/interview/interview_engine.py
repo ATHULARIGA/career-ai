@@ -168,11 +168,25 @@ def generate_interviewer_response(
     role = config.get("role", "Software Engineer")
     company = config.get("company", "a tech company")
     topic = config.get("topic", "general technical topics")
-    round_type = config.get("round_type", "technical")
-    difficulty = config.get("difficulty", "intermediate")
+    round_type = str(config.get("round_type", "technical") or "technical").strip().lower()
+    difficulty = str(config.get("difficulty", "intermediate") or "intermediate").strip().lower()
     skill_gaps = config.get("skill_gaps", [])
     resume_context = config.get("resume_context", "")
+    prior_summary = str(config.get("prior_summary") or "").strip()
     max_rounds = int(config.get("max_rounds", 5))
+
+    if not answering_candidate:
+        diff_guide = {
+            "beginner": "Calibrate to beginner depth: focus on core concepts, clear working basics, and approachable scenarios.",
+            "advanced": "Calibrate to advanced/senior depth: probe internal mechanics, edge cases, scaling limits, failure modes, and trade-offs.",
+        }.get(difficulty, "Calibrate to intermediate depth: focus on practical production usage, debugging, and design trade-offs.")
+        round_guide = {
+            "behavioral": "Round focus: behavioral STAR questions on real past ownership, conflict, collaboration, or incident decisions—avoid abstract coding trivia.",
+            "system_design": "Round focus: architecture and system design—components, data flow, bottlenecks, reliability, and explicit trade-offs.",
+        }.get(round_type, "")
+        turn_instruction = f"{turn_instruction} {diff_guide}"
+        if round_guide:
+            turn_instruction = f"{turn_instruction} {round_guide}"
 
     rag_block = ""
     if phase == "interview":
@@ -199,6 +213,7 @@ def generate_interviewer_response(
         except Exception:
             rag_block = ""
 
+    prior_block = f"\n- Earlier topics already covered in this session (do not repeat): {prior_summary}" if prior_summary else ""
     system_content = f"""{persona_prompt}
 
 Context for this session:
@@ -208,7 +223,7 @@ Context for this session:
 - Difficulty: {difficulty}
 - Number of topics to cover: {max_rounds}
 - Skill gaps to probe (from resume analysis): {", ".join(skill_gaps) if skill_gaps else "general depth"}
-- Resume highlights: {resume_context[:1000] if resume_context else "not provided"}{rag_block}
+- Resume highlights: {resume_context[:1000] if resume_context else "not provided"}{prior_block}{rag_block}
 
 Current phase: {phase}
 {turn_instruction}
@@ -227,7 +242,34 @@ Important: Keep your response concise and natural. Do NOT number your questions.
         else:
             messages.append({"role": "user", "content": turn["text"]})
 
-    reply = _chat_completion(messages, temperature=0.6, max_tokens=300, tag="CHAT GEN", require_complete=True) or ""
+    previous_questions = {
+        " ".join(str(turn.get("text") or "").lower().split())
+        for turn in conversation_history if turn.get("speaker") == "interviewer"
+    }
+
+    def _accept_turn(candidate_reply: str) -> bool:
+        text = (candidate_reply or "").strip()
+        if not text:
+            return False
+        if not config.get("allow_probe") or answering_candidate:
+            text = text.removeprefix("FOLLOW_UP:").strip()
+        prose_chk = re.sub(r"`[^`\n]*`", "", text).rstrip()
+        if answering_candidate:
+            return "?" not in prose_chk and prose_chk.endswith((".", "!")) and not prose_chk.endswith("...")
+        return (
+            prose_chk.endswith("?")
+            and prose_chk.count("?") == 1
+            and " ".join(text.removeprefix("FOLLOW_UP:").lower().split()) not in previous_questions
+        )
+
+    reply = _chat_completion(
+        messages,
+        temperature=0.6,
+        max_tokens=300,
+        tag="CHAT GEN",
+        require_complete=True,
+        accept_reply=_accept_turn,
+    ) or ""
     # The routing marker is private and never belongs in a transcript.
     if not config.get("allow_probe") or answering_candidate:
         reply = reply.removeprefix("FOLLOW_UP:").strip()
@@ -237,30 +279,71 @@ Important: Keep your response concise and natural. Do NOT number your questions.
         if "?" not in prose and prose.endswith((".", "!")) and not prose.endswith("..."):
             return reply
         return "Thanks for the conversation. Feel free to share any final thoughts before we finish."
-    previous_questions = {
-        " ".join(str(turn.get("text") or "").lower().split())
-        for turn in conversation_history if turn.get("speaker") == "interviewer"
-    }
     if (
         prose.endswith("?") and prose.count("?") == 1
         and " ".join(reply.removeprefix("FOLLOW_UP:").lower().split()) not in previous_questions
     ):
         return reply
     if conversation_history:
-        options = [
-            f"Imagine you're reviewing a teammate's work on {topic}. What would you check first?",
-            f"What is one mistake you would watch for when working with {topic}?",
-            f"How would you explain a decision about {topic} to someone outside your team?",
-        ]
+        if round_type == "behavioral":
+            options = [
+                f"Tell me about a time you disagreed with a technical approach related to {topic}—how did you resolve it?",
+                f"Describe a production mistake or setback you handled while working with {topic} and what you changed afterward?",
+                "What was the hardest trade-off you had to align stakeholders on recently, and how did you communicate the risk?",
+            ]
+        elif round_type == "system_design":
+            if difficulty == "advanced":
+                options = [
+                    f"If traffic involving {topic} jumps 10x during a failover event, where does contention appear first and how do you isolate blast radius?",
+                    f"How would you design data consistency, idempotency, and backpressure around {topic} across multiple regions?",
+                    f"How do you handle schema/protocol evolution and zero-downtime migrations for a {topic}-backed workflow?",
+                ]
+            else:
+                options = [
+                    f"What are the main components, data stores, and bottlenecks you would plan for when scaling {topic}?",
+                    f"How would you add caching, timeouts, and observability to a service centered on {topic}?",
+                    f"What failure mode is most likely in a {topic} architecture and how would you mitigate it?",
+                ]
+        elif difficulty == "advanced":
+            options = [
+                f"What subtle failure mode or tail-latency bottleneck have you seen in {topic} under concurrency, and how would you diagnose it?",
+                f"When designing a critical path around {topic}, which internal invariant would you avoid relaxing first?",
+                f"How would you compare {topic}'s internal trade-offs against an alternative when strict SLA guarantees apply?",
+            ]
+        elif difficulty == "beginner":
+            options = [
+                f"When using {topic}, what common bug do you watch out for first and how do you check it?",
+                f"Can you walk through how you would test a basic change involving {topic}?",
+                f"How would you explain a core trade-off of {topic} to a teammate learning it for the first time?",
+            ]
+        else:
+            options = [
+                f"Imagine you're reviewing a teammate's production change involving {topic}. What edge cases or bottlenecks would you check first?",
+                f"What is one failure mode you watch for when running {topic} in production, and how would you observe it?",
+                f"How would you test and safely roll out a risky change involving {topic}?",
+            ]
         return next((q for q in options if q.lower() not in previous_questions), options[0])
     return "Can you walk me through one concrete example that shows your approach?"
 
 
+def _extract_resume_focus_phrase(resume_context: str) -> str:
+    for raw_line in (resume_context or "").splitlines():
+        clean = re.sub(r"^[-*•\d.\s]+", "", raw_line).strip()
+        if (
+            18 <= len(clean) <= 140
+            and "@" not in clean
+            and not clean.lower().startswith(("skills", "education", "summary", "email", "phone"))
+        ):
+            return clean[:120]
+    return ""
+
+
 def generate_opener(config: dict, persona: str = "Neutral") -> str:
-    """Generate the structured interview intro + opener question."""
+    """Generate the structured interview intro + tailored opener question."""
     role = (config.get("role") or "").strip() or "Software Engineer"
     company = (config.get("company") or "").strip() or "our company"
-    round_type = (config.get("round_type") or "").strip() or "technical"
+    round_type = (config.get("round_type") or "").strip().lower() or "technical"
+    difficulty = (config.get("difficulty") or "").strip().lower() or "intermediate"
     persona_names = {
         "Friendly": "Jordan",
         "Neutral": "Alex",
@@ -277,10 +360,69 @@ def generate_opener(config: dict, persona: str = "Neutral") -> str:
 
     topic = config.get("topic") or "this role"
     intro = f"Hi, I'm {interviewer_name}. Thanks for joining me for the {role} interview at {company}."
-    first = {
-        "Friendly": f"What's something you've enjoyed working on recently that involved {topic}? A small project is fine.",
-        "Pressure Test": f"Think of a recent project involving {topic}. Which decision were you personally responsible for?",
-    }.get(persona, f"Could you tell me about a project where you used {topic} and what you worked on yourself?")
+
+    resume_context = str(config.get("resume_context") or "").strip()
+    skill_gaps = [str(g).strip() for g in (config.get("skill_gaps") or []) if str(g).strip()]
+    focus_phrase = _extract_resume_focus_phrase(resume_context)
+
+    if resume_context or skill_gaps:
+        opener_prompt = (
+            f"You are {interviewer_name} ({persona} persona) opening a {round_type} mock interview for a {role} candidate at {company}.\n"
+            f"- Topic: {topic}\n"
+            f"- Difficulty: {difficulty}\n"
+            f"- Skill gaps: {', '.join(skill_gaps[:3]) if skill_gaps else 'none listed'}\n"
+            f"- Resume highlights: {resume_context[:500] if resume_context else 'none'}\n"
+            "Write ONLY the opening interview question (1-2 concise sentences ending in a single '?'). "
+            "Ground it naturally in the candidate's background or target topic at the right difficulty. Do not greet again or add prefixes."
+        )
+
+        def _valid_opener(txt: str) -> bool:
+            prose_o = re.sub(r"`[^`\n]*`", "", (txt or "").strip()).rstrip()
+            return prose_o.endswith("?") and prose_o.count("?") == 1 and len(prose_o) >= 15
+
+        ai_first = _chat_completion(
+            [{"role": "user", "content": opener_prompt}],
+            temperature=0.45,
+            max_tokens=140,
+            tag="CHAT OPENER",
+            require_complete=True,
+            accept_reply=_valid_opener,
+        )
+        if ai_first:
+            return f"{intro}\n\n{ai_first.strip()}"
+
+    if round_type == "behavioral":
+        first = {
+            "Friendly": f"To kick things off, tell me about a recent project or teamwork moment in {topic} you're proud of—what made it click?",
+            "Pressure Test": "Tell me about a high-stakes release or conflict where you made a tough call on your own—what evidence backed your decision?",
+        }.get(persona, "Tell me about a challenging engineering problem you personally owned recently—what constraints did you face and what changed because of your work?")
+    elif round_type == "system_design":
+        first = {
+            "Friendly": f"To start, walk me through a system involving {topic} that you've built or studied closely—how do the main pieces fit together?",
+            "Pressure Test": f"Pick a {topic}-heavy system you've worked on: what was its single biggest scalability bottleneck and what trade-off did fixing it force?",
+        }.get(persona, f"Walk me through the architecture of a system you built or analyzed around {topic}, including one key scaling trade-off?")
+    elif focus_phrase:
+        if difficulty == "advanced":
+            first = f"Looking at your background ({focus_phrase}), what was the hardest architectural trade-off or failure mode involving {topic} you had to own?"
+        else:
+            first = f"Looking at your background ({focus_phrase}), could you walk me through what you personally built using {topic}?"
+    elif skill_gaps:
+        first = f"Let's warm up on {topic} with an eye toward {skill_gaps[0]}: could you describe a concrete project or scenario where you applied it?"
+    elif difficulty == "advanced":
+        first = {
+            "Friendly": f"Think of a demanding {topic} problem you tackled recently—how did you handle edge cases or performance under load?",
+            "Pressure Test": f"Think of a complex {topic} system under production load. Which internal decision were you personally accountable for, and what broke first?",
+        }.get(persona, f"Tell me about a production system where you pushed {topic} hard—what technical constraint drove your design?")
+    elif difficulty == "beginner":
+        first = {
+            "Friendly": f"Let's start comfortably: what's something small or recent you built with {topic}, and how did it work?",
+            "Pressure Test": f"Walk me through the core concepts of {topic} you rely on most, using a small example you built yourself?",
+        }.get(persona, f"Could you start with a recent example where you used {topic} and walk me through what you built step by step?")
+    else:
+        first = {
+            "Friendly": f"What's something you've enjoyed working on recently that involved {topic}? A small project is fine.",
+            "Pressure Test": f"Think of a recent project involving {topic}. Which decision were you personally responsible for?",
+        }.get(persona, f"Could you tell me about a project where you used {topic} and what you worked on yourself?")
     return f"{intro}\n\n{first}"
 
 

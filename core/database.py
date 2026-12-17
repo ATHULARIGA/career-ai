@@ -741,21 +741,49 @@ def delete_user_saved_resume(resume_id: int, user_email: str) -> bool:
 def get_user_weaknesses(user_email: str) -> list[str]:
     conn = db.get_conn()
     cur = conn.cursor()
-    db.execute(cur, "SELECT qa_history_json FROM interview_sessions WHERE user_email=?", (user_email,))
+    db.execute(
+        cur,
+        "SELECT qa_history_json, topic FROM interview_sessions WHERE user_email=? ORDER BY created_at DESC LIMIT 20",
+        ((user_email or "").strip().lower(),),
+    )
     rows = cur.fetchall()
     conn.close()
-    weaknesses = set()
+    weaknesses: list[str] = []
+    seen: set[str] = set()
+
+    def _add(tag: str) -> None:
+        clean = " ".join(str(tag or "").split()).strip(" .,:;")
+        if clean and len(clean) >= 2 and clean.lower() not in seen:
+            seen.add(clean.lower())
+            weaknesses.append(clean[:60])
+
     for row in rows:
         try:
-            hist = json.loads(row[0])
+            hist = json.loads(row[0] or "[]")
+            session_topic = str(row[1] or "").strip() if len(row) > 1 else ""
+            if not isinstance(hist, list):
+                continue
             for item in hist:
-                if item.get("score", 10) < 6.0:
+                if not isinstance(item, dict) or item.get("grading_unavailable"):
+                    continue
+                raw_score = item.get("score")
+                if raw_score is None:
+                    raw_score = item.get("overall")
+                if raw_score is None or float(raw_score) >= 6.5:
+                    continue
+                tags = item.get("weak_topics") or []
+                if isinstance(tags, list) and tags:
+                    for tag in tags:
+                        _add(tag)
+                elif session_topic and session_topic.lower() not in ("general", "interview"):
+                    _add(session_topic)
+                else:
                     fb = item.get("feedback")
                     if fb:
-                        weaknesses.add(fb[:100] + "...")
+                        _add(str(fb)[:60])
         except Exception:
             pass
-    return list(weaknesses)[:3]
+    return weaknesses[:5]
 
 
 def get_user_memory(user_email: str, conn=None) -> dict:

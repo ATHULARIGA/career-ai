@@ -370,3 +370,279 @@ def test_admin_panel_session_does_not_add_admin_to_public_header(interview_clien
     destination = panel.get(f"/interview?session_id={sid}").headers["location"]
     assert destination == f"/login?resume_interview={sid}"
     assert "Sign in to continue to your mock interview." in panel.get(destination).text
+
+
+def test_llm_rubric_grading_calibration_and_heuristic_safety(monkeypatch):
+    from services.interview import interview_feedback as fb
+
+    # 1. Calibrated LLM rubric mode takes precedence when providers respond
+    monkeypatch.setattr(fb, "get_ai_providers", lambda **kw: [("mock", ["m"], "Mock")])
+    monkeypatch.setattr(
+        fb,
+        "invoke_json_llm",
+        lambda *a, **kw: {
+            "correctness": 8.5,
+            "structure": 8.0,
+            "clarity": 9.0,
+            "technical_depth": 8.0,
+            "impact": 7.5,
+            "communication": 8.5,
+            "strengths": ["Explained B-tree index selectivity cleanly."],
+            "improvements": ["Discuss write amplification on heavily updated tables."],
+            "weak_topics": [],
+        },
+    )
+    llm_res = fb.analyze_answer(
+        "How do Postgres indexes speed up lookups?",
+        "I used B-tree indexes on high-cardinality columns and verified selectivity via EXPLAIN ANALYZE.",
+        "",
+        round_type="technical",
+        answer_time_sec=25.0,
+        role="Backend Engineer",
+        difficulty="advanced",
+        topic="PostgreSQL",
+    )
+    assert llm_res["grading_method"] == "llm_rubric"
+    assert llm_res["overall"] == 8.2
+    assert "B-tree" in llm_res["strengths"][0]
+
+    # 2. Offline heuristic guards: never grade against unavailable ideal error text, don't inflate non-answers or bare digits
+    monkeypatch.setattr(fb, "get_ai_providers", lambda **kw: [])
+    called_grader = []
+    monkeypatch.setattr(fb, "grade_answer", lambda *a, **kw: called_grader.append(a) or {"correctness": 9.0})
+
+    idk = fb.analyze_answer(
+        "Explain MVCC",
+        "I don't know",
+        "Ideal answer unavailable. Focus on clear structure.",
+        round_type="technical",
+        difficulty="advanced",
+        topic="PostgreSQL",
+    )
+    assert not called_grader
+    assert idk["grading_method"] == "heuristic"
+    assert idk["overall"] <= 2.5
+    assert "PostgreSQL" in idk["weak_topics"]
+
+    bare_digits = fb.analyze_answer("How does HTTP work?", "Step 1 then step 2 then step 3 on port 8080.", "")
+    real_impact = fb.analyze_answer(
+        "How did you optimize DB performance?",
+        "Because sequential scans saturated I/O, we added a partial index and connection pool cache, which reduced p99 latency by 45% across 1200 rps.",
+        "",
+        answer_time_sec=10.0,
+    )
+    assert real_impact["rubric"]["impact"] > bare_digits["rubric"]["impact"]
+    assert bare_digits["rubric"]["impact"] <= 5.0
+
+    # Natural speech pace (~140 wpm) should be Good pace, not Suspiciously fast
+    spoken = fb.analyze_answer("Tell me about caching.", "word " * 70, "", answer_time_sec=30.0)
+    assert spoken["voice_pace"]["wpm"] == 140.0
+    assert spoken["voice_pace"]["pace_band"] == "Good pace"
+
+
+def test_real_grading_weakness_loop_timing_and_closing_intent(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "loop_test.sqlite"))
+    init_all_tables()
+
+    from core.database import get_user_weaknesses
+    from services.interview import ideal_generator as ig
+    from services.interview import interview_feedback as fb
+
+    client = TestClient(app)
+    email = "loop-candidate@example.test"
+    assert client.post(
+        "/signup",
+        data={
+            "full_name": "Loop User",
+            "email": email,
+            "password": "LoopPass123!",
+            "confirm_password": "LoopPass123!",
+        },
+        follow_redirects=False,
+    ).status_code == 303
+
+    monkeypatch.setattr(
+        interview_engine,
+        "_chat_completion",
+        lambda messages, **kw: "We use a weekly primary rotation." if "wrapping up" in messages[0]["content"].lower()
+        else "How would you debug slow indexed lookups?",
+    )
+    monkeypatch.setattr(ig, "get_ai_providers", lambda **kw: [("mock", ["m"], "Mock")])
+    monkeypatch.setattr(ig, "invoke_json_llm", lambda *a, **kw: {"answer": "Inspect EXPLAIN ANALYZE buffers and composite index ordering."})
+    monkeypatch.setattr(fb, "get_ai_providers", lambda **kw: [("mock", ["m"], "Mock")])
+    monkeypatch.setattr(
+        fb,
+        "invoke_json_llm",
+        lambda *a, **kw: {
+            "correctness": 4.5,
+            "structure": 5.5,
+            "clarity": 6.0,
+            "technical_depth": 4.0,
+            "impact": 4.5,
+            "communication": 6.0,
+            "strengths": ["Named PostgreSQL as the primary store."],
+            "improvements": ["Explain composite index column order and sequential scan thresholds."],
+            "weak_topics": ["Indexing"],
+        },
+    )
+
+    gen = client.post(
+        "/generate",
+        data={"topic": "PostgreSQL", "round_type": "technical", "difficulty": "advanced", "persona": "Neutral", "max_rounds": 3},
+        follow_redirects=False,
+    )
+    sid = gen.headers["location"].split("session_id=", 1)[1]
+    assert client.post("/interview/start", json={"interview_id": sid}).status_code == 200
+
+    for i in range(4):
+        res = client.post(
+            "/interview/chat-json",
+            json={"interview_id": sid, "message": f"I used PostgreSQL tables in service {i}.", "answer_time_sec": 12.5},
+        )
+        assert res.status_code == 200
+    assert res.json()["phase"] == "closing"
+
+    # Question during closing transitions to questions_for_me and gets answered
+    closing_res = client.post(
+        "/interview/chat-json",
+        json={"interview_id": sid, "message": "How is on-call handled?"},
+    )
+    assert closing_res.status_code == 200
+    assert closing_res.json()["phase"] == "questions_for_me"
+    assert "primary rotation" in closing_res.json()["reply"]
+
+    # Follow-up question without trailing '?' in questions_for_me -> done still elicits a real reply
+    final_q_res = client.post(
+        "/interview/chat-json",
+        json={"interview_id": sid, "message": "I wanted to ask about your release process."},
+    )
+    assert final_q_res.status_code == 200
+    assert final_q_res.json()["phase"] == "done"
+    assert "primary rotation" in final_q_res.json()["reply"]
+
+    fin = client.post("/interview/finish", json={"interview_id": sid})
+    assert fin.status_code == 200
+    qa = fin.json()["qa_history"]
+    assert qa[0]["grading_method"] == "llm_rubric"
+    assert qa[0]["voice_pace"]["timing_available"] is True
+    assert qa[0]["voice_pace"]["wpm"] > 0
+
+    # Mock Interview -> Next Interview skill_gaps & Cheat Sheet missed loop
+    assert "Indexing" in get_user_weaknesses(email)
+    cs = client.get("/api/interview/cheatsheet?tech=PostgreSQL")
+    assert cs.status_code == 200
+    states = cs.json()["card_states"]
+    assert any(v == "missed" for v in states.values())
+
+
+def test_history_summary_rag_email_and_difficulty_calibrated_responses(interview_client, monkeypatch):
+    seen_configs = []
+
+    def fake_gen(conversation_history, config, persona="Neutral", phase="interview"):
+        seen_configs.append({"config": dict(config), "history_len": len(conversation_history), "phase": phase})
+        return f"Question step {len(seen_configs)}?"
+
+    monkeypatch.setattr(interview, "generate_interviewer_response", fake_gen)
+    res = interview_client.post(
+        "/generate",
+        data={"topic": "System Design", "round_type": "system_design", "difficulty": "advanced", "max_rounds": 3},
+        follow_redirects=False,
+    )
+    sid = res.headers["location"].split("session_id=", 1)[1]
+    start(interview_client, sid)
+
+    # Send initial substantive answers, then clarifications, then more answers so earlier Q&As land in middle slice
+    for i in range(2):
+        interview_client.post("/interview/chat-json", json={"interview_id": sid, "message": f"Initial design decision {i}."})
+    for c_i in range(3):
+        interview_client.post("/interview/chat-json", json={"interview_id": sid, "message": f"Could you clarify requirement {c_i}?"})
+    for i in range(2, 4):
+        interview_client.post("/interview/chat-json", json={"interview_id": sid, "message": f"Detailed architecture answer {i}."})
+
+    assert seen_configs[-1]["config"]["user_email"] == "interview-regression@example.test"
+    assert seen_configs[-1]["history_len"] <= 10
+    assert "Initial design decision" in seen_configs[-1]["config"]["prior_summary"]
+
+    # Difficulty & round_type fallback differentiation when AI is offline
+    monkeypatch.setattr(interview_engine, "_chat_completion", lambda *a, **kw: None)
+    history = [{"speaker": "interviewer", "text": "Opener?"}, {"speaker": "candidate", "text": "Done"}]
+    adv_sd = interview_engine.generate_interviewer_response(history, {"topic": "Kafka", "round_type": "system_design", "difficulty": "advanced"})
+    beh_fb = interview_engine.generate_interviewer_response(history, {"topic": "Leadership", "round_type": "behavioral", "difficulty": "intermediate"})
+    assert "failover" in adv_sd.lower() or "regions" in adv_sd.lower()
+    assert "time you" in beh_fb.lower() or "mistake" in beh_fb.lower()
+
+
+def test_practice_tab_js_end_interview_restore_and_tts_silence_guard():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the mock interview JavaScript check")
+
+    template = Path(__file__).resolve().parents[2] / "templates/interview/interview.html"
+    script = r"""
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(process.argv[1], 'utf8');
+
+// Extract endInterview, triggerFinish, startSilenceTimer, clearSilenceTimer
+const endFnStart = html.indexOf('async function endInterview()');
+const endFnSrc = html.slice(endFnStart, html.indexOf('function showFinishRetryBanner(', endFnStart));
+const trigStart = html.indexOf('async function triggerFinish()');
+const trigSrc = html.slice(trigStart, html.indexOf('// ── Render verdict', trigStart));
+const silStart = html.indexOf('function startSilenceTimer()');
+const silSrc = html.slice(silStart, html.indexOf('// ── UI helpers', silStart));
+
+let scheduledCbs = [];
+const labelEl = { textContent: '' };
+const verdictEl = { style: { display: 'none' } };
+const endBtnEl = { style: { display: '' } };
+const context = vm.createContext({
+  currentPhase: 'interview',
+  scoringInProgress: false,
+  isRecording: false,
+  isSpeakingTts: true,
+  silenceTimer: null,
+  PERSONA: 'Friendly',
+  candidateQuestionsText: '',
+  conversationHistory: [],
+  confirm: () => true,
+  stopMic() {},
+  setComposerEnabled() {},
+  showLoader() {},
+  hideLoader() {},
+  handleInterviewAuth: () => false,
+  showFinishRetryBanner() {},
+  showVerdict() {},
+  updatePhaseLabel() { labelEl.textContent = context.currentPhase === 'interview' ? 'In progress' : context.currentPhase; },
+  interviewerSpeaks() { throw Error('Must not interrupt while TTS/mic active'); },
+  fetch: async () => ({ ok: false, status: 503, json: async () => ({ error: 'Scoring outage' }) }),
+  window: {},
+  setTimeout(cb, ms) { scheduledCbs.push({ cb, ms }); return scheduledCbs.length; },
+  clearTimeout() {},
+  document: {
+    getElementById(id) {
+      if (id === 'ivPhaseLabel') return labelEl;
+      if (id === 'ivVerdict') return verdictEl;
+      if (id === 'ivEndBtn') return endBtnEl;
+      if (id === 'ivSilence') return { textContent: '', style: {} };
+      if (id === 'ivFinishRetryBanner') return null;
+      if (id === 'ivChat-container') return { dataset: { interviewId: 'test-1' } };
+      return null;
+    }
+  },
+});
+
+(async () => {
+  vm.runInContext(endFnSrc + '\n' + trigSrc + '\n' + silSrc, context);
+  await vm.runInContext('endInterview()', context);
+  assert.equal(context.currentPhase, 'interview');
+  assert.equal(labelEl.textContent, 'In progress');
+
+  vm.runInContext('startSilenceTimer()', context);
+  assert.equal(scheduledCbs.length, 1);
+  scheduledCbs[0].cb();
+  assert.equal(scheduledCbs.length, 2);
+})().catch(err => { console.error(err); process.exitCode = 1; });
+"""
+    subprocess.run([node, "-e", script, str(template)], check=True, timeout=15)
