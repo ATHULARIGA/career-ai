@@ -1,8 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}Software Engineering Career Roadmaps 2026: Guides & Skill Trees | ResuMate{% endblock %}
-{% block meta_desc %}Explore community-standard 2026 career roadmaps for Python, React, Data Science, and DevOps. Learn required skills, salary benchmarks, and interview questions.{% endblock %}
-{% block og_title %}Software Engineering Career Roadmaps 2026 | ResuMate{% endblock %}
-{% block og_desc %}Explore community-standard 2026 career roadmaps for Python, React, Data Science, and DevOps.{% endblock %}
+{% block title %}Developer Roadmaps for Python, React, Data Science & DevOps | ResuMate{% endblock %}
+{% block meta_desc %}Compare Python, React, data science and DevOps career paths. Follow a skill map, build a portfolio project and practice explaining it in an interview.{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/roadmaps.css?v=3">
@@ -17,8 +15,8 @@
       <h1>Career roadmaps</h1>
       <p>Compare roles, see what to learn and pick a project for your portfolio.</p>
     </div>
-    <a href="{{ '/career-map' if is_signed_in else '/login?next=/career-map' }}" class="rm-btn primary">
-      {{ icon('path') }} {{ 'Build a custom roadmap' if is_signed_in else 'Sign in to build a custom roadmap' }}
+    <a href="/career-map" class="rm-btn primary">
+      {{ icon('path') }} {{ 'Build a custom roadmap' if is_signed_in else 'Preview the roadmap builder' }}
     </a>
   </header>
 

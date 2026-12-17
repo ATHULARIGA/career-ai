@@ -154,7 +154,7 @@
     <h2>Practice for the {{ track.role_name }} role</h2>
     <div class="rm-related">
       <a href="/resume?target_role={{ track.role_name | urlencode }}" class="rm-btn primary">Audit resume {{ icon('arrow', 16) }}</a>
-      <a href="/interview/new?role={{ track.role_name | urlencode }}&amp;topic={{ track.role_name | urlencode }}" class="rm-btn">Mock interview {{ icon('arrow', 16) }}</a>
+      <a href="{{ '/interview/new' if request.session.get('user_email') else '/interview' }}" class="rm-btn">Mock interview {{ icon('arrow', 16) }}</a>
     </div>
   </section>
 

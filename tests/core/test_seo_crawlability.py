@@ -4,8 +4,10 @@ import json
 import re
 import struct
 import xml.etree.ElementTree as ET
+from html import unescape
 from urllib.robotparser import RobotFileParser
 
+from bs4 import BeautifulSoup
 from starlette.testclient import TestClient
 
 from core.config import PUBLIC_BASE_URL
@@ -26,6 +28,8 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
     client = TestClient(app, follow_redirects=False)
     sitemap = ET.fromstring(client.get("/sitemap.xml").content)
     directory = client.get("/sitemap").text
+    guide_links = {}
+    guide_descriptions = set()
     assert 'href="/sitemap"' in client.get("/").text
     for loc in sitemap.findall(".//{*}loc"):
         assert loc.text.startswith(PUBLIC_BASE_URL + "/")
@@ -37,12 +41,38 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
         assert "noindex" not in page.headers.get("x-robots-tag", "").lower(), path
         assert f'<link rel="canonical" href="{loc.text}">' in page.text, path
         assert f'<meta property="og:url" content="{loc.text}">' in page.text, path
-        entities = [entry for schema in _schemas(page.text) for entry in schema.get("@graph", [])]
+        schemas = _schemas(page.text)
+        entities = [entry for schema in schemas for entry in schema.get("@graph", [])]
         assert any(e.get("@type") == "WebPage" and e["url"] == loc.text for e in entities), path
         if path.startswith("/coding/problems/"):
             assert "Show a hint" in page.text, path
             assert 'href="/interview"' in page.text, path
             assert "hidden_tests" not in page.text, path
+            guide_id = path.rsplit("/", 1)[-1]
+            html = BeautifulSoup(page.text, "html.parser")
+            description = html.select_one('meta[name="description"]')["content"].strip()
+            assert description and not description.endswith(("…", "...")), path
+            assert description not in guide_descriptions, path
+            guide_descriptions.add(description)
+            article = next(schema for schema in schemas if schema.get("@type") == "TechArticle")
+            assert article["mainEntityOfPage"] == loc.text, path
+            assert article["description"] == description, path
+            assert html.select_one('meta[property="og:description"]')["content"] == description, path
+            related = html.select('section[aria-labelledby="related-problems"] li a')
+            links = [link["href"] for link in related]
+            assert 1 <= len(links) <= 3, path
+            assert len(links) == len(set(links)), path
+            assert path not in links
+            guide_links[path] = set(links)
+            if guide_id in WALKTHROUGHS:
+                decoded = unescape(page.text)
+                for field in ("method", "example", "check", "cost"):
+                    assert WALKTHROUGHS[guide_id][field] in decoded, (path, field)
+
+    # Check the links actually rendered for guests, including guides with no featured placement.
+    assert set().union(*guide_links.values()) == set(guide_links)
+    for path, links in guide_links.items():
+        assert any(path in guide_links[peer] for peer in links), path
 
 
 def test_coding_editor_and_public_guide_share_canonical_breadcrumbs():
@@ -104,6 +134,7 @@ def test_coin_change_editor_points_readers_and_crawlers_to_the_same_guide():
     assert editor.status_code == 200
     assert f'<link rel="canonical" href="{PUBLIC_BASE_URL}{path}">' in editor.text
     assert f'href="{path}"' in editor.text
+    assert '<meta name="description" content="Solve Coin Change' in editor.text
     assert "/coding?problem=" not in client.get("/sitemap.xml").text
 
 
@@ -127,6 +158,23 @@ def test_public_resume_and_interview_guides_link_to_each_other():
     assert "free daily limit" in resume and 'href="/interview"' in resume
     assert "<h1>AI mock interview practice</h1>" in interview
     assert 'id="practice-question"' in interview and 'href="/resume"' in interview
+    assert 'href="/coding/problems/reorganize-string"' in interview
+    assert 'href="/coding/problems/task-scheduler"' in interview
+
+
+def test_guests_reach_public_roadmaps_and_interviews_without_session_actions():
+    client = TestClient(app, follow_redirects=False)
+    library = client.get("/roadmap").text
+    assert 'href="/career-map"' in library
+    assert 'href="/roadmap/python-developer#portfolio-project"' in client.get("/career-map").text
+    for track in get_all_tracks():
+        html = client.get("/roadmap/" + track["slug"]).text
+        assert 'href="/interview"' in html
+        assert 'href="/interview/new' not in html
+    for path in ("/llms.txt", "/llms-full.txt"):
+        content = client.get(path).text
+        assert f"({PUBLIC_BASE_URL}/interview)" in content
+        assert "/interview/new" not in content
 
 
 def test_unknown_route_returns_real_404():

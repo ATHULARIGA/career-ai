@@ -25,7 +25,7 @@ from routers.billing import (
     ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting
-from services.coding.practice_guides import HINTS, PRACTICE_PATHS, WALKTHROUGHS
+from services.coding.practice_guides import HINTS, PRACTICE_PATHS, STUDY_NEIGHBORS, WALKTHROUGHS
 from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
 
 router = APIRouter()
@@ -230,7 +230,7 @@ ResuMate helps software engineers and job seekers prepare for technical hiring, 
 
 ## Core Services
 - [Resume Review]({PUBLIC_BASE_URL}/resume): Instant ATS resume audit, keyword coverage scoring, and Google XYZ formatted bullet rewrites.
-- [Mock Interviews]({PUBLIC_BASE_URL}/interview/new): Realistic behavioral and technical interview simulator with STAR-framework feedback.
+- [Mock Interviews]({PUBLIC_BASE_URL}/interview): Realistic behavioral and technical interview simulator with STAR-framework feedback.
 - [Career Roadmaps]({PUBLIC_BASE_URL}/roadmap): Role-specific skill roadmaps covering Python Developer, React Frontend, Data Science, and DevOps.
 - [Coding Practice]({PUBLIC_BASE_URL}/coding/problems): Algorithmic challenges with automated execution and heuristic code reviews.
 - [Mentorship]({PUBLIC_BASE_URL}/book-call): 1-on-1 career strategy calls with industry mentors.
@@ -301,7 +301,7 @@ def llms_full_txt():
 ## Public Tools & Pages
 - [Home]({base}/): Overview of ResuMate career intelligence tools and FAQs.
 - [Resume Review]({base}/resume): Instant ATS resume audit, keyword gap analysis, and STAR/XYZ bullet rewrites.
-- [Mock Interviews]({base}/interview/new): Realistic technical and behavioral interview simulator with Friendly, Neutral, and Pressure Test personas, plus blueprint-driven technology cheat sheets with active-recall Study and Cram modes.
+- [Mock Interviews]({base}/interview): Realistic technical and behavioral interview simulator with Friendly, Neutral, and Pressure Test personas, plus blueprint-driven technology cheat sheets with active-recall Study and Cram modes.
 - [Career Roadmaps]({base}/roadmap): Structured engineering skill trees, study guides, and interview milestones.
 - [Interactive Career Map]({base}/career-map): Visual career progression and role-transition canvas.
 - [Coding Practice]({base}/coding/problems): Multi-language algorithmic challenges (Python, JavaScript, TypeScript, Java, C++) with test execution and complexity feedback.
@@ -937,17 +937,19 @@ def coding_problem_detail(request: Request, problem_id: str):
         raise HTTPException(status_code=404)
 
     tags = set(problem["tags"])
+    neighbors = STUDY_NEIGHBORS.get(problem_id, ())
     companions = next((keys for keys in PRACTICE_PATHS.values() if problem_id in keys), ())
     candidates = [
         candidate for candidate in CURATED_CODING_PROBLEMS.values()
         if candidate["id"] != problem_id and (
-            candidate["id"] in companions or tags.intersection(candidate["tags"])
+            candidate["id"] in neighbors or candidate["id"] in companions or tags.intersection(candidate["tags"])
         )
     ]
-    # Prefer shared techniques over a single broad tag such as Array.
+    # Reserve room for adjacent exercises before filling from broader tags.
     related = sorted(
         candidates,
         key=lambda other: (
+            other["id"] in neighbors,
             other["id"] in companions,
             len(tags.intersection(other["tags"])),
             other["difficulty"] == problem["difficulty"],

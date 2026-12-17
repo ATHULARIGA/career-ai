@@ -1,13 +1,14 @@
 {% extends "layout.html" %}
-{% block title %}{{ problem.title }} – {{ 'Walkthrough' if walkthrough else 'Practice' }} & Examples | ResuMate{% endblock %}
-{% block meta_desc %}{% if walkthrough and walkthrough.method %}{{ problem.title }} walkthrough. {{ walkthrough.method }}. Check edge cases and compare time and space costs.{% else %}{{ problem.title }} practice. {{ (hint or problem.description) | truncate(125, false, '…', 0) }}{% endif %}{% endblock %}
+{% set summary = (walkthrough and walkthrough.summary) or hint or problem.description %}
+{% block title %}{{ problem.title }} – {{ (walkthrough and walkthrough.technique) or ('Walkthrough' if walkthrough else 'Practice') }} & Examples | ResuMate{% endblock %}
+{% block meta_desc %}{{ summary }}{% endblock %}
 {% block extra_schema %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": {{ problem.title | tojson }},
-  "description": {{ problem.description | tojson }},
+  "description": {{ summary | tojson }},
   "keywords": {{ problem.tags | join(', ') | tojson }},
   "author": {"@type": "Organization", "name": "ResuMate", "url": "{{ PUBLIC_BASE_URL }}/"},
   "publisher": {"@type": "Organization", "name": "ResuMate"},

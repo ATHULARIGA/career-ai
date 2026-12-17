@@ -2,12 +2,70 @@
 
 PRACTICE_PATHS = {
     "Array scans": ("move-zeroes", "best-time-buy-sell-stock", "find-peak-element"),
-    "Hash maps": ("two-sum-indices", "subarray-sum-equals-k"),
+    "Hash maps and sets": ("two-sum-indices", "subarray-sum-equals-k", "longest-consecutive-sequence"),
     "Stacks": ("valid-parentheses", "asteroid-collision"),
     "Dynamic programming": ("fibonacci-nth", "coin-change-min", "palindrome-partitioning-count"),
     "Tree traversal": ("subtree-of-another-tree", "diameter-binary-tree"),
     "Ordering and constraints": ("permutations-count", "course-schedule-ii"),
+    "Sliding windows": ("longest-substring-no-repeat", "longest-repeating-char-replacement", "sliding-window-maximum"),
+    "Linked lists": ("reverse-linked-list", "palindrome-linked-list"),
+    "Sorted inputs": ("binary-search-index", "merge-two-sorted", "merge-intervals"),
+    "Greedy jumps": ("jump-game", "jump-game-ii"),
+    "Spacing repeated items": ("reorganize-string", "task-scheduler"),
+    "Shortest paths": ("rotting-oranges", "shortest-path-binary-matrix", "network-delay-time"),
 }
+
+# Neighbours in each sequence form two-way links between comparable problems.
+# The catalog above features a smaller selection with full worked examples.
+_STUDY_SEQUENCES = (
+    ("max-of-three", "sum-array", "factorial-number", "fibonacci-nth", "climbing-stairs"),
+    ("fizzbuzz", "count-vowels", "first-unique-char", "anagram-check", "group-anagrams"),
+    ("reverse-string", "palindrome-check", "longest-palindromic-substring", "palindromic-substrings-count", "palindrome-partitioning-count"),
+    ("encode-decode-strings", "longest-common-prefix", "implement-trie-ops", "word-break", "decode-ways"),
+    ("contains-duplicate", "find-all-duplicates", "find-duplicate-number", "missing-number", "single-number"),
+    ("two-sum-indices", "two-sum-ii-sorted", "three-sum", "container-with-most-water", "trapping-rain-water"),
+    ("majority-element", "longest-consecutive-sequence", "subarray-sum-equals-k", "product-except-self"),
+    ("move-zeroes", "sort-colors", "rotate-array", "next-permutation"),
+    ("best-time-buy-sell-stock", "best-time-buy-sell-stock-ii", "max-subarray-sum", "max-product-subarray"),
+    ("longest-substring-no-repeat", "fruit-into-baskets", "longest-repeating-char-replacement", "permutation-in-string", "minimum-window-substring"),
+    ("valid-parentheses", "decode-string", "eval-reverse-polish-notation", "basic-calculator-ii"),
+    ("car-fleet", "asteroid-collision", "daily-temperatures", "largest-rectangle-histogram", "sliding-window-maximum"),
+    ("min-stack-ops", "lru-cache-ops", "time-based-kv-store"),
+    ("binary-search-index", "search-2d-matrix", "search-rotated-sorted-array", "find-min-rotated-sorted", "find-peak-element"),
+    ("koko-eating-bananas", "ship-packages-within-d-days"),
+    ("reverse-linked-list", "palindrome-linked-list", "reorder-list", "remove-nth-from-end", "swap-nodes-in-pairs", "add-two-numbers-lists"),
+    ("merge-k-sorted-lists", "merge-two-sorted", "median-two-sorted-arrays", "find-median-data-stream"),
+    ("invert-binary-tree", "same-tree", "subtree-of-another-tree", "construct-tree-preorder-inorder"),
+    ("count-good-nodes-tree", "max-depth-binary-tree", "balanced-binary-tree", "diameter-binary-tree", "binary-tree-max-path-sum"),
+    ("binary-tree-level-order", "binary-tree-right-side-view"),
+    ("lca-of-bst", "validate-bst", "kth-smallest-in-bst"),
+    ("last-stone-weight", "kth-largest-in-stream", "kth-largest-element", "k-closest-points-origin"),
+    ("top-k-frequent-elements", "top-k-frequent-words", "reorganize-string", "task-scheduler"),
+    ("insert-interval", "merge-intervals", "non-overlapping-intervals", "meeting-rooms", "meeting-rooms-ii"),
+    ("jump-game", "jump-game-ii", "gas-station"),
+    ("subsets-count-and-list", "combination-sum", "permutations-count", "letter-combinations-phone", "generate-parentheses"),
+    ("n-queens-count", "word-search-grid", "valid-sudoku-rows", "spiral-matrix"),
+    ("number-of-islands", "max-area-of-island", "surrounded-regions", "pacific-atlantic-water-flow"),
+    ("graph-valid-tree", "number-of-connected-components", "course-schedule", "course-schedule-ii"),
+    ("rotting-oranges", "shortest-path-binary-matrix", "word-ladder-length", "network-delay-time"),
+    ("house-robber", "house-robber-ii"),
+    ("partition-equal-subset-sum", "target-sum-ways", "coin-change-ii", "coin-change-min"),
+    ("unique-paths", "min-path-sum"),
+    ("longest-increasing-subsequence", "longest-common-subsequence", "edit-distance", "interleaving-string", "distinct-subsequences"),
+    ("reverse-bits", "number-of-1-bits", "counting-bits"),
+)
+
+
+def _study_neighbors():
+    neighbors = {}
+    for sequence in _STUDY_SEQUENCES:
+        for left, right in zip(sequence, sequence[1:]):
+            neighbors.setdefault(left, set()).add(right)
+            neighbors.setdefault(right, set()).add(left)
+    return neighbors
+
+
+STUDY_NEIGHBORS = _study_neighbors()
 
 HINTS = {
     "fizzbuzz": "Check divisibility by both numbers first. At 15, a check for 3 alone would print Fizz too early.",
@@ -157,6 +215,94 @@ HINTS = {
 
 # Keep longer examples separate so readers can reveal a hint without seeing the answer.
 WALKTHROUGHS = {
+    "merge-two-sorted": {
+        "method": "Merge two sorted arrays with one pointer per array",
+        "example": "Start with 1 3 5 and 2 4 6. Compare 1 with 2 and write 1. Only the first pointer moves, so the next comparison is 3 against 2. Write 2, then 3, then 4 and 5. The first array is empty. Copy the remaining 6 to get 1 2 3 4 5 6.",
+        "check": "Merge 1 4 with 1 2. When the first values tie, take one and leave the other for the next step. The result must contain both copies of 1, followed by 2 and 4.",
+        "cost": "For lengths m and n, each pointer advances once per element. The merge takes O(m + n) time and O(1) auxiliary space beyond the output array.",
+    },
+    "reverse-linked-list": {
+        "method": "Reverse each link while saving the rest of the list",
+        "example": "In 1 → 2 → 3, save 2 before making 1 point to null. At 2, save 3 and turn the link back to 1. At 3, the saved next pointer is null. Point 3 to 2 and stop. The new head is 3 and the output is 3 2 1.",
+        "check": "Pause after the first reversal. Can you still reach 2? If you read the next pointer after overwriting it, the only node left in the result is 1. For a one-node list the head stays the same.",
+        "cost": "Visiting each of n nodes once takes O(n) time. Holding the previous, current and next node references takes O(1) extra space.",
+    },
+    "palindrome-linked-list": {
+        "method": "Compare the first half with a reversed second half",
+        "example": "For 1 → 2 → 2 → 1, move a fast pointer twice per slow step to find the middle. Reverse the last two nodes to read 1 → 2. They match the first two values in order, so the result is true. Reverse the tail again to restore the list.",
+        "check": "In 1 → 2 → 9 → 2 → 1, skip the middle 9. In 1 → 2 → 9 → 3 → 1, the outer values still match but the comparison of 2 and 3 fails. Restore the tail in both cases.",
+        "cost": "Finding the midpoint, reversing, comparing and restoring each take at most n steps. Total time is O(n) with O(1) auxiliary space.",
+    },
+    "longest-repeating-char-replacement": {
+        "method": "Count replacements inside a sliding window",
+        "example": "For AABABBA with one replacement, AABA contains three As. Changing its only B gives four equal letters. Extending to AABAB would need two changes, so move the left edge until the window fits again. The later BABB also reaches four, and no length-five window works.",
+        "check": "For ABAB with two changes, either letter can fill the entire window. With zero changes every adjacent pair differs, so the answer drops from 4 to 1.",
+        "cost": "Each boundary advances at most n times. Recomputing the largest of 26 uppercase counts costs a constant per move, for O(n) time and O(1) extra space.",
+    },
+    "jump-game": {
+        "method": "Track how far a reachable index can take you",
+        "example": "For 2 3 1 1 4, the first jump can reach indices 1 and 2. At index 1, a jump of up to 3 extends the reachable range to index 4. That is the last position, so return true.",
+        "check": "In 3 2 1 0 4, each of the first four indices reaches at most index 3. The 4 lies beyond the reachable range and cannot help. Return false.",
+        "cost": "One forward scan takes O(n) time. Only the current index and farthest reachable position are needed, for O(1) extra space.",
+    },
+    "jump-game-ii": {
+        "method": "Count jumps by scanning one reachable range at a time",
+        "example": "For 2 3 1 1 4, jump one opens indices 1 and 2. Index 1 reaches index 4, while index 2 reaches only index 3. Keep the farther boundary, 4. The second jump reaches the end along 0 → 1 → 4.",
+        "check": "A single position needs zero jumps. For 2 3 0 1 4, jumping directly to index 2 leaves you stuck at zero. Scanning both landing points finds the two-jump route through index 1.",
+        "cost": "Each reachable index contributes to one range. A single scan takes O(n) time and the two boundaries and jump count take O(1) space.",
+    },
+    "reorganize-string": {
+        "technique": "Frequency Counts",
+        "summary": "Can you rearrange a string so adjacent letters differ? Compare aab with aaab and see how the most frequent character determines the answer.",
+        "method": "Test whether the most frequent letter has enough gaps",
+        "example": "In aab, place b first. Its two gaps hold the two copies of a, giving aba. In aaab the same two gaps must hold three copies, so a pair would touch. Return possible for aab and impossible for aaab. This exercise only asks whether an arrangement exists.",
+        "check": "For aaabb, the most frequent letter appears three times among five characters. It exactly fits the three gaps around the two bs, as in ababa. Round half the length up when testing this boundary.",
+        "cost": "Count n characters and check whether the largest frequency is at most ⌈n/2⌉. A frequency map for k distinct characters takes O(n) expected time and O(k) space.",
+    },
+    "interleaving-string": {
+        "technique": "Dynamic Programming",
+        "summary": "Can ab and ac form acab? Trace the prefix choices in a dynamic programming table and see why picking the first matching character can fail.",
+        "method": "Keep both possible source prefixes when characters match",
+        "example": "Can ab and ac form acab? Both sources start with a. Taking the first a from ab would leave b and a as the next choices, so c would be impossible. Taking it from ac lets you finish ac, then ab. In a table, mark (i, j) reachable if a valid prefix of length i + j can consume i letters from the first source and j from the second.",
+        "check": "Try forming abca from ab and ac. The b forces the first a to come from ab. That leaves ca for the second source, which must keep the order ac. Matching letter counts alone would miss this failure.",
+        "cost": "Each table entry checks at most two predecessors. For lengths m and n this takes O((m + 1) × (n + 1)) time. Store one row along the shorter source for O(min(m, n) + 1) space.",
+    },
+    "merge-intervals": {
+        "method": "Sort by start time and extend the last merged interval",
+        "example": "Sort [8,10], [2,6] and [1,3] by their starts. Begin with [1,3]. The next start, 2, falls inside it, so extend the end to 6. The start 8 falls past 6, leaving two output intervals, [1,6] and [8,10].",
+        "check": "Try [1,9], [2,3] and [7,8]. Both smaller intervals lie inside the first. Keep the larger end at each step or the third interval will incorrectly appear separate.",
+        "cost": "Sorting n intervals takes O(n log n) time. The scan is linear and the result can contain up to n intervals.",
+    },
+    "rotting-oranges": {
+        "method": "Start a breadth-first search at every rotten orange",
+        "example": "In the row 2 1 1 1 2, both ends are rotten at minute zero. During minute one, the two outer fresh oranges turn. They reach the middle at minute two. Mark the middle as soon as it enters the queue so it only counts once.",
+        "check": "The row 2 0 1 has a gap. The queue empties with a fresh orange left, so return −1. With no fresh oranges at the start, zero minutes are needed.",
+        "cost": "For r rows and c columns the initial scan and queue traversal take O(r × c) time. The queue can hold O(r × c) cells.",
+    },
+    "shortest-path-binary-matrix": {
+        "method": "Count cells along the shortest eight-direction path",
+        "example": "For rows 0 1 and 1 0, start at the top left with distance 1. Both horizontal and vertical moves are blocked. The diagonal leads directly to the bottom right, so the shortest clear path contains two cells.",
+        "check": "A single clear cell is both endpoints and has distance 1. A blocked start or end gives −1 immediately. Mark a cell visited when you enqueue it to avoid revisiting it from several directions.",
+        "cost": "Breadth-first search visits at most n² cells, checking eight neighbors each time. The time and worst-case queue space are both O(n²).",
+    },
+    "search-2d-matrix": {
+        "method": "Use binary search within each candidate row",
+        "example": "Look for 11 in rows 1 3 5 7 and 10 11 16 20. The first row ends at 7, so skip it. The second row spans the target. Its lower middle value is 11, so return true.",
+        "check": "Try rows 1 5 9 and 2 4 8 with target 4. The first row spans 4 but misses it. Continue to the second row. Searching the flattened grid would require the rows to be globally ordered.",
+        "cost": "For r rows and c columns, checking the endpoints takes O(r) time. Searching every candidate row takes at most O(r log(c + 1)) time with O(1) extra space.",
+    },
+    "encode-decode-strings": {
+        "method": "Prefix each string with its length",
+        "example": "For the two lines a#b and hi, write 3#a#b followed by 2#hi. The combined result is 3#a#b2#hi. A reader takes exactly three characters after the first separator, so the # inside a#b survives.",
+        "check": "Encode abcdefghij and x. The result is 10#abcdefghij1#x. Read all digits before the separator so a two-digit length does not shift the next word.",
+        "cost": "Build chunks and join them once. Time and space grow linearly with the encoded length, including the length fields and separators.",
+    },
+    "best-time-buy-sell-stock-ii": {
+        "method": "Add the gains from every rising stretch",
+        "example": "In 7 1 5 3 6 4, buying at 1 and selling at 5 earns 4. The fall to 3 lets you start a new trade and sell at 6 for 3 more. The two trades earn 7. A single trade would earn at most 5.",
+        "check": "For 1 2 5, the adjacent gains 1 and 3 add up to 4, exactly the profit from holding across both days. For 5 2 1 there is no positive gain, so the profit is zero.",
+        "cost": "Compare each price with the previous price and accumulate only positive changes. This takes O(n) time and O(1) extra space.",
+    },
     "diameter-binary-tree": {
         "method": "Measure a path through each possible turning point",
         "example": "Build the tree from 1 2 3 4 5. The leaves 4 and 5 each return height 1. Node 2 joins them into a two-edge path and returns height 2. At node 1 the two heights are 2 and 1, so the path 4 → 2 → 1 → 3 spans three edges. Update the best diameter before returning the height at each node.",
@@ -224,54 +370,89 @@ WALKTHROUGHS = {
         "cost": "Each position requires one lookup and one update. Expected time is O(n) with a hash map and space is O(n) when all prefix sums differ.",
     },
     "lru-cache-ops": {
+        "method": "Track the last access with a map and a linked list",
+        "check": "With capacity two, put keys 1 and 2, update key 1 and insert 3. Updating 1 makes it most recent, so a lookup for 2 should now miss. The update also must not consume a second slot.",
         "example": "With capacity two, put keys 1 and 2, then read 1. Key 2 is now the least recently used. Inserting key 3 evicts 2, even though 1 was inserted first.",
         "cost": "A hash map and linked list give expected O(1) time per operation and O(capacity) storage.",
     },
     "longest-common-prefix": {
+        "method": "Compare one column of letters at a time",
+        "check": "For car, cart and carbon, stop after car when the shortest word ends. For car and bus, the first letters already differ, so the prefix is empty.",
         "example": "For flower, flow and flight, the first two columns match. The third contains o, o and i. Stop there and return fl. If one word is just f, the common prefix ends after that letter.",
         "cost": "For n words with shortest length m, scanning columns takes O(n × m) comparisons and O(1) extra space excluding the result.",
     },
     "implement-trie-ops": {
+        "method": "Distinguish a stored word from a shared prefix",
+        "check": "Insert app after apple. Both searches should now succeed. Marking the end of app must leave the existing path through l and e intact.",
         "example": "Insert car and cat. Both share c and a. A prefix lookup for ca succeeds, but a word search for ca fails until you mark the a node as a word ending.",
         "cost": "With fixed-alphabet child lookups, each operation takes O(word length) time. Each distinct nonempty prefix adds one node.",
     },
     "sliding-window-maximum": {
+        "method": "Keep candidate maxima in a decreasing deque",
+        "check": "Slide a window of width two over 5 5 1. Both outputs should be 5. Track indices so expiring the first 5 still leaves the second one available.",
         "example": "For 4, 1, 3, 2 with width two, the first window peaks at 4. Once 4 expires, 3 displaces 1 because it is larger and newer. The final window keeps 3 ahead of 2. The output is 4, 3, 3.",
         "cost": "Each index enters and leaves the deque at most once. This takes O(n) time and O(k) space for window width k.",
     },
     "find-median-data-stream": {
+        "method": "Balance two heaps around the middle values",
+        "check": "Try 1, 10, 10 and 20. The two middle values are both 10, so the median is 10.0. Preserving duplicate values matters when balancing the two halves.",
         "example": "Add 8 and 2. The middle values are 2 and 8, so the median is 5.0. Add 3 and rebalance the halves. The larger half now exposes 3 as its boundary, giving 3.0.",
         "cost": "For n stored values, insertion takes O(log n) time, reading the median takes O(1) time and storage grows to O(n).",
     },
     "top-k-frequent-elements": {
+        "method": "Group numbers by frequency and break ties by value",
+        "check": "For 9 9 3 3 1 and k equal to 1, both 9 and 3 occur twice. Ascending value breaks the tie, so print 3. Sort a tied bucket before deciding which values fit.",
         "example": "For 5, 5, 2, 5, 2, 9, the counts are three for 5, two for 2 and one for 9. For k equal to two, take 5 and 2 from the two highest occupied frequency buckets.",
-        "cost": "Counting and scanning n frequency buckets takes expected O(n) time and O(n) space before any required tie ordering.",
+        "cost": "Counting and scanning n frequency buckets takes expected O(n) time and O(n) space. Sorting tied values adds up to O(d log d) time for d distinct values.",
     },
     "network-delay-time": {
+        "summary": "Trace how a faster route via a third node changes the network delay. See when Dijkstra’s algorithm should return −1 for an unreachable node.",
+        "method": "Find the last arrival with Dijkstra’s algorithm",
+        "check": "Add an isolated node 4 to the three-node example. The longest known arrival is still 3, but only three nodes received the signal. The answer becomes −1.",
         "example": "Suppose 1 reaches 2 in five units and 3 in one unit, while 3 reaches 2 in two units. The path via 3 improves the time for 2 to three. All nodes have received the signal after three units.",
         "cost": "For nonnegative weights, Dijkstra’s algorithm with an indexed binary heap takes O((V + E) log V) time and O(V + E) space including the graph.",
     },
     "house-robber-ii": {
+        "method": "Solve two linear ranges to handle the circle",
+        "check": "With one house worth 7, both ranges that exclude an endpoint would be empty. Handle the single house first and return 7. For two houses, take the larger value once.",
         "example": "For 2, 3, 2 the two endpoints are neighbors. The ranges 2, 3 and 3, 2 each give 3. Choosing both endpoints for 4 would violate the circular constraint.",
         "cost": "Two scans still take O(n) time. Pass index boundaries instead of copying slices to keep auxiliary space at O(1).",
     },
     "house-robber": {
+        "technique": "Dynamic Programming",
+        "summary": "Compare taking and skipping each house in 1, 2, 3, 1. Follow the running totals and find the best non-adjacent sum using two variables.",
+        "method": "Compare taking each house with skipping it",
+        "check": "For 5 6 5, choosing the largest house first gives only 6. Choosing the two outside houses gives 10. Keep the best total from two steps back to evaluate that choice.",
         "example": "For 1, 2, 3, 1 the best totals after each house are 1, 2, 4 and 4. At house three, take 3 with the first house’s 1. At the last house taking 1 with the earlier 2 gives only 3, so keep 4.",
         "cost": "One pass takes O(n) time and O(1) extra space. Try 2, 1, 2 to see why always skipping the last house can fail.",
     },
     "longest-palindromic-substring": {
+        "technique": "Center Expansion",
+        "summary": "Trace babad and cbbd to see why a palindrome can start around a letter or a gap. Find the longest length using constant extra space.",
+        "method": "Expand around both letters and gaps",
+        "check": "For abba, starting only at letters gives a best length of 1. Start between the two central letters and expand outward to include both ends. The requested output is the length 4.",
         "example": "For babad, expand from the first a to find bab. The next b gives aba. Both have length 3, so the answer is 3 regardless of the tie. For cbbd the winning center is the gap between the two b characters.",
         "cost": "There are 2n − 1 centers for a nonempty string. Repeated letters can require O(n²) time in total. Tracking only the best length uses O(1) extra space.",
     },
     "task-scheduler": {
+        "technique": "Cooldowns",
+        "summary": "Schedule A A A B B B with a cooldown of two. Count the required idle slots and see how ties between the most frequent tasks affect the answer.",
+        "method": "Calculate the idle slots forced by a cooldown",
+        "check": "Try A A B B C C with cooldown 2. The schedule A B C A B C uses all six intervals. If the cooldown is zero, the task count alone always gives the answer.",
         "example": "For A A A B B B and cooldown 2, try A B idle A B idle A B. The three copies of A require two gaps with two slots each. B ties A in frequency, so the final block needs two slots. The minimum is 8.",
         "cost": "For highest frequency f and t tied task types, take the larger of the task count and (f − 1) × (cooldown + 1) + t. Counting n tasks of k types takes O(n) time and O(k) space.",
     },
     "longest-consecutive-sequence": {
+        "technique": "Hash Set",
+        "summary": "Find the run from 1 to 4 in an unsorted array. See how a hash set skips duplicates and avoids scanning the same run twice.",
+        "method": "Start each hash set scan at the first number in a run",
+        "check": "Try 2 2 2 3 4 5. The three copies of 2 should start just one scan, returning 4. Looping over the original array can repeat that entire scan for every copy.",
         "example": "In 100, 4, 200, 1, 3, 2 only 100, 200 and 1 lack predecessors. From 1 you can reach 2, 3 and 4, so the longest run has length 4. Adding another 2 leaves the answer unchanged.",
         "cost": "Each distinct value belongs to just one run. With average constant-time set lookups the scan takes O(n) expected time and O(n) space.",
     },
     "two-sum-indices": {
+        "technique": "Hash Map",
+        "summary": "Find the original indices for a target of 9 in [2, 7, 11, 15]. Trace each hash map lookup and handle duplicate values without reusing an index.",
         "method": "Look up the missing value before saving an index",
         "check": "Try 4 1 5 with target 6. A sorted copy can find the pair but loses the original positions unless you carry indices with it. The expected indices are 1 and 2.",
         "example": "For 2, 7, 11, 15 and target 9, store 2 at index 0. At index 1 the missing value is 9 − 7 = 2, so return 0 and 1. For 3, 3 and target 6 the second 3 finds the first one.",
@@ -284,28 +465,44 @@ WALKTHROUGHS = {
         "cost": "Each bracket enters or leaves the stack once, giving O(n) time. A string of openers needs O(n) space.",
     },
     "binary-search-index": {
+        "method": "Halve a sorted range until the target is found",
+        "check": "For a one-element array containing 7, target 7 returns index 0 and target 6 returns −1. Check the last remaining position before declaring the range empty.",
         "example": "For 1, 3, 5, 7, 9 and target 7, index 2 holds 5. Keep indices 3 through 4. Their lower midpoint is index 3, which holds 7. Searching for 6 instead eventually makes the range empty.",
         "cost": "Halving the candidate range takes O(log n) time. An iterative search needs O(1) extra space.",
     },
     "max-subarray-sum": {
+        "method": "Use Kadane’s algorithm to restart a losing run",
+        "check": "For −5 2 −1 3, restart at 2 because keeping −5 would reduce the total. Carry the small loss of 1 across to the last value and return 4.",
         "example": "The run 4, −1, 2, 1 has running totals 4, 3, 5, 6. Keeping the small loss lets you connect the two profitable parts. With only −4 and −2 the best nonempty run is −2.",
         "cost": "Keeping the best sum ending at this position and the best sum anywhere takes O(n) time and O(1) extra space.",
     },
     "coin-change-min": {
+        "technique": "Dynamic Programming",
+        "summary": "Why does choosing the largest coin first fail for 6 with coins 1, 3 and 4? Build the minimum coin count from smaller amounts and handle unreachable totals.",
         "method": "Build the minimum coin count from smaller amounts",
         "check": "For coins 1, 2 and 5, make 11 as 5 + 5 + 1. Two coins can cover at most 10, so three is optimal. For coins 2 and 4, every reachable sum is even. The cost for 11 must stay unreachable and return −1.",
         "example": "For coins 1, 3 and 4, taking the largest first makes 6 with three coins. The best costs for amounts 0 through 6 are 0, 1, 2, 1, 1, 2, 2. Two coins of value 3 win.",
         "cost": "For target amount A and k denominations the table takes O(A × k) time and O(A) space.",
     },
     "longest-substring-no-repeat": {
+        "technique": "Sliding Window",
+        "summary": "Walk through abba with a sliding window. Track each letter’s last position and see why the left boundary must never move backward.",
+        "method": "Move the window past the most recent repeat",
+        "check": "For pwwkew, wke is a valid window of length 3. The longer sequence pwke skips a letter, so it cannot count as a substring.",
         "example": "In abba the second b moves the window start to index 2. The final a was previously seen at 0, outside the current window. Keep the start at 2 for a longest length of 2.",
         "cost": "A last-seen map processes n characters in expected O(n) time with O(k) space for k distinct characters.",
     },
     "product-except-self": {
+        "technique": "Prefix Products",
+        "summary": "Compute the product of every other element without division. Follow the left and right products for [2, 0, 4] and check what happens with two zeros.",
+        "method": "Multiply left and right products without division",
+        "check": "Try −2 3 4. Starting each pass with 1 gives the first and last positions the correct empty product. The resulting values are 12, −8 and −6.",
         "example": "For 2, 0, 4 the left products are 1, 2, 0 and the right products are 0, 4, 1. Multiplying corresponding entries gives 0, 8, 0. A second zero would make every output zero.",
         "cost": "Write prefix products in the output and carry one suffix product through the reverse pass for O(n) time and O(1) additional space beyond the output.",
     },
     "course-schedule": {
+        "method": "Remove available courses in prerequisite order",
+        "check": "Suppose 0 and 1 require each other while 2 has no prerequisites. Completing 2 leaves a cycle. Compare the number completed with the total before returning true.",
         "example": "If course 1 requires 0 and course 2 requires 1, start with 0. Completing it releases 1 and then 2. Adding a requirement that 0 needs 2 leaves no available course at the start.",
         "cost": "With a prerequisite list per course, processing V courses and E dependencies takes O(V + E) time and space including the graph.",
     },
