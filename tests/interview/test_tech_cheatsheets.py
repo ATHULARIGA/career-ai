@@ -276,6 +276,31 @@ def test_interview_page_renders_cheatsheet_elements(client):
     assert 'aria-label="+ Upload Resume"' in res.text
 
 
+def test_resume_controls_visible_outside_cheatsheet_preferences(signed_in_client):
+    from bs4 import BeautifulSoup
+
+    page = BeautifulSoup(signed_in_client.get("/interview").text, "html.parser")
+    header = page.select_one("#viewCheatsheet .cs-deck")
+    bar = header.select_one(":scope > .cs-resume-bar")
+    assert bar and not bar.has_attr("hidden")
+    assert bar.select_one("label[for=csResumeSelect]").get_text(strip=True) == "Target resume"
+    assert bar.select_one("#csResumeSelect option[selected]")
+    assert bar.select_one(".cs-resume-upload").get_text(strip=True) == "Upload resume"
+    assert bar.select_one("#csDeleteResumeBtn")["aria-label"] == "Delete selected resume"
+    assert len(page.select("#sharedResumeFileInput")) == 1
+    assert header.select_one("#csPreferences[hidden] #csJdInput")
+    assert not header.select_one("#csPreferences #csResumeSelect")
+
+
+def test_guest_cheatsheet_has_signin_without_private_resume_controls(client):
+    from bs4 import BeautifulSoup
+
+    page = BeautifulSoup(client.get("/interview").text, "html.parser")
+    bar = page.select_one("#viewCheatsheet .cs-deck > .cs-resume-bar")
+    assert bar.select_one('a[href="/login"]')
+    assert not bar.select("select, button, input")
+
+
 def test_api_interview_resumes(client):
     res = client.get("/api/interview/resumes")
     assert res.status_code == 200
