@@ -207,7 +207,7 @@
     box-shadow: 0 2px 4px #0000000d;
 }
 .review-methods [aria-pressed=true] svg { color: var(--accent); }
-#savedCountBadge { font-size: 11px; background: var(--edge); border-radius: 6px; padding: 1px 5px; }
+#savedCountBadge { font-size: 11px; background: var(--edge); color: var(--ink); border-radius: 6px; padding: 1px 5px; }
 .review-page label, .review-options summary {
     display: flex;
     align-items: center;
