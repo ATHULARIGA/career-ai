@@ -138,22 +138,13 @@
           <a href="/roadmap">All Developer Roadmaps (2026)</a>
           <p>Step-by-step guides, milestone trees, and benchmark salary tiers.</p>
         </li>
+        {% for track in tracks %}
         <li>
-          <a href="/roadmap/python-developer">Python Developer Roadmap</a>
-          <p>FastAPI, Django, async processing, SQL, and data engineering pathways.</p>
+          <a href="/roadmap/{{ track.slug }}">{{ track.role_name }} Roadmap</a>
+          <p><a href="/roadmap/{{ track.slug }}/resume-examples">{{ track.role_name }} resume examples</a> ·
+            <a href="/roadmap/{{ track.slug }}/interview-questions">{{ track.role_name }} interview questions</a></p>
         </li>
-        <li>
-          <a href="/roadmap/react-frontend-engineer">React Frontend Engineer Roadmap</a>
-          <p>Next.js, TypeScript, state management, and modern UI architectures.</p>
-        </li>
-        <li>
-          <a href="/roadmap/data-scientist">Data Scientist & AI Engineer Roadmap</a>
-          <p>PyTorch, LLMs, embeddings, RAG, and vector database foundations.</p>
-        </li>
-        <li>
-          <a href="/roadmap/devops-engineer">DevOps & Cloud Architect Roadmap</a>
-          <p>Kubernetes, Docker, Terraform, CI/CD, and AWS architecture.</p>
-        </li>
+        {% endfor %}
         <li>
           <a href="/career-map">Interactive Career Map Canvas</a>
           <p>Obsidian-style visual node mapping for specialized tech positions.</p>

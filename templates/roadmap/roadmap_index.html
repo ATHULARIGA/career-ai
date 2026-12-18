@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}Developer Roadmaps for Python, React, Data Science & DevOps | ResuMate{% endblock %}
-{% block meta_desc %}Compare Python, React, data science and DevOps career paths. Follow a skill map, build a portfolio project and practice explaining it in an interview.{% endblock %}
+{% block title %}Career Roadmaps for Developers, Data and DevOps | ResuMate{% endblock %}
+{% block meta_desc %}Compare Python, Java, React, DevOps, data science, analytics and engineering roadmaps. Build a project and practice explaining it in an interview.{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/roadmaps.css?v=3">
@@ -46,10 +46,10 @@
         {% endfor %}
       {% endfor %}
     {% endfor %}
-    <article class="rm-card" data-motion-section data-slug="{{ track.slug }}"
+    <article class="rm-card" data-motion-section data-slug="{{ track.slug }}" data-area="{{ track.area or track.slug }}"
       data-search="{{ ([track.role_name, track.tagline] + ns.skills + ns.tools) | join(' ') | lower }}">
       <header>
-        <span class="rm-role-icon">{{ icon(track.slug, 23) }}</span>
+        <span class="rm-role-icon">{{ icon(track.area or track.slug, 23) }}</span>
         <div>
           <h2><a href="/roadmap/{{ track.slug }}">{{ track.role_name }}</a></h2>
           <div class="rm-stats">
@@ -106,7 +106,7 @@
     const query = search.value.trim().toLowerCase();
     let matches = 0;
     for (const card of cards) {
-      card.hidden = (category !== 'all' && card.dataset.slug !== category) || !card.dataset.search.includes(query);
+      card.hidden = (category !== 'all' && card.dataset.area !== category) || !card.dataset.search.includes(query);
       if (!card.hidden) matches++;
     }
     empty.hidden = matches !== 0;

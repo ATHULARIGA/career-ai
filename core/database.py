@@ -9,6 +9,8 @@ from core.config import FREE_RESUME_DAILY_LIMIT, logger
 from core.security import current_user_plan
 from services.coding.coding_platform import submission_ts_column
 
+DEFAULT_SAMPLE_TITLE = "Sample Candidate - Data Engineer & Python Developer (LaTeX)"
+DEFAULT_SAMPLE_ROLE = "Data Engineer & Python Developer"
 DEFAULT_SAMPLE_RESUME = r"""\documentclass[a4paper,9.5pt]{article}
 
 % -------------------------
@@ -584,10 +586,10 @@ def seed_default_sample_resume() -> int:
                 query,
                 (
                     "sample@resumate.io",
-                    "Sample Candidate - Data Engineer & Python Developer (LaTeX)",
+                    DEFAULT_SAMPLE_TITLE,
                     "latex",
                     DEFAULT_SAMPLE_RESUME,
-                    "Data Engineer & Python Developer",
+                    DEFAULT_SAMPLE_ROLE,
                     now,
                     now,
                 ),

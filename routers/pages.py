@@ -1,4 +1,5 @@
 import re
+from contextlib import closing
 from datetime import datetime, timezone
 import db.backend as db
 from decimal import Decimal
@@ -25,8 +26,9 @@ from routers.billing import (
     ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting
-from services.coding.practice_guides import HINTS, PRACTICE_PATHS, STUDY_NEIGHBORS, WALKTHROUGHS
+from services.coding.practice_guides import HINTS, PRACTICE_PATHS, SEARCH_TITLES, STUDY_NEIGHBORS, WALKTHROUGHS
 from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
+from services.roadmap.role_guides import ROLE_GUIDES
 
 router = APIRouter()
 CURATED_CODING_PROBLEMS = {problem["id"]: problem for problem in DEFAULT_PROBLEMS}
@@ -169,6 +171,9 @@ def sitemap_xml():
         if loc not in seen:
             seen.add(loc)
             entries.append((loc, "weekly", "0.9"))
+            if slug in ROLE_GUIDES:
+                for section in ("resume-examples", "interview-questions"):
+                    entries.append((f"{loc}/{section}", "monthly", "0.8"))
 
     for problem_id in CURATED_CODING_PROBLEMS:
         entries.append((f"{base}/coding/problems/{problem_id}", "monthly", "0.7"))
@@ -188,7 +193,7 @@ def sitemap_xml():
 def html_sitemap(request: Request):
     return templates.TemplateResponse(
         request=request, name="sitemap.html",
-        context={"request": request, "problems": CURATED_CODING_PROBLEMS.values()},
+        context={"request": request, "problems": CURATED_CODING_PROBLEMS.values(), "tracks": get_all_tracks()},
     )
 
 
@@ -220,6 +225,23 @@ def roadmap_detail(request: Request, slug: str):
     )
 
 
+@router.api_route("/roadmap/{slug}/{section}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def role_guide(request: Request, slug: str, section: str):
+    track = get_track_by_slug(slug)
+    guide = ROLE_GUIDES.get(slug)
+    if not track or not guide or section not in ("resume-examples", "interview-questions"):
+        raise HTTPException(status_code=404)
+    resume = section == "resume-examples"
+    heading = guide["role"] + (" Resume Examples" if resume else " Interview Questions")
+    return templates.TemplateResponse(
+        request=request, name="role_guide.html",
+        context={
+            "request": request, "track": track, "guide": guide, "resume_guide": resume,
+            "heading": heading, "description": guide["resume" if resume else "interview"],
+        },
+    )
+
+
 @router.get("/google0159a71a230a2359.html")
 def google_file_verification():
     return Response(content="google-site-verification: google0159a71a230a2359.html", media_type="text/html")
@@ -236,7 +258,7 @@ ResuMate helps software engineers and job seekers prepare for technical hiring, 
 ## Core Services
 - [Resume Review]({PUBLIC_BASE_URL}/resume): Instant ATS resume audit, keyword coverage scoring, and Google XYZ formatted bullet rewrites.
 - [Mock Interviews]({PUBLIC_BASE_URL}/interview): Realistic behavioral and technical interview simulator with STAR-framework feedback.
-- [Career Roadmaps]({PUBLIC_BASE_URL}/roadmap): Role-specific skill roadmaps covering Python Developer, React Frontend, Data Science, and DevOps.
+- [Career Roadmaps]({PUBLIC_BASE_URL}/roadmap): Project roadmaps, resume examples and interview questions for Python, Java, React, data and DevOps roles.
 - [Coding Practice]({PUBLIC_BASE_URL}/coding/problems): Algorithmic challenges with automated execution and heuristic code reviews.
 - [Mentorship]({PUBLIC_BASE_URL}/book-call): 1-on-1 career strategy calls with industry mentors.
 
@@ -295,7 +317,9 @@ def theme_tokens_css(request: Request, domain: str = "animejs.com", refresh: boo
 def llms_full_txt():
     base = PUBLIC_BASE_URL
     track_lines = "\n".join(
-        f"- [{t.get('title', t.get('slug', ''))}]({base}/roadmap/{t.get('slug', '')}): {t.get('tagline', t.get('description', 'Role-specific skill roadmap and interview milestones.'))}"
+        f"- [{t['role_name']}]({base}/roadmap/{t['slug']}) — {t['tagline']} "
+        f"[Resume examples]({base}/roadmap/{t['slug']}/resume-examples) · "
+        f"[Interview questions]({base}/roadmap/{t['slug']}/interview-questions)"
         for t in get_all_tracks()
         if t.get("slug")
     )
@@ -787,9 +811,8 @@ def resume(request: Request, background_tasks: BackgroundTasks):
     )
 
 
-# UPLOAD ROUTE
-@router.get("/interview", response_class=HTMLResponse)
-def interview(request: Request, background_tasks: BackgroundTasks, db_conn = Depends(db.get_db_dep)):
+@router.api_route("/interview", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def interview(request: Request, background_tasks: BackgroundTasks):
     background_tasks.add_task(log_event, "page_view", "interview_page", metadata={"path": "/interview"})
     shared_practice = request.query_params.get("practice") == "1"
     req_sid = (request.query_params.get("session_id") or "").strip()
@@ -807,31 +830,32 @@ def interview(request: Request, background_tasks: BackgroundTasks, db_conn = Dep
         return templates.TemplateResponse(request=request, name="interview.html", context=payload)
     if session_id_val:
         import json
-        cur = db_conn.cursor()
-        db.execute(
-            cur,
-            "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json "
-            "FROM interview_sessions WHERE session_id=? AND user_email=?",
-            (session_id_val, user_email),
-        )
-        row = cur.fetchone()
-        if not row:
+        with closing(db.get_conn()) as db_conn:
+            cur = db_conn.cursor()
             db.execute(
                 cur,
-                "SELECT session_id, topic, finished FROM interview_sessions "
-                "WHERE user_email=? ORDER BY created_at DESC, session_id DESC LIMIT 5",
-                (user_email,),
+                "SELECT qa_history_json, config_json, finished, overall_score, hiring_result_json "
+                "FROM interview_sessions WHERE session_id=? AND user_email=?",
+                (session_id_val, user_email),
             )
-            saved_interviews = [
-                {"url": "/interview?" + urlencode({"session_id": sid}), "topic": topic, "finished": bool(finished)}
-                for sid, topic, finished in cur.fetchall()
-            ]
-            payload.update(questions=[], interview_id="", config={}, interview_unavailable=True,
-                           saved_interviews=saved_interviews)
-            return templates.TemplateResponse(
-                request=request, name="interview.html", context=payload, status_code=404,
-                headers={"Cache-Control": "no-store"},
-            )
+            row = cur.fetchone()
+            if not row:
+                db.execute(
+                    cur,
+                    "SELECT session_id, topic, finished FROM interview_sessions "
+                    "WHERE user_email=? ORDER BY created_at DESC, session_id DESC LIMIT 5",
+                    (user_email,),
+                )
+                saved_interviews = [
+                    {"url": "/interview?" + urlencode({"session_id": sid}), "topic": topic, "finished": bool(finished)}
+                    for sid, topic, finished in cur.fetchall()
+                ]
+                payload.update(questions=[], interview_id="", config={}, interview_unavailable=True,
+                               saved_interviews=saved_interviews)
+                return templates.TemplateResponse(
+                    request=request, name="interview.html", context=payload, status_code=404,
+                    headers={"Cache-Control": "no-store"},
+                )
         if req_sid and req_sid != request.session.get("interview_id"):
             payload.update(questions=["Loaded"], config={}, finished=False, final_score=None, hiring_result=None)
         if row:
@@ -970,6 +994,7 @@ def coding_problem_detail(request: Request, problem_id: str):
         name="coding_problem_detail.html",
         context={
             "problem": problem, "related_problems": related, "tracks": tracks,
+            "search_title": SEARCH_TITLES.get(problem_id),
             "hint": HINTS.get(problem_id), "walkthrough": WALKTHROUGHS.get(problem_id),
         },
     )

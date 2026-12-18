@@ -1,5 +1,19 @@
 """Public study notes keyed by the stable IDs from the coding catalog."""
 
+from .worked_examples import WORKED_EXAMPLES
+
+# Titles for common search phrasings that differ from the exercise names.
+SEARCH_TITLES = {
+    "reorganize-string": "Reorganize String – Check if a Rearrangement Is Possible",
+    "task-scheduler": "Task Scheduler – Task Scheduling Problem with Cooldowns",
+    "house-robber": "House Robber – Dynamic Programming Step by Step",
+    "kth-smallest-in-bst": "Kth Smallest Element in a BST – Inorder Example",
+    "longest-palindromic-substring": "Longest Palindromic Substring – Center Expansion",
+    "two-sum-indices": "Two Sum – Find Both Indices with a Hash Map",
+    "interleaving-string": "Interleaving String – Dynamic Programming Example",
+    "implement-trie-ops": "Implement a Trie – Insert, Search and Prefix Examples",
+}
+
 PRACTICE_PATHS = {
     "Array scans": ("move-zeroes", "best-time-buy-sell-stock", "find-peak-element"),
     "Hash maps and sets": ("two-sum-indices", "subarray-sum-equals-k", "longest-consecutive-sequence"),
@@ -215,6 +229,7 @@ HINTS = {
 
 # Keep longer examples separate so readers can reveal a hint without seeing the answer.
 WALKTHROUGHS = {
+    **WORKED_EXAMPLES,
     "merge-two-sorted": {
         "method": "Merge two sorted arrays with one pointer per array",
         "example": "Start with 1 3 5 and 2 4 6. Compare 1 with 2 and write 1. Only the first pointer moves, so the next comparison is 3 against 2. Write 2, then 3, then 4 and 5. The first array is empty. Copy the remaining 6 to get 1 2 3 4 5 6.",

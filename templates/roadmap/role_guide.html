@@ -1,0 +1,84 @@
+{% extends "layout.html" %}
+{% block title %}{{ heading }}{% if not resume_guide %} and Answers{% endif %} | ResuMate{% endblock %}
+{% block meta_desc %}{{ description }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="/static/roadmaps.css?v=3">
+{% endblock %}
+{% block extra_schema %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": heading,
+  "description": description,
+  "mainEntityOfPage": self.canonical() | trim,
+  "isPartOf": PUBLIC_BASE_URL ~ "/roadmap/" ~ track.slug,
+  "author": {"@type": "Organization", "name": "ResuMate", "url": PUBLIC_BASE_URL ~ "/"},
+  "inLanguage": "en"
+} | tojson }}
+</script>
+{% endblock %}
+{% block content %}
+{% from "_roadmap_ui.html" import icon %}
+{% set path = '/roadmap/' ~ track.slug %}
+<article class="roadmaps rm-guide">
+  <nav class="rm-breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a> {{ icon('next', 14) }}
+    <a href="/roadmap">Roadmaps</a> {{ icon('next', 14) }}
+    <a href="{{ path }}">{{ track.role_name }}</a> {{ icon('next', 14) }}
+    <span aria-current="page">{{ 'Resume examples' if resume_guide else 'Interview questions' }}</span>
+  </nav>
+  <header class="rm-heading">
+    <div>
+      <h1>{{ heading }}</h1>
+      <p>{{ guide.focus if resume_guide else description }}</p>
+    </div>
+  </header>
+  {% if resume_guide %}
+  <section class="rm-overview">
+    <h2>Before and after</h2>
+    <p>These examples use a fictional project. Replace the details with work you did and results you can verify.</p>
+    {% for before, after, evidence in guide.examples %}
+    <div class="rm-phase-card" id="example-{{ loop.index }}">
+      <span class="rm-label">Before</span>
+      <h3>{{ before }}</h3>
+      <p><strong>After</strong> · {{ after }}</p>
+      <p><strong>Evidence to keep</strong> · {{ evidence }}</p>
+    </div>
+    {% endfor %}
+  </section>
+  <section class="rm-overview">
+    <h2>Which skills belong on your resume?</h2>
+    <p>{{ guide.skills }}</p>
+  </section>
+  {% else %}
+  <section class="rm-overview">
+    <h2>Questions and sample answers</h2>
+    <p>Give your own answer first. Compare your assumptions and checks with the example, then try the follow-up aloud.</p>
+    {% for question, answer, followup in guide.questions %}
+    <div class="rm-phase-card" id="question-{{ loop.index }}">
+      <span class="rm-label">Question {{ loop.index }}</span>
+      <h3>{{ question }}</h3>
+      <p>{{ answer }}</p>
+      <p><strong>Follow-up</strong> · {{ followup }}</p>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section class="rm-project">
+    <span class="rm-label">Portfolio exercise</span>
+    <h2>{{ track.project.title }}</h2>
+    <p>{{ track.project.exercise }}</p>
+    <div class="rm-related">
+      <a class="rm-btn" href="{{ path }}#portfolio-project">Check your project</a>
+      {% if resume_guide %}
+      <a class="rm-btn" href="{{ path }}/interview-questions">Interview questions</a>
+      <a class="rm-btn primary" href="/resume">Review your resume</a>
+      {% else %}
+      <a class="rm-btn" href="{{ path }}/resume-examples">Resume examples</a>
+      <a class="rm-btn primary" href="/interview">Practice a mock interview</a>
+      {% endif %}
+    </div>
+  </section>
+</article>
+{% endblock %}

@@ -11,6 +11,7 @@ import json
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import lru_cache
 from typing import Any, Optional
 
 _log = logging.getLogger(__name__)
@@ -946,12 +947,16 @@ def _build_structured_cards(
     return structured_cards
 
 
+@lru_cache(maxsize=1)
+def _bundled_names() -> tuple[str, ...]:
+    """The shipped decks are immutable for the lifetime of a deployment."""
+    names = (deck["tech"] for path in DECKS_DIR.glob("*.json")
+             if (deck := load_deck(path.stem)) and deck.get("cards"))
+    return tuple(sorted(names, key=str.casefold))
+
+
 def bundled_cheatsheet_names() -> list[str]:
-    return sorted(
-        (deck["tech"] for path in DECKS_DIR.glob("*.json")
-         if (deck := load_deck(path.stem)) and deck.get("cards")),
-        key=str.casefold,
-    )
+    return list(_bundled_names())
 
 
 def has_bundled_cheatsheet(tech_name: str) -> bool:

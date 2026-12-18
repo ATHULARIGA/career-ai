@@ -4,6 +4,9 @@
 {% block og_title %}AI Mock Interview Practice & Behavioral Simulator | ResuMate{% endblock %}
 {% block og_desc %}Practice realistic back-and-forth mock interview rounds with real-time feedback and scoring.{% endblock %}
 {% block extra_head %}
+{% for script in ('store', 'api', 'ui') %}
+<link rel="preload" as="script" href="/static/js/{{ script }}.js">
+{% endfor %}
 <link rel="stylesheet" href="/static/mock-interview.css?v=3">
 <link rel="stylesheet" href="/static/interview-cheatsheet.css?v=3">
 {% endblock %}

@@ -1,0 +1,130 @@
+"""Regression checks for public learning content and the guest interview path."""
+
+import json
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+from starlette.requests import Request
+
+from core import helpers
+from core.config import PUBLIC_BASE_URL
+from main import app
+from services.coding.coding_platform import DEFAULT_PROBLEMS
+from services.coding.practice_guides import SEARCH_TITLES, WALKTHROUGHS
+from services.interview import cheatsheet_generator
+from services.roadmap.roadmap_tracks import get_all_tracks
+from services.roadmap.role_guides import ROLE_GUIDES
+
+
+def test_every_public_problem_has_a_distinct_explanation():
+    assert WALKTHROUGHS.keys() == {problem["id"] for problem in DEFAULT_PROBLEMS}
+    for field in ("method", "example", "check", "cost"):
+        values = [entry[field].strip() for entry in WALKTHROUGHS.values()]
+        assert all(values)
+        assert len(set(values)) == len(values), field
+
+
+def test_search_titles_leave_problem_headings_and_sharing_consistent():
+    client = TestClient(app)
+    names = {p["id"]: p["title"] for p in DEFAULT_PROBLEMS}
+    for key, title in SEARCH_TITLES.items():
+        page = BeautifulSoup(client.get("/coding/problems/" + key).text, "html.parser")
+        assert page.title.get_text(strip=True) == title + " | ResuMate"
+        assert page.select_one('meta[property="og:title"]')["content"] == page.title.text
+        assert page.h1.get_text(strip=True) == names[key]
+
+
+def test_all_role_guides_have_real_examples_links_and_matching_schema():
+    client = TestClient(app, follow_redirects=False)
+    paths = [
+        urlsplit(loc.text).path
+        for loc in ElementTree.fromstring(client.get("/sitemap.xml").content).findall(".//{*}loc")
+    ]
+    assert len(paths) == len(set(paths))
+    assert ROLE_GUIDES.keys() == {t["slug"] for t in get_all_tracks()}
+    seen_titles, seen_descriptions = set(), set()
+    reference = client.get("/llms-full.txt").text
+    for slug, guide in ROLE_GUIDES.items():
+        parent = "/roadmap/" + slug
+        roadmap = client.get(parent).text
+        resume, interview = parent + "/resume-examples", parent + "/interview-questions"
+        for path, sibling, items in ((resume, interview, "examples"), (interview, resume, "questions")):
+            assert path in paths
+            assert f'href="{path}"' in roadmap
+            assert PUBLIC_BASE_URL + path in reference
+            assert client.head(path).status_code == 200
+            response = client.get(path + "?utm_source=verification")
+            assert response.status_code == 200
+            page = BeautifulSoup(response.text, "html.parser")
+            assert len(page.select("h1")) == 1
+            assert page.select_one('link[rel="canonical"]')["href"] == PUBLIC_BASE_URL + path
+            assert page.select_one(f'article a[href="{sibling}"]')
+            assert page.select_one(f'article a[href="{parent}#portfolio-project"]')
+            assert len(guide[items]) >= (2 if items == "examples" else 3)
+            cards = page.select("article .rm-phase-card")
+            assert len(cards) == len(guide[items])
+            for card, parts in zip(cards, guide[items]):
+                assert len(parts) == 3
+                assert all(part and part in card.get_text() for part in parts)
+            schemas = [json.loads(s.string) for s in page.select('script[type="application/ld+json"]')]
+            article = next(s for s in schemas if s.get("@type") == "TechArticle")
+            assert article["headline"] == page.h1.get_text(strip=True)
+            assert article["description"] == page.select_one('meta[name="description"]')["content"]
+            assert article["mainEntityOfPage"] == PUBLIC_BASE_URL + path
+            assert article["isPartOf"] == PUBLIC_BASE_URL + parent
+            crumbs = next(s["itemListElement"] for s in schemas if s.get("@type") == "BreadcrumbList")
+            assert [c["item"] for c in crumbs] == [
+                PUBLIC_BASE_URL + suffix for suffix in ("/", "/roadmap", parent, path)
+            ]
+            assert page.title.text not in seen_titles
+            assert article["description"] not in seen_descriptions
+            seen_titles.add(page.title.text)
+            seen_descriptions.add(article["description"])
+
+
+def test_unknown_role_and_section_do_not_create_duplicate_pages():
+    client = TestClient(app, follow_redirects=False)
+    for url in (
+        "/roadmap/not-a-role/resume-examples",
+        "/roadmap/python-developer/other",
+        "/roadmap/DATA-ANALYST/interview-questions",
+    ):
+        assert client.get(url).status_code == 404
+
+
+def test_guest_interview_skips_resume_lookups_and_keeps_progress_private(monkeypatch):
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Guest page should not read, seed or parse a saved resume")
+
+    monkeypatch.setattr(helpers, "get_selectable_resumes_for_user", unexpected)
+    monkeypatch.setattr(helpers, "resolve_resume_context", unexpected)
+    monkeypatch.setattr(cheatsheet_generator, "extract_technologies_from_resume", unexpected)
+    first = Request({"type": "http", "session": {"revised_fastapi": [2]}})
+    payload = helpers.interview_context_payload(first)
+    assert payload["active_technology"] == "FastAPI"
+    assert payload["initial_cheatsheet"]["revised_indices"] == [2]
+    assert "Sample Candidate" in payload["selectable_resumes"][0]["title"]
+    assert payload["default_setup"]["role"] == ""
+    payload["resume_technologies"].clear()
+    second = helpers.interview_context_payload(Request({"type": "http", "session": {}}))
+    assert second["initial_cheatsheet"]["revised_indices"] == []
+    assert "FastAPI" in second["resume_technologies"]
+    assert "selected_resume_id" not in first.session
+
+
+def test_uploaded_session_keeps_its_resume_selection():
+    session = {
+        "interview_uploaded_resume": {
+            "id": "uploaded_demo",
+            "title": "Custom CV",
+            "text": "SQL analyst",
+            "target_role": "Data Analyst",
+        }
+    }
+    payload = helpers.interview_context_payload(Request({"type": "http", "session": session}))
+    assert payload["selected_resume_id"] == "uploaded_demo"
+    assert payload["target_role"] == "Data Analyst"
+    assert payload["has_resume"]
+    assert payload["active_technology"] == "FastAPI"

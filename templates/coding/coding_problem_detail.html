@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% set summary = (walkthrough and walkthrough.summary) or hint or problem.description %}
-{% block title %}{{ problem.title }} – {{ (walkthrough and walkthrough.technique) or ('Walkthrough' if walkthrough else 'Practice') }} & Examples | ResuMate{% endblock %}
+{% block title %}{% if search_title %}{{ search_title }}{% else %}{{ problem.title }} – {{ (walkthrough and walkthrough.technique) or ('Walkthrough' if walkthrough else 'Practice') }} & Examples{% endif %} | ResuMate{% endblock %}
 {% block meta_desc %}{{ summary }}{% endblock %}
 {% block extra_schema %}
 <script type="application/ld+json">

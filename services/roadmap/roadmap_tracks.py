@@ -3,6 +3,8 @@ Programmatic SEO Roadmap Tracks Data
 Curated, high-intent career tracks designed for search engine indexing and user conversion.
 """
 
+from .project_tracks import PROJECT_TRACKS
+
 TRACKS_DATA = {
     "python-developer": {
         "slug": "python-developer",
@@ -20,7 +22,7 @@ TRACKS_DATA = {
             "problems": ["two-sum-indices", "longest-consecutive-sequence", "lru-cache-ops", "coin-change-min"],
         },
         "h1_title": "Python Developer Roadmap 2026",
-        "seo_title": "Python Developer Roadmap 2026 & FastAPI Project | ResuMate",
+        "seo_title": "Python Developer Roadmap – FastAPI Project | ResuMate",
         "meta_desc": "Learn Python, SQL and backend design. Build a FastAPI order endpoint and test retries, duplicate requests and concurrent writes for your portfolio.",
         "tagline": "Master modern Python 3.12+, high-performance async APIs, database optimization, and cloud-native backend architectures.",
         "avg_salary": "₹12,00,000 – ₹26,00,000 / yr",
@@ -215,7 +217,7 @@ TRACKS_DATA = {
             "problems": ["longest-common-prefix", "implement-trie-ops", "longest-palindromic-substring", "valid-parentheses"],
         },
         "h1_title": "React & Frontend Engineer Roadmap 2026",
-        "seo_title": "Frontend Developer Roadmap 2026 & React Project | ResuMate",
+        "seo_title": "Frontend Developer Roadmap – React Project | ResuMate",
         "meta_desc": "Follow a React and TypeScript learning path. Build an accessible autocomplete component and test keyboard navigation, stale responses and error messages.",
         "tagline": "Build fast, accessible, and reactive web applications with React 19, Next.js, TypeScript, and state-of-the-art styling.",
         "avg_salary": "₹10,00,000 – ₹24,00,000 / yr",
@@ -367,7 +369,7 @@ TRACKS_DATA = {
             "problems": ["sliding-window-maximum", "find-median-data-stream", "top-k-frequent-elements", "subarray-sum-equals-k"],
         },
         "h1_title": "Data Scientist Roadmap 2026",
-        "seo_title": "Data Scientist Roadmap 2026 & Forecasting Project | ResuMate",
+        "seo_title": "AI Data Scientist Roadmap – Forecasting Project | ResuMate",
         "meta_desc": "Study statistics, SQL and Python, then test a demand forecast against a weekly baseline. Calculate forecast error and check your data for leakage.",
         "tagline": "Turn messy enterprise data into high-accuracy predictive models, statistical insights, and business value.",
         "avg_salary": "₹14,00,000 – ₹30,00,000 / yr",
@@ -513,7 +515,7 @@ TRACKS_DATA = {
             "problems": ["task-scheduler", "course-schedule", "network-delay-time", "course-schedule-ii"],
         },
         "h1_title": "DevOps & Cloud Engineer Roadmap 2026",
-        "seo_title": "Cloud & DevOps Engineer Roadmap 2026 | ResuMate",
+        "seo_title": "Cloud DevOps Engineer Roadmap – Deployment Project | ResuMate",
         "meta_desc": "Learn Linux, Docker, Kubernetes and CI/CD. Rehearse a failed rollout locally, verify readiness checks and measure recovery time for a DevOps portfolio.",
         "tagline": "Automate infrastructure, build zero-downtime deployment pipelines, and ensure 99.99% system reliability.",
         "avg_salary": "₹14,00,000 – ₹32,00,000 / yr",
@@ -637,7 +639,8 @@ TRACKS_DATA = {
                 }
             ]
         }
-    }
+    },
+    **PROJECT_TRACKS,
 }
 
 

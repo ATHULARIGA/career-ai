@@ -401,22 +401,30 @@ def interview_context_payload(request: Request, **extra):
     memory = get_user_memory(user_email)
     config = request.session.get("interview_config", {}) or {}
 
-    from core.database import get_user_cheatsheets
+    from core.database import DEFAULT_SAMPLE_RESUME, DEFAULT_SAMPLE_ROLE, DEFAULT_SAMPLE_TITLE, get_user_cheatsheets
     from services.interview.cheatsheet_generator import (
         bundled_cheatsheet_names,
         extract_technologies_from_resume,
         get_cheatsheet_for_technology,
     )
 
-    selectable_resumes = get_selectable_resumes_for_user(user_email, request)
-    available_ids = [r["id"] for r in selectable_resumes]
-
-    selected_resume_id = request.session.get("selected_resume_id", "")
-    if selected_resume_id not in available_ids:
-        selected_resume_id = available_ids[0] if available_ids else "latest"
-    request.session["selected_resume_id"] = selected_resume_id
-
-    resume_report, resume_text, target_role = resolve_resume_context(selected_resume_id, user_email, request)
+    # A public page view only displays the built-in sample label. Seeding a
+    # saved resume and loading its LaTeX here would do work for every crawler.
+    if not user_email and not request.session.get("interview_uploaded_resume"):
+        selected_resume_id = "sample"
+        selectable_resumes = [{
+            "id": selected_resume_id, "title": DEFAULT_SAMPLE_TITLE,
+            "target_role": DEFAULT_SAMPLE_ROLE, "source": "sample", "raw_id": 0,
+        }]
+        resume_report, resume_text, target_role = {}, DEFAULT_SAMPLE_RESUME, DEFAULT_SAMPLE_ROLE
+    else:
+        selectable_resumes = get_selectable_resumes_for_user(user_email, request)
+        available_ids = [r["id"] for r in selectable_resumes]
+        selected_resume_id = request.session.get("selected_resume_id", "")
+        if selected_resume_id not in available_ids:
+            selected_resume_id = available_ids[0] if available_ids else "latest"
+        request.session["selected_resume_id"] = selected_resume_id
+        resume_report, resume_text, target_role = resolve_resume_context(selected_resume_id, user_email, request)
 
     default_setup = {
         "topic": memory.get("focus_area", "") or "Python",
@@ -424,15 +432,16 @@ def interview_context_payload(request: Request, **extra):
         "company": memory.get("target_company", ""),
     }
 
-    resume_techs = extract_technologies_from_resume(resume_text, resume_report)
-    saved_custom = get_user_cheatsheets(user_email) if user_email else request.session.get("session_custom_cheatsheets", [])
-    custom_tech_names = [
-        c["tech_name"] for c in saved_custom
-        if isinstance(c, dict) and c.get("is_custom") and c.get("tech_name") and c["tech_name"] not in resume_techs
-    ]
-
-    initial_tech = resume_techs[0] if resume_techs else "FastAPI"
-    if not user_email:
+    if user_email:
+        resume_techs = extract_technologies_from_resume(resume_text, resume_report)
+        saved_custom = get_user_cheatsheets(user_email)
+        custom_tech_names = [
+            c["tech_name"] for c in saved_custom
+            if isinstance(c, dict) and c.get("is_custom") and c.get("tech_name") and c["tech_name"] not in resume_techs
+        ]
+        initial_tech = resume_techs[0] if resume_techs else "FastAPI"
+    else:
+        saved_custom = request.session.get("session_custom_cheatsheets", [])
         resume_techs = bundled_cheatsheet_names()
         initial_tech = "FastAPI"
         custom_tech_names = []
