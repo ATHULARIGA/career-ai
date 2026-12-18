@@ -9473,7 +9473,7 @@ html.theme-dark .theme-toggle {
 }
 .pr-header .rr-eyebrow {
   margin: 0;
-  color: #b91c1c;
+  color: #93171c;
 }
 .theme-dark .pr-header .rr-eyebrow {
   color: var(--brand-accent, #ff4b4b) !important;
@@ -9814,7 +9814,7 @@ html.theme-dark .theme-toggle {
   color: #b8b5b0;
 }
 .pr-kicker-accent {
-  color: #b91c1c;
+  color: #93171c;
 }
 .theme-dark .pr-kicker-accent {
   color: #ff6b6b !important;
@@ -9840,7 +9840,7 @@ html.theme-dark .theme-toggle {
 }
 .pr-tier-tag-accent {
   background: #fee2e2;
-  color: #991b1b;
+  color: #7a1116;
   border: 1px solid #fecaca;
 }
 .theme-dark .pr-tier-tag-accent {
@@ -9850,7 +9850,7 @@ html.theme-dark .theme-toggle {
 }
 .pr-tier-tag-active {
   background: #d1fae5;
-  color: #065f46;
+  color: #044e39;
   border: 1px solid #6ee7b7;
 }
 .theme-dark .pr-tier-tag-active {
