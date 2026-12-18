@@ -12,10 +12,10 @@
     --preview-bg: #e9e6e1;
     --paper-edge: #c5b7ac;
     --paper-back: #f5dfd3;
-    --review-red: var(--brand-accent, #ff4b4b);
-    --review-red-hover: color-mix(in srgb, var(--review-red), white 10%);
-    --on-red: #1a1918;
-    --accent: #b52126; /* Darker red for small text on light surfaces. */
+    --review-red: #93171c;
+    --review-red-hover: #7a1116;
+    --on-red: #ffffff;
+    --accent: #93171c; /* WCAG AAA crimson for small text and CTA controls on light surfaces. */
     --ring: var(--review-red);
     --shadow: 0 10px 40px #35240b08, 0 2px 5px #35240b04;
     color: var(--ink);
@@ -37,6 +37,9 @@
     --preview-bg: #181716;
     --paper-edge: #685750;
     --paper-back: #bd8170;
+    --review-red: var(--brand-accent, #ff4b4b);
+    --review-red-hover: color-mix(in srgb, var(--review-red), white 10%);
+    --on-red: #1a1918;
     --accent: var(--review-red);
     --shadow: 0 12px 36px #0002;
 }

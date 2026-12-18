@@ -1,14 +1,14 @@
 /* The problem library, walkthroughs and editors use the interview palette. */
 #main-content {
   --canvas:#f7f6f3; --paper:#fff; --ink:#201f1e; --muted:#4e4a46; --line:#e1ded9; --control:#cfcac4;
-  --inset:#f5f4f1; --tint:#fff3f3; --red:var(--brand-accent,#ff4b4b); --accent:#93171c;
+  --inset:#f5f4f1; --tint:#fff3f3; --red:#93171c; --accent:#93171c;
   --good:#045738; --mid:#6e3f00; --bad:#93171c; --mono:'IBM Plex Mono',monospace;
   --shadow:0 3px 8px #35240b05; --gap:clamp(16px,1.6vw,22px);
   background:var(--canvas); color:var(--ink); color-scheme:light;
 }
 .theme-dark #main-content {
   --canvas:#1c1b1a; --paper:#262524; --ink:#fbf9f6; --muted:#bbb6af; --line:#403e3b; --control:#5c5854;
-  --inset:#1f1e1d; --tint:#342424; --accent:var(--red); --good:#63d7ab; --mid:#f2b95c; --bad:#ff837c;
+  --inset:#1f1e1d; --tint:#342424; --red:var(--brand-accent,#ff4b4b); --accent:var(--red); --good:#63d7ab; --mid:#f2b95c; --bad:#ff837c;
   --shadow:0 4px 18px #0001; color-scheme:dark;
 }
 @media(min-width:901px) and (max-width:1400px) {
@@ -55,8 +55,10 @@
   color:var(--ink) !important; text-transform:none; min-height:40px; padding:9px 15px; width:auto; box-shadow:none;
 }
 .practice :is(.practice-btn,.btn-secondary,.rr-submit):hover { background:var(--inset) !important; border-color:var(--muted) !important }
-.practice :is(.practice-btn.primary,.rr-submit) { background:var(--red) !important; border-color:var(--red) !important; color:#1a1918 !important }
-.practice :is(.practice-btn.primary,.rr-submit):hover { background:#ff6969 !important; border-color:#ff6969 !important }
+.practice :is(.practice-btn.primary,.rr-submit) { background:var(--red) !important; border-color:var(--red) !important; color:#ffffff !important }
+.practice :is(.practice-btn.primary,.rr-submit):hover { background:#7a1116 !important; border-color:#7a1116 !important }
+.theme-dark .practice :is(.practice-btn.primary,.rr-submit) { color:#1a1918 !important }
+.theme-dark .practice :is(.practice-btn.primary,.rr-submit):hover { background:#ff6969 !important; border-color:#ff6969 !important }
 .cp-heading, .cp-heading-actions { display:flex; justify-content:space-between; align-items:center; gap:12px }
 .cp-heading { margin-bottom:24px }
 .cp-heading-actions .practice-btn { min-height:44px }

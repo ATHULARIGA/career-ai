@@ -9,8 +9,8 @@
   --field-border: #89837d;
   --inset: #f5f4f1;
   --tint: #fff6f6;
-  --iv-red: var(--brand-accent, #ff4b4b);
-  --on-red: #1a1918;
+  --iv-red: #93171c;
+  --on-red: #ffffff;
   --accent: #93171c;
   --shadow: 0 10px 40px #35240b08, 0 2px 5px #35240b04;
   --mono: 'IBM Plex Mono', monospace;
@@ -27,6 +27,8 @@
   --control: #595551;
   --field-border: #87817a;
   --inset: #1f1e1d;
+  --iv-red: var(--brand-accent, #ff4b4b);
+  --on-red: #1a1918;
   --tint: #2d2222;
   --accent: var(--iv-red);
   --shadow: 0 12px 36px #0002;
@@ -128,6 +130,9 @@
   font-weight: 700;
 }
 #viewSimulator .iv-primary:hover:not(:disabled), #ivChat [role="alert"] button:hover {
+  background: #7a1116;
+}
+.theme-dark #viewSimulator .iv-primary:hover:not(:disabled), .theme-dark #ivChat [role="alert"] button:hover {
   background: color-mix(in srgb, var(--iv-red), white 10%);
 }
 .iv-primary span, .iv-organizer a span { font-size: 1.3em; line-height: 1; }
