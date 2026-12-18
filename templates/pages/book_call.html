@@ -42,7 +42,10 @@
   color: #93908d;
 }
 .bc-step-num {
-  color: #ff4b4b;
+  color: #93171c;
+}
+.theme-dark .bc-step-num {
+  color: #ff6b6b;
 }
 .bc-section-block + .bc-section-block {
   margin-top: 20px;
@@ -107,9 +110,12 @@
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: 0.76rem;
   font-weight: 700;
-  color: #ff4b4b;
+  color: #93171c;
   padding-top: 2px;
   flex-shrink: 0;
+}
+.theme-dark .bc-agenda-num {
+  color: #ff6b6b;
 }
 .bc-agenda-title {
   font-size: 0.92rem;
@@ -293,7 +299,7 @@
               <input id="outcome" name="outcome" value="{{ prefill.outcome if prefill else '' }}" placeholder="e.g. Improve system design answers" required>
             </div>
           </div>
-          <div class="bc-chip-row" aria-label="Quick outcome suggestions">
+          <div class="bc-chip-row" role="group" aria-label="Quick outcome suggestions">
             <button type="button" class="bc-quick-pill" onclick="pickOutcome(this, 'Mock technical interview &amp; live feedback')">Mock Interview</button>
             <button type="button" class="bc-quick-pill" onclick="pickOutcome(this, 'System design &amp; architecture deep-dive')">System Design</button>
             <button type="button" class="bc-quick-pill" onclick="pickOutcome(this, 'Resume &amp; portfolio critique')">Portfolio Review</button>
@@ -309,7 +315,7 @@
               <span id="bcTzLabel" style="font-size:0.76rem; font-family:'IBM Plex Mono', monospace; color:var(--ui-text-muted);"></span>
             </div>
             <input id="datetime" type="datetime-local" name="datetime" required>
-            <div class="bc-chip-row" aria-label="Quick time slot suggestions">
+            <div class="bc-chip-row" role="group" aria-label="Quick time slot suggestions">
               <button type="button" class="bc-quick-pill" onclick="pickSlot(this, 1, 10)">Tomorrow 10:00 AM</button>
               <button type="button" class="bc-quick-pill" onclick="pickSlot(this, 1, 16)">Tomorrow 4:00 PM</button>
               <button type="button" class="bc-quick-pill" onclick="pickSlot(this, 2, 11)">In 2 Days 11:00 AM</button>

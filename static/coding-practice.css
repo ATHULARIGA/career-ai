@@ -1,7 +1,7 @@
 /* The problem library, walkthroughs and editors use the interview palette. */
 #main-content {
-  --canvas:#f7f6f3; --paper:#fff; --ink:#201f1e; --muted:#66625e; --line:#e1ded9; --control:#cfcac4;
-  --inset:#f5f4f1; --tint:#fff3f3; --red:var(--brand-accent,#ff4b4b); --accent:#b52126;
+  --canvas:#f7f6f3; --paper:#fff; --ink:#201f1e; --muted:#4e4a46; --line:#e1ded9; --control:#cfcac4;
+  --inset:#f5f4f1; --tint:#fff3f3; --red:var(--brand-accent,#ff4b4b); --accent:#93171c;
   --good:#08744d; --mid:#905700; --bad:#bc292e; --mono:'IBM Plex Mono',monospace;
   --shadow:0 3px 8px #35240b05; --gap:clamp(16px,1.6vw,22px);
   background:var(--canvas); color:var(--ink); color-scheme:light;

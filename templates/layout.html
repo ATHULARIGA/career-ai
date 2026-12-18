@@ -216,14 +216,14 @@
 
     <div class="nav-links" id="navLinks">
       {% set p = request.url.path %}
-      <a href="/resume" class="{{ 'nav-active' if p.startswith('/resume') or p == '/review' else '' }}" {{ 'aria-current="page"' if p.startswith('/resume') or p == '/review' else '' }}>Resume Review</a>
-      <a href="{{ '/interview/new' if request.session.get('user_email') else '/interview' }}" class="{{ 'nav-active' if p.startswith('/interview') else '' }}" {{ 'aria-current="page"' if p.startswith('/interview') else '' }}>Mock Interview</a>
-      <a href="/coding/problems" class="{{ 'nav-active' if p.startswith('/coding') else '' }}" {{ 'aria-current="page"' if p.startswith('/coding') else '' }}>Coding Practice</a>
-      <a href="/roadmap" class="{{ 'nav-active' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}" {{ 'aria-current="page"' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}>Career Roadmaps</a>
-      <a href="/book-call" class="{{ 'nav-active' if p.startswith('/book-call') else '' }}" {{ 'aria-current="page"' if p.startswith('/book-call') else '' }}>Mentorship</a>
+      <a href="/resume" class="{{ 'nav-active' if p.startswith('/resume') or p == '/review' else '' }}" {% if p.startswith('/resume') or p == '/review' %}aria-current="page"{% endif %}>Resume Review</a>
+      <a href="{{ '/interview/new' if request.session.get('user_email') else '/interview' }}" class="{{ 'nav-active' if p.startswith('/interview') else '' }}" {% if p.startswith('/interview') %}aria-current="page"{% endif %}>Mock Interview</a>
+      <a href="/coding/problems" class="{{ 'nav-active' if p.startswith('/coding') else '' }}" {% if p.startswith('/coding') %}aria-current="page"{% endif %}>Coding Practice</a>
+      <a href="/roadmap" class="{{ 'nav-active' if p.startswith('/roadmap') or p.startswith('/career-map') else '' }}" {% if p.startswith('/roadmap') or p.startswith('/career-map') %}aria-current="page"{% endif %}>Career Roadmaps</a>
+      <a href="/book-call" class="{{ 'nav-active' if p.startswith('/book-call') else '' }}" {% if p.startswith('/book-call') %}aria-current="page"{% endif %}>Mentorship</a>
       {% set admin_session = request.session.get("admin") %}
       {% if not admin_session and request.session.get("user_role") != "admin" %}
-      <a href="/pricing" class="{{ 'nav-active' if p.startswith('/pricing') else '' }}" {{ 'aria-current="page"' if p.startswith('/pricing') else '' }}>Pricing</a>
+      <a href="/pricing" class="{{ 'nav-active' if p.startswith('/pricing') else '' }}" {% if p.startswith('/pricing') %}aria-current="page"{% endif %}>Pricing</a>
       {% endif %}
       {% if admin_session %}
       <a href="/admin">Admin Dashboard</a>
@@ -233,7 +233,7 @@
       <span class="nav-user">Hi, {{ request.session.get("user_name", "User") }}</span>
       {% endif %}
       {% if not request.session.get("admin") and request.session.get("user_role") != "admin" %}
-      {% if not google_account %}<a href="/account" class="{{ 'nav-active' if p.startswith('/account') else '' }}" {{ 'aria-current="page"' if p.startswith('/account') else '' }}>Account</a>{% endif %}
+      {% if not google_account %}<a href="/account" class="{{ 'nav-active' if p.startswith('/account') else '' }}" {% if p.startswith('/account') %}aria-current="page"{% endif %}>Account</a>{% endif %}
       {% endif %}
       {% if not google_account %}<a href="/logout">Logout</a>{% endif %}
       {% if request.session.get("staff_password_verified") or request.session.get("user_id") == -1 %}

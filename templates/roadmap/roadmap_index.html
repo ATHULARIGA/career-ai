@@ -59,7 +59,7 @@
         </div>
       </header>
       <p>{{ track.tagline }}</p>
-      <div class="rm-tools" aria-label="Key tools">
+      <div class="rm-tools" role="group" aria-label="Key tools">
         {% for tool in ns.tools[:4] %}<span>{{ tool }}</span>{% endfor %}
       </div>
       <dl class="rm-stats-grid">
@@ -72,7 +72,7 @@
       </a>
       {% endif %}
       <div class="rm-card-footer">
-        <a href="/roadmap/{{ track.slug }}" class="rm-link" aria-label="Explore {{ track.role_name }} roadmap">Explore roadmap {{ icon('arrow') }}</a>
+        <a href="/roadmap/{{ track.slug }}" class="rm-link" aria-label="Explore roadmap: {{ track.role_name }}">Explore roadmap {{ icon('arrow') }}</a>
         <a href="/resume?target_role={{ track.role_name | urlencode }}" class="rm-btn" aria-label="Audit resume for {{ track.role_name }}">Audit resume</a>
       </div>
     </article>

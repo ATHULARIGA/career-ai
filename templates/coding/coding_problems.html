@@ -71,7 +71,10 @@
 
       <section class="practice-panel cp-library-problems-card" aria-label="Problem list">
         <div class="cp-list-heading">
-          <h2>Problems <span id="cpCountText" role="status" aria-label="{{ visible_count }} problem{{ '' if visible_count == 1 else 's' }} available">{{ visible_count }}</span></h2>
+          <div class="cp-title-group">
+            <h2>Problems</h2>
+            <span id="cpCountText" role="status" aria-label="{{ visible_count }} problem{{ '' if visible_count == 1 else 's' }} available">{{ visible_count }}</span>
+          </div>
           <button type="button" id="cpBeginnerToggle" role="switch" aria-checked="false" onclick="toggleBeginnerMode()" title="Show three problems per page">Beginner mode</button>
           {% if pick_random_id %}
           <a class="cp-random" href="/coding?problem={{ pick_random_id }}" aria-label="Pick Random" title="Pick a random problem">{{ icon('shuffle') }} <span>Pick random</span></a>

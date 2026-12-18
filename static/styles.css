@@ -6,6 +6,14 @@ body {
   line-height: 1.5;
 }
 
+a {
+  color: #0f4c81;
+}
+
+.theme-dark a {
+  color: #93c5fd;
+}
+
 .theme-toggle {
   margin-left: 14px;
   border: 1px solid #d1d5db;

@@ -3,7 +3,7 @@
   --canvas: #f7f6f3;
   --paper: #fff;
   --ink: #201f1e;
-  --muted: #66625e;
+  --muted: #4e4a46;
   --edge: #e1ded9;
   --control: #cfcac4;
   --field-border: #89837d;
@@ -11,7 +11,7 @@
   --tint: #fff6f6;
   --iv-red: var(--brand-accent, #ff4b4b);
   --on-red: #1a1918;
-  --accent: #b52126;
+  --accent: #93171c;
   --shadow: 0 10px 40px #35240b08, 0 2px 5px #35240b04;
   --mono: 'IBM Plex Mono', monospace;
   background: var(--canvas);

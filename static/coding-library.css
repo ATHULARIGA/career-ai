@@ -28,9 +28,9 @@
 #dsaPlaylistGuide details>a { display:inline-block; color:var(--accent); margin-top:10px }
 /* Problem list and filters */
 .cp-catalog .cp-library-problems-card { padding:0; --cols:32px minmax(0,1fr) 100px 96px 78px }
-.cp-list-heading,.cp-list-heading h2,.cp-random,.cp-toolbar-row,.cp-topic-bar,#cpBeginnerToggle,#cpPaginationBar,#cpPaginationBar>div { display:flex; align-items:center; gap:10px }
+.cp-list-heading,.cp-list-heading .cp-title-group,.cp-random,.cp-toolbar-row,.cp-topic-bar,#cpBeginnerToggle,#cpPaginationBar,#cpPaginationBar>div { display:flex; align-items:center; gap:10px }
 .cp-list-heading { padding:18px var(--gap) 15px; gap:18px }
-.cp-list-heading h2 { margin-right:auto }
+.cp-list-heading .cp-title-group { margin-right:auto }
 #cpCountText { color:var(--muted); font-size:13px; font-weight:600; letter-spacing:0; background:var(--inset); border:1px solid var(--line); border-radius:7px; padding:2px 7px }
 #cpBeginnerToggle,.cp-catalog .cp-random { min-height:34px; font-size:13px; font-weight:600; gap:8px }
 #cpBeginnerToggle::before { content:""; background:var(--control); width:29px; height:17px; border-radius:16px }

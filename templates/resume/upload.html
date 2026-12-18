@@ -63,7 +63,11 @@
                         {% endfor %}
                     </div>
 
+                    {% if can_review %}
                     <fieldset id="panelFile" aria-labelledby="btnTabFile" data-motion-panel {% if source != 'file' %}hidden disabled{% endif %}>
+                    {% else %}
+                    <div id="panelFile" class="review-source-panel" role="group" aria-labelledby="btnTabFile" data-motion-panel {% if source != 'file' %}hidden{% endif %}>
+                    {% endif %}
                         <label for="file" id="resumeDropZone" class="review-drop"
                                ondragover="event.preventDefault();this.classList.add('dragging')" ondragleave="this.classList.remove('dragging')" ondrop="handleResumeDrop(event)">
                             <svg width="118" height="88" viewBox="0 0 118 88" fill="none" aria-hidden="true">
@@ -86,10 +90,14 @@
                             <strong id="resumeFileLabel" aria-live="polite">Drop your resume here</strong>
                             <span class="review-file-hint">PDF or .tex · Up to 10 MB</span>
                             <span class="review-browse">Browse files</span>
-                            <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf" aria-label="Choose a PDF or LaTeX resume" onchange="onResumeFileSelected(this)">
+                            <input type="file" name="file" id="file" accept=".pdf,.tex,application/pdf" {% if source != 'file' %}disabled{% endif %} onchange="onResumeFileSelected(this)">
                         </label>
                         {{ save_options('File') }}
+                    {% if can_review %}
                     </fieldset>
+                    {% else %}
+                    </div>
+                    {% endif %}
 
                     <fieldset id="panelLatex" aria-labelledby="btnTabLatex" data-motion-panel hidden disabled>
                         <div class="review-between">
@@ -232,7 +240,11 @@
             const active = button.dataset.source === source;
             button.setAttribute('aria-pressed', String(active));
             const panel = document.getElementById(button.getAttribute('aria-controls'));
-            panel.hidden = panel.disabled = !active;
+            panel.hidden = !active;
+            if ('disabled' in panel) panel.disabled = !active;
+            panel.querySelectorAll('input, textarea, select, button').forEach(el => {
+                el.disabled = !active;
+            });
         });
         showResumeFormMessage('');
     }
