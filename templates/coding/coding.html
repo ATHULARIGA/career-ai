@@ -153,7 +153,7 @@
             {% if problem.sample_tests %}
             {% for t in problem.sample_tests %}
             <section class="lc-ex-block">
-              <h3>Example {{ loop.index }}</h3>
+              <h2>Example {{ loop.index }}</h2>
               <div class="lc-example">
                 <div><span class="lc-io-label">Input</span><pre class="lc-ex-pre">{{ t.input }}</pre></div>
                 <div><span class="lc-io-label">Output</span><pre class="lc-ex-pre">{{ t.expected }}</pre></div>
@@ -163,7 +163,7 @@
             {% endif %}
 
             {% if problem.constraints %}
-            <h3 style="font-size:0.9rem; margin:16px 0 6px;">Constraints</h3>
+            <h2 style="font-size:0.9rem; margin:16px 0 6px;">Constraints</h2>
             <ul style="margin:0; padding-left:18px; font-size:0.9rem; line-height:1.75;">
               {% for c in problem.constraints %}<li><code class="lc-constraint-code">{{ c }}</code></li>{% endfor %}
             </ul>

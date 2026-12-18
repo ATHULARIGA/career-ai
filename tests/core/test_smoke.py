@@ -82,3 +82,28 @@ def test_accessibility_landmarks_aria_and_names():
 
     styles_css = (Path(__file__).resolve().parents[2] / 'static/styles.css').read_text(encoding='utf-8')
     assert 'a {\n  color: #0f4c81;\n}' in styles_css
+
+    interactive_roles = {'button', 'link', 'tab', 'switch', 'menuitem', 'checkbox', 'radio', 'option'}
+    audited_paths = (
+        '/', '/resume', '/resume/demo', '/resume/demo/fix', '/interview',
+        '/coding', '/coding/problems', '/coding/problems/two-sum-indices', '/coding/u/demo',
+        '/roadmap', '/roadmap/python-developer', '/career-map',
+        '/book-call', '/pricing', '/account/demo', '/login', '/signup', '/feedback',
+    )
+    for path in audited_paths:
+        soup = BeautifulSoup(client.get(path).text, 'html.parser')
+        for el in soup.find_all(['div', 'span', 'p', 'strong', 'em', 'i', 'b', 'code', 'small']):
+            assert not ((el.has_attr('aria-label') or el.has_attr('aria-labelledby')) and not el.has_attr('role')), f'{path}: {el}'
+        for el in soup.select('[aria-label]'):
+            if el.name in ('input', 'select', 'textarea') or el.get('aria-hidden') == 'true':
+                continue
+            if el.name in ('a', 'button', 'summary') or el.get('role') in interactive_roles:
+                vis = ' '.join(el.get_text(' ', strip=True).split()).lower()
+                lbl = ' '.join(el['aria-label'].split()).lower()
+                if vis and len(vis) > 1:
+                    assert vis in lbl, f'{path}: {vis!r} not in {lbl!r}'
+        headings = [int(h.name[1]) for h in soup.find_all(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']) if not h.has_attr('hidden')]
+        if headings:
+            assert headings[0] == 1, f'{path}: first heading h{headings[0]}'
+            for a, b in zip(headings, headings[1:]):
+                assert b - a <= 1, f'{path}: heading jump h{a} -> h{b}'

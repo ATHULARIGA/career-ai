@@ -127,7 +127,7 @@
       </section>
       <section class="rf-split-pane" id="originalPane" hidden>
         <div class="rf-split-pane-head"><strong>Original{{ " · extracted text" if editor_data.from_pdf else "" }}</strong><span>Amber marks differences</span></div>
-        <div id="originalScroll" tabindex="0" aria-label="Original document">
+        <div id="originalScroll" role="region" tabindex="0" aria-label="Original document">
           <article id="originalPaper" class="rf-preview-paper"></article>
         </div>
       </section>
@@ -150,7 +150,7 @@
           </div>
         </div>
         <div id="compiledResumePdf" role="region" aria-label="Resume PDF preview" tabindex="0" hidden></div>
-        <div id="previewScroll" tabindex="0" aria-label="Resume document">
+        <div id="previewScroll" role="region" tabindex="0" aria-label="Resume document">
           <article id="htmlPreviewFallback" class="rf-preview-paper"></article>
         </div>
       </section>
