@@ -16,8 +16,24 @@
       <a class="adm-btn" href="/admin/traffic/export?format=json">
         <span>Export Traffic JSON</span>
       </a>
+      <form method="post" action="/admin/traffic/prune" class="adm-inline-form" onsubmit="return confirm('Delete raw visitor_traffic logs older than 30 days?');">
+        <input type="hidden" name="retention_days" value="30">
+        <button type="submit" class="adm-btn adm-btn-danger">
+          <span>Prune &gt;30d</span>
+        </button>
+      </form>
     </div>
   </div>
+
+  {% if pruned_count != "" %}
+  <div class="adm-alert adm-alert-success" role="status">
+    <span>Pruned {{ pruned_count }} raw traffic record{{ '' if pruned_count == '1' else 's' }} older than 30 days.</span>
+  </div>
+  {% endif %}
+  <p class="adm-section-desc" style="margin-bottom:14px;">
+    Bots and scanner probes (<code>/wp-admin</code>, <code>*.php</code>, <code>.env</code>) are now dropped at write time.
+    Vercel Web Analytics tracks cookieless human pageviews separately; set <code>GOOGLE_ANALYTICS_ID</code> on Vercel to enable GA4.
+  </p>
 
   <!-- Unique IP KPI Cards -->
   <div class="adm-kpi-row">

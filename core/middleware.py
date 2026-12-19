@@ -13,7 +13,11 @@ from starlette.routing import Match
 
 from core.config import APP_ENV, REQUESTS_PER_MINUTE, logger
 from core.security import _same_origin, get_client_geo, get_client_ip, is_admin_session
-from services.analytics.admin_analytics import record_visitor_traffic
+from services.analytics.admin_analytics import (
+    is_bot_ua,
+    is_scanner_probe_path,
+    record_visitor_traffic,
+)
 from services.analytics.acquisition import CAMPAIGN_PATH, record_campaign_visit
 
 PUBLIC_PATHS = {
@@ -203,6 +207,8 @@ def _record_traffic_safely(request: Request, ip: str, path: str, status_code: in
 
 def _attach_traffic_background(response, request: Request, ip: str, path: str, status_code: int) -> None:
     if path.startswith(("/healthz", "/readyz")) or path in _TRAFFIC_SKIP_PATHS:
+        return
+    if is_scanner_probe_path(path) or is_bot_ua(request.headers.get("user-agent", "")):
         return
     existing = getattr(response, "background", None)
     if existing is None:

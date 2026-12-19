@@ -306,3 +306,54 @@ def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
             edit_details = soup.select(".adm-coding-edit-list details")
             assert len(edit_details) == 1
             assert edit_details[0].find_parent("table") is None
+
+
+def test_traffic_write_filtering_sql_kpis_and_prune(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    old_ts = now - (45 * 86400)
+
+    # Bot and scanner probe requests should NOT be written to visitor_traffic
+    client.get("/wp-admin/install.php", headers={"user-agent": "Mozilla/5.0 Chrome/120"})
+    client.get("/pricing", headers={"user-agent": "Googlebot/2.1"})
+    # Normal human request SHOULD be written
+    client.get("/pricing", headers={"user-agent": "Mozilla/5.0 Chrome/120"})
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT COUNT(*) FROM visitor_traffic WHERE path='/wp-admin/install.php'")
+        assert int(cur.fetchone()[0]) == 0
+        db.execute(cur, "SELECT COUNT(*) FROM visitor_traffic WHERE user_agent LIKE '%Googlebot%'")
+        assert int(cur.fetchone()[0]) == 0
+        db.execute(cur, "SELECT COUNT(*) FROM visitor_traffic WHERE path='/pricing'")
+        assert int(cur.fetchone()[0]) >= 1
+
+        # Seed one old record (45d ago) and one recent record (10d ago)
+        db.execute(
+            cur,
+            "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (old_ts, "9.9.9.9", "US", "CA", "SF", "/resume", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        )
+        db.execute(
+            cur,
+            "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (now - 10 * 86400, "8.8.8.8", "IN", "KA", "Bengaluru", "/roadmap", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # Unauthenticated prune must redirect to login
+    guest = TestClient(app, follow_redirects=False)
+    assert guest.post("/admin/traffic/prune", data={"retention_days": "30"}).status_code == 303
+
+    # Admin prune deletes the 45-day-old row and keeps recent rows
+    res = client.post("/admin/traffic/prune", data={"retention_days": "30"})
+    assert res.status_code == 303
+    assert res.headers["location"] == "/admin/traffic?pruned=1"
+
+    page = client.get("/admin/traffic?pruned=1")
+    assert page.status_code == 200
+    assert "Pruned 1 raw traffic record older than 30 days." in page.text
+    assert "Bengaluru" in page.text

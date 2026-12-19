@@ -1104,41 +1104,69 @@ def record_visitor_traffic(
 _visitor_analytics_cache: dict[str, Any] = {}
 
 
-def _is_bot_ua(user_agent: str) -> bool:
+_BOT_UA_MARKERS = (
+    "bot", "crawl", "spider", "slurp", "bingpreview", "googlebot",
+    "yandex", "duckduck", "curl/", "python-", "wget/", "headless",
+    "lighthouse", "uptimerobot", "monitor", "ahrefs", "semrush",
+)
+_SCANNER_PATH_PREFIXES = ("/wp-admin", "/wp-login", "/wp-content", "/xmlrpc", "/.git", "/.env", "/cgi-bin")
+_SCANNER_PATH_SUFFIXES = (".php", ".env", ".asp", ".aspx", ".jsp", ".bak", ".sql")
+
+
+def is_bot_ua(user_agent: str) -> bool:
     ua = (user_agent or "").lower()
     if not ua:
         return False
-    markers = (
-        "bot", "crawl", "spider", "slurp", "bingpreview", "googlebot",
-        "yandex", "duckduck", "curl/", "python-", "wget/", "headless",
-        "lighthouse", "uptimerobot", "monitor", "ahrefs", "semrush",
-    )
-    return any(m in ua for m in markers)
+    return any(m in ua for m in _BOT_UA_MARKERS)
 
 
-def _is_human_page_hit(row: tuple) -> bool:
-    # row = (ts, ip, country, city, path, status_code, user_agent)
-    path = str(row[4] or "/")
-    status = int(row[5] or 0)
-    ua = str(row[6] or "")
-    if status >= 400 or path.startswith("/admin") or _is_bot_ua(ua):
-        return False
-    return True
-
-
-def _is_display_route(path: str) -> bool:
+def is_scanner_probe_path(path: str) -> bool:
     p = (path or "").lower()
-    if p.startswith(("/api/", "/admin", "/static/", "/coding/api/")):
-        return False
-    if p.endswith((".pdf", ".php", ".env", ".xml", ".txt", ".ico", ".js", ".css")):
-        return False
-    return True
+    return p.startswith(_SCANNER_PATH_PREFIXES) or p.endswith(_SCANNER_PATH_SUFFIXES)
+
+
+def _bot_sql_clause(col: str = "user_agent") -> tuple[str, tuple]:
+    conds = " OR ".join(f"LOWER(COALESCE({col}, '')) LIKE ?" for _ in _BOT_UA_MARKERS)
+    return f"({conds})", tuple(f"%{m}%" for m in _BOT_UA_MARKERS)
+
+
+def _display_route_sql_clause(col: str = "path") -> str:
+    return (
+        f"LOWER({col}) NOT LIKE '/api/%' AND "
+        f"LOWER({col}) NOT LIKE '/admin%' AND "
+        f"LOWER({col}) NOT LIKE '/static/%' AND "
+        f"LOWER({col}) NOT LIKE '/coding/api/%' AND "
+        f"LOWER({col}) NOT LIKE '%.pdf' AND "
+        f"LOWER({col}) NOT LIKE '%.php' AND "
+        f"LOWER({col}) NOT LIKE '%.env' AND "
+        f"LOWER({col}) NOT LIKE '%.xml' AND "
+        f"LOWER({col}) NOT LIKE '%.txt' AND "
+        f"LOWER({col}) NOT LIKE '%.ico' AND "
+        f"LOWER({col}) NOT LIKE '%.js' AND "
+        f"LOWER({col}) NOT LIKE '%.css'"
+    )
+
+
+def prune_old_visitor_traffic(retention_days: int = 30) -> int:
+    """Delete raw visitor_traffic rows older than retention_days (clamped 7..365)."""
+    days = max(7, min(365, int(retention_days or 30)))
+    cutoff = _now() - (days * 86400)
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic WHERE ts < ?", (cutoff,))
+        deleted = int(cur.rowcount or 0)
+        conn.commit()
+    finally:
+        conn.close()
+    _visitor_analytics_cache.clear()
+    return deleted
 
 
 def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[str, Any]:
     """
-    Aggregates visitor traffic, unique visitor IPs, top countries/cities, and granular access log.
-    Separates bot crawlers, /admin hits, and 4xx/5xx probes from human page metrics.
+    Aggregates visitor traffic, unique visitor IPs, top countries/cities, and granular access log
+    using SQL-side aggregations. Separates bot crawlers, /admin hits, and 4xx/5xx probes from human metrics.
     """
     now = _now()
     cache_key = f"{search_ip}:{limit}"
@@ -1152,86 +1180,99 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         week_ago = now - 7 * 86400
         month_ago = now - 30 * 86400
 
-        # 1. Raw counts & human/bot/error breakdown
+        bot_sql, bot_params = _bot_sql_clause("user_agent")
+        human_cond = f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE '/admin%')"
+
+        # 1. Consolidated KPI aggregation inside SQL (avoids loading all rows into Python)
         db.execute(
             cur,
-            "SELECT ts, ip, country, city, path, status_code, user_agent FROM visitor_traffic",
+            f"""
+            SELECT
+                COUNT(*),
+                COALESCE(SUM(CASE WHEN {bot_sql} THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN COALESCE(status_code, 200) >= 400 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN {human_cond} THEN 1 ELSE 0 END), 0),
+                COUNT(DISTINCT CASE WHEN {human_cond} THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN {human_cond} AND ts >= ? THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN {human_cond} AND ts >= ? THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN {human_cond} AND ts >= ? THEN ip ELSE NULL END),
+                COUNT(DISTINCT CASE WHEN {human_cond} AND country NOT IN ('Unknown', '') THEN country ELSE NULL END)
+            FROM visitor_traffic
+            """,
+            bot_params
+            + bot_params
+            + bot_params
+            + bot_params + (day_ago,)
+            + bot_params + (week_ago,)
+            + bot_params + (month_ago,)
+            + bot_params,
         )
-        all_rows = cur.fetchall()
-        total_hits = len(all_rows)
-        bot_hits = 0
-        error_hits = 0
-        human_hits = 0
-        ips_all: set[str] = set()
-        ips_today: set[str] = set()
-        ips_week: set[str] = set()
-        ips_month: set[str] = set()
-        countries_set: set[str] = set()
-        country_map: dict[str, list] = {}
-        city_map: dict[tuple[str, str], list] = {}
-        path_map: dict[str, list] = {}
+        row = cur.fetchone() or (0, 0, 0, 0, 0, 0, 0, 0, 0)
+        total_hits = int(row[0] or 0)
+        bot_hits = int(row[1] or 0)
+        error_hits = int(row[2] or 0)
+        human_hits = int(row[3] or 0)
+        unique_ips_total = int(row[4] or 0)
+        unique_ips_today = int(row[5] or 0)
+        unique_ips_week = int(row[6] or 0)
+        unique_ips_month = int(row[7] or 0)
+        unique_countries = int(row[8] or 0)
 
-        for r in all_rows:
-            ts_val = int(r[0] or 0)
-            ip_val = str(r[1] or "unknown")
-            country_val = str(r[2] or "Unknown")
-            city_val = str(r[3] or "Unknown")
-            path_val = str(r[4] or "/")
-            status_val = int(r[5] or 0)
-            ua_val = str(r[6] or "")
+        # 2. Top Countries (human only)
+        db.execute(
+            cur,
+            f"""
+            SELECT country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
+            FROM visitor_traffic
+            WHERE {human_cond} AND country NOT IN ('Unknown', '')
+            GROUP BY country
+            ORDER BY unique_ips DESC, hits DESC
+            LIMIT 10
+            """,
+            bot_params,
+        )
+        top_countries = [
+            {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
+            for r in cur.fetchall()
+        ]
 
-            if _is_bot_ua(ua_val):
-                bot_hits += 1
-            if status_val >= 400:
-                error_hits += 1
-            if not _is_human_page_hit(r):
-                continue
+        # 3. Top Cities (human only)
+        db.execute(
+            cur,
+            f"""
+            SELECT city, country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
+            FROM visitor_traffic
+            WHERE {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
+            GROUP BY city, country
+            ORDER BY unique_ips DESC, hits DESC
+            LIMIT 10
+            """,
+            bot_params,
+        )
+        top_cities = [
+            {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
+            for r in cur.fetchall()
+        ]
 
-            human_hits += 1
-            ips_all.add(ip_val)
-            if ts_val >= day_ago:
-                ips_today.add(ip_val)
-            if ts_val >= week_ago:
-                ips_week.add(ip_val)
-            if ts_val >= month_ago:
-                ips_month.add(ip_val)
+        # 4. Top Visited Pages (human 2xx/3xx display routes only)
+        db.execute(
+            cur,
+            f"""
+            SELECT path, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
+            FROM visitor_traffic
+            WHERE {human_cond} AND {_display_route_sql_clause('path')}
+            GROUP BY path
+            ORDER BY hits DESC, unique_ips DESC
+            LIMIT 10
+            """,
+            bot_params,
+        )
+        top_paths = [
+            {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
+            for r in cur.fetchall()
+        ]
 
-            if country_val not in ("Unknown", ""):
-                countries_set.add(country_val)
-                entry = country_map.setdefault(country_val, [set(), 0])
-                entry[0].add(ip_val)
-                entry[1] += 1
-
-            if city_val not in ("Unknown", "") and country_val not in ("Unknown", ""):
-                c_entry = city_map.setdefault((city_val, country_val), [set(), 0])
-                c_entry[0].add(ip_val)
-                c_entry[1] += 1
-
-            if _is_display_route(path_val):
-                p_entry = path_map.setdefault(path_val, [set(), 0])
-                p_entry[0].add(ip_val)
-                p_entry[1] += 1
-
-        top_countries = sorted(
-            [{"country": k, "unique_ips": len(v[0]), "hits": v[1]} for k, v in country_map.items()],
-            key=lambda x: (-x["unique_ips"], -x["hits"]),
-        )[:10]
-        top_cities = sorted(
-            [{"city": k[0], "country": k[1], "unique_ips": len(v[0]), "hits": v[1]} for k, v in city_map.items()],
-            key=lambda x: (-x["unique_ips"], -x["hits"]),
-        )[:10]
-        top_paths = sorted(
-            [{"path": k, "unique_ips": len(v[0]), "hits": v[1]} for k, v in path_map.items()],
-            key=lambda x: (-x["hits"], -x["unique_ips"]),
-        )[:10]
-
-        unique_ips_total = len(ips_all)
-        unique_ips_today = len(ips_today)
-        unique_ips_week = len(ips_week)
-        unique_ips_month = len(ips_month)
-        unique_countries = len(countries_set)
-
-        # 9. Recent Visitor Access Log (keeps full raw log including bots/errors for debugging)
+        # 5. Recent Visitor Access Log (keeps full raw log including bots/errors for debugging)
         query = """
             SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
             FROM visitor_traffic

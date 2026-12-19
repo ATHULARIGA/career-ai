@@ -161,6 +161,9 @@
   <link rel="stylesheet" href="/static/styles.css?v=107">
   <link rel="stylesheet" href="/theme-tokens.css?domain=animejs.com">
   <link rel="stylesheet" href="/static/page-motion.css?v=1">
+  {% if vercel_analytics_enabled %}
+  <script defer src="/_vercel/insights/script.js"></script>
+  {% endif %}
   {% if not request.url.path.startswith('/interview/assessments') %}
   <script defer src="/static/clarity.js"></script>
   {% endif %}

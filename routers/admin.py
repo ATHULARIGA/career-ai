@@ -275,7 +275,7 @@ def admin_reports_export(request: Request, period: str = "daily", format: str = 
 
 
 @router.get("/admin/traffic", response_class=HTMLResponse)
-def admin_traffic_page(request: Request, q: str = ""):
+def admin_traffic_page(request: Request, q: str = "", pruned: str = ""):
     if not is_admin_or_demo(request):
         return RedirectResponse("/admin-login")
 
@@ -289,9 +289,23 @@ def admin_traffic_page(request: Request, q: str = ""):
             **payload,
             "traffic": traffic_data,
             "search_query": q,
+            "pruned_count": pruned if pruned.isdigit() else "",
             "active_admin_page": "traffic",
         },
     )
+
+
+@router.post("/admin/traffic/prune")
+def admin_traffic_prune(request: Request, retention_days: int = Form(30)):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login", status_code=303)
+    from services.analytics.admin_analytics import prune_old_visitor_traffic
+
+    days = max(7, min(365, int(retention_days or 30)))
+    deleted = prune_old_visitor_traffic(retention_days=days)
+    actor = request.session.get("user_email") or request.session.get("admin_user") or "admin"
+    log_audit(actor, "visitor_traffic_pruned", f"retention_days={days},deleted={deleted}")
+    return RedirectResponse(f"/admin/traffic?pruned={deleted}", status_code=303)
 
 
 @router.get("/admin/acquisition", response_class=HTMLResponse)
