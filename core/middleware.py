@@ -121,17 +121,18 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
 
 _CSP_STRICT_SCRIPT = (
     "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net "
-    "https://d3js.org https://www.clarity.ms https://*.clarity.ms; "
+    "https://d3js.org https://www.clarity.ms https://*.clarity.ms https://www.googletagmanager.com; "
 )
 _CSP_APP_SCRIPT = (
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com "
-    "https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms https://checkout.razorpay.com; "
+    "https://cdn.jsdelivr.net https://d3js.org https://www.clarity.ms https://*.clarity.ms "
+    "https://www.googletagmanager.com https://checkout.razorpay.com; "
 )
 _CSP_COMMON_TAIL = (
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com data:; "
     "img-src 'self' data: https: blob: https://*.clarity.ms; "
-    "connect-src 'self' https: https://*.clarity.ms; "
+    "connect-src 'self' https: https://*.clarity.ms https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; "
     "frame-src https://api.razorpay.com https://checkout.razorpay.com; "
     "worker-src 'self' blob:; "
     "object-src 'none'; "

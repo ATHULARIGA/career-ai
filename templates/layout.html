@@ -131,26 +131,14 @@
   {% endif %}
   {% block extra_schema %}{% endblock %}
   {% if google_analytics_id %}
-  <!-- GA4 is opt-in via GOOGLE_ANALYTICS_ID; the measurement ID is public by design. -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', {{ google_analytics_id | tojson }});
-    window.resumateTrack = function (eventName, params) {
-      if (typeof window.gtag === 'function') window.gtag('event', eventName, params || {});
-    };
-    window.resumateTrackOnce = function (key, eventName, params) {
-      try {
-        if (sessionStorage.getItem('resumate_ga4_' + key)) return;
-        sessionStorage.setItem('resumate_ga4_' + key, '1');
-      } catch (e) {}
-      window.resumateTrack(eventName, params);
-    };
-  </script>
+  {% if google_analytics_id.startswith('GTM-') %}
+  <script async src="https://www.googletagmanager.com/gtm.js?id={{ google_analytics_id }}"></script>
   {% else %}
-  <script>window.resumateTrack = window.resumateTrack || function () {}; window.resumateTrackOnce = window.resumateTrackOnce || function (k, n, p) { window.resumateTrack(n, p); };</script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
+  {% endif %}
+  <script src="/static/gtag-init.js?v=1" data-ga-id="{{ google_analytics_id }}"></script>
+  {% else %}
+  <script src="/static/gtag-init.js?v=1"></script>
   {% endif %}
   <link rel="dns-prefetch" href="https://fonts.googleapis.com">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">

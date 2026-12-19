@@ -335,7 +335,8 @@ def test_schema_and_llms_full_txt():
     assert '"@type": "WebPage"' in home.text
     assert '"@type": "SearchAction"' not in home.text
     assert 'property="og:image:type" content="image/png"' in home.text
-    assert 'resumateTrackOnce' in home.text
+    assert '/static/gtag-init.js' in home.text
+    assert 'resumateTrackOnce' in client.get('/static/gtag-init.js').text
     assert 'href="/resume/demo"' in home.text
     assert 'href="/roadmap/python-developer"' in home.text
     assert 'href="/coding/problems/two-sum-indices"' in home.text
