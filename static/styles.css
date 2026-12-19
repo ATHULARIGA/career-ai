@@ -7045,13 +7045,14 @@ textarea:focus {
 }
 
 /* Error Page Classes */
-.al-card-error { max-width: 580px; text-align: left; }
-.al-error-path { font-family: 'IBM Plex Mono', monospace; background: #f1f5f9; border: 1px solid #cbd5e1; color: #0f172a; border-radius: 6px; padding: 2px 7px; font-size: 0.92em; word-break: break-all; }
+.al-card-error { max-width: 600px; text-align: left; }
+.al-card-error .al-subtitle { line-height: 1.6; }
+.al-error-path { font-family: 'IBM Plex Mono', monospace; background: #f1f5f9; border: 1px solid #cbd5e1; color: #0f172a; border-radius: 6px; padding: 2px 7px; font-size: 0.92em; word-break: break-all; display: inline-block; line-height: 1.35; }
 .al-error-code { font-family: 'IBM Plex Mono', monospace; background: var(--ui-surface-subtle, #141d2e); border: 1px solid var(--ui-border, #1e293b); color: var(--ui-text, #f1f5f9); border-radius: 8px; padding: 10px 12px; word-break: break-all; font-size: 1.05rem; margin-top: 14px; }
 .al-error-detail { color: #7f1d1d !important; font-weight: 600; margin-top: 12px; font-size: 1.05rem; }
-.al-error-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; align-items: center; }
+.al-error-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; align-items: center; }
 .al-error-cta,
-.al-error-secondary { text-decoration: none; font-size: 0.95rem; padding: 10px 16px; display: inline-flex; align-items: center; }
+.al-error-secondary { text-decoration: none; font-size: 0.92rem; line-height: 1.25; padding: 10px 16px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box; }
 .al-error-footer { margin: 18px 0 0; }
 .al-return-link { color: #1e3a8a !important; font-weight: 700; text-decoration: none; font-size: 1.05rem; }
 .theme-dark .al-error-path { background: #1a1918 !important; border-color: #615e5b !important; color: #f8fafc !important; }
