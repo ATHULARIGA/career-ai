@@ -429,7 +429,17 @@ def view_cover_letter_endpoint(request: Request, report_id: int):
          
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
-         return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Report not found or access denied."}, status_code=404)
+         return templates.TemplateResponse(
+             request=request,
+             name="error.html",
+             context={
+                 "request": request,
+                 "status_code": 404,
+                 "requested_path": request.url.path,
+                 "message": "Report not found or access denied.",
+             },
+             status_code=404,
+         )
          
     cover_letter = report.get("cover_letter_text", "")
     warning = ""
@@ -819,19 +829,29 @@ def compare_resumes(request: Request, current_id: Optional[int] = None, previous
         return RedirectResponse(url="/login")
 
     if not current_id or not previous_id:
-        return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Missing comparison IDs."}, status_code=400)
+        return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "status_code": 400, "message": "Missing comparison IDs."}, status_code=400)
 
     try:
         if int(current_id) == int(previous_id):
-            return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Cannot compare a report with itself."}, status_code=400)
+            return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "status_code": 400, "message": "Cannot compare a report with itself."}, status_code=400)
     except ValueError:
-        return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Invalid IDs provided."}, status_code=400)
+        return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "status_code": 400, "message": "Invalid IDs provided."}, status_code=400)
 
     current_report = get_resume_report_by_id_for_user(current_id, user_email)
     previous_report = get_resume_report_by_id_for_user(previous_id, user_email)
 
     if not current_report or not previous_report:
-        return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "One or both reports not found or access denied."}, status_code=404)
+        return templates.TemplateResponse(
+            request=request,
+            name="error.html",
+            context={
+                "request": request,
+                "status_code": 404,
+                "requested_path": request.url.path,
+                "message": "One or both reports not found or access denied.",
+            },
+            status_code=404,
+        )
 
     curr_scores = current_report.get("scores", {}) or current_report.get("score", {})
     prev_scores = previous_report.get("scores", {}) or previous_report.get("score", {})
@@ -1019,7 +1039,17 @@ def view_dashboard_by_id(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()
     report = get_resume_report_by_id_for_user(report_id, user_email)
     if not report:
-         return templates.TemplateResponse(request=request, name="error.html", context={"request": request, "message": "Report not found or access denied."}, status_code=404)
+         return templates.TemplateResponse(
+             request=request,
+             name="error.html",
+             context={
+                 "request": request,
+                 "status_code": 404,
+                 "requested_path": request.url.path,
+                 "message": "Report not found or access denied.",
+             },
+             status_code=404,
+         )
          
     report["id"] = report_id
          

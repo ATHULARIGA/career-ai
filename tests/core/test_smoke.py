@@ -89,6 +89,7 @@ def test_accessibility_landmarks_aria_and_names():
         '/coding', '/coding/problems', '/coding/problems/two-sum-indices', '/coding/u/demo',
         '/roadmap', '/roadmap/python-developer', '/career-map',
         '/book-call', '/pricing', '/account/demo', '/login', '/signup', '/feedback',
+        '/nonexistent-page-404',
     )
     for path in audited_paths:
         soup = BeautifulSoup(client.get(path).text, 'html.parser')

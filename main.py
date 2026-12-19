@@ -11,6 +11,7 @@ app.include_router(assessments.router)
 app.include_router(coding.router)
 app.include_router(admin.router)
 app.include_router(pages.router)
+app.include_router(coding.vanity_router)
 
 for _route in app.routes:
     _methods = getattr(_route, "methods", None)
@@ -40,6 +41,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         context={
             "request": request,
             "request_id": req_id,
+            "status_code": exc.status_code,
+            "requested_path": request.url.path,
             "message": str(exc.detail or ("Page not found." if exc.status_code == 404 else "Request error.")),
         },
         status_code=exc.status_code,
@@ -58,7 +61,13 @@ async def app_error_handler(request: Request, exc: AppError):
     return templates.TemplateResponse(
         request=request,
         name="error.html",
-        context={"request": request, "request_id": req_id, "message": exc.message},
+        context={
+            "request": request,
+            "request_id": req_id,
+            "status_code": exc.status_code,
+            "requested_path": request.url.path,
+            "message": exc.message,
+        },
         status_code=exc.status_code,
     )
 
@@ -86,7 +95,13 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     return templates.TemplateResponse(
         request=request,
         name="error.html",
-        context={"request": request, "request_id": req_id, "message": safe_html_msg},
+        context={
+            "request": request,
+            "request_id": req_id,
+            "status_code": 500,
+            "requested_path": request.url.path,
+            "message": safe_html_msg,
+        },
         status_code=500,
     )
 

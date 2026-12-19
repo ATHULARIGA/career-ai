@@ -157,3 +157,62 @@ def test_coding_profile_privacy_sharing_validation_and_deletion(monkeypatch, tmp
     deleted = owner.post("/account/delete", follow_redirects=False)
     assert deleted.status_code == 303
     assert guest.get("/coding/u/asha-dsa").status_code == 404
+
+
+def test_vanity_handle_redirect_and_clean_404(monkeypatch, tmp_path):
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "coding_prof_vanity.db"))
+    reset_coding_profile_schema_cache()
+    init_all_tables()
+
+    owner = TestClient(app, follow_redirects=False)
+    guest = TestClient(app, follow_redirects=False)
+    _signup_user(owner, "vanity@example.com", "Vanity Dev")
+
+    # Initialize private handle first
+    saved_priv = owner.post(
+        "/coding/profile",
+        data={"handle": "fekal0911", "display_name": "Vanity Dev", "is_public": "0"},
+        headers={"Accept": "application/json"},
+    )
+    assert saved_priv.status_code == 200
+
+    # Private handle stays hidden from anonymous visitors with clean 404 (not crash page)
+    anon_priv = guest.get("/fekal0911")
+    assert anon_priv.status_code == 404
+    assert "Page not found" in anon_priv.text
+    assert "Something went wrong" not in anon_priv.text
+    assert 'name="robots" content="noindex, nofollow"' in anon_priv.text
+
+    # Owner gets a no-store redirect for their private draft handle
+    owner_priv = owner.get("/fekal0911")
+    assert owner_priv.status_code == 302
+    assert owner_priv.headers["location"] == "/coding/u/fekal0911"
+    assert "no-store" in owner_priv.headers.get("cache-control", "")
+
+    # Making the handle public enables case-insensitive /<handle> -> /coding/u/<handle> redirect
+    saved_pub = owner.post(
+        "/coding/profile",
+        data={"handle": "fekal0911", "display_name": "Vanity Dev", "is_public": "1"},
+        headers={"Accept": "application/json"},
+    )
+    assert saved_pub.status_code == 200
+
+    anon_pub = guest.get("/Fekal0911")
+    assert anon_pub.status_code == 302
+    assert anon_pub.headers["location"] == "/coding/u/fekal0911"
+
+    head_pub = guest.head("/fekal0911")
+    assert head_pub.status_code == 302
+    assert head_pub.headers["location"] == "/coding/u/fekal0911"
+
+    # Reserved/invalid paths and unknown handles return clean 404 without hitting profiles
+    for missing_path in ("/unknown-user-404", "/demo", "/non_valid_underscore", "/a"):
+        missing = guest.get(missing_path)
+        assert missing.status_code == 404
+        assert "Page not found" in missing.text
+        assert "Something went wrong" not in missing.text
+        assert "Return to home" in missing.text
+
+    # Existing top-level routes stay unaffected
+    assert guest.get("/pricing").status_code == 200
+    assert guest.get("/roadmap").status_code == 200

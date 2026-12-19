@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
+import re
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core import *
@@ -14,6 +16,28 @@ from core.helpers import (
 )
 
 router = APIRouter()
+vanity_router = APIRouter()
+
+_VANITY_HANDLE_RE = re.compile(r"^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$")
+_VANITY_RESERVED_PATHS = {
+    "account",
+    "admin",
+    "book-call",
+    "career-map",
+    "feedback",
+    "forgot-password",
+    "health",
+    "interview",
+    "pricing",
+    "privacy",
+    "reset-password",
+    "resume",
+    "roadmap",
+    "robots.txt",
+    "sitemap.xml",
+    "static",
+    "terms",
+}
 
 
 def _store_session_coding_draft(
@@ -1285,4 +1309,34 @@ def save_coding_profile_settings(
         f"{dest}{sep}{urlencode({'profile_status': status_code_param, 'profile_msg': msg})}",
         status_code=303,
     )
+
+
+@vanity_router.api_route("/{handle}", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def coding_vanity_profile_redirect(request: Request, handle: str):
+    """Redirect valid root-level /<handle> URLs to /coding/u/<handle> without exposing private profiles."""
+    from services.coding.coding_profile import RESERVED_HANDLES, get_coding_profile_by_handle
+
+    raw = (handle or "").strip()
+    cleaned = raw.lower()
+    if (
+        len(raw) < 3
+        or len(raw) > 40
+        or not _VANITY_HANDLE_RE.fullmatch(raw)
+        or cleaned in RESERVED_HANDLES
+        or cleaned in _VANITY_RESERVED_PATHS
+    ):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    try:
+        profile = get_coding_profile_by_handle(cleaned)
+    except Exception:
+        profile = None
+
+    viewer_email = (request.session.get("user_email") or "").strip().lower()
+    is_owner = bool(profile and viewer_email and profile["user_email"] == viewer_email)
+    if not profile or profile["handle"] != cleaned or (not profile["is_public"] and not is_owner):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    headers = {"Cache-Control": "no-store"} if (is_owner and not profile["is_public"]) else {}
+    return RedirectResponse(f"/coding/u/{profile['handle']}", status_code=302, headers=headers)
 

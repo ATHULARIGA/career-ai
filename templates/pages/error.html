@@ -1,17 +1,39 @@
 {% extends "layout.html" %}
-{% block title %}Error | ResuMate{% endblock %}
-{% block meta_desc %}An unexpected error occurred. Please return to the homepage or contact ResuMate support.{% endblock %}
+{% set is_404 = (status_code|default(500) == 404) %}
+{% block title %}{% if is_404 %}Page Not Found (404) | ResuMate{% else %}Error | ResuMate{% endif %}{% endblock %}
+{% block meta_desc %}{% if is_404 %}This page could not be found on ResuMate. Explore AI resume optimization, mock interviews, coding practice, or career roadmaps.{% else %}An unexpected error occurred. Please return to the homepage or contact ResuMate support.{% endif %}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <section class="al-page">
   <div class="al-card al-card-error">
+    {% if is_404 %}
+    <p class="al-eyebrow">404 &middot; Page Not Found</p>
+    <h1 class="al-title">Page not found</h1>
+    <p class="al-subtitle">
+      We couldn&rsquo;t find {% if requested_path %}<code class="al-error-path">{{ requested_path }}</code>{% else %}that page{% endif %}. The link may be broken, mistyped, or moved.
+    </p>
+    {% if message and message not in ("Not Found", "Page not found.") %}
+    <p class="al-error-detail">{{ message }}</p>
+    {% endif %}
+    <div class="al-error-actions">
+      <a href="/" class="rr-submit al-error-cta">Return to home &rarr;</a>
+      <a href="/resume" class="btn-secondary al-error-secondary">Resume Review</a>
+      <a href="/interview" class="btn-secondary al-error-secondary">Mock Interview</a>
+      <a href="/coding/problems" class="btn-secondary al-error-secondary">Coding Practice</a>
+      <a href="/roadmap" class="btn-secondary al-error-secondary">Career Roadmaps</a>
+    </div>
+    {% else %}
     <p class="al-eyebrow">Error</p>
-    <h1>Something went wrong</h1>
-    <p>Please try again. If this keeps happening, contact support with request id:</p>
+    <h1 class="al-title">Something went wrong</h1>
+    <p class="al-subtitle">Please try again. If this keeps happening, contact support{% if request_id %} with request id:{% else %}.{% endif %}</p>
+    {% if request_id %}
     <p class="al-error-code">{{ request_id }}</p>
+    {% endif %}
     {% if message %}
     <p class="al-error-detail">Error detail: {{ message }}</p>
     {% endif %}
-    <p><a href="/" class="al-return-link">Return to home &rarr;</a></p>
+    <p class="al-error-footer"><a href="/" class="al-return-link">Return to home &rarr;</a></p>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

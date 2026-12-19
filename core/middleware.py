@@ -87,12 +87,16 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
         if request.session.get("user_id") or is_admin_session(request):
             return await call_next(request)
 
-        # Let unknown paths fall through to FastAPI's real 404 instead of redirecting to /?auth=required
-        route_matched = any(
-            route.matches(request.scope)[0] != Match.NONE
+        # Let unknown paths and the root-level /<handle> fallback fall through
+        # instead of redirecting unauthenticated visitors to /?auth=required.
+        matched_routes = [
+            route
             for route in getattr(request.app, "routes", ())
-        )
-        if not route_matched:
+            if route.matches(request.scope)[0] != Match.NONE
+        ]
+        if not matched_routes:
+            return await call_next(request)
+        if all(getattr(route, "name", "") == "coding_vanity_profile_redirect" for route in matched_routes):
             return await call_next(request)
 
         if path.startswith("/admin"):
