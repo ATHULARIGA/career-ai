@@ -65,7 +65,7 @@
                 Join Call
                 <span class="sr-only"> (opens in a new window)</span>
               </a>
-              <button type="button" data-link="{{ (d[5] or '').replace(' ', '-') }}" onclick="copyLink(this.dataset.link || '')" class="adm-btn adm-btn-prep">
+              <button type="button" data-link="{{ (d[5] or '').replace(' ', '-') }}" onclick="copyLink(this, this.dataset.link || '')" class="adm-btn adm-btn-prep">
                 Copy
               </button>
             </div>
@@ -121,8 +121,18 @@ function searchTable() {
   });
 }
 
-function copyLink(link) {
-  navigator.clipboard.writeText(link);
+function copyLink(btn, link) {
+  const orig = btn ? btn.textContent.trim() : "Copy";
+  const show = (msg) => {
+    if (!btn) return;
+    btn.textContent = msg;
+    setTimeout(() => { btn.textContent = orig; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(() => show("Copied!")).catch(() => show("Copy failed"));
+  } else {
+    show("Copy failed");
+  }
 }
 </script>
 

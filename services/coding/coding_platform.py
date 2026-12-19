@@ -1333,17 +1333,32 @@ def get_submission_stats_extended(limit: int = 200) -> dict[str, Any]:
     db.execute(
         cur,
         """
-        SELECT p.difficulty,
-               COUNT(*) AS total_runs,
-               SUM(CASE WHEN s.status='Accepted' THEN 1 ELSE 0 END) AS accepted
-        FROM coding_submissions s
-        LEFT JOIN coding_problems p ON p.id=s.problem_id
-        GROUP BY p.difficulty
-        ORDER BY total_runs DESC
+        SELECT problem_id,
+               status,
+               mode
+        FROM coding_submissions
         """,
     )
-    diff_rows = cur.fetchall()
+    sub_rows = cur.fetchall()
     conn.close()
+
+    difficulty_map = {str(p.get("id") or ""): str(p.get("difficulty") or "Unknown") for p in get_all_problems()}
+    diff_buckets: dict[str, list[int]] = {}
+    run_count = 0
+    submit_count = 0
+    for pid, status_val, mode_val in sub_rows:
+        if str(mode_val or "").lower() == "submit":
+            submit_count += 1
+        else:
+            run_count += 1
+        diff = difficulty_map.get(str(pid or ""), "Unknown")
+        bucket = diff_buckets.setdefault(diff, [0, 0])
+        bucket[0] += 1
+        if str(status_val or "") == "Accepted":
+            bucket[1] += 1
+
+    base["run_count"] = run_count
+    base["submit_count"] = submit_count
     base["by_language"] = [
         {
             "language": str(r[0] or "unknown"),
@@ -1352,14 +1367,17 @@ def get_submission_stats_extended(limit: int = 200) -> dict[str, Any]:
         }
         for r in lang_rows
     ]
-    base["by_difficulty"] = [
-        {
-            "difficulty": str(r[0] or "Unknown"),
-            "total_runs": int(r[1] or 0),
-            "accept_rate": round((float(r[2] or 0) / max(1, float(r[1] or 1))) * 100.0, 1),
-        }
-        for r in diff_rows
-    ]
+    base["by_difficulty"] = sorted(
+        [
+            {
+                "difficulty": diff,
+                "total_runs": vals[0],
+                "accept_rate": round((vals[1] / max(1, vals[0])) * 100.0, 1),
+            }
+            for diff, vals in diff_buckets.items()
+        ],
+        key=lambda x: -x["total_runs"],
+    )
     return base
 
 
@@ -2411,7 +2429,7 @@ def plagiarism_alerts(limit: int = 20) -> list[dict[str, Any]]:
             FROM coding_attempt_timeline
             WHERE mode='submit' AND code_hash IS NOT NULL AND code_hash<>''
             GROUP BY problem_id, code_hash
-            HAVING COUNT(*) >= 2
+            HAVING COUNT(DISTINCT user_email) >= 2
             ORDER BY user_count DESC, total_rows DESC, last_ts DESC
             LIMIT ?
             """,

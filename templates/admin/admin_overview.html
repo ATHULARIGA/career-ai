@@ -4,7 +4,7 @@
 <section class="adm-alert-grid" aria-label="Action center">
   <a class="adm-alert-card adm-alert-card-warning" href="/admin/feedback">
     <span class="adm-alert-icon" aria-hidden="true">!</span>
-    <span><strong>Feedback queue</strong><small>{{ admin.feedback_queue|length }} recent items to review</small></span>
+    <span><strong>Feedback queue</strong><small>{{ admin.kpis.product_feedback_new|default(0) }} new item{{ '' if admin.kpis.product_feedback_new == 1 else 's' }} to review</small></span>
     <span aria-hidden="true">→</span>
   </a>
   <a class="adm-alert-card adm-alert-card-neutral" href="/admin/safety">
@@ -12,9 +12,9 @@
     <span><strong>Safety events</strong><small>{{ admin.safety_events|length }} recent events recorded</small></span>
     <span aria-hidden="true">→</span>
   </a>
-  <a class="adm-alert-card {% if admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="/admin/experiments">
+  <a class="adm-alert-card {% if admin.model_health.total_checked and admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="/admin/experiments">
     <span class="adm-alert-icon" aria-hidden="true">◌</span>
-    <span><strong>Model reliability</strong><small>{{ admin.model_health.fallback_rate }}% fallback rate · {{ admin.model_health.success_rate }}% success</small></span>
+    <span><strong>Model reliability</strong><small>{% if admin.model_health.total_checked %}{{ admin.model_health.fallback_rate }}% fallback rate · {{ admin.model_health.success_rate }}% success{% else %}No recent telemetry{% endif %}</small></span>
     <span aria-hidden="true">→</span>
   </a>
 </section>
@@ -252,7 +252,7 @@
       </div>
     </div>
 
-    <div class="adm-cohort-head">Top Candidate Specializations</div>
+    <div class="adm-cohort-head">Top Resume Experience Cohorts</div>
     <div class="adm-cohort-list">
       {% for c in admin.cohorts[:3] %}
       <div class="adm-sub-card adm-cohort-item">
@@ -272,7 +272,7 @@
   <div class="adm-card-head">
     <div>
       <h2>Mentorship Operations</h2>
-      <p>Capacity utilization, rating, and candidate distribution.</p>
+      <p>{% if admin.kpis.total_bookings %}Capacity utilization, rating, and candidate distribution.{% else %}No live bookings yet — showing latest recorded mentor ops metrics.{% endif %}</p>
     </div>
     <a href="/admin/bookings" class="adm-link-primary">Manage Bookings →</a>
   </div>

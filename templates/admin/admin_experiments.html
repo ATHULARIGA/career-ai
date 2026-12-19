@@ -82,21 +82,21 @@
       <form method="post" action="/admin/experiments/save" class="adm-flex-col-10">
         <div class="adm-grid-2col-8">
           <div>
-            <label class="adm-form-label">Feature</label>
-            <input name="feature" aria-label="Feature name" placeholder="resume_review" required class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="exp-feature">Feature</label>
+            <input id="exp-feature" name="feature" placeholder="resume_review" required class="adm-input adm-input-sm">
           </div>
           <div>
-            <label class="adm-form-label">Prompt Version</label>
-            <input name="prompt_version" aria-label="Prompt version" placeholder="v2.4-strict" required class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="exp-prompt-version">Prompt Version</label>
+            <input id="exp-prompt-version" name="prompt_version" placeholder="v2.4-strict" required class="adm-input adm-input-sm">
           </div>
         </div>
         <div>
-          <label class="adm-form-label">LLM Engine / Provider</label>
-          <input name="model_name" aria-label="LLM Engine or Provider" placeholder="gemini-2.5-flash or openai/gpt-4o-mini" required class="adm-input adm-input-sm">
+          <label class="adm-form-label" for="exp-model-name">LLM Engine / Provider</label>
+          <input id="exp-model-name" name="model_name" placeholder="gemini-2.5-flash or openai/gpt-4o-mini" required class="adm-input adm-input-sm">
         </div>
         <div class="adm-flex-space-between">
-          <label class="adm-checkbox-label">
-            <input type="checkbox" name="enabled" aria-label="Enable rule" checked> Enable rule
+          <label class="adm-checkbox-label" for="exp-enabled">
+            <input id="exp-enabled" type="checkbox" name="enabled" checked> Enable rule
           </label>
           <button type="submit" class="adm-btn adm-btn-primary-sm">
             Save Route
@@ -156,23 +156,23 @@
       <h3 class="adm-form-title">Configure A/B Split</h3>
       <form method="post" action="/admin/abtest/save" class="adm-flex-col-10">
         <div>
-          <label class="adm-form-label">Experiment Name</label>
-          <input name="experiment_name" aria-label="Experiment name" placeholder="interview_feedback_tone" required class="adm-input adm-input-sm">
+          <label class="adm-form-label" for="ab-experiment-name">Experiment Name</label>
+          <input id="ab-experiment-name" name="experiment_name" placeholder="interview_feedback_tone" required class="adm-input adm-input-sm">
         </div>
         <div class="adm-grid-2col-8">
           <div>
-            <label class="adm-form-label">Variant A</label>
-            <input name="variant_a" aria-label="Variant A prompt" placeholder="prompt_concise" required class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="ab-variant-a">Variant A</label>
+            <input id="ab-variant-a" name="variant_a" placeholder="prompt_concise" required class="adm-input adm-input-sm">
           </div>
           <div>
-            <label class="adm-form-label">Variant B</label>
-            <input name="variant_b" aria-label="Variant B prompt" placeholder="prompt_detailed" required class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="ab-variant-b">Variant B</label>
+            <input id="ab-variant-b" name="variant_b" placeholder="prompt_detailed" required class="adm-input adm-input-sm">
           </div>
         </div>
         <div class="adm-grid-input-btn">
           <div>
-            <label class="adm-form-label">Winning Variant (Optional)</label>
-            <input name="winner" aria-label="Winning variant (optional)" placeholder="Leave blank for 50/50 split" class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="ab-winner">Winning Variant (Optional)</label>
+            <input id="ab-winner" name="winner" placeholder="Leave blank for 50/50 split" class="adm-input adm-input-sm">
           </div>
           <button type="submit" class="adm-btn adm-btn-primary-sm">
             Deploy
@@ -197,6 +197,7 @@
     <table class="adm-table">
       <thead>
         <tr>
+          <th>Time (UTC)</th>
           <th>Feature</th>
           <th>Model</th>
           <th>Status</th>
@@ -208,6 +209,7 @@
       <tbody>
         {% for r in admin.model_health.recent[:20] %}
         <tr>
+          <td class="adm-date-cell">{{ (r[6] if r|length > 6 else 0)|format_ts_utc }}</td>
           <td><strong class="adm-text-bold">{{ r[0] }}</strong></td>
           <td><span class="adm-code-mono-muted">{{ r[1] }}</span></td>
           <td>
@@ -231,7 +233,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="6" class="adm-table-empty-24">
+          <td colspan="7" class="adm-table-empty-24">
             No inference telemetry logged yet.
           </td>
         </tr>

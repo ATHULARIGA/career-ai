@@ -7212,8 +7212,8 @@ html.theme-dark .adm-btn:hover,
 
 html.theme-dark .adm-btn-danger,
 .theme-dark .adm-btn-danger {
-  background: #ff4b4b !important;
-  border-color: #ff4b4b !important;
+  background: #991b1b !important;
+  border-color: #ef4444 !important;
   color: #ffffff !important;
 }
 
@@ -7224,8 +7224,8 @@ html.theme-dark .adm-btn-danger,
 
 html.theme-dark .adm-btn-danger:hover,
 .theme-dark .adm-btn-danger:hover {
-  background: #e03e3e !important;
-  border-color: #e03e3e !important;
+  background: #7f1d1d !important;
+  border-color: #f87171 !important;
   color: #ffffff !important;
 }
 
@@ -8029,7 +8029,7 @@ html.theme-dark .adm-bar-track,
 
 .adm-grid-2col {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 18px;
   margin-bottom: 20px;
 }
@@ -8283,36 +8283,50 @@ html.theme-dark .adm-period-pill,
 
 html.theme-dark .adm-period-pill.active,
 .theme-dark .adm-period-pill.active {
-  background: var(--adm-primary) !important;
+  background: #991b1b !important;
   color: #ffffff !important;
-  border-color: var(--adm-primary) !important;
+  border-color: #ef4444 !important;
+}
+
+.adm-report-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
 
 .adm-report-grid-14 {
   display: grid;
-  grid-template-columns: repeat(14, 1fr);
+  grid-template-columns: repeat(14, minmax(46px, 1fr));
   gap: 6px;
   align-items: flex-end;
+  min-width: 720px;
   min-height: 140px;
   padding-top: 16px;
 }
 
 .adm-report-grid-12 {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(12, minmax(52px, 1fr));
   gap: 8px;
   align-items: flex-end;
+  min-width: 680px;
   min-height: 140px;
   padding-top: 16px;
 }
 
 .adm-report-grid-5 {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(56px, 1fr));
   gap: 16px;
   align-items: flex-end;
+  min-width: 340px;
   min-height: 140px;
   padding-top: 16px;
+}
+
+.adm-report-scroll .adm-trend-val,
+.adm-report-scroll .adm-trend-date {
+  font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 .adm-table-num {
@@ -8485,6 +8499,39 @@ html.theme-dark .adm-table-total-row,
 .adm-text-right { text-align: right; }
 
 .adm-details-rel { position: relative; }
+.adm-coding-edit-list { display: grid; gap: 10px; margin-top: 16px; }
+.adm-coding-edit-item { border: 1px solid var(--adm-border); border-radius: 10px; background: var(--adm-surface-subtle); padding: 10px 14px; }
+.adm-coding-edit-item summary { cursor: pointer; font-weight: 700; color: var(--adm-text); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.adm-coding-edit-item[open] summary { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--adm-border); }
+
+html.theme-dark .adm-btn-assign,
+.theme-dark .adm-btn-assign,
+html.theme-dark .adm-btn-primary-sm,
+.theme-dark .adm-btn-primary-sm,
+html.theme-dark .adm-btn-block,
+.theme-dark .adm-btn-block {
+  background: #991b1b !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 960px) {
+  .adm-grid-coding-main,
+  .adm-grid-2col-20,
+  .adm-grid-2col-16 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .adm-grid-2col-10,
+  .adm-grid-2col-8,
+  .adm-grid-input-btn,
+  .adm-ops-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .adm-w-260 { width: 100%; }
+}
 
 
 /* ── Admin Typography & WCAG AAA Contrast Enforcements ──────────────── */

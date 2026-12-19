@@ -1,0 +1,308 @@
+import time
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+import db.backend as db
+from core.app import init_all_tables
+from main import app
+from services.analytics.admin_analytics import export_all_csv, get_periodic_report
+from services.booking.booking_db import get_bookings
+from services.coding.coding_platform import add_custom_problem, plagiarism_alerts
+
+
+def _login_admin(monkeypatch, tmp_path) -> TestClient:
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "admin_dash.db"))
+    monkeypatch.setenv("ADMIN_USERNAME", "admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "test-secret-pw")
+    init_all_tables()
+    client = TestClient(app, follow_redirects=False)
+    res = client.post("/admin-login", data={"username": "admin", "password": "test-secret-pw"})
+    assert res.status_code == 303
+    # Ensure lazy tables exist
+    assert client.get("/admin/feedback").status_code == 200
+    assert client.get("/admin/premium").status_code == 200
+    return client
+
+
+def test_admin_overview_feedback_interviews_and_mentor_ops(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        # 2 new product_feedback items (feedback_queue remains empty)
+        for i in range(2):
+            db.execute(
+                cur,
+                "INSERT INTO product_feedback(user_email,category,rating,message,page_url,follow_up,status,admin_note,created_ts,updated_ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (f"u{i}@example.com", "bug", 0, "Issue", "/resume", 0, "new", "", now, now),
+            )
+        # 1 resolved product_feedback item should not count as new
+        db.execute(
+            cur,
+            "INSERT INTO product_feedback(user_email,category,rating,message,page_url,follow_up,status,admin_note,created_ts,updated_ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ("done@example.com", "idea", 5, "Done", "/resume", 0, "completed", "", now, now),
+        )
+        # 2 interview_sessions, 1 finished (no interview_completed event in user_events)
+        db.execute(
+            cur,
+            "INSERT INTO interview_sessions(session_id,user_email,topic,difficulty,overall_score,qa_history_json,config_json,chat_phase,finished,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ("s1", "a@example.com", "Python", "mid", 8.0, "[]", "{}", "done", 1, now),
+        )
+        db.execute(
+            cur,
+            "INSERT INTO interview_sessions(session_id,user_email,topic,difficulty,overall_score,qa_history_json,config_json,chat_phase,finished,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ("s2", "a@example.com", "Python", "mid", 0.0, "[]", "{}", "warmup", 0, now),
+        )
+        # 25 rows of calendar_load_pct newer than mentor_quality_score must not hide mentor_quality_score
+        db.execute(cur, "INSERT INTO mentor_ops(ts,metric_name,metric_value,note) VALUES (?,?,?,?)", (now - 1000, "mentor_quality_score", 9.2, "old"))
+        for i in range(25):
+            db.execute(cur, "INSERT INTO mentor_ops(ts,metric_name,metric_value,note) VALUES (?,?,?,?)", (now + i, "calendar_load_pct", 50 + i, "new"))
+        conn.commit()
+    finally:
+        conn.close()
+
+    res = client.get("/admin")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    fb_card = soup.select_one(".adm-alert-card-warning").get_text(" ", strip=True)
+    assert "2 new items to review" in fb_card
+    assert "9.2/10" in res.text
+    assert "74.0%" in res.text
+    assert "Top Resume Experience Cohorts" in res.text
+
+    # Mock interviews KPI counts finished session (1)
+    kpis = {card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True) for card in soup.select(".adm-kpi-card")}
+    assert kpis["MOCK INTERVIEWS"] == "1"
+
+
+def test_admin_users_shows_real_zero_counts(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    res = client.get("/admin/users")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    kpis = [el.get_text(strip=True) for el in soup.select(".adm-kpi-val")]
+    assert kpis == ["0", "0", "0", "0"]
+
+
+def test_admin_coding_difficulty_runs_and_plagiarism(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "INSERT INTO coding_submissions(problem_id,language,mode,status,passed,total,runtime_ms,created_ts,user_email,explanation,session_idem) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            ("two-sum-indices", "python", "run", "Accepted", 1, 1, 10.0, now, "u1@example.com", "", ""),
+        )
+        db.execute(
+            cur,
+            "INSERT INTO coding_submissions(problem_id,language,mode,status,passed,total,runtime_ms,created_ts,user_email,explanation,session_idem) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            ("two-sum-indices", "python", "submit", "Accepted", 2, 2, 12.0, now, "u1@example.com", "", ""),
+        )
+        # Same user submitting identical code twice should NOT alert
+        for _ in range(2):
+            db.execute(
+                cur,
+                "INSERT INTO coding_attempt_timeline(problem_id,language,mode,status,code_hash,code_preview,runtime_ms,passed,total,user_email,created_ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                ("two-sum-indices", "python", "submit", "Accepted", "hash-self", "return 1", 5.0, 1, 1, "solo@example.com", now),
+            )
+        # Two distinct users submitting identical code SHOULD alert
+        for email in ("a@example.com", "b@example.com"):
+            db.execute(
+                cur,
+                "INSERT INTO coding_attempt_timeline(problem_id,language,mode,status,code_hash,code_preview,runtime_ms,passed,total,user_email,created_ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                ("two-sum-indices", "python", "submit", "Accepted", "hash-dup", "return 2", 5.0, 1, 1, email, now),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    alerts = plagiarism_alerts()
+    assert len(alerts) == 1
+    assert alerts[0]["code_hash"] == "hash-dup"
+    assert alerts[0]["user_count"] == 2
+
+    res = client.get("/admin/coding")
+    assert res.status_code == 200
+    assert "1 submits · 1 test runs" in res.text
+    assert "Easy" in res.text
+    assert "Unknown" not in res.text
+
+
+def test_admin_traffic_filters_bots_errors_and_renders_cities(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        rows = [
+            (now, "1.1.1.1", "IN", "KA", "Bengaluru", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "2.2.2.2", "US", "CA", "SF", "/wp-admin/install.php", "GET", 404, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "3.3.3.3", "US", "NY", "NYC", "/resume", "GET", 200, "Googlebot/2.1", "anonymous"),
+            (now, "4.4.4.4", "IN", "MH", "Mumbai", "/api/interview/cheatsheet", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "5.5.5.5", "IN", "DL", "Delhi", "/admin/traffic", "GET", 200, "Mozilla/5.0 Chrome/120", "admin"),
+        ]
+        for row in rows:
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                row,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    res = client.get("/admin/traffic")
+    assert res.status_code == 200
+    assert "Top Visitor Cities" in res.text
+    assert "Bengaluru" in res.text
+    soup = BeautifulSoup(res.text, "html.parser")
+    top_routes_card = [s for s in soup.select("section.adm-card") if "Top Visited Routes" in s.get_text()][0]
+    assert "/pricing" in top_routes_card.get_text()
+    assert "/wp-admin/install.php" not in top_routes_card.get_text()
+    assert "/api/interview/cheatsheet" not in top_routes_card.get_text()
+    assert "/admin/traffic" not in top_routes_card.get_text()
+
+
+def test_periodic_report_does_not_double_count_interviews(monkeypatch, tmp_path):
+    _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "INSERT INTO user_events(ts,event_type,feature,user_id,cohort,region,role,metadata) VALUES (?,?,?,?,?,?,?,?)", (now, "interview_started", "mock_interview", "u1", "general", "US", "SDE", "{}"))
+        db.execute(cur, "INSERT INTO user_events(ts,event_type,feature,user_id,cohort,region,role,metadata) VALUES (?,?,?,?,?,?,?,?)", (now, "interview_completed", "mock_interview", "u1", "general", "US", "SDE", "{}"))
+        conn.commit()
+    finally:
+        conn.close()
+
+    report = get_periodic_report("daily")
+    assert report["totals"]["interviews"] == 1
+    assert report["totals"]["events"] == 2
+
+
+def test_admin_batch2_timestamps_forms_and_csv_export(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "INSERT INTO product_feedback(user_email,category,rating,message,page_url,follow_up,status,admin_note,created_ts,updated_ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            ("u@example.com", "bug", 0, "Test bug", "/resume", 0, "new", "", now, now),
+        )
+        db.execute(
+            cur,
+            "INSERT INTO payment_orders(order_id,user_email,amount_paise,status,payment_id,created_ts,paid_ts,refund_id,refunded_ts) VALUES (?,?,?,?,?,?,?,?,?)",
+            ("order_1", "u@example.com", 49900, "paid", "pay_1", now, now, "", 0),
+        )
+        db.execute(
+            cur,
+            "INSERT INTO model_health(ts,feature,model_name,success,latency_ms,fallback_used,error_message) VALUES (?,?,?,?,?,?,?)",
+            (now, "resume_review", "gpt-4o-mini", 1, 120.0, 0, ""),
+        )
+        db.execute(
+            cur,
+            "INSERT INTO bookings(name,email,topic,datetime,link) VALUES (?,?,?,?,?)",
+            ("Alice", "alice@example.com", "Python", "2026-12-21 10:00", "https://meet.example.com/abc"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    add_custom_problem(
+        title="Multi Test Problem",
+        difficulty="Easy",
+        description="desc",
+        tags=["arr"],
+        constraints=["c1"],
+        examples=[{"input": "1", "output": "1"}],
+        sample_tests=[{"input": "1", "expected": "1"}, {"input": "2", "expected": "2"}],
+        hidden_tests=[{"input": "3", "expected": "3"}],
+        starter_py="def f(): pass",
+        starter_js="function f(){}",
+        starter_java="class JavaStarter {}",
+        starter_cpp="class CppStarter {};",
+    )
+
+    fb = client.get("/admin/feedback")
+    assert fb.status_code == 200
+    assert str(now) not in fb.text
+    assert "UTC" in fb.text
+    assert "—/5" not in fb.text
+
+    prem = client.get("/admin/premium")
+    assert prem.status_code == 200
+    assert str(now) not in prem.text
+    assert "UTC" in prem.text
+
+    exp = client.get("/admin/experiments")
+    assert exp.status_code == 200
+    assert "Time (UTC)" in exp.text
+    assert "UTC" in exp.text
+
+    safety = client.get("/admin/safety")
+    assert safety.status_code == 200
+    assert "Time (UTC)" in safety.text
+    assert "UTC" in safety.text
+
+    coding = client.get("/admin/coding")
+    assert coding.status_code == 200
+    soup = BeautifulSoup(coding.text, "html.parser")
+    edit_sample = soup.find("form", action=lambda a: a and a.endswith("/edit")).find("textarea", {"name": "sample_tests"})
+    assert edit_sample is not None
+    assert "1|||1\n2|||2" in edit_sample.text
+    assert "1|||1\\n2|||2" not in edit_sample.text
+    assert len(soup.find_all("textarea", {"name": "starter_java"})) == 2
+    assert len(soup.find_all("textarea", {"name": "starter_cpp"})) == 2
+    assert "class JavaStarter {}" in coding.text
+    assert "class CppStarter {};" in coding.text
+
+    bookings_res = client.get("/admin/bookings")
+    assert bookings_res.status_code == 200
+    assert "copyLink(this," in bookings_res.text
+
+    csv_lines = export_all_csv(get_bookings()).splitlines()
+    assert len(csv_lines[0].split(",")) == 12
+    assert len(csv_lines[1].split(",")) == 12
+
+
+def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    add_custom_problem(
+        title="Layout Check Problem",
+        difficulty="Medium",
+        description="desc",
+        tags=["dp"],
+        constraints=["c1"],
+        examples=[{"input": "1", "output": "1"}],
+        sample_tests=[{"input": "1", "expected": "1"}],
+        hidden_tests=[{"input": "2", "expected": "2"}],
+        starter_py="def f(): pass",
+        starter_js="function f(){}",
+        starter_java="class J {}",
+        starter_cpp="class C {};",
+    )
+
+    rep = client.get("/admin/reports?period=daily")
+    assert rep.status_code == 200
+    assert "/static/styles.css?v=107" in rep.text
+    assert "/static/admin-navigation.css?v=2" in rep.text
+    assert "adm-report-scroll" in rep.text
+
+    for path in ("/admin/coding", "/admin/experiments", "/admin/safety"):
+        res = client.get(path)
+        assert res.status_code == 200
+        soup = BeautifulSoup(res.text, "html.parser")
+        for lbl in soup.select("label.adm-form-label"):
+            target_id = lbl.get("for")
+            assert target_id, f"{path}: label missing for=: {lbl}"
+            assert soup.find(id=target_id) is not None, f"{path}: missing element #{target_id}"
+        if path == "/admin/coding":
+            edit_details = soup.select(".adm-coding-edit-list details")
+            assert len(edit_details) == 1
+            assert edit_details[0].find_parent("table") is None

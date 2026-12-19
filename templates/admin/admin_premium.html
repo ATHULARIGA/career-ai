@@ -85,7 +85,7 @@
             {% else %}<span class="badge-fail">{{ p[3]|capitalize }}</span>{% endif %}
           </td>
           <td><code>{{ p[4] or "—" }}</code></td>
-          <td>{{ p[5] }}</td>
+          <td class="adm-date-cell">{{ p[5]|format_ts_utc }}</td>
         </tr>
         {% else %}
         <tr><td colspan="6" class="adm-table-empty">No Razorpay orders yet.</td></tr>
@@ -144,7 +144,7 @@
           </td>
 
           <td class="adm-txn-amt">
-            INR {{ r[3] or "499" }}
+            {% if r[3] %}INR {{ r[3] }}{% else %}&mdash;{% endif %}
           </td>
 
           <td>

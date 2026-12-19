@@ -109,10 +109,6 @@
   white-space: nowrap;
 }
 
-.adm-feature-nav.is-collapsed {
-  display: none;
-}
-
 .adm-alert-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -159,6 +155,7 @@
   .adm-global-search { order: 3; flex-basis: 100%; }
   .adm-nav-toggle { display: inline-flex; align-items: center; gap: 7px; width: max-content; padding: 8px 11px; border: 1px solid var(--adm-border); border-radius: 7px; background: var(--adm-surface); color: var(--adm-text); font: inherit; }
   .adm-feature-nav { grid-template-columns: minmax(0, 1fr); }
+  .adm-feature-nav.is-collapsed { display: none; }
   .adm-alert-grid { grid-template-columns: 1fr; }
 }
 

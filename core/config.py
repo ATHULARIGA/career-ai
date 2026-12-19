@@ -177,4 +177,17 @@ def _format_ts(value) -> str:
         return str(value)
 
 
+def _format_ts_utc(value) -> str:
+    try:
+        ts = int(float(value or 0))
+    except (TypeError, ValueError):
+        return "—"
+    if ts <= 0:
+        return "—"
+    from datetime import datetime, timezone
+
+    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
 templates.env.filters["format_ts"] = _format_ts
+templates.env.filters["format_ts_utc"] = _format_ts_utc

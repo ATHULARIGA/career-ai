@@ -104,12 +104,12 @@
       <form method="post" action="/admin/feedback" class="adm-flex-col-8">
         <div class="adm-grid-2col-8">
           <div>
-            <label class="adm-form-label">Source</label>
-            <input name="source" aria-label="Feedback source" placeholder="interview / resume / roadmap" required class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="safety-fb-source">Source</label>
+            <input id="safety-fb-source" name="source" placeholder="interview / resume / roadmap" required class="adm-input adm-input-sm">
           </div>
           <div>
-            <label class="adm-form-label">Severity</label>
-            <select name="severity" class="adm-input adm-input-sm" aria-label="Severity level">
+            <label class="adm-form-label" for="safety-fb-severity">Severity</label>
+            <select id="safety-fb-severity" name="severity" class="adm-input adm-input-sm">
               <option>low</option>
               <option>medium</option>
               <option>high</option>
@@ -118,8 +118,8 @@
           </div>
         </div>
         <div>
-          <label class="adm-form-label">Details</label>
-          <textarea name="message" aria-label="Candidate issue summary" rows="2" placeholder="Candidate issue summary..." required class="adm-input adm-input-sm"></textarea>
+          <label class="adm-form-label" for="safety-fb-message">Details</label>
+          <textarea id="safety-fb-message" name="message" rows="2" placeholder="Candidate issue summary..." required class="adm-input adm-input-sm"></textarea>
         </div>
         <div class="adm-text-right">
           <button type="submit" class="adm-btn adm-btn-primary-sm">
@@ -184,8 +184,8 @@
       <form method="post" action="/admin/safety/report" class="adm-flex-col-8">
         <div class="adm-grid-2col-8">
           <div>
-            <label class="adm-form-label">Threat Level</label>
-            <select name="level" class="adm-input adm-input-sm" aria-label="Threat level">
+            <label class="adm-form-label" for="safety-level">Threat Level</label>
+            <select id="safety-level" name="level" class="adm-input adm-input-sm">
               <option>low</option>
               <option>medium</option>
               <option>high</option>
@@ -193,13 +193,13 @@
             </select>
           </div>
           <div>
-            <label class="adm-form-label">Event Type</label>
-            <input name="event_type" aria-label="Event type" placeholder="prompt_abuse, rate_limit_spike" required class="adm-input adm-input-sm">
+            <label class="adm-form-label" for="safety-event-type">Event Type</label>
+            <input id="safety-event-type" name="event_type" placeholder="prompt_abuse, rate_limit_spike" required class="adm-input adm-input-sm">
           </div>
         </div>
         <div>
-          <label class="adm-form-label">Payload Evidence</label>
-          <textarea name="payload" aria-label="Evidence payload" rows="2" placeholder="Evidence payload..." class="adm-input adm-textarea-mono"></textarea>
+          <label class="adm-form-label" for="safety-payload">Payload Evidence</label>
+          <textarea id="safety-payload" name="payload" rows="2" placeholder="Evidence payload..." class="adm-input adm-textarea-mono"></textarea>
         </div>
         <div class="adm-text-right">
           <button type="submit" class="adm-btn adm-btn-xs-danger">
@@ -225,6 +225,7 @@
     <table class="adm-table">
       <thead>
         <tr>
+          <th>Time (UTC)</th>
           <th>Actor</th>
           <th>Action</th>
           <th>Details</th>
@@ -233,6 +234,7 @@
       <tbody>
         {% for a in admin.audit_logs[:25] %}
         <tr>
+          <td class="adm-date-cell">{{ a[0]|format_ts_utc }}</td>
           <td><strong class="adm-mono-primary">{{ a[1] }}</strong></td>
           <td><span class="badge-ok">{{ a[2] }}</span></td>
           <td class="adm-audit-details">
@@ -241,7 +243,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="3" class="adm-table-empty-24">
+          <td colspan="4" class="adm-table-empty-24">
             No audit log entries recorded.
           </td>
         </tr>

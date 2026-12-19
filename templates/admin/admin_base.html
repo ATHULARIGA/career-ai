@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% block extra_head %}
-<link rel="stylesheet" href="/static/admin-navigation.css">
+<link rel="stylesheet" href="/static/admin-navigation.css?v=2">
 {% endblock %}
 {% block content %}
 
@@ -98,10 +98,16 @@
   (() => {
     const nav = document.getElementById('admin-feature-nav');
     const toggle = document.querySelector('.adm-nav-toggle');
-    if (nav && toggle) toggle.addEventListener('click', () => {
-      const collapsed = nav.classList.toggle('is-collapsed');
-      toggle.setAttribute('aria-expanded', String(!collapsed));
-    });
+    if (nav && toggle) {
+      if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
+        nav.classList.add('is-collapsed');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+      toggle.addEventListener('click', () => {
+        const collapsed = nav.classList.toggle('is-collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+      });
+    }
     const search = document.getElementById('admin-global-search');
     document.addEventListener('keydown', (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {

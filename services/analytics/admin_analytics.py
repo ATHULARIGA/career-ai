@@ -534,11 +534,46 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
     try:
         db.execute(cur, "SELECT event_type, COUNT(*) FROM user_events GROUP BY event_type")
         ev_counts = dict(cur.fetchall())
-        resume_reviews = ev_counts.get("resume_review_completed", 0)
-        interview_started = ev_counts.get("interview_started", 0)
-        interview_completed = ev_counts.get("interview_completed", 0)
-        roadmap_generated = ev_counts.get("roadmap_generated", 0)
-        mentor_bookings = ev_counts.get("mentor_booking_created", 0)
+        resume_reviews = int(ev_counts.get("resume_review_completed", 0) or 0)
+        interview_started = int(ev_counts.get("interview_started", 0) or 0)
+        interview_completed = int(ev_counts.get("interview_completed", 0) or 0)
+        roadmap_generated = int(ev_counts.get("roadmap_generated", 0) or 0)
+        mentor_bookings = int(ev_counts.get("mentor_booking_created", 0) or 0)
+
+        # Include simulator interview_sessions so historical completed sessions are counted accurately
+        try:
+            db.execute(
+                cur,
+                "SELECT COUNT(*), COALESCE(SUM(CASE WHEN finished = 1 THEN 1 ELSE 0 END), 0) FROM interview_sessions",
+            )
+            sess_row = cur.fetchone()
+            if sess_row:
+                interview_started = max(interview_started, int(sess_row[0] or 0))
+                interview_completed = max(interview_completed, int(sess_row[1] or 0))
+        except Exception:
+            if db.is_postgres():
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+
+        product_feedback_new = 0
+        product_feedback_total = 0
+        try:
+            db.execute(
+                cur,
+                "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END), 0) FROM product_feedback",
+            )
+            pf_row = cur.fetchone()
+            if pf_row:
+                product_feedback_total = int(pf_row[0] or 0)
+                product_feedback_new = int(pf_row[1] or 0)
+        except Exception:
+            if db.is_postgres():
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
 
         db.execute(cur, "SELECT role, plan, COUNT(*) FROM users GROUP BY role, plan")
         user_rows = cur.fetchall()
@@ -560,10 +595,10 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "mentor_bookings": mentor_bookings,
         }
         conv_rates = {
-            "resume_to_interview": round((interview_started / max(1, resume_reviews)) * 100, 1),
-            "interview_complete_rate": round((interview_completed / max(1, interview_started)) * 100, 1),
-            "interview_to_mentor": round((mentor_bookings / max(1, interview_completed)) * 100, 1),
-            "user_to_mentor": round((total_bookings / max(1, total_registered_users)) * 100, 1),
+            "resume_to_interview": round((interview_started / max(1, resume_reviews)) * 100, 1) if resume_reviews else 0.0,
+            "interview_complete_rate": round((interview_completed / max(1, interview_started)) * 100, 1) if interview_started else 0.0,
+            "interview_to_mentor": round((mentor_bookings / max(1, interview_completed)) * 100, 1) if interview_completed else 0.0,
+            "user_to_mentor": round((total_bookings / max(1, total_registered_users)) * 100, 1) if total_registered_users else 0.0,
         }
 
         total_actions = max(1, resume_reviews + interview_completed + roadmap_generated + coding_submissions_count + total_bookings)
@@ -576,22 +611,27 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         }
 
         user_tier_share = {
-            "free": round((free_users_count / max(1, total_registered_users)) * 100, 1),
-            "pro": round((premium_users_count / max(1, total_registered_users)) * 100, 1),
-            "admin": round((admin_users_count / max(1, total_registered_users)) * 100, 1),
+            "free": round((free_users_count / max(1, total_registered_users)) * 100, 1) if total_registered_users else 0.0,
+            "pro": round((premium_users_count / max(1, total_registered_users)) * 100, 1) if total_registered_users else 0.0,
+            "admin": round((admin_users_count / max(1, total_registered_users)) * 100, 1) if total_registered_users else 0.0,
         }
 
         activity_trend = _build_7d_activity_trend(cur, int(now) - (7 * 86400))
 
         db.execute(
             cur,
-            "SELECT feature, model_name, success, latency_ms, fallback_used, error_message FROM model_health ORDER BY ts DESC LIMIT 50",
+            "SELECT feature, model_name, success, latency_ms, fallback_used, error_message, ts FROM model_health ORDER BY ts DESC LIMIT 50",
         )
         model_rows = cur.fetchall()
-        total_models = max(1, len(model_rows))
-        success_rate = round((sum(1 for r in model_rows if r[2] == 1) / total_models) * 100, 1)
-        avg_latency = round(sum(float(r[3] or 0) for r in model_rows) / total_models, 1)
-        fallback_rate = round((sum(1 for r in model_rows if r[4] == 1) / total_models) * 100, 1)
+        model_checked = len(model_rows)
+        if model_checked:
+            success_rate = round((sum(1 for r in model_rows if r[2] == 1) / model_checked) * 100, 1)
+            avg_latency = round(sum(float(r[3] or 0) for r in model_rows) / model_checked, 1)
+            fallback_rate = round((sum(1 for r in model_rows if r[4] == 1) / model_checked) * 100, 1)
+        else:
+            success_rate = 0.0
+            avg_latency = 0.0
+            fallback_rate = 0.0
 
         db.execute(cur, "SELECT id, ts, source, severity, message, status FROM feedback_queue ORDER BY ts DESC LIMIT 50")
         feedback = cur.fetchall()
@@ -608,16 +648,30 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "SELECT cohort, COUNT(*) FROM user_events WHERE event_type='resume_review_completed' GROUP BY cohort ORDER BY COUNT(*) DESC",
         )
         cohorts = cur.fetchall()
-        db.execute(cur, "SELECT metric_name, metric_value, note, ts FROM mentor_ops ORDER BY ts DESC LIMIT 20")
+        db.execute(
+            cur,
+            """
+            SELECT m.metric_name, m.metric_value, m.note, m.ts
+            FROM mentor_ops m
+            INNER JOIN (
+                SELECT metric_name, MAX(ts) AS max_ts
+                FROM mentor_ops
+                GROUP BY metric_name
+            ) latest ON latest.metric_name = m.metric_name AND latest.max_ts = m.ts
+            ORDER BY m.id DESC
+            """,
+        )
 
         mentor_default = {
             name: {"value": 0, "note": "No data", "ts": 0}
             for name in ("calendar_load_pct", "no_show_rate_pct", "mentor_quality_score", "reschedule_rate_pct")
         }
+        seen_metrics: set[str] = set()
         for name, val, note, ts in cur.fetchall():
-            mentor_default.setdefault(name, {"value": val, "note": note, "ts": ts})
-            if mentor_default[name]["ts"] == 0:
-                mentor_default[name] = {"value": val, "note": note, "ts": ts}
+            if name in seen_metrics:
+                continue
+            seen_metrics.add(name)
+            mentor_default[name] = {"value": val, "note": note, "ts": ts}
     finally:
         conn.close()
 
@@ -633,6 +687,8 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "admin_users": admin_users_count,
             "pro_users": premium_users_count,
             "coding_submissions": coding_submissions_count,
+            "product_feedback_new": product_feedback_new,
+            "product_feedback_total": product_feedback_total,
         },
         "user_stats": {
             "total": total_registered_users,
@@ -654,6 +710,7 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "success_rate": success_rate,
             "avg_latency_ms": avg_latency,
             "fallback_rate": fallback_rate,
+            "total_checked": model_checked,
             "recent": model_rows,
         },
         "feedback_queue": feedback,
@@ -687,7 +744,7 @@ def get_admin_users_list(search: str = "", role_filter: str = "", limit: int = 1
     rows = _fetchall(query, tuple(params))
     users = []
     for r in rows:
-        created_dt = datetime.utcfromtimestamp(int(r[5] or 0)).strftime("%Y-%m-%d %H:%M") if r[5] else "N/A"
+        created_dt = datetime.fromtimestamp(int(r[5] or 0), tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if r[5] else "N/A"
         users.append({
             "id": r[0],
             "full_name": r[1] or "Unknown",
@@ -735,9 +792,26 @@ def export_all_json(bookings: list[tuple]) -> str:
 def export_all_csv(bookings: list[tuple]) -> str:
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["booking_id", "name", "email", "topic", "datetime", "link"])
+    headers = [
+        "booking_id",
+        "name",
+        "email",
+        "topic",
+        "datetime",
+        "link",
+        "outcome",
+        "context_notes",
+        "brief",
+        "mentor_email",
+        "status",
+        "timezone",
+    ]
+    writer.writerow(headers)
     for b in bookings:
-        writer.writerow(list(b))
+        row = list(b[: len(headers)])
+        if len(row) < len(headers):
+            row.extend([""] * (len(headers) - len(row)))
+        writer.writerow(row)
     writer.writerow([])
     writer.writerow(["event_type", "count"])
     rows = _fetchall("SELECT event_type, COUNT(*) FROM user_events GROUP BY event_type ORDER BY COUNT(*) DESC")
@@ -832,7 +906,7 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
             }
         earliest_month = intervals[0]
         ey, em = map(int, earliest_month.split("-"))
-        min_ts = int(datetime(ey, em, 1).timestamp())
+        min_ts = int(datetime(ey, em, 1, tzinfo=timezone.utc).timestamp())
         fmt_key = "%Y-%m"
 
     else:
@@ -853,21 +927,21 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
                 "bar_pct": 5,
                 "bar_class": "h-pct-5",
             }
-        min_ts = int(datetime(current_year - 4, 1, 1).timestamp())
+        min_ts = int(datetime(current_year - 4, 1, 1, tzinfo=timezone.utc).timestamp())
         fmt_key = "%Y"
 
     conn = _conn()
     cur = conn.cursor()
     try:
-        # 1. user_events aggregation
+        # 1. user_events aggregation (count interview_started once to avoid double-counting start+complete)
         db.execute(cur, "SELECT ts, event_type FROM user_events WHERE ts >= ?", (min_ts,))
         for ts, ev_type in cur.fetchall():
-            k = datetime.utcfromtimestamp(int(ts or 0)).strftime(fmt_key)
+            k = datetime.fromtimestamp(int(ts or 0), tz=timezone.utc).strftime(fmt_key)
             if k in interval_map:
                 interval_map[k]["events"] += 1
                 if ev_type == "resume_review_completed":
                     interval_map[k]["resumes"] += 1
-                elif ev_type in ("interview_started", "interview_completed"):
+                elif ev_type == "interview_started":
                     interval_map[k]["interviews"] += 1
                 elif ev_type == "mentor_booking_created":
                     interval_map[k]["bookings"] += 1
@@ -1030,9 +1104,41 @@ def record_visitor_traffic(
 _visitor_analytics_cache: dict[str, Any] = {}
 
 
+def _is_bot_ua(user_agent: str) -> bool:
+    ua = (user_agent or "").lower()
+    if not ua:
+        return False
+    markers = (
+        "bot", "crawl", "spider", "slurp", "bingpreview", "googlebot",
+        "yandex", "duckduck", "curl/", "python-", "wget/", "headless",
+        "lighthouse", "uptimerobot", "monitor", "ahrefs", "semrush",
+    )
+    return any(m in ua for m in markers)
+
+
+def _is_human_page_hit(row: tuple) -> bool:
+    # row = (ts, ip, country, city, path, status_code, user_agent)
+    path = str(row[4] or "/")
+    status = int(row[5] or 0)
+    ua = str(row[6] or "")
+    if status >= 400 or path.startswith("/admin") or _is_bot_ua(ua):
+        return False
+    return True
+
+
+def _is_display_route(path: str) -> bool:
+    p = (path or "").lower()
+    if p.startswith(("/api/", "/admin", "/static/", "/coding/api/")):
+        return False
+    if p.endswith((".pdf", ".php", ".env", ".xml", ".txt", ".ico", ".js", ".css")):
+        return False
+    return True
+
+
 def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[str, Any]:
     """
     Aggregates visitor traffic, unique visitor IPs, top countries/cities, and granular access log.
+    Separates bot crawlers, /admin hits, and 4xx/5xx probes from human page metrics.
     """
     now = _now()
     cache_key = f"{search_ip}:{limit}"
@@ -1046,80 +1152,86 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         week_ago = now - 7 * 86400
         month_ago = now - 30 * 86400
 
-        # 1. Consolidated count metrics in a single round-trip query
+        # 1. Raw counts & human/bot/error breakdown
         db.execute(
             cur,
-            """
-            SELECT
-                COUNT(*),
-                COUNT(DISTINCT ip),
-                COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
-                COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
-                COUNT(DISTINCT CASE WHEN ts >= ? THEN ip ELSE NULL END),
-                COUNT(DISTINCT CASE WHEN country NOT IN ('Unknown', '') THEN country ELSE NULL END)
-            FROM visitor_traffic
-            """,
-            (day_ago, week_ago, month_ago),
+            "SELECT ts, ip, country, city, path, status_code, user_agent FROM visitor_traffic",
         )
-        row = cur.fetchone() or (0, 0, 0, 0, 0, 0)
-        total_hits = int(row[0] or 0)
-        unique_ips_total = int(row[1] or 0)
-        unique_ips_today = int(row[2] or 0)
-        unique_ips_week = int(row[3] or 0)
-        unique_ips_month = int(row[4] or 0)
-        unique_countries = int(row[5] or 0)
+        all_rows = cur.fetchall()
+        total_hits = len(all_rows)
+        bot_hits = 0
+        error_hits = 0
+        human_hits = 0
+        ips_all: set[str] = set()
+        ips_today: set[str] = set()
+        ips_week: set[str] = set()
+        ips_month: set[str] = set()
+        countries_set: set[str] = set()
+        country_map: dict[str, list] = {}
+        city_map: dict[tuple[str, str], list] = {}
+        path_map: dict[str, list] = {}
 
-        # 6. Top Countries
-        db.execute(
-            cur,
-            """
-            SELECT country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
-            FROM visitor_traffic
-            WHERE country NOT IN ('Unknown', '')
-            GROUP BY country
-            ORDER BY unique_ips DESC, hits DESC
-            LIMIT 10
-            """,
-        )
-        top_countries = [
-            {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
-            for r in cur.fetchall()
-        ]
+        for r in all_rows:
+            ts_val = int(r[0] or 0)
+            ip_val = str(r[1] or "unknown")
+            country_val = str(r[2] or "Unknown")
+            city_val = str(r[3] or "Unknown")
+            path_val = str(r[4] or "/")
+            status_val = int(r[5] or 0)
+            ua_val = str(r[6] or "")
 
-        # 7. Top Cities
-        db.execute(
-            cur,
-            """
-            SELECT city, country, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
-            FROM visitor_traffic
-            WHERE city NOT IN ('Unknown', '')
-            GROUP BY city, country
-            ORDER BY unique_ips DESC, hits DESC
-            LIMIT 10
-            """,
-        )
-        top_cities = [
-            {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
-            for r in cur.fetchall()
-        ]
+            if _is_bot_ua(ua_val):
+                bot_hits += 1
+            if status_val >= 400:
+                error_hits += 1
+            if not _is_human_page_hit(r):
+                continue
 
-        # 8. Top Visited Pages
-        db.execute(
-            cur,
-            """
-            SELECT path, COUNT(DISTINCT ip) as unique_ips, COUNT(*) as hits
-            FROM visitor_traffic
-            GROUP BY path
-            ORDER BY hits DESC, unique_ips DESC
-            LIMIT 10
-            """,
-        )
-        top_paths = [
-            {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
-            for r in cur.fetchall()
-        ]
+            human_hits += 1
+            ips_all.add(ip_val)
+            if ts_val >= day_ago:
+                ips_today.add(ip_val)
+            if ts_val >= week_ago:
+                ips_week.add(ip_val)
+            if ts_val >= month_ago:
+                ips_month.add(ip_val)
 
-        # 9. Recent Visitor Access Log
+            if country_val not in ("Unknown", ""):
+                countries_set.add(country_val)
+                entry = country_map.setdefault(country_val, [set(), 0])
+                entry[0].add(ip_val)
+                entry[1] += 1
+
+            if city_val not in ("Unknown", "") and country_val not in ("Unknown", ""):
+                c_entry = city_map.setdefault((city_val, country_val), [set(), 0])
+                c_entry[0].add(ip_val)
+                c_entry[1] += 1
+
+            if _is_display_route(path_val):
+                p_entry = path_map.setdefault(path_val, [set(), 0])
+                p_entry[0].add(ip_val)
+                p_entry[1] += 1
+
+        top_countries = sorted(
+            [{"country": k, "unique_ips": len(v[0]), "hits": v[1]} for k, v in country_map.items()],
+            key=lambda x: (-x["unique_ips"], -x["hits"]),
+        )[:10]
+        top_cities = sorted(
+            [{"city": k[0], "country": k[1], "unique_ips": len(v[0]), "hits": v[1]} for k, v in city_map.items()],
+            key=lambda x: (-x["unique_ips"], -x["hits"]),
+        )[:10]
+        top_paths = sorted(
+            [{"path": k, "unique_ips": len(v[0]), "hits": v[1]} for k, v in path_map.items()],
+            key=lambda x: (-x["hits"], -x["unique_ips"]),
+        )[:10]
+
+        unique_ips_total = len(ips_all)
+        unique_ips_today = len(ips_today)
+        unique_ips_week = len(ips_week)
+        unique_ips_month = len(ips_month)
+        unique_countries = len(countries_set)
+
+        # 9. Recent Visitor Access Log (keeps full raw log including bots/errors for debugging)
         query = """
             SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
             FROM visitor_traffic
@@ -1156,6 +1268,9 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
     result = {
         "kpis": {
             "total_hits": total_hits,
+            "human_hits": human_hits,
+            "bot_hits": bot_hits,
+            "error_hits": error_hits,
             "unique_ips_total": unique_ips_total,
             "unique_ips_today": unique_ips_today,
             "unique_ips_week": unique_ips_week,

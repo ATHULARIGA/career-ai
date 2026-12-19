@@ -124,6 +124,14 @@ def interview_from_resume(request: Request, questions_json: str = Form("[]")):
                 (new_session_id, user_email, "Resume Focus", "intermediate", 0.0, "[]", json.dumps(drill_config), "warmup", int(time.time())),
             )
             db_conn.commit()
+            log_event(
+                "interview_started",
+                "mock_interview",
+                user_id=user_email,
+                cohort="resume_drill",
+                role=str(drill_config.get("role", "")),
+                metadata={"topic": "Resume Focus", "difficulty": "intermediate", "source": "from_resume"},
+            )
         finally:
             db_conn.close()
 
@@ -1024,6 +1032,18 @@ async def interview_finish(request: Request, db_conn=Depends(db.get_db_dep)):
                 db_conn.rollback()
                 return JSONResponse({"error": "A new reply was saved while scoring. Please retry scoring."}, status_code=409)
             db_conn.commit()
+            log_event(
+                "interview_completed",
+                "mock_interview",
+                user_id=session_email,
+                role=role,
+                metadata={
+                    "topic": round_topic,
+                    "score": final_score,
+                    "decision": (hiring_result or {}).get("decision", ""),
+                    "source": "simulator_finish",
+                },
+            )
         except Exception as e:
             try:
                 db_conn.rollback()

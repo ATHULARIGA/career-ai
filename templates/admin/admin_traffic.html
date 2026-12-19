@@ -42,8 +42,9 @@
     </div>
 
     <div class="adm-kpi-card">
-      <p class="adm-kpi-label">TOTAL PAGE HITS</p>
-      <h3 class="adm-kpi-val">{{ traffic.kpis.total_hits }}</h3>
+      <p class="adm-kpi-label">HUMAN PAGE HITS</p>
+      <h3 class="adm-kpi-val">{{ traffic.kpis.human_hits|default(traffic.kpis.total_hits) }}</h3>
+      <span class="adm-kpi-sub">{{ traffic.kpis.bot_hits|default(0) }} bot · {{ traffic.kpis.error_hits|default(0) }} error</span>
     </div>
 
     <div class="adm-kpi-card">
@@ -104,7 +105,7 @@
     <div class="adm-card-head">
       <div>
         <h2>Top Visited Routes</h2>
-        <p>Most frequently accessed platform endpoints and landing pages.</p>
+        <p>Human 2xx/3xx page views (bots, APIs, and 4xx/5xx probes excluded).</p>
       </div>
       <span class="badge-ok">Routing</span>
     </div>
@@ -143,6 +144,41 @@
     {% endif %}
   </section>
 </div>
+
+<!-- Top Cities Card -->
+{% if traffic.top_cities %}
+<section class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2>Top Visitor Cities</h2>
+      <p>Most active city locations from resolved non-bot visitor traffic.</p>
+    </div>
+    <span class="badge-neutral">Cities</span>
+  </div>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>City</th>
+          <th>Country</th>
+          <th>Unique Visitors (IPs)</th>
+          <th>Hits</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in traffic.top_cities %}
+        <tr>
+          <td><strong>{{ c.city }}</strong></td>
+          <td><span class="adm-role-badge adm-role-general">{{ c.country }}</span></td>
+          <td><strong>{{ c.unique_ips }}</strong></td>
+          <td>{{ c.hits }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 
 <!-- Granular Visitor Access Log -->
 <section class="adm-card">

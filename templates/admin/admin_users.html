@@ -11,22 +11,22 @@
   <div class="adm-kpi-row">
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">TOTAL REGISTERED</p>
-      <h3 class="adm-kpi-val">{{ admin.user_stats.total or 3 }}</h3>
+      <h3 class="adm-kpi-val">{{ admin.user_stats.total|default(0) }}</h3>
     </div>
 
     <div class="adm-kpi-card adm-kpi-featured">
       <p class="adm-kpi-label adm-primary-text">ADMINISTRATORS</p>
-      <h3 class="adm-kpi-val adm-primary-text">{{ admin.user_stats.admins or 1 }}</h3>
+      <h3 class="adm-kpi-val adm-primary-text">{{ admin.user_stats.admins|default(0) }}</h3>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">MENTORS</p>
-      <h3 class="adm-kpi-val">{{ admin.user_stats.mentors or 1 }}</h3>
+      <h3 class="adm-kpi-val">{{ admin.user_stats.mentors|default(0) }}</h3>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">PRO SUBSCRIBERS</p>
-      <h3 class="adm-kpi-val">{{ admin.user_stats.premium or 1 }}</h3>
+      <h3 class="adm-kpi-val">{{ admin.user_stats.premium|default(0) }}</h3>
     </div>
   </div>
 </section>

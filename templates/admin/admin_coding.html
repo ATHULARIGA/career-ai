@@ -6,7 +6,7 @@
   <div class="adm-kpi-card">
     <p class="adm-kpi-label">TOTAL SUBMISSIONS</p>
     <h3 class="adm-kpi-val">{{ coding_stats.total_submissions|default(0) }}</h3>
-    <span class="adm-kpi-sub">Runtime test runs</span>
+    <span class="adm-kpi-sub">{{ coding_stats.submit_count|default(0) }} submits · {{ coding_stats.run_count|default(0) }} test runs</span>
   </div>
   <div class="adm-kpi-card">
     <p class="adm-kpi-label">CUSTOM PROBLEMS</p>
@@ -88,72 +88,86 @@
               {% endif %}
             </td>
             <td>
-              <details class="adm-details-rel">
-                <summary class="adm-btn adm-summary-pill">
-                  Manage ▾
-                </summary>
-                <div class="adm-sub-card adm-sub-card-mt10">
-                  <form method="post" action="/admin/coding-problem/{{ p.id }}/edit" class="adm-flex-col-8">
-                    <div>
-                      <label class="adm-form-label">Title</label>
-                      <input name="title" aria-label="Edit title" value="{{ p.title }}" required class="adm-input adm-input-sm">
-                    </div>
-                    <div class="adm-grid-2col-8">
-                      <div>
-                        <label class="adm-form-label">Difficulty</label>
-                        <select name="difficulty" class="adm-input adm-input-sm" aria-label="Edit difficulty">
-                          <option value="Easy" {% if p.difficulty == "Easy" %}selected{% endif %}>Easy</option>
-                          <option value="Medium" {% if p.difficulty == "Medium" %}selected{% endif %}>Medium</option>
-                          <option value="Hard" {% if p.difficulty == "Hard" %}selected{% endif %}>Hard</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label class="adm-form-label">Tags</label>
-                        <input name="tags" aria-label="Edit tags" value="{{ p.tags|join(', ') }}" class="adm-input adm-input-sm">
-                      </div>
-                    </div>
-                    <div>
-                      <label class="adm-form-label">Description</label>
-                      <textarea name="description" aria-label="Edit description" rows="3" required class="adm-input adm-input-sm">{{ p.description }}</textarea>
-                    </div>
-                    <div>
-                      <label class="adm-form-label">Constraints</label>
-                      <textarea name="constraints" aria-label="Edit constraints" rows="2" class="adm-input adm-textarea-mono">{{ p.constraints|join('\n') }}</textarea>
-                    </div>
-                    <div>
-                      <label class="adm-form-label">Sample Tests (input|||expected)</label>
-                      <textarea name="sample_tests" aria-label="Edit sample tests" rows="2" required class="adm-input adm-textarea-mono">{% for t in p.sample_tests %}{{ t.input|replace('\n', '\\n') }}|||{{ t.expected|replace('\n', '\\n') }}{% if not loop.last %}\n{% endif %}{% endfor %}</textarea>
-                    </div>
-                    <div>
-                      <label class="adm-form-label">Hidden Tests (input|||expected)</label>
-                      <textarea name="hidden_tests" aria-label="Edit hidden tests" rows="2" class="adm-input adm-textarea-mono">{% for t in p.hidden_tests %}{{ t.input|replace('\n', '\\n') }}|||{{ t.expected|replace('\n', '\\n') }}{% if not loop.last %}\n{% endif %}{% endfor %}</textarea>
-                    </div>
-                    <div>
-                      <label class="adm-form-label">Examples (input|||output)</label>
-                      <textarea name="examples" aria-label="Examples" rows="2" class="adm-input adm-textarea-mono">{% for e in p.examples %}{{ e.input|replace('\n', '\\n') }}|||{{ e.output|replace('\n', '\\n') }}{% if not loop.last %}\n{% endif %}{% endfor %}</textarea>
-                    </div>
-                    <div class="adm-grid-2col-8">
-                      <div>
-                        <label class="adm-form-label">Python Starter</label>
-                        <textarea name="starter_py" aria-label="Edit Python starter" rows="2" class="adm-input adm-textarea-code">{{ p.starter_codes.python }}</textarea>
-                      </div>
-                      <div>
-                        <label class="adm-form-label">JS Starter</label>
-                        <textarea name="starter_js" aria-label="Edit JS starter" rows="2" class="adm-input adm-textarea-code">{{ p.starter_codes.javascript }}</textarea>
-                      </div>
-                    </div>
-                    <div class="adm-flex-space-between">
-                      <button type="submit" class="adm-btn adm-btn-primary-sm">Save</button>
-                      <button type="submit" formaction="/admin/coding-problem/{{ p.id }}/delete" formmethod="post" class="adm-btn adm-btn-danger" data-title="{{ p.title }}" onclick="return confirm('Delete problem ' + (this.dataset.title || '') + '?');">Delete</button>
-                    </div>
-                  </form>
-                </div>
-              </details>
+              <a href="#edit-problem-{{ p.id }}" class="adm-btn adm-summary-pill" onclick="const d=document.getElementById('edit-problem-{{ p.id }}'); if(d) d.open=true;">Manage</a>
             </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+    </div>
+    <div class="adm-coding-edit-list" aria-label="Edit custom coding problems">
+      {% for p in custom_problems %}
+      <details id="edit-problem-{{ p.id }}" class="adm-coding-edit-item">
+        <summary>
+          <span>Edit: {{ p.title }} <span class="adm-mono-subtle">({{ p.id }})</span></span>
+          <span class="adm-btn adm-summary-pill">Toggle ▾</span>
+        </summary>
+        <form method="post" action="/admin/coding-problem/{{ p.id }}/edit" class="adm-flex-col-8">
+          <div>
+            <label class="adm-form-label" for="edit-title-{{ p.id }}">Title</label>
+            <input id="edit-title-{{ p.id }}" name="title" value="{{ p.title }}" required class="adm-input adm-input-sm">
+          </div>
+          <div class="adm-grid-2col-8">
+            <div>
+              <label class="adm-form-label" for="edit-difficulty-{{ p.id }}">Difficulty</label>
+              <select id="edit-difficulty-{{ p.id }}" name="difficulty" class="adm-input adm-input-sm">
+                <option value="Easy" {% if p.difficulty == "Easy" %}selected{% endif %}>Easy</option>
+                <option value="Medium" {% if p.difficulty == "Medium" %}selected{% endif %}>Medium</option>
+                <option value="Hard" {% if p.difficulty == "Hard" %}selected{% endif %}>Hard</option>
+              </select>
+            </div>
+            <div>
+              <label class="adm-form-label" for="edit-tags-{{ p.id }}">Tags</label>
+              <input id="edit-tags-{{ p.id }}" name="tags" value="{{ p.tags|join(', ') }}" class="adm-input adm-input-sm">
+            </div>
+          </div>
+          <div>
+            <label class="adm-form-label" for="edit-desc-{{ p.id }}">Description</label>
+            <textarea id="edit-desc-{{ p.id }}" name="description" rows="3" required class="adm-input adm-input-sm">{{ p.description }}</textarea>
+          </div>
+          <div>
+            <label class="adm-form-label" for="edit-constraints-{{ p.id }}">Constraints</label>
+            <textarea id="edit-constraints-{{ p.id }}" name="constraints" rows="2" class="adm-input adm-textarea-mono">{{ p.constraints|join('\n') }}</textarea>
+          </div>
+          <div>
+            <label class="adm-form-label" for="edit-sample-{{ p.id }}">Sample Tests (input|||expected)</label>
+            <textarea id="edit-sample-{{ p.id }}" name="sample_tests" rows="2" required class="adm-input adm-textarea-mono">{% for t in p.sample_tests %}{{ t.input|replace('\n', '\\n') }}|||{{ t.expected|replace('\n', '\\n') }}{% if not loop.last %}{{ '\n' }}{% endif %}{% endfor %}</textarea>
+          </div>
+          <div>
+            <label class="adm-form-label" for="edit-hidden-{{ p.id }}">Hidden Tests (input|||expected)</label>
+            <textarea id="edit-hidden-{{ p.id }}" name="hidden_tests" rows="2" class="adm-input adm-textarea-mono">{% for t in p.hidden_tests %}{{ t.input|replace('\n', '\\n') }}|||{{ t.expected|replace('\n', '\\n') }}{% if not loop.last %}{{ '\n' }}{% endif %}{% endfor %}</textarea>
+          </div>
+          <div>
+            <label class="adm-form-label" for="edit-examples-{{ p.id }}">Examples (input|||output)</label>
+            <textarea id="edit-examples-{{ p.id }}" name="examples" rows="2" class="adm-input adm-textarea-mono">{% for e in p.examples %}{{ e.input|replace('\n', '\\n') }}|||{{ e.output|replace('\n', '\\n') }}{% if not loop.last %}{{ '\n' }}{% endif %}{% endfor %}</textarea>
+          </div>
+          <div class="adm-grid-2col-8">
+            <div>
+              <label class="adm-form-label" for="edit-py-{{ p.id }}">Python Starter</label>
+              <textarea id="edit-py-{{ p.id }}" name="starter_py" rows="2" class="adm-input adm-textarea-code">{{ p.starter_codes.get('python', '') }}</textarea>
+            </div>
+            <div>
+              <label class="adm-form-label" for="edit-js-{{ p.id }}">JS Starter</label>
+              <textarea id="edit-js-{{ p.id }}" name="starter_js" rows="2" class="adm-input adm-textarea-code">{{ p.starter_codes.get('javascript', '') }}</textarea>
+            </div>
+          </div>
+          <div class="adm-grid-2col-8">
+            <div>
+              <label class="adm-form-label" for="edit-java-{{ p.id }}">Java Starter</label>
+              <textarea id="edit-java-{{ p.id }}" name="starter_java" rows="2" class="adm-input adm-textarea-code">{{ p.starter_codes.get('java', '') }}</textarea>
+            </div>
+            <div>
+              <label class="adm-form-label" for="edit-cpp-{{ p.id }}">C++ Starter</label>
+              <textarea id="edit-cpp-{{ p.id }}" name="starter_cpp" rows="2" class="adm-input adm-textarea-code">{{ p.starter_codes.get('cpp', '') }}</textarea>
+            </div>
+          </div>
+          <div class="adm-flex-space-between">
+            <button type="submit" class="adm-btn adm-btn-primary-sm">Save</button>
+            <button type="submit" formaction="/admin/coding-problem/{{ p.id }}/delete" formmethod="post" class="adm-btn adm-btn-danger" data-title="{{ p.title }}" onclick="return confirm('Delete problem ' + (this.dataset.title || '') + '?');">Delete</button>
+          </div>
+        </form>
+      </details>
+      {% endfor %}
     </div>
     {% else %}
     <div class="adm-table-empty">
@@ -272,61 +286,72 @@
     <!-- Left Column: Problem Metadata -->
     <div class="adm-flex-col-10">
       <div>
-        <label class="adm-form-label">Problem Title</label>
-        <input name="title" aria-label="Problem title" placeholder="Reverse Linked List II" required class="adm-input">
+        <label class="adm-form-label" for="add-problem-title">Problem Title</label>
+        <input id="add-problem-title" name="title" placeholder="Reverse Linked List II" required class="adm-input">
       </div>
 
       <div class="adm-grid-2col-10">
         <div>
-          <label class="adm-form-label">Difficulty</label>
-          <select name="difficulty" class="adm-input" aria-label="Difficulty level">
+          <label class="adm-form-label" for="add-problem-difficulty">Difficulty</label>
+          <select id="add-problem-difficulty" name="difficulty" class="adm-input">
             <option>Easy</option>
             <option>Medium</option>
             <option>Hard</option>
           </select>
         </div>
         <div>
-          <label class="adm-form-label">Tags</label>
-          <input name="tags" aria-label="Topic tags" placeholder="array, hash-map" class="adm-input">
+          <label class="adm-form-label" for="add-problem-tags">Tags</label>
+          <input id="add-problem-tags" name="tags" placeholder="array, hash-map" class="adm-input">
         </div>
       </div>
 
       <div>
-        <label class="adm-form-label">Description</label>
-        <textarea name="description" aria-label="Problem description" rows="5" placeholder="Given an array of integers nums and an integer target, return indices..." required class="adm-input"></textarea>
+        <label class="adm-form-label" for="add-problem-desc">Description</label>
+        <textarea id="add-problem-desc" name="description" rows="5" placeholder="Given an array of integers nums and an integer target, return indices..." required class="adm-input"></textarea>
       </div>
 
       <div>
-        <label class="adm-form-label">Constraints (one per line)</label>
-        <textarea name="constraints" aria-label="Problem constraints" rows="3" placeholder="1 <= nums.length <= 10^4&#10;-10^9 <= nums[i] <= 10^9" class="adm-input adm-input-mono"></textarea>
+        <label class="adm-form-label" for="add-problem-constraints">Constraints (one per line)</label>
+        <textarea id="add-problem-constraints" name="constraints" rows="3" placeholder="1 <= nums.length <= 10^4&#10;-10^9 <= nums[i] <= 10^9" class="adm-input adm-input-mono"></textarea>
       </div>
     </div>
 
     <!-- Right Column: Test Suites & Code Starters -->
     <div class="adm-flex-col-10">
       <div>
-        <label class="adm-form-label">Sample Tests (input|||expected)</label>
-        <textarea name="sample_tests" aria-label="Sample test cases" rows="3" placeholder="[2,7,11,15]\n9|||[0,1]" required class="adm-input adm-input-mono"></textarea>
+        <label class="adm-form-label" for="add-problem-sample">Sample Tests (input|||expected)</label>
+        <textarea id="add-problem-sample" name="sample_tests" rows="3" placeholder="[2,7,11,15]\n9|||[0,1]" required class="adm-input adm-input-mono"></textarea>
       </div>
 
       <div>
-        <label class="adm-form-label">Hidden Tests (input|||expected)</label>
-        <textarea name="hidden_tests" aria-label="Hidden test cases" rows="3" placeholder="[3,3]\n6|||[0,1]" class="adm-input adm-input-mono"></textarea>
+        <label class="adm-form-label" for="add-problem-hidden">Hidden Tests (input|||expected)</label>
+        <textarea id="add-problem-hidden" name="hidden_tests" rows="3" placeholder="[3,3]\n6|||[0,1]" class="adm-input adm-input-mono"></textarea>
       </div>
 
       <div>
-        <label class="adm-form-label">Examples (input|||output)</label>
-        <textarea name="examples" aria-label="Examples" rows="2" placeholder="nums = [2,7,11,15], target = 9|||[0,1]" class="adm-input adm-input-mono"></textarea>
+        <label class="adm-form-label" for="add-problem-examples">Examples (input|||output)</label>
+        <textarea id="add-problem-examples" name="examples" rows="2" placeholder="nums = [2,7,11,15], target = 9|||[0,1]" class="adm-input adm-input-mono"></textarea>
       </div>
 
       <div class="adm-grid-2col-10">
         <div>
-          <label class="adm-form-label">Python Starter</label>
-          <textarea name="starter_py" aria-label="Python starter code" rows="3" placeholder="def solution(nums, target):&#10;    pass" class="adm-input adm-textarea-code"></textarea>
+          <label class="adm-form-label" for="add-problem-py">Python Starter</label>
+          <textarea id="add-problem-py" name="starter_py" rows="3" placeholder="def solution(nums, target):&#10;    pass" class="adm-input adm-textarea-code"></textarea>
         </div>
         <div>
-          <label class="adm-form-label">JavaScript Starter</label>
-          <textarea name="starter_js" aria-label="JavaScript starter code" rows="3" placeholder="function solution(nums, target) {&#10;}" class="adm-input adm-textarea-code"></textarea>
+          <label class="adm-form-label" for="add-problem-js">JavaScript Starter</label>
+          <textarea id="add-problem-js" name="starter_js" rows="3" placeholder="function solution(nums, target) {&#10;}" class="adm-input adm-textarea-code"></textarea>
+        </div>
+      </div>
+
+      <div class="adm-grid-2col-10">
+        <div>
+          <label class="adm-form-label" for="add-problem-java">Java Starter</label>
+          <textarea id="add-problem-java" name="starter_java" rows="3" placeholder="class Solution {&#10;}" class="adm-input adm-textarea-code"></textarea>
+        </div>
+        <div>
+          <label class="adm-form-label" for="add-problem-cpp">C++ Starter</label>
+          <textarea id="add-problem-cpp" name="starter_cpp" rows="3" placeholder="class Solution {&#10;public:&#10;};" class="adm-input adm-textarea-code"></textarea>
         </div>
       </div>
 

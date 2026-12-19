@@ -79,22 +79,24 @@
     <span class="badge-ok">Aggregated</span>
   </div>
 
-  {% if selected_period == 'daily' %}
-  <div class="adm-report-grid-14">
-  {% elif selected_period == 'monthly' %}
-  <div class="adm-report-grid-12">
-  {% else %}
-  <div class="adm-report-grid-5">
-  {% endif %}
-    {% for s in report.intervals %}
-    <div class="adm-trend-col">
-      <span class="adm-trend-val">{{ s.events + s.signups + s.coding }}</span>
-      <div class="adm-trend-bar-track">
-        <div class="adm-trend-bar-fill {{ s.bar_class }}"></div>
+  <div class="adm-report-scroll">
+    {% if selected_period == 'daily' %}
+    <div class="adm-report-grid-14">
+    {% elif selected_period == 'monthly' %}
+    <div class="adm-report-grid-12">
+    {% else %}
+    <div class="adm-report-grid-5">
+    {% endif %}
+      {% for s in report.intervals %}
+      <div class="adm-trend-col">
+        <span class="adm-trend-val">{{ s.events + s.signups + s.coding }}</span>
+        <div class="adm-trend-bar-track">
+          <div class="adm-trend-bar-fill {{ s.bar_class }}"></div>
+        </div>
+        <span class="adm-trend-date">{{ s.label }}</span>
       </div>
-      <span class="adm-trend-date">{{ s.label }}</span>
+      {% endfor %}
     </div>
-    {% endfor %}
   </div>
 </section>
 

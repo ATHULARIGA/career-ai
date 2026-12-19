@@ -30,26 +30,26 @@
       <tbody>
         {% for f in feedback_items %}
         <tr>
-          <td>{{ f[9] }}</td>
+          <td class="adm-date-cell">{{ f[9]|format_ts_utc }}</td>
           <td>
             {{ f[1] or 'Anonymous' }}
             {% if f[6] %}<div class="adm-user-id">Follow-up requested</div>{% endif %}
           </td>
           <td>{{ f[2] }}</td>
-          <td>{{ f[3] if f[3] else '—' }}/5</td>
+          <td>{% if f[3] %}{{ f[3] }}/5{% else %}&mdash;{% endif %}</td>
           <td>
             <div>{{ f[4] }}</div>
             {% if f[5] %}<small>{{ f[5] }}</small>{% endif %}
           </td>
           <td>
             <form method="post" action="/admin/feedback/{{ f[0] }}/triage" class="adm-flex-col-8">
-              <select name="status" class="adm-input adm-badge-sm-status">
+              <select name="status" class="adm-input adm-badge-sm-status" aria-label="Feedback status">
                 <option value="new" {% if f[7] == 'new' %}selected{% endif %}>New</option>
                 <option value="in_review" {% if f[7] == 'in_review' %}selected{% endif %}>In review</option>
                 <option value="planned" {% if f[7] == 'planned' %}selected{% endif %}>Planned</option>
                 <option value="completed" {% if f[7] == 'completed' %}selected{% endif %}>Completed</option>
               </select>
-              <input name="admin_note" class="adm-input adm-input-sm" placeholder="Internal note" value="{{ f[8] or '' }}">
+              <input name="admin_note" class="adm-input adm-input-sm" placeholder="Internal note" aria-label="Internal note" value="{{ f[8] or '' }}">
               <button class="adm-btn adm-btn-xs" type="submit">Save</button>
             </form>
           </td>
