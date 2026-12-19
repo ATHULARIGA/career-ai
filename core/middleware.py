@@ -87,8 +87,15 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
         if request.session.get("user_id") or is_admin_session(request):
             return await call_next(request)
 
-        # Let unknown paths and the root-level /<handle> fallback fall through
+        # Let unknown paths and single-segment root GET/HEAD handle lookups fall through
         # instead of redirecting unauthenticated visitors to /?auth=required.
+        if (
+            request.method in ("GET", "HEAD")
+            and normalized_path.count("/") == 1
+            and normalized_path not in {"/admin", "/logout", "/docs", "/redoc"}
+        ):
+            return await call_next(request)
+
         matched_routes = [
             route
             for route in getattr(request.app, "routes", ())

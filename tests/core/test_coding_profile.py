@@ -216,3 +216,7 @@ def test_vanity_handle_redirect_and_clean_404(monkeypatch, tmp_path):
     # Existing top-level routes stay unaffected
     assert guest.get("/pricing").status_code == 200
     assert guest.get("/roadmap").status_code == 200
+    # Protected single-segment routes still enforce auth gate
+    assert guest.get("/admin").status_code == 303
+    assert guest.get("/docs").status_code == 303
+    assert guest.get("/redoc").status_code == 303
