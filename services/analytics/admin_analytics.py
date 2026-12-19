@@ -1130,21 +1130,25 @@ def _bot_sql_clause(col: str = "user_agent") -> tuple[str, tuple]:
     return f"({conds})", tuple(f"%{m}%" for m in _BOT_UA_MARKERS)
 
 
-def _display_route_sql_clause(col: str = "path") -> str:
-    return (
-        f"LOWER({col}) NOT LIKE '/api/%' AND "
-        f"LOWER({col}) NOT LIKE '/admin%' AND "
-        f"LOWER({col}) NOT LIKE '/static/%' AND "
-        f"LOWER({col}) NOT LIKE '/coding/api/%' AND "
-        f"LOWER({col}) NOT LIKE '%.pdf' AND "
-        f"LOWER({col}) NOT LIKE '%.php' AND "
-        f"LOWER({col}) NOT LIKE '%.env' AND "
-        f"LOWER({col}) NOT LIKE '%.xml' AND "
-        f"LOWER({col}) NOT LIKE '%.txt' AND "
-        f"LOWER({col}) NOT LIKE '%.ico' AND "
-        f"LOWER({col}) NOT LIKE '%.js' AND "
-        f"LOWER({col}) NOT LIKE '%.css'"
-    )
+_DISPLAY_EXCLUDED_PATTERNS = (
+    "/api/%",
+    "/admin%",
+    "/static/%",
+    "/coding/api/%",
+    "%.pdf",
+    "%.php",
+    "%.env",
+    "%.xml",
+    "%.txt",
+    "%.ico",
+    "%.js",
+    "%.css",
+)
+
+
+def _display_route_sql_clause(col: str = "path") -> tuple[str, tuple]:
+    clause = " AND ".join(f"LOWER({col}) NOT LIKE ?" for _ in _DISPLAY_EXCLUDED_PATTERNS)
+    return clause, _DISPLAY_EXCLUDED_PATTERNS
 
 
 def prune_old_visitor_traffic(retention_days: int = 30) -> int:
@@ -1181,7 +1185,9 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         month_ago = now - 30 * 86400
 
         bot_sql, bot_params = _bot_sql_clause("user_agent")
-        human_cond = f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE '/admin%')"
+        human_cond = f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE ?)"
+        human_params = bot_params + ("/admin%",)
+        route_sql, route_params = _display_route_sql_clause("path")
 
         # 1. Consolidated KPI aggregation inside SQL (avoids loading all rows into Python)
         db.execute(
@@ -1200,12 +1206,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             FROM visitor_traffic
             """,
             bot_params
-            + bot_params
-            + bot_params
-            + bot_params + (day_ago,)
-            + bot_params + (week_ago,)
-            + bot_params + (month_ago,)
-            + bot_params,
+            + human_params
+            + human_params
+            + human_params + (day_ago,)
+            + human_params + (week_ago,)
+            + human_params + (month_ago,)
+            + human_params,
         )
         row = cur.fetchone() or (0, 0, 0, 0, 0, 0, 0, 0, 0)
         total_hits = int(row[0] or 0)
@@ -1229,7 +1235,7 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            bot_params,
+            human_params,
         )
         top_countries = [
             {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
@@ -1247,7 +1253,7 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            bot_params,
+            human_params,
         )
         top_cities = [
             {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
@@ -1260,12 +1266,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             f"""
             SELECT path, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {human_cond} AND {_display_route_sql_clause('path')}
+            WHERE {human_cond} AND {route_sql}
             GROUP BY path
             ORDER BY hits DESC, unique_ips DESC
             LIMIT 10
             """,
-            bot_params,
+            human_params + route_params,
         )
         top_paths = [
             {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}

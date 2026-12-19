@@ -357,3 +357,12 @@ def test_traffic_write_filtering_sql_kpis_and_prune(monkeypatch, tmp_path):
     assert page.status_code == 200
     assert "Pruned 1 raw traffic record older than 30 days." in page.text
     assert "Bengaluru" in page.text
+
+    # Ensure zero unescaped % literals exist in traffic SQL clauses (psycopg safety)
+    from services.analytics.admin_analytics import _bot_sql_clause, _display_route_sql_clause
+    bot_sql, bot_params = _bot_sql_clause("user_agent")
+    route_sql, route_params = _display_route_sql_clause("path")
+    assert "%" not in bot_sql
+    assert "%" not in route_sql
+    assert bot_sql.count("?") == len(bot_params)
+    assert route_sql.count("?") == len(route_params)
