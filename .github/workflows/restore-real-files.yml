@@ -1,0 +1,30 @@
+name: Restore real source files
+on:
+  push:
+    paths:
+      - '.repair/**'
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore files from good commit
+        run: |
+          git checkout 423a458 -- routers/pages.py services/analytics/admin_analytics.py tests/core/test_admin_dashboard.py
+          git apply .repair/restore.patch
+          rm -f .repair/restore.patch .repair/repair.yml
+          rmdir .repair 2>/dev/null || true
+      - name: Check syntax
+        run: python3 -m py_compile routers/pages.py services/analytics/admin_analytics.py tests/core/test_admin_dashboard.py
+      - name: Commit restored files
+        run: |
+          rm -f .github/workflows/restore-real-files.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Restore real pages.py, admin_analytics.py and dashboard tests"
+          git push
