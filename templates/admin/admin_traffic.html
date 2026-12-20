@@ -1,6 +1,6 @@
 {% extends "admin_base.html" %}
 {% block admin_content %}
-{% set f = filters|default({'q': search_query|default(''), 'range': 'all', 'country': '', 'status': '', 'type': 'all', 'method': '', 'limit': 50}) %}
+{% set f = filters|default({'q': search_query|default(''), 'range': 'all', 'country': '', 'status': '', 'type': 'all', 'method': '', 'limit': 50, 'page': 1}) %}
 {% macro traffic_qs(overrides={}) -%}
   {%- set qv = overrides.get('q', f.q) -%}
   {%- set rv = overrides.get('range', f.range) -%}
@@ -9,6 +9,8 @@
   {%- set tv = overrides.get('type', f.type) -%}
   {%- set mv = overrides.get('method', f.method) -%}
   {%- set lv = overrides.get('limit', f.limit) -%}
+  {#- Changing any filter goes back to page 1; page links pass only 'p'. -#}
+  {%- set pv = overrides.get('p', 1 if overrides else f.page|default(1)) -%}
   {%- set parts = [] -%}
   {%- if qv -%}{% set _ = parts.append('q=' ~ (qv|urlencode)) %}{%- endif -%}
   {%- if rv and rv != 'all' -%}{% set _ = parts.append('range=' ~ (rv|urlencode)) %}{%- endif -%}
@@ -17,9 +19,10 @@
   {%- if tv and tv != 'all' -%}{% set _ = parts.append('type=' ~ (tv|urlencode)) %}{%- endif -%}
   {%- if mv -%}{% set _ = parts.append('method=' ~ (mv|urlencode)) %}{%- endif -%}
   {%- if lv and lv != 50 -%}{% set _ = parts.append('limit=' ~ lv) %}{%- endif -%}
+  {%- if pv and pv > 1 -%}{% set _ = parts.append('page=' ~ pv) %}{%- endif -%}
   {{- ('?' ~ (parts|join('&'))) if parts else '' -}}
 {%- endmacro %}
-{% set base_qs = traffic_qs() %}
+{% set base_qs = traffic_qs({'p': 1}) %}
 {% set export_sep = '&' if base_qs else '?' %}
 
 <!-- Header & Controls -->
@@ -81,7 +84,7 @@
   </p>
 
   <!-- Unified Filter Panel -->
-  <div class="adm-tr-filter-card" role="region" aria-label="Traffic filters">
+  <div class="adm-tr-filter-card" id="trafficFilterPanel" role="region" aria-label="Traffic filters">
     <div class="adm-tr-filter-top">
       <div class="adm-tr-filter-title">
         <span>Filters</span>
@@ -175,28 +178,6 @@
       </div>
     </form>
 
-    {% if traffic.active_filter_count|default(0) > 0 %}
-    <div class="adm-tr-chips" aria-label="Active filters">
-      {% if f.range != 'all' %}
-      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'range': 'all'}) }}">Range: {{ f.range|upper }} <span aria-hidden="true">&times;</span></a>
-      {% endif %}
-      {% if f.q %}
-      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'q': ''}) }}">Query: &ldquo;{{ f.q }}&rdquo; <span aria-hidden="true">&times;</span></a>
-      {% endif %}
-      {% if f.country %}
-      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'country': ''}) }}">Country: {{ f.country }} <span aria-hidden="true">&times;</span></a>
-      {% endif %}
-      {% if f.type != 'all' %}
-      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'type': 'all'}) }}">Traffic: {{ f.type|replace('_', ' ')|title }} <span aria-hidden="true">&times;</span></a>
-      {% endif %}
-      {% if f.status %}
-      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'status': ''}) }}">Status: {{ f.status }} <span aria-hidden="true">&times;</span></a>
-      {% endif %}
-      {% if f.method %}
-      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'method': ''}) }}">Method: {{ f.method }} <span aria-hidden="true">&times;</span></a>
-      {% endif %}
-    </div>
-    {% endif %}
   </div>
 </section>
 
@@ -363,16 +344,21 @@
   {% endif %}
 
   <!-- Granular Visitor Access Log -->
-  <section class="adm-card">
+  {% set pg = traffic.pagination|default({'page': 1, 'pages': 0, 'total': traffic.recent_visitors|length, 'limit': f.limit, 'start': 1 if traffic.recent_visitors else 0, 'end': traffic.recent_visitors|length, 'has_prev': false, 'has_next': false}) %}
+  <section class="adm-card" id="trafficLogCard">
     <div class="adm-card-head">
       <div>
         <h2>Granular Visitor Access Log</h2>
         <p>Filtered audit log of incoming HTTP requests with resolved public IP and client metadata.</p>
       </div>
-      <span class="badge-neutral">Showing {{ traffic.recent_visitors|length }} of max {{ f.limit }}</span>
+      {% if pg.total > 0 %}
+      <span class="badge-neutral">Showing {{ pg.start }}–{{ pg.end }} of {{ pg.total }}</span>
+      {% else %}
+      <span class="badge-neutral">0 rows</span>
+      {% endif %}
     </div>
 
-    <form method="GET" action="/admin/traffic" class="adm-log-filters" aria-label="Access log filters">
+    <form method="GET" action="/admin/traffic" class="adm-log-filters" id="trafficLogFilterForm" aria-label="Access log filters">
       <input type="hidden" name="range" value="{{ f.range }}">
       <input type="hidden" name="country" value="{{ f.country }}">
 
@@ -518,6 +504,21 @@
         </tbody>
       </table>
     </div>
+    {% if pg.pages > 1 %}
+    <nav class="adm-pager" aria-label="Access log pages">
+      {% if pg.has_prev %}
+      <a class="adm-pager-btn" href="/admin/traffic{{ traffic_qs({'p': pg.page - 1}) }}" rel="prev">&larr; Previous</a>
+      {% else %}
+      <span class="adm-pager-btn is-disabled" aria-disabled="true">&larr; Previous</span>
+      {% endif %}
+      <span class="adm-pager-info">Page {{ pg.page }} of {{ pg.pages }}</span>
+      {% if pg.has_next %}
+      <a class="adm-pager-btn" href="/admin/traffic{{ traffic_qs({'p': pg.page + 1}) }}" rel="next">Next &rarr;</a>
+      {% else %}
+      <span class="adm-pager-btn is-disabled" aria-disabled="true">Next &rarr;</span>
+      {% endif %}
+    </nav>
+    {% endif %}
     {% else %}
     <div class="adm-empty">
       <p>No visitor traffic records match the current filters.</p>
@@ -531,11 +532,12 @@
   const btn = document.getElementById('trafficRefreshBtn');
   const autoSel = document.getElementById('trafficAutoRefresh');
   const region = document.getElementById('trafficLiveRegion');
+  const filterPanel = document.getElementById('trafficFilterPanel');
   const updatedEl = document.getElementById('trafficLastUpdated');
   const toastEl = document.getElementById('trafficRefreshToast');
   const storageKey = 'resumate_admin_traffic_autorefresh';
   let timer = null;
-  let inFlight = false;
+  let requestSeq = 0;
 
   function buildRefreshUrl() {
     const url = new URL(window.location.href);
@@ -543,47 +545,109 @@
     return url.toString();
   }
 
-  async function refreshTraffic(silent) {
-    if (inFlight || !region || !btn) return;
-    inFlight = true;
-    btn.disabled = true;
-    btn.classList.add('is-loading');
-    region.classList.add('is-refreshing');
-    if (!silent && toastEl) toastEl.textContent = '';
+  function isTrafficPageUrl(url) {
+    return url.origin === window.location.origin && url.pathname === '/admin/traffic';
+  }
 
+  function swapTrafficContent(doc, includeFilters) {
+    const nextRegion = doc.getElementById('trafficLiveRegion');
+    if (!nextRegion) throw new Error('Missing live region');
+    const nextUpdated = doc.getElementById('trafficLastUpdated');
+    region.innerHTML = nextRegion.innerHTML;
+    if (updatedEl && nextUpdated) updatedEl.innerHTML = nextUpdated.innerHTML;
+    const nextFilter = doc.getElementById('trafficFilterPanel');
+    if (includeFilters && filterPanel && nextFilter) filterPanel.innerHTML = nextFilter.innerHTML;
+  }
+
+  // Fetch a traffic URL and swap the page sections. Only the newest request applies.
+  async function fetchTraffic(targetUrl, includeFilters) {
+    const seq = ++requestSeq;
+    region.classList.add('is-refreshing');
     try {
-      const resp = await fetch(buildRefreshUrl(), {
+      const resp = await fetch(targetUrl, {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: { 'X-Requested-With': 'fetch' },
       });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const html = await resp.text();
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const nextRegion = doc.getElementById('trafficLiveRegion');
-      const nextUpdated = doc.getElementById('trafficLastUpdated');
-      if (!nextRegion) throw new Error('Missing live region');
-      region.innerHTML = nextRegion.innerHTML;
-      if (updatedEl && nextUpdated) updatedEl.innerHTML = nextUpdated.innerHTML;
-      if (toastEl) {
+      if (seq !== requestSeq) return false;
+      swapTrafficContent(new DOMParser().parseFromString(html, 'text/html'), includeFilters);
+      return true;
+    } finally {
+      if (seq === requestSeq) region.classList.remove('is-refreshing');
+    }
+  }
+
+  async function loadTrafficUrl(targetUrl, opts) {
+    const options = opts || {};
+    try {
+      if (!(await fetchTraffic(targetUrl, true))) return;
+      if (options.push !== false) window.history.pushState({}, '', targetUrl);
+      if (options.scrollToLog) {
+        const logCard = document.getElementById('trafficLogCard');
+        if (logCard) logCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (err) {
+      window.location.href = targetUrl;
+    }
+  }
+
+  async function refreshTraffic(silent) {
+    if (!region || !btn) return;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    if (!silent && toastEl) toastEl.textContent = '';
+    try {
+      const refreshed = await fetchTraffic(buildRefreshUrl(), false);
+      if (refreshed && toastEl) {
         toastEl.textContent = 'Refreshed';
         setTimeout(() => { if (toastEl.textContent === 'Refreshed') toastEl.textContent = ''; }, 2000);
       }
     } catch (err) {
       if (!silent) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('refresh', '1');
-        window.location.href = url.toString();
+        window.location.href = buildRefreshUrl();
         return;
       }
       if (toastEl) toastEl.textContent = 'Refresh paused';
     } finally {
-      inFlight = false;
       btn.disabled = false;
       btn.classList.remove('is-loading');
-      region.classList.remove('is-refreshing');
     }
   }
+
+  // Filter forms apply with fetch instead of a full page reload.
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form || !form.matches || !form.matches('form.adm-tr-filter-grid, form.adm-log-filters')) return;
+    const url = new URL(form.getAttribute('action') || window.location.pathname, window.location.href);
+    if (!isTrafficPageUrl(url)) return;
+    const defaults = { range: 'all', type: 'all', limit: '50' };
+    const params = new URLSearchParams();
+    new FormData(form).forEach((value, key) => {
+      const text = String(value);
+      if (text !== '' && defaults[key] !== text) params.append(key, text);
+    });
+    event.preventDefault();
+    const query = params.toString();
+    loadTrafficUrl(url.pathname + (query ? '?' + query : ''), {});
+  });
+
+  // Range pills, drill links and pager links also load in place.
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link || (!region.contains(link) && !(filterPanel && filterPanel.contains(link)))) return;
+    let url;
+    try { url = new URL(link.href, window.location.href); } catch (err) { return; }
+    if (!isTrafficPageUrl(url) || url.searchParams.has('refresh')) return;
+    event.preventDefault();
+    loadTrafficUrl(url.pathname + url.search, { scrollToLog: !!link.closest('.adm-pager') });
+  });
+
+  window.addEventListener('popstate', () => {
+    loadTrafficUrl(window.location.pathname + window.location.search, { push: false });
+  });
 
   function scheduleAuto(sec) {
     if (timer) {

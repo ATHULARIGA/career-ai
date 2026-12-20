@@ -1187,6 +1187,7 @@ def _normalize_traffic_filters(
     traffic_type: str = "all",
     method: str = "",
     limit: int = 50,
+    page: int = 1,
 ) -> dict[str, Any]:
     rk = (range_key or "all").strip().lower()
     if rk not in ("24h", "7d", "30d", "all"):
@@ -1206,6 +1207,11 @@ def _normalize_traffic_filters(
     except (TypeError, ValueError):
         lim = 50
     lim = max(10, min(250, lim))
+    try:
+        page_no = int(page or 1)
+    except (TypeError, ValueError):
+        page_no = 1
+    page_no = max(1, page_no)
     return {
         "q": (search_ip or "").strip()[:120],
         "range": rk,
@@ -1214,6 +1220,7 @@ def _normalize_traffic_filters(
         "type": tt,
         "method": meth,
         "limit": lim,
+        "page": page_no,
     }
 
 
@@ -1243,11 +1250,12 @@ def _build_traffic_where(
                 "(LOWER(COALESCE(ip, '')) LIKE ? OR LOWER(COALESCE(country, '')) LIKE ? "
                 "OR LOWER(COALESCE(city, '')) LIKE ? OR LOWER(COALESCE(path, '')) LIKE ? "
                 "OR LOWER(COALESCE(user_id, '')) LIKE ? "
-                "OR EXISTS (SELECT 1 FROM users u WHERE "
-                "(CAST(u.id AS TEXT) = COALESCE(user_id, '') OR LOWER(u.email) = LOWER(COALESCE(user_id, ''))) "
-                "AND (LOWER(COALESCE(u.full_name, '')) LIKE ? OR LOWER(u.email) LIKE ?)))"
+                "OR COALESCE(user_id, '') IN (SELECT CAST(u.id AS TEXT) FROM users u "
+                "WHERE LOWER(COALESCE(u.full_name, '')) LIKE ? OR LOWER(u.email) LIKE ?) "
+                "OR LOWER(COALESCE(user_id, '')) IN (SELECT LOWER(u.email) FROM users u "
+                "WHERE LOWER(COALESCE(u.full_name, '')) LIKE ? OR LOWER(u.email) LIKE ?))"
             )
-            params.extend([like_p, like_p, like_p, like_p, like_p, like_p, like_p])
+            params.extend([like_p] * 9)
 
         sg = filters["status"]
         if sg == "2xx":
@@ -1292,6 +1300,7 @@ def get_visitor_traffic_analytics(
     status_group: str = "",
     traffic_type: str = "all",
     method: str = "",
+    page: int = 1,
     refresh: bool = False,
 ) -> dict[str, Any]:
     """
@@ -1307,10 +1316,11 @@ def get_visitor_traffic_analytics(
         traffic_type=traffic_type,
         method=method,
         limit=limit,
+        page=page,
     )
     cache_key = (
         f"{filters['q']}:{filters['range']}:{filters['country']}:"
-        f"{filters['status']}:{filters['type']}:{filters['method']}:{filters['limit']}"
+        f"{filters['status']}:{filters['type']}:{filters['method']}:{filters['limit']}:{filters['page']}"
     )
     if (
         not refresh
@@ -1442,19 +1452,34 @@ def get_visitor_traffic_analytics(
             for r in cur.fetchall()
         ]
 
-        # 5. Recent Visitor Access Log (respects all active filters)
-        db.execute(
-            cur,
-            f"""
-            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
+        # 5. Recent Visitor Access Log (respects all active filters, newest first, paged)
+        # Fetch page rows and the filtered total in one query via a window count.
+        page = filters["page"]
+        offset = (page - 1) * filters["limit"]
+        log_sql = f"""
+            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id,
+                   COUNT(*) OVER() AS total_rows
             FROM visitor_traffic
             WHERE {log_where}
-            ORDER BY ts DESC
-            LIMIT ?
-            """,
-            log_params + (filters["limit"],),
-        )
+            ORDER BY ts DESC, id DESC
+            LIMIT ? OFFSET ?
+        """
+        db.execute(cur, log_sql, log_params + (filters["limit"], offset))
         log_rows = cur.fetchall()
+        if not log_rows and page > 1:
+            # Requested page is past the end: count rows, then load the last page.
+            db.execute(cur, f"SELECT COUNT(*) FROM visitor_traffic WHERE {log_where}", log_params)
+            count_row = cur.fetchone()
+            total_rows = int(count_row[0] or 0) if count_row else 0
+            last_page = max(1, (total_rows + filters["limit"] - 1) // filters["limit"])
+            page = min(page, last_page)
+            offset = (page - 1) * filters["limit"]
+            db.execute(cur, log_sql, log_params + (filters["limit"], offset))
+            log_rows = cur.fetchall()
+        total_rows = int(log_rows[0][10] or 0) if log_rows else 0
+        log_rows = [r[:10] for r in log_rows]
+        filters["page"] = page
+        total_pages = max(1, (total_rows + filters["limit"] - 1) // filters["limit"]) if total_rows else 0
         raw_user_ids = {
             str(r[9] or "").strip()
             for r in log_rows
@@ -1547,6 +1572,16 @@ def get_visitor_traffic_analytics(
         "top_cities": top_cities,
         "top_paths": top_paths,
         "recent_visitors": recent_visitors,
+        "pagination": {
+            "page": page,
+            "pages": total_pages,
+            "total": total_rows,
+            "limit": filters["limit"],
+            "start": (offset + 1) if log_rows else 0,
+            "end": offset + len(log_rows),
+            "has_prev": page > 1,
+            "has_next": page < total_pages,
+        },
         "available_countries": available_countries,
         "filters": filters,
         "active_filter_count": active_filter_count,

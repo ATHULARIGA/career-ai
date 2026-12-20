@@ -291,7 +291,7 @@ def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
     rep = client.get("/admin/reports?period=daily")
     assert rep.status_code == 200
     assert "/static/styles.css?v=107" in rep.text
-    assert "/static/admin-navigation.css?v=23" in rep.text
+    assert "/static/admin-navigation.css?v=24" in rep.text
     assert "adm-report-scroll" in rep.text
 
     for path in ("/admin/coding", "/admin/experiments", "/admin/safety"):
@@ -443,12 +443,12 @@ def test_traffic_filters_refresh_and_filtered_export(monkeypatch, tmp_path):
     assert 'id="trafficRefreshBtn"' in refreshed.text
     assert 'id="trafficAutoRefresh"' in refreshed.text
     assert 'id="trafficLiveRegion"' in refreshed.text
-    assert "/static/admin-navigation.css?v=23" in refreshed.text
+    assert "/static/admin-navigation.css?v=24" in refreshed.text
     soup = BeautifulSoup(refreshed.text, "html.parser")
     log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
     assert len(log_rows) == 1
     assert "10.0.0.1" in log_rows[0].get_text()
-    assert len(soup.select(".adm-tr-chip")) == 5
+    assert "adm-tr-chips" not in refreshed.text
 
     # Bot filter isolates Googlebot row
     bots = client.get("/admin/traffic?type=bot")
@@ -625,6 +625,8 @@ def test_traffic_log_shows_user_and_has_top_filters(monkeypatch, tmp_path):
     res = client.get("/admin/traffic")
     assert res.status_code == 200
     assert 'class="adm-log-filters"' in res.text
+    assert 'id="trafficFilterPanel"' in res.text
+    assert 'id="trafficLogFilterForm"' in res.text
     soup = BeautifulSoup(res.text, "html.parser")
     log = soup.select_one("#trafficLiveRegion table.adm-log")
     headers = [th.get_text(strip=True) for th in log.select("thead th")]
@@ -643,3 +645,79 @@ def test_traffic_log_shows_user_and_has_top_filters(monkeypatch, tmp_path):
     user_rows = BeautifulSoup(by_user.text, "html.parser").select("#trafficLiveRegion table.adm-log tbody tr")
     assert len(user_rows) == 1
     assert "10.9.0.1" in user_rows[0].get_text()
+
+
+def test_traffic_log_pagination_reaches_older_rows(monkeypatch, tmp_path):
+    from services.analytics.admin_analytics import get_visitor_traffic_analytics
+
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic")
+        for i in range(23):
+            method = "POST" if i < 4 else "GET"
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (now - i * 60, f"10.5.0.{i + 1}", "IN", "KA", "Bengaluru", f"/page-{i + 1}", method, 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    first = get_visitor_traffic_analytics(limit=10, page=1)
+    assert first["pagination"] == {
+        "page": 1, "pages": 3, "total": 23, "limit": 10, "start": 1, "end": 10,
+        "has_prev": False, "has_next": True,
+    }
+    assert [v["path"] for v in first["recent_visitors"]] == [f"/page-{i}" for i in range(1, 11)]
+
+    # The last page reaches the oldest rows.
+    last = get_visitor_traffic_analytics(limit=10, page=3)
+    assert [v["path"] for v in last["recent_visitors"]] == ["/page-21", "/page-22", "/page-23"]
+    assert last["pagination"]["has_prev"] is True
+    assert last["pagination"]["has_next"] is False
+
+    # A page number above the last page falls back to the last page.
+    beyond = get_visitor_traffic_analytics(limit=10, page=99)
+    assert beyond["pagination"]["page"] == 3
+    assert [v["path"] for v in beyond["recent_visitors"]] == ["/page-21", "/page-22", "/page-23"]
+
+    # Page 2 in the browser shows rows 11-20 and pager links keep the row limit.
+    res = client.get("/admin/traffic?q=/page-&limit=10&page=2")
+    assert res.status_code == 200
+    assert "Showing 11–20 of 23" in res.text
+    soup = BeautifulSoup(res.text, "html.parser")
+    rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(rows) == 10
+    assert "/page-11" in rows[0].get_text()
+    assert "/page-20" in rows[9].get_text()
+    pager = soup.select_one("nav.adm-pager")
+    assert "Page 2 of 3" in pager.get_text(" ", strip=True)
+    hrefs = [a.get("href") for a in pager.select("a.adm-pager-btn")]
+    assert any("limit=10" in h and "page=" not in h for h in hrefs)
+    assert any("page=3" in h and "limit=10" in h for h in hrefs)
+
+    # The final page shows the oldest rows and disables Next.
+    res_last = client.get("/admin/traffic?q=/page-&limit=10&page=3")
+    assert res_last.status_code == 200
+    soup_last = BeautifulSoup(res_last.text, "html.parser")
+    assert len(soup_last.select("#trafficLiveRegion table.adm-log tbody tr")) == 3
+    pager_last = soup_last.select_one("nav.adm-pager")
+    assert "Page 3 of 3" in pager_last.get_text(" ", strip=True)
+    assert len(pager_last.select("a.adm-pager-btn")) == 1
+    assert "Page 3 of 3" in soup_last.select_one("#trafficLiveRegion table.adm-log").find_parent("section").get_text(" ", strip=True)
+
+    # Totals follow active filters; a single filtered page hides the pager.
+    filtered = get_visitor_traffic_analytics(method="POST", limit=10, page=1)
+    assert filtered["pagination"]["total"] == 4
+    assert filtered["pagination"]["pages"] == 1
+    assert filtered["pagination"]["start"] == 1
+    assert filtered["pagination"]["end"] == 4
+    res_post = client.get("/admin/traffic?method=POST&limit=10")
+    assert res_post.status_code == 200
+    assert "Showing 1–4 of 4" in res_post.text
+    soup_post = BeautifulSoup(res_post.text, "html.parser")
+    assert soup_post.select_one("nav.adm-pager") is None

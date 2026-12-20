@@ -305,6 +305,7 @@ def admin_traffic_page(
     type: str = "all",
     method: str = "",
     limit: int = 50,
+    page: int = 1,
     refresh: str = "",
     pruned: str = "",
 ):
@@ -320,6 +321,7 @@ def admin_traffic_page(
         status_group=status,
         traffic_type=type,
         method=method,
+        page=page,
         refresh=force_refresh,
     )
     payload = admin_context_payload(request, minimal=True)
