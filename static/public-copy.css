@@ -1,0 +1,11 @@
+/* Maintain a 12pt floor for reading text without resizing headings or compact navigation. */
+#main-content :is(.resume-line-sub, .resume-line-title, .telemetry-sub, .hero-subnote),
+#main-content .rr-page :is(.bc-agenda-title, .bc-agenda-desc, .rr-form > p, .rr-eyebrow),
+#main-content .cp-catalog :is(.cp-progress-meta, .cp-library-problem-desc, .cp-std-sidebar p, .cp-guides p, .cp-plan-meta, .cp-plan-card strong),
+#main-content #ivPageWrap :is(.iv-intro, .iv-study-intro, .iv-organizer p, .iv-lock, .iv-share-note, .iv-practice p, .iv-practice strong),
+#main-content .review-page :is(.review-head p, .review-guide p, .review-guide blockquote, .review-footer p, .review-file-hint, .review-browse, small),
+#main-content .roadmaps .rm-heading p,
+#main-content .roadmaps .rm-card :is(p, dt, dd, .rm-stats, .rm-project-link, .rm-tools span) {
+  font-size: 16px;
+  font-size: max(16px, 1rem);
+}

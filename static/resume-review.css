@@ -235,7 +235,7 @@
 .review-drop strong { font-size: 17px; letter-spacing: -.025em; overflow-wrap: anywhere; max-width: 100%; }
 .review-drop svg { margin-bottom: 6px; }
 .review-file-hint { font-size: 13px; color: var(--muted); font-weight: 500; }
-.review-browse { color: var(--accent); margin-top: 6px; text-decoration: underline; text-underline-offset: 3px; }
+.review-browse { color: var(--accent); margin-top: 6px; text-decoration: none; font-weight: 700; }
 .review-page .review-drop:is(:hover,.dragging,.has-file) { border-color: var(--ring); }
 .review-page .review-drop.has-file { border-style: solid; }
 .review-drop.has-file .upload-arrow, .review-drop:not(.has-file) .upload-check { display: none; }

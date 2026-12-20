@@ -194,6 +194,9 @@
   </style>
   {% endif %}
   {% block extra_head %}{% endblock %}
+  {% if request.url.path in ('/', '/book-call', '/coding/problems', '/interview', '/resume', '/roadmap') %}
+  <link rel="stylesheet" href="/static/public-copy.css?v=2">
+  {% endif %}
 </head>
 
 <body>
