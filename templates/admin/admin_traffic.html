@@ -6,7 +6,7 @@
   <div class="adm-toolbar">
     <div>
       <h2 class="adm-section-title">Visitor Traffic &amp; Unique IPs</h2>
-      <p class="adm-section-desc">Granular monitoring of unique visitor IP addresses, geolocation routing, and platform access logs.</p>
+      <p class="adm-section-desc">IP addresses can be shared or change over time. Counts cover retained logs and do not identify individual people.</p>
     </div>
 
     <div class="adm-actions">
@@ -30,10 +30,7 @@
     <span>Pruned {{ pruned_count }} raw traffic record{{ '' if pruned_count == '1' else 's' }} older than 30 days.</span>
   </div>
   {% endif %}
-  <p class="adm-section-desc" style="margin-bottom:14px;">
-    Bots and scanner probes (<code>/wp-admin</code>, <code>*.php</code>, <code>.env</code>) are now dropped at write time.
-    Vercel Web Analytics tracks cookieless human pageviews separately; set <code>GOOGLE_ANALYTICS_ID</code> on Vercel to enable GA4.
-  </p>
+
 
   <!-- Unique IP KPI Cards -->
   <div class="adm-kpi-row">
@@ -53,7 +50,7 @@
     </div>
 
     <div class="adm-kpi-card adm-kpi-featured">
-      <p class="adm-kpi-label adm-primary-text">TOTAL UNIQUE VISITORS</p>
+      <p class="adm-kpi-label adm-primary-text">DISTINCT IPS · RETAINED</p>
       <h3 class="adm-kpi-val adm-primary-text">{{ traffic.kpis.unique_ips_total }}</h3>
     </div>
 
@@ -88,7 +85,7 @@
         <thead>
           <tr>
             <th>Country Code</th>
-            <th>Unique Visitors (IPs)</th>
+            <th>Unique IPs</th>
             <th>Total Requests</th>
           </tr>
         </thead>
@@ -132,7 +129,7 @@
         <thead>
           <tr>
             <th>Path</th>
-            <th>Unique Visitors</th>
+            <th>Unique IPs</th>
             <th>Total Hits</th>
           </tr>
         </thead>
@@ -177,7 +174,7 @@
         <tr>
           <th>City</th>
           <th>Country</th>
-          <th>Unique Visitors (IPs)</th>
+          <th>Unique IPs</th>
           <th>Hits</th>
         </tr>
       </thead>
@@ -230,7 +227,7 @@
 
   {% if traffic.recent_visitors %}
   <div class="adm-table-wrap">
-    <table class="adm-table">
+    <table class="adm-table adm-log">
       <thead>
         <tr>
           <th>Timestamp (UTC)</th>

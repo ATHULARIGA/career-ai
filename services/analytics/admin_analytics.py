@@ -479,7 +479,7 @@ def _build_7d_activity_trend(cur, seven_days_ago: int) -> list[dict[str, Any]]:
             "resumes": 0,
             "interviews": 0,
             "signups": 0,
-            "bar_pct": 8,
+            "bar_pct": 0,
             "bar_class": "h-pct-10",
         }
 
@@ -504,7 +504,7 @@ def _build_7d_activity_trend(cur, seven_days_ago: int) -> list[dict[str, Any]]:
         trend = [day_map[d] for d in day_series]
         max_events = max(1, max(d["events"] for d in trend))
         for d in trend:
-            pct = min(100, max(8, int((d["events"] / max_events) * 100)))
+            pct = round(100 * d["events"] / max_events, 2)
             d["bar_pct"] = pct
             d["bar_class"] = f"h-pct-{min(100, max(10, round(pct / 5) * 5))}"
         return trend
@@ -535,27 +535,9 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         db.execute(cur, "SELECT event_type, COUNT(*) FROM user_events GROUP BY event_type")
         ev_counts = dict(cur.fetchall())
         resume_reviews = int(ev_counts.get("resume_review_completed", 0) or 0)
-        interview_started = int(ev_counts.get("interview_started", 0) or 0)
-        interview_completed = int(ev_counts.get("interview_completed", 0) or 0)
         roadmap_generated = int(ev_counts.get("roadmap_generated", 0) or 0)
-        mentor_bookings = int(ev_counts.get("mentor_booking_created", 0) or 0)
-
-        # Include simulator interview_sessions so historical completed sessions are counted accurately
-        try:
-            db.execute(
-                cur,
-                "SELECT COUNT(*), COALESCE(SUM(CASE WHEN finished = 1 THEN 1 ELSE 0 END), 0) FROM interview_sessions",
-            )
-            sess_row = cur.fetchone()
-            if sess_row:
-                interview_started = max(interview_started, int(sess_row[0] or 0))
-                interview_completed = max(interview_completed, int(sess_row[1] or 0))
-        except Exception:
-            if db.is_postgres():
-                try:
-                    conn.rollback()
-                except Exception:
-                    pass
+        db.execute(cur, "SELECT COUNT(*) FROM interview_sessions WHERE finished = 1")
+        interview_completed = cur.fetchone()[0]
 
         product_feedback_new = 0
         product_feedback_total = 0
@@ -588,18 +570,35 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         c_row = cur.fetchone()
         coding_submissions_count = int(c_row[0] or 0) if c_row else 0
 
-        conversion = {
-            "resume_reviews": resume_reviews,
-            "interview_started": interview_started,
-            "interview_completed": interview_completed,
-            "mentor_bookings": mentor_bookings,
-        }
+        # Attribute sessions only to identifiable reviewers, in chronological order.
+        db.execute(cur, """
+            WITH reviews AS (
+                SELECT u.id, lower(u.email) AS email, MIN(e.ts) AS first_review
+                FROM users u JOIN user_events e ON e.user_id = CAST(u.id AS TEXT)
+                WHERE e.event_type='resume_review_completed'
+                GROUP BY u.id, lower(u.email)
+            )
+            SELECT COUNT(DISTINCT r.id), COUNT(DISTINCT CASE WHEN i.session_id IS NOT NULL THEN r.id END),
+                   COUNT(DISTINCT CASE WHEN i.finished=1 THEN r.id END)
+            FROM reviews r LEFT JOIN interview_sessions i
+              ON lower(i.user_email)=r.email AND i.created_at >= r.first_review
+        """)
+        reviewed, started, finished = cur.fetchone()
+        conversion = dict(resume_reviews=reviewed, interview_started=started, interview_completed=finished)
         conv_rates = {
-            "resume_to_interview": round((interview_started / max(1, resume_reviews)) * 100, 1) if resume_reviews else 0.0,
-            "interview_complete_rate": round((interview_completed / max(1, interview_started)) * 100, 1) if interview_started else 0.0,
-            "interview_to_mentor": round((mentor_bookings / max(1, interview_completed)) * 100, 1) if interview_completed else 0.0,
-            "user_to_mentor": round((total_bookings / max(1, total_registered_users)) * 100, 1) if total_registered_users else 0.0,
+            "resume_to_interview": round(100 * started / reviewed, 1) if reviewed else 0,
+            "interview_complete_rate": round(100 * finished / started, 1) if started else 0,
         }
+
+        midnight = int(datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+        week = 7 * 86400
+        db.execute(cur, """SELECT COUNT(*), COUNT(CASE WHEN ts >= ? THEN 1 END)
+                           FROM user_events WHERE ts >= ? AND ts < ?""",
+                   (midnight - week, midnight - 2 * week, midnight))
+        combined, recent = cur.fetchone()
+        prior = combined - recent
+        comparison = {"recent": recent, "prior": prior,
+                      "change": round(100 * (recent - prior) / prior, 1) if prior else None}
 
         total_actions = max(1, resume_reviews + interview_completed + roadmap_generated + coding_submissions_count + total_bookings)
         tool_share = {
@@ -699,6 +698,7 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "free": free_users_count,
         },
         "conversion": conversion,
+        "comparison": comparison,
         "conv_rates": conv_rates,
         "conv_classes": _pct_width_classes(conv_rates),
         "tool_share": tool_share,
@@ -847,7 +847,7 @@ def get_setting(key: str, default: str = "") -> str:
     return str(rows[0][0] or default)
 
 
-def get_periodic_report(period: str = "daily") -> dict[str, Any]:
+def get_periodic_report(period: str = "daily", start=None, end=None) -> dict[str, Any]:
     """Generates time-aggregated metrics partitioned by daily, monthly, or yearly intervals."""
     period = (period or "daily").lower().strip()
     if period not in ("daily", "monthly", "yearly"):
@@ -858,8 +858,10 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
     interval_map = {}
 
     if period == "daily":
-        # 14-day rolling window
-        for i in range(13, -1, -1):
+        if start and end:
+            now_dt = datetime.combine(end, datetime.min.time(), tzinfo=timezone.utc)
+        days = (end - start).days + 1 if start and end else 14
+        for i in range(days - 1, -1, -1):
             day_dt = now_dt - timedelta(days=i)
             key = day_dt.strftime("%Y-%m-%d")
             label = day_dt.strftime("%b %d")
@@ -876,7 +878,7 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
                 "bar_pct": 5,
                 "bar_class": "h-pct-5",
             }
-        min_ts = int((now_dt - timedelta(days=14)).timestamp())
+        min_ts = int(datetime.strptime(intervals[0], "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
         fmt_key = "%Y-%m-%d"
 
     elif period == "monthly":
@@ -933,8 +935,9 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
     conn = _conn()
     cur = conn.cursor()
     try:
+        until = int(now_dt.timestamp()) + 86400 if end and start else int(time.time()) + 1
         # 1. user_events aggregation (count interview_started once to avoid double-counting start+complete)
-        db.execute(cur, "SELECT ts, event_type FROM user_events WHERE ts >= ?", (min_ts,))
+        db.execute(cur, "SELECT ts, event_type FROM user_events WHERE ts >= ? AND ts < ?", (min_ts, until))
         for ts, ev_type in cur.fetchall():
             k = datetime.fromtimestamp(int(ts or 0), tz=timezone.utc).strftime(fmt_key)
             if k in interval_map:
@@ -947,7 +950,7 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
                     interval_map[k]["bookings"] += 1
 
         # 2. users (signups)
-        db.execute(cur, "SELECT created_ts FROM users WHERE created_ts >= ?", (min_ts,))
+        db.execute(cur, "SELECT created_ts FROM users WHERE created_ts >= ? AND created_ts < ?", (min_ts, until))
         for (u_ts,) in cur.fetchall():
             k = datetime.fromtimestamp(int(u_ts or 0), tz=timezone.utc).strftime(fmt_key)
             if k in interval_map:
@@ -959,7 +962,7 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
 
             ts_col = submission_ts_column(conn)
             if ts_col in ("created_ts", "ts"):
-                db.execute(cur, f"SELECT {ts_col} FROM coding_submissions WHERE {ts_col} >= ?", (min_ts,))
+                db.execute(cur, f"SELECT {ts_col} FROM coding_submissions WHERE {ts_col} >= ? AND {ts_col} < ?", (min_ts, until))
                 for (c_ts,) in cur.fetchall():
                     k = datetime.fromtimestamp(int(c_ts or 0), tz=timezone.utc).strftime(fmt_key)
                     if k in interval_map:
@@ -974,10 +977,10 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
         conn.close()
 
     series = [interval_map[k] for k in intervals]
-    max_events = max(1, max([s["events"] + s["signups"] + s["coding"] for s in series]))
+    max_events = max(1, max([s["events"] for s in series]))
     for s in series:
-        activity_sum = s["events"] + s["signups"] + s["coding"]
-        pct = min(100, max(5, int((activity_sum / max_events) * 100)))
+        activity_sum = s["events"]
+        pct = round(100 * activity_sum / max_events, 2)
         s["bar_pct"] = pct
         pct_cls = min(100, max(5, round(pct / 5) * 5))
         s["bar_class"] = f"h-pct-{pct_cls}"
@@ -999,15 +1002,15 @@ def get_periodic_report(period: str = "daily") -> dict[str, Any]:
     }
 
 
-def export_periodic_report_csv(period: str = "daily") -> str:
+def export_periodic_report_csv(period: str = "daily", start=None, end=None) -> str:
     """Exports structured periodic report as formatted CSV."""
-    report = get_periodic_report(period)
+    report = get_periodic_report(period, start, end)
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["Period Interval", "New Signups", "Resume Audits", "Mock Interviews", "Mentorship Bookings", "Coding Practice", "Total Platform Events"])
+    writer.writerow(["Period Interval", "New Signups", "Resume Audits", "Interview Starts", "Booking Events", "Coding Practice", "Total Platform Events"])
     for row in report["intervals"]:
         writer.writerow([
-            row["label"],
+            row["key"],
             row["signups"],
             row["resumes"],
             row["interviews"],
@@ -1028,9 +1031,9 @@ def export_periodic_report_csv(period: str = "daily") -> str:
     return out.getvalue()
 
 
-def export_periodic_report_json(period: str = "daily") -> str:
+def export_periodic_report_json(period: str = "daily", start=None, end=None) -> str:
     """Exports structured periodic report as formatted JSON."""
-    report = get_periodic_report(period)
+    report = get_periodic_report(period, start, end)
     return json.dumps(report, indent=2)
 
 

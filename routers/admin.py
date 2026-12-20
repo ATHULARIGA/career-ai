@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 from core import *
 from core.config import PUBLIC_BASE_URL
+from datetime import date
 from services.analytics.acquisition import campaign_funnel
 
 router = APIRouter()
@@ -221,6 +222,18 @@ def admin_update_user_role(
     return RedirectResponse(f"/admin/users?{param}={urllib.parse.quote(msg)}", status_code=303)
 
 
+def _report_dates(request, period):
+    if not request.scope.get("query_string"):
+        return None, None
+    start, end = (request.query_params.get(key) for key in ("start", "end"))
+    if not start and not end:
+        return None, None
+    start, end = date.fromisoformat(start or ""), date.fromisoformat(end or "")
+    if period != "daily" or not 0 <= (end - start).days < 90:
+        raise ValueError
+    return start, end
+
+
 @router.get("/admin/reports", response_class=HTMLResponse)
 def admin_reports_page(request: Request, period: str = "daily"):
     if not is_admin_or_demo(request):
@@ -230,7 +243,11 @@ def admin_reports_page(request: Request, period: str = "daily"):
     if period not in ("daily", "monthly", "yearly"):
         period = "daily"
 
-    report_data = get_periodic_report(period)
+    try:
+        start, end = _report_dates(request, period)
+    except ValueError:
+        return PlainTextResponse("Choose a daily range of 1 to 90 days.", status_code=400)
+    report_data = get_periodic_report(period, start, end)
     payload = admin_context_payload(request, minimal=True)
 
     return templates.TemplateResponse(
@@ -238,7 +255,7 @@ def admin_reports_page(request: Request, period: str = "daily"):
         name="admin_reports.html",
         context={
             **payload,
-            "report": report_data,
+            "report": report_data, "start": start, "end": end,
             "selected_period": period,
             "active_admin_page": "reports",
         },
@@ -254,19 +271,23 @@ def admin_reports_export(request: Request, period: str = "daily", format: str = 
     if period not in ("daily", "monthly", "yearly"):
         period = "daily"
 
+    try:
+        start, end = _report_dates(request, period)
+    except ValueError:
+        return PlainTextResponse("Choose a daily range of 1 to 90 days.", status_code=400)
     fmt = (format or "csv").lower().strip()
     actor = request.session.get("user_email") or request.session.get("admin_user") or "admin"
     log_audit(actor, "admin_report_exported", f"period={period},format={fmt}")
 
     if fmt == "json":
-        content = export_periodic_report_json(period)
+        content = export_periodic_report_json(period, start, end)
         return PlainTextResponse(
             content=content,
             media_type="application/json",
             headers={"Content-Disposition": f"attachment; filename=admin_report_{period}.json"},
         )
     else:
-        content = export_periodic_report_csv(period)
+        content = export_periodic_report_csv(period, start, end)
         return PlainTextResponse(
             content=content,
             media_type="text/csv",

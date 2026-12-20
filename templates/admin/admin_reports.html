@@ -6,14 +6,14 @@
   <div class="adm-toolbar">
     <div>
       <h2 class="adm-section-title">{{ report.title }}</h2>
-      <p class="adm-section-desc">Time-aggregated platform velocity, user acquisition, and engagement trajectories.</p>
+      <p class="adm-section-desc">UTC · Starts and booking events count recorded activity, including historical records.</p>
     </div>
 
     <div class="adm-actions">
-      <a class="adm-btn" href="/admin/reports/export?period={{ selected_period }}&format=csv">
+      <a class="adm-btn" href="/admin/reports/export?period={{ selected_period }}{% if start %}&start={{ start }}&end={{ end }}{% endif %}&format=csv">
         <span>Export {{ selected_period|capitalize }} CSV</span>
       </a>
-      <a class="adm-btn" href="/admin/reports/export?period={{ selected_period }}&format=json">
+      <a class="adm-btn" href="/admin/reports/export?period={{ selected_period }}{% if start %}&start={{ start }}&end={{ end }}{% endif %}&format=json">
         <span>Export {{ selected_period|capitalize }} JSON</span>
       </a>
     </div>
@@ -22,7 +22,7 @@
   <!-- Period Filter Selector -->
   <div class="adm-toolbar">
     <div class="adm-period-selector">
-      <a href="/admin/reports?period=daily" class="adm-period-pill {% if selected_period == 'daily' %}active{% endif %}">
+      <a href="/admin/reports?period=daily" class="adm-period-pill {% if selected_period == 'daily' and not start %}active{% endif %}">
         <span>Daily Report (14 Days)</span>
       </a>
       <a href="/admin/reports?period=monthly" class="adm-period-pill {% if selected_period == 'monthly' %}active{% endif %}">
@@ -35,6 +35,11 @@
     <span class="badge-neutral">Period: {{ selected_period|upper }}</span>
   </div>
 
+  <form class="adm-dates" method="get" action="/admin/reports">
+    <label>From <input type="date" name="start" required value="{{ start or '' }}"></label>
+    <label>Through <input type="date" name="end" required value="{{ end or '' }}"></label>
+    <button class="adm-btn">Apply dates</button><small>Daily · up to 90 days</small>
+  </form>
   <!-- Period Summary KPI Cards -->
   <div class="adm-kpi-row">
     <div class="adm-kpi-card">
@@ -48,12 +53,12 @@
     </div>
 
     <div class="adm-kpi-card">
-      <p class="adm-kpi-label">PRACTICE INTERVIEWS</p>
+      <p class="adm-kpi-label">INTERVIEW STARTS</p>
       <h3 class="adm-kpi-val">{{ report.totals.interviews }}</h3>
     </div>
 
     <div class="adm-kpi-card">
-      <p class="adm-kpi-label">MENTORSHIP SESSIONS</p>
+      <p class="adm-kpi-label">BOOKING EVENTS</p>
       <h3 class="adm-kpi-val">{{ report.totals.bookings }}</h3>
     </div>
 
@@ -81,7 +86,7 @@
 
   <div class="adm-report-scroll">
     {% if selected_period == 'daily' %}
-    <div class="adm-report-grid-14">
+    <div class="adm-report-grid-14" style="grid-template-columns:repeat({{ report.intervals|length }},minmax(56px,1fr))">
     {% elif selected_period == 'monthly' %}
     <div class="adm-report-grid-12">
     {% else %}
@@ -89,9 +94,9 @@
     {% endif %}
       {% for s in report.intervals %}
       <div class="adm-trend-col">
-        <span class="adm-trend-val">{{ s.events + s.signups + s.coding }}</span>
+        <span class="adm-trend-val">{{ s.events }}</span>
         <div class="adm-trend-bar-track">
-          <div class="adm-trend-bar-fill {{ s.bar_class }}"></div>
+          <div class="adm-trend-bar-fill" style="height:{{ s.bar_pct }}%"></div>
         </div>
         <span class="adm-trend-date">{{ s.label }}</span>
       </div>
@@ -116,8 +121,8 @@
           <th>Time Interval</th>
           <th class="adm-table-th-num">New Signups</th>
           <th class="adm-table-th-num">Resume Audits</th>
-          <th class="adm-table-th-num">Mock Interviews</th>
-          <th class="adm-table-th-num">Mentorship Calls</th>
+          <th class="adm-table-th-num">Interview Starts</th>
+          <th class="adm-table-th-num">Booking Events</th>
           <th class="adm-table-th-num">Coding Exercises</th>
           <th class="adm-table-th-num">Platform Events</th>
         </tr>

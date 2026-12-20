@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
+{% block title %}{{ active_admin_page|default("Overview")|title }} · ResuMate Admin{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="/static/admin-navigation.css?v=2">
+<link rel="stylesheet" href="/static/admin-navigation.css?v=20">
 {% endblock %}
 {% block content %}
 
@@ -53,9 +54,7 @@
         <a class="adm-btn" href="/admin/export?format=csv">
           <span>Export CSV</span>
         </a>
-        <a class="adm-btn adm-btn-danger" href="/admin-logout">
-          <span>Sign Out</span>
-        </a>
+
       </div>
     </header>
 

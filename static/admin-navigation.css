@@ -174,3 +174,46 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep six measures balanced and put the data ahead of secondary actions. */
+.adm-workspace-content { min-width: 0 }
+.adm-page .adm-kpi-row:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.adm-page .adm-kpi-card { min-width: 0; padding: 18px; gap: 8px }
+.adm-page .adm-kpi-label { font-size: 12px; line-height: 1.4; letter-spacing: .05em }
+.adm-page .adm-kpi-val { font-size: 30px; font-variant-numeric: tabular-nums }
+.adm-page .adm-funnel-step + .adm-funnel-step { margin-top: 10px }
+.adm-change { margin: 18px 0 0; color: var(--adm-text-dim); font-size: 14px; line-height: 1.65 }
+.adm-page .adm-log { width: 100%; table-layout: fixed; min-width: 790px }
+.adm-page .adm-table :is(td,th) { white-space: normal; overflow-wrap: anywhere; padding: 12px 9px; font-size: 13px }
+.adm-page .adm-log :is(code,span) { white-space: normal; overflow-wrap: anywhere; max-width: 100% }
+.adm-page .adm-log th:nth-child(4) { width: 19% }
+.adm-page .adm-log th:nth-child(5) { width: 9% }
+.adm-dates { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 20px }
+.adm-dates label { display: grid; gap: 5px; font-size: 13px }
+.adm-dates input { background: var(--adm-surface); color: var(--adm-text); border: 1px solid var(--adm-border); border-radius: 7px; padding: 9px; font: inherit }
+.adm-dates small { align-self: center; color: var(--adm-text-dim) }
+.adm-page .adm-report-grid-14 { min-width: 0 }
+.adm-page .adm-trend-date { font-size: 12px }
+.adm-page .adm-trend-bar-fill { min-height: 0 }
+.adm-page summary { cursor: pointer }
+@media(max-width: 900px) {
+  .adm-page .adm-grid-2col { grid-template-columns: minmax(0,1fr) }
+  .adm-page .adm-kpi-row:has(> :nth-child(6):last-child), .adm-page .adm-kpi-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+}
+@media(max-width: 760px) {
+  .adm-page .adm-header { gap: 10px; padding: 12px 0; margin-bottom: 10px }
+  .adm-page .adm-header h1 { font-size: 24px; margin: 0 }
+  .adm-page .adm-header p, .adm-page .adm-section-head .adm-section-desc { display: none }
+  .adm-page .adm-actions { gap: 6px; flex-wrap: wrap }
+  .adm-page .adm-workspace { gap: 12px; grid-template-columns: minmax(0,1fr) }
+  .adm-page .adm-alert-grid { gap: 6px; margin-bottom: 14px }
+  .adm-page .adm-alert-card { min-height: 0; padding: 8px 10px }
+  .adm-page .adm-kpi-card { padding: 12px }
+  .adm-page .adm-kpi-label { font-size: 11px }
+  .adm-page .adm-kpi-val { font-size: 24px }
+  .adm-page .adm-card { padding: 14px }
+  .adm-page .adm-trend-grid { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px }
+  .adm-page .adm-trend-date { font-size: 10px }
+  .adm-page .adm-period-selector { display: flex; flex-wrap: wrap }
+  .adm-page .adm-page-title, .adm-page .adm-section-title { font-size: 19px }
+}

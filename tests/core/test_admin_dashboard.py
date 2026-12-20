@@ -366,3 +366,39 @@ def test_traffic_write_filtering_sql_kpis_and_prune(monkeypatch, tmp_path):
     assert "%" not in route_sql
     assert bot_sql.count("?") == len(bot_params)
     assert route_sql.count("?") == len(route_params)
+
+
+def test_custom_report_dates_and_event_totals(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    query = "?start=2026-01-01&end=2026-01-02"
+    assert client.get("/admin/reports?start=2026-02-01&end=2026-01-01").status_code == 400
+    assert client.get("/admin/reports/export?start=2025-01-01&end=2026-01-01").status_code == 400
+    page = BeautifulSoup(client.get("/admin/reports" + query).text, "html.parser")
+    data = client.get("/admin/reports/export" + query + "&format=json").json()
+    assert [r["key"] for r in data["intervals"]] == ["2026-01-01", "2026-01-02"]
+    assert [int(v.text) for v in page.select(".adm-trend-val")] == [r["events"] for r in data["intervals"]]
+    assert "2026-01-02" in client.get("/admin/reports/export" + query).text
+    assert len(page.select('a[href="/admin-logout"]')) == 1
+
+
+def test_conversion_matches_unique_reviewers_in_order(monkeypatch, tmp_path):
+    from services.analytics.admin_analytics import dashboard_payload
+    _login_admin(monkeypatch, tmp_path)
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        for uid in (51, 52):
+            db.execute(cur, "INSERT INTO users(id,full_name,email,password_hash,role,plan,created_ts) VALUES (?,?,?,?,?,?,?)",
+                       (uid, "Example", f"{uid}@example.org", "unused", "user", "free", 1))
+        for uid in ("51", "51", "52", "anonymous"):
+            db.execute(cur, "INSERT INTO user_events(ts,event_type,feature,user_id,cohort,region,role,metadata) VALUES (?,?,?,?,?,?,?,?)",
+                       (100, "resume_review_completed", "resume_review", uid, "general", "IN", "SDE", "{}"))
+        for sid, uid, ts in (("a", 51, 101), ("b", 51, 110), ("c", 52, 90), ("d", 53, 120)):
+            db.execute(cur, "INSERT INTO interview_sessions(session_id,user_email,finished,created_at) VALUES (?,?,?,?)",
+                       (sid, f"{uid}@EXAMPLE.org", 1, ts))
+        conn.commit()
+    finally:
+        conn.close()
+    data = dashboard_payload([])
+    assert data["conversion"] == {"resume_reviews": 2, "interview_started": 1, "interview_completed": 1}
+    assert data["conv_rates"] == {"resume_to_interview": 50, "interview_complete_rate": 100}
