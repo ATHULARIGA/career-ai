@@ -296,12 +296,34 @@ def admin_reports_export(request: Request, period: str = "daily", format: str = 
 
 
 @router.get("/admin/traffic", response_class=HTMLResponse)
-def admin_traffic_page(request: Request, q: str = "", pruned: str = ""):
+def admin_traffic_page(
+    request: Request,
+    q: str = "",
+    range: str = "all",
+    country: str = "",
+    status: str = "",
+    type: str = "all",
+    method: str = "",
+    limit: int = 50,
+    refresh: str = "",
+    pruned: str = "",
+):
     if not is_admin_or_demo(request):
         return RedirectResponse("/admin-login")
 
-    traffic_data = get_visitor_traffic_analytics(search_ip=q)
+    force_refresh = str(refresh or "").strip().lower() in ("1", "true", "yes")
+    traffic_data = get_visitor_traffic_analytics(
+        search_ip=q,
+        limit=limit,
+        range_key=range,
+        country=country,
+        status_group=status,
+        traffic_type=type,
+        method=method,
+        refresh=force_refresh,
+    )
     payload = admin_context_payload(request, minimal=True)
+    headers = {"Cache-Control": "no-store"} if force_refresh else {}
 
     return templates.TemplateResponse(
         request=request,
@@ -309,10 +331,12 @@ def admin_traffic_page(request: Request, q: str = "", pruned: str = ""):
         context={
             **payload,
             "traffic": traffic_data,
-            "search_query": q,
+            "search_query": traffic_data["filters"]["q"],
+            "filters": traffic_data["filters"],
             "pruned_count": pruned if pruned.isdigit() else "",
             "active_admin_page": "traffic",
         },
+        headers=headers,
     )
 
 
@@ -345,23 +369,46 @@ def admin_acquisition_page(request: Request):
 
 
 @router.get("/admin/traffic/export")
-def admin_traffic_export(request: Request, format: str = "csv"):
+def admin_traffic_export(
+    request: Request,
+    format: str = "csv",
+    q: str = "",
+    range: str = "all",
+    country: str = "",
+    status: str = "",
+    type: str = "all",
+    method: str = "",
+):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login")
 
     fmt = (format or "csv").lower().strip()
     actor = request.session.get("user_email") or request.session.get("admin_user") or "admin"
-    log_audit(actor, "admin_traffic_exported", f"format={fmt}")
+    log_audit(actor, "admin_traffic_exported", f"format={fmt},range={range},country={country},status={status},type={type}")
 
     if fmt == "json":
-        content = export_visitor_traffic_json()
+        content = export_visitor_traffic_json(
+            search_ip=q,
+            range_key=range,
+            country=country,
+            status_group=status,
+            traffic_type=type,
+            method=method,
+        )
         return PlainTextResponse(
             content=content,
             media_type="application/json",
             headers={"Content-Disposition": "attachment; filename=visitor_traffic.json"},
         )
     else:
-        content = export_visitor_traffic_csv()
+        content = export_visitor_traffic_csv(
+            search_ip=q,
+            range_key=range,
+            country=country,
+            status_group=status,
+            traffic_type=type,
+            method=method,
+        )
         return PlainTextResponse(
             content=content,
             media_type="text/csv",

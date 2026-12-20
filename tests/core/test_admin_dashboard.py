@@ -291,7 +291,7 @@ def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
     rep = client.get("/admin/reports?period=daily")
     assert rep.status_code == 200
     assert "/static/styles.css?v=107" in rep.text
-    assert "/static/admin-navigation.css?v=2" in rep.text
+    assert "/static/admin-navigation.css?v=22" in rep.text
     assert "adm-report-scroll" in rep.text
 
     for path in ("/admin/coding", "/admin/experiments", "/admin/safety"):
@@ -403,3 +403,80 @@ def test_conversion_matches_unique_reviewers_in_order(monkeypatch, tmp_path):
     assert data["linked_reviews"] == 3
     assert data["conversion"] == {"resume_reviews": 2, "interview_started": 1, "interview_completed": 1}
     assert data["conv_rates"] == {"resume_to_interview": 50, "interview_complete_rate": 100}
+
+
+def test_traffic_filters_refresh_and_filtered_export(monkeypatch, tmp_path):
+    from services.analytics.admin_analytics import _build_traffic_where, _normalize_traffic_filters
+
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        rows = [
+            (now - 3600, "10.0.0.1", "IN", "KA", "Bengaluru", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "user1@example.com"),
+            (now - 3600, "10.0.0.2", "IN", "MH", "Mumbai", "/resume", "POST", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now - 3 * 86400, "10.0.0.3", "US", "CA", "SF", "/roadmap", "GET", 404, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now - 10 * 86400, "10.0.0.4", "IN", "DL", "Delhi", "/admin/traffic", "GET", 200, "Mozilla/5.0 Chrome/120", "admin"),
+            (now - 3600, "10.0.0.5", "IN", "TN", "Chennai", "/coding", "GET", 200, "Googlebot/2.1", "anonymous"),
+        ]
+        for row in rows:
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                row,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # Check psycopg safety: zero unescaped % literals in dynamic WHERE builder
+    sample_f = _normalize_traffic_filters(search_ip="10.0", range_key="7d", country="IN", status_group="2xx", traffic_type="human", method="GET", limit=100)
+    where_sql, where_params = _build_traffic_where(sample_f, now, include_log_facets=True)
+    assert "%" not in where_sql
+    assert where_sql.count("?") == len(where_params)
+
+    # Refresh bypasses cache and returns no-store header + refresh UI elements
+    refreshed = client.get("/admin/traffic?refresh=1&range=24h&country=IN&type=signed_in&status=2xx&method=GET")
+    assert refreshed.status_code == 200
+    assert "no-store" in refreshed.headers.get("cache-control", "")
+    assert 'id="trafficRefreshBtn"' in refreshed.text
+    assert 'id="trafficAutoRefresh"' in refreshed.text
+    assert 'id="trafficLiveRegion"' in refreshed.text
+    assert "/static/admin-navigation.css?v=22" in refreshed.text
+    soup = BeautifulSoup(refreshed.text, "html.parser")
+    log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(log_rows) == 1
+    assert "10.0.0.1" in log_rows[0].get_text()
+    assert len(soup.select(".adm-tr-chip")) == 5
+
+    # Bot filter isolates Googlebot row
+    bots = client.get("/admin/traffic?type=bot")
+    assert bots.status_code == 200
+    bot_rows = BeautifulSoup(bots.text, "html.parser").select("table.adm-log tbody tr")
+    assert len(bot_rows) == 1
+    assert "10.0.0.5" in bot_rows[0].get_text()
+
+    # 4xx filter isolates US 404 row
+    errs = client.get("/admin/traffic?status=4xx&country=US")
+    assert errs.status_code == 200
+    err_rows = BeautifulSoup(errs.text, "html.parser").select("table.adm-log tbody tr")
+    assert len(err_rows) == 1
+    assert "10.0.0.3" in err_rows[0].get_text()
+
+    # Filtered JSON & CSV exports respect active filters
+    exp_json = client.get("/admin/traffic/export?format=json&range=24h&country=IN&type=signed_in&method=GET")
+    assert exp_json.status_code == 200
+    payload = exp_json.json()
+    assert len(payload) == 1
+    assert payload[0]["ip"] == "10.0.0.1"
+
+    exp_json_all = client.get("/admin/traffic/export?format=json&country=IN&type=signed_in&method=GET")
+    assert exp_json_all.status_code == 200
+    assert {r["ip"] for r in exp_json_all.json()} == {"10.0.0.1", "10.0.0.4"}
+
+    exp_csv = client.get("/admin/traffic/export?format=csv&status=4xx&country=US")
+    assert exp_csv.status_code == 200
+    csv_lines = exp_csv.text.strip().splitlines()
+    assert len(csv_lines) == 2
+    assert "10.0.0.3" in csv_lines[1]

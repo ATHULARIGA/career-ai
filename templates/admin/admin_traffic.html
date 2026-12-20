@@ -1,24 +1,68 @@
 {% extends "admin_base.html" %}
 {% block admin_content %}
+{% set f = filters|default({'q': search_query|default(''), 'range': 'all', 'country': '', 'status': '', 'type': 'all', 'method': '', 'limit': 50}) %}
+{% macro traffic_qs(overrides={}) -%}
+  {%- set qv = overrides.get('q', f.q) -%}
+  {%- set rv = overrides.get('range', f.range) -%}
+  {%- set cv = overrides.get('country', f.country) -%}
+  {%- set sv = overrides.get('status', f.status) -%}
+  {%- set tv = overrides.get('type', f.type) -%}
+  {%- set mv = overrides.get('method', f.method) -%}
+  {%- set lv = overrides.get('limit', f.limit) -%}
+  {%- set parts = [] -%}
+  {%- if qv -%}{% set _ = parts.append('q=' ~ (qv|urlencode)) %}{%- endif -%}
+  {%- if rv and rv != 'all' -%}{% set _ = parts.append('range=' ~ (rv|urlencode)) %}{%- endif -%}
+  {%- if cv -%}{% set _ = parts.append('country=' ~ (cv|urlencode)) %}{%- endif -%}
+  {%- if sv -%}{% set _ = parts.append('status=' ~ (sv|urlencode)) %}{%- endif -%}
+  {%- if tv and tv != 'all' -%}{% set _ = parts.append('type=' ~ (tv|urlencode)) %}{%- endif -%}
+  {%- if mv -%}{% set _ = parts.append('method=' ~ (mv|urlencode)) %}{%- endif -%}
+  {%- if lv and lv != 50 -%}{% set _ = parts.append('limit=' ~ lv) %}{%- endif -%}
+  {{- ('?' ~ (parts|join('&'))) if parts else '' -}}
+{%- endmacro %}
+{% set base_qs = traffic_qs() %}
+{% set export_sep = '&' if base_qs else '?' %}
 
 <!-- Header & Controls -->
 <section class="adm-section">
-  <div class="adm-toolbar">
+  <div class="adm-tr-header">
     <div>
       <h2 class="adm-section-title">Visitor Traffic &amp; Unique IPs</h2>
-      <p class="adm-section-desc">IP addresses can be shared or change over time. Counts cover retained logs and do not identify individual people.</p>
+      <p class="adm-section-desc">Live monitoring of unique visitor IP addresses, geolocation routing, and platform access logs.</p>
+      <div class="adm-tr-status-row">
+        <span class="adm-tr-updated" id="trafficLastUpdated" aria-live="polite">
+          <span class="adm-tr-dot" aria-hidden="true"></span>
+          <span>Updated {{ traffic.refreshed_at_str|default('just now') }}</span>
+        </span>
+        <span class="adm-tr-toast" id="trafficRefreshToast" aria-live="polite"></span>
+      </div>
     </div>
 
-    <div class="adm-actions">
-      <a class="adm-btn" href="/admin/traffic/export?format=csv">
-        <span>Export Traffic CSV</span>
+    <div class="adm-tr-actions">
+      <div class="adm-tr-refresh-group" role="group" aria-label="Refresh controls">
+        <button type="button" id="trafficRefreshBtn" class="adm-tr-refresh-btn" title="Refresh traffic data now">
+          <svg class="adm-tr-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+        <label class="sr-only" for="trafficAutoRefresh">Auto refresh interval</label>
+        <select id="trafficAutoRefresh" class="adm-tr-auto-select" aria-label="Auto refresh interval">
+          <option value="0">Manual</option>
+          <option value="30">Every 30s</option>
+          <option value="60">Every 60s</option>
+        </select>
+      </div>
+
+      <a class="adm-btn adm-tr-btn-compact" href="/admin/traffic/export{{ base_qs }}{{ export_sep }}format=csv">
+        <span>Export CSV</span>
       </a>
-      <a class="adm-btn" href="/admin/traffic/export?format=json">
-        <span>Export Traffic JSON</span>
+      <a class="adm-btn adm-tr-btn-compact" href="/admin/traffic/export{{ base_qs }}{{ export_sep }}format=json">
+        <span>Export JSON</span>
       </a>
       <form method="post" action="/admin/traffic/prune" class="adm-inline-form" onsubmit="return confirm('Delete raw visitor_traffic logs older than 30 days?');">
         <input type="hidden" name="retention_days" value="30">
-        <button type="submit" class="adm-btn adm-btn-danger">
+        <button type="submit" class="adm-btn adm-btn-danger adm-tr-btn-compact">
           <span>Prune &gt;30d</span>
         </button>
       </form>
@@ -31,9 +75,135 @@
   </div>
   {% endif %}
 
+  <p class="adm-tr-notice">
+    Bots and scanner probes (<code>/wp-admin</code>, <code>*.php</code>, <code>.env</code>) are dropped at write time.
+    Vercel Web Analytics and GA4 (<code>G-DF2QYGN72B</code>) track cookieless and session-based human traffic separately.
+  </p>
 
+  <!-- Unified Filter Panel -->
+  <div class="adm-tr-filter-card" role="region" aria-label="Traffic filters">
+    <div class="adm-tr-filter-top">
+      <div class="adm-tr-filter-title">
+        <span>Filters</span>
+        {% if traffic.active_filter_count|default(0) > 0 %}
+        <span class="adm-tr-filter-count" title="Active filters">{{ traffic.active_filter_count }}</span>
+        {% endif %}
+      </div>
+
+      <nav class="adm-tr-range-pills" aria-label="Time range">
+        {% for rk, rlabel in [('24h', '24H'), ('7d', '7D'), ('30d', '30D'), ('all', 'All Time')] %}
+        <a
+          href="/admin/traffic{{ traffic_qs({'range': rk}) }}"
+          class="adm-tr-range-pill{% if f.range == rk %} active{% endif %}"
+          {% if f.range == rk %}aria-current="true"{% endif %}
+        >{{ rlabel }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <form method="GET" action="/admin/traffic" class="adm-tr-filter-grid" id="trafficFilterForm">
+      <input type="hidden" name="range" value="{{ f.range }}">
+
+      <div class="adm-tr-field adm-tr-field-search">
+        <label for="tf-q">Search</label>
+        <input
+          id="tf-q"
+          type="search"
+          name="q"
+          value="{{ f.q }}"
+          placeholder="IP, country, city, path, or user…"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="tf-country">Country</label>
+        <select id="tf-country" name="country">
+          <option value="">All countries</option>
+          {% for code in traffic.available_countries|default([]) %}
+          <option value="{{ code }}" {% if f.country == code %}selected{% endif %}>{{ code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="tf-type">Traffic</label>
+        <select id="tf-type" name="type">
+          <option value="all" {% if f.type == 'all' %}selected{% endif %}>All traffic</option>
+          <option value="human" {% if f.type == 'human' %}selected{% endif %}>Human only</option>
+          <option value="signed_in" {% if f.type == 'signed_in' %}selected{% endif %}>Signed-in users</option>
+          <option value="bot" {% if f.type == 'bot' %}selected{% endif %}>Bots</option>
+          <option value="admin" {% if f.type == 'admin' %}selected{% endif %}>Admin paths</option>
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="tf-status">Status</label>
+        <select id="tf-status" name="status">
+          <option value="">All codes</option>
+          <option value="2xx" {% if f.status == '2xx' %}selected{% endif %}>2xx Success</option>
+          <option value="3xx" {% if f.status == '3xx' %}selected{% endif %}>3xx Redirect</option>
+          <option value="4xx" {% if f.status == '4xx' %}selected{% endif %}>4xx Client Err</option>
+          <option value="5xx" {% if f.status == '5xx' %}selected{% endif %}>5xx Server Err</option>
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="tf-method">Method</label>
+        <select id="tf-method" name="method">
+          <option value="">All methods</option>
+          {% for m in ('GET', 'POST', 'HEAD', 'PUT', 'DELETE') %}
+          <option value="{{ m }}" {% if f.method == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="tf-limit">Rows</label>
+        <select id="tf-limit" name="limit">
+          {% for n in (50, 100, 200) %}
+          <option value="{{ n }}" {% if f.limit == n %}selected{% endif %}>{{ n }} rows</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="adm-tr-filter-btns">
+        <button type="submit" class="adm-tr-apply-btn">Apply</button>
+        {% if traffic.active_filter_count|default(0) > 0 or f.limit != 50 %}
+        <a href="/admin/traffic" class="adm-tr-reset-btn">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+
+    {% if traffic.active_filter_count|default(0) > 0 %}
+    <div class="adm-tr-chips" aria-label="Active filters">
+      {% if f.range != 'all' %}
+      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'range': 'all'}) }}">Range: {{ f.range|upper }} <span aria-hidden="true">&times;</span></a>
+      {% endif %}
+      {% if f.q %}
+      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'q': ''}) }}">Query: &ldquo;{{ f.q }}&rdquo; <span aria-hidden="true">&times;</span></a>
+      {% endif %}
+      {% if f.country %}
+      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'country': ''}) }}">Country: {{ f.country }} <span aria-hidden="true">&times;</span></a>
+      {% endif %}
+      {% if f.type != 'all' %}
+      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'type': 'all'}) }}">Traffic: {{ f.type|replace('_', ' ')|title }} <span aria-hidden="true">&times;</span></a>
+      {% endif %}
+      {% if f.status %}
+      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'status': ''}) }}">Status: {{ f.status }} <span aria-hidden="true">&times;</span></a>
+      {% endif %}
+      {% if f.method %}
+      <a class="adm-tr-chip" href="/admin/traffic{{ traffic_qs({'method': ''}) }}">Method: {{ f.method }} <span aria-hidden="true">&times;</span></a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Live-refreshable Traffic Data Region -->
+<div id="trafficLiveRegion" class="adm-tr-region">
   <!-- Unique IP KPI Cards -->
-  <div class="adm-kpi-row">
+  <div class="adm-kpi-row" style="margin-bottom:20px;">
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">UNIQUE IPS TODAY</p>
       <h3 class="adm-kpi-val">{{ traffic.kpis.unique_ips_today }}</h3>
@@ -50,14 +220,14 @@
     </div>
 
     <div class="adm-kpi-card adm-kpi-featured">
-      <p class="adm-kpi-label adm-primary-text">DISTINCT IPS · RETAINED</p>
+      <p class="adm-kpi-label adm-primary-text">TOTAL UNIQUE VISITORS</p>
       <h3 class="adm-kpi-val adm-primary-text">{{ traffic.kpis.unique_ips_total }}</h3>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">HUMAN PAGE HITS</p>
       <h3 class="adm-kpi-val">{{ traffic.kpis.human_hits|default(traffic.kpis.total_hits) }}</h3>
-      <span class="adm-kpi-sub">{{ traffic.kpis.bot_hits|default(0) }} bot · {{ traffic.kpis.error_hits|default(0) }} error</span>
+      <span class="adm-kpi-sub">{{ traffic.kpis.bot_hits|default(0) }} bot &middot; {{ traffic.kpis.error_hits|default(0) }} error</span>
     </div>
 
     <div class="adm-kpi-card">
@@ -65,85 +235,199 @@
       <h3 class="adm-kpi-val">{{ traffic.kpis.unique_countries }}</h3>
     </div>
   </div>
-</section>
 
-<!-- Geographic Breakdown & Top Paths Grid -->
-<div class="adm-grid-2col">
-  <!-- Top Countries Card -->
-  <section class="adm-card adm-card-mb0">
+  <!-- Geographic Breakdown & Top Paths Grid -->
+  <div class="adm-grid-2col">
+    <!-- Top Countries Card -->
+    <section class="adm-card adm-card-mb0">
+      <div class="adm-card-head">
+        <div>
+          <h2>Top Visitor Countries</h2>
+          <p>Click a country code to filter the access log.</p>
+        </div>
+        <span class="badge-neutral">Geographic</span>
+      </div>
+
+      {% if traffic.top_countries %}
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Country Code</th>
+              <th>Unique IPs</th>
+              <th>Total Requests</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in traffic.top_countries %}
+            <tr>
+              <td>
+                <a class="adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'country': c.country}) }}">
+                  <span class="adm-role-badge adm-role-general">{{ c.country }}</span>
+                </a>
+              </td>
+              <td><strong>{{ c.unique_ips }}</strong></td>
+              <td><span>{{ c.hits }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="adm-empty">
+        <p>No geographic visitor traffic recorded for the selected filters.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Top Visited Routes Card -->
+    <section class="adm-card adm-card-mb0">
+      <div class="adm-card-head">
+        <div>
+          <h2>Top Visited Routes</h2>
+          <p>Human 2xx/3xx page views. Click a path to inspect requests.</p>
+        </div>
+        <span class="badge-ok">Routing</span>
+      </div>
+
+      {% if traffic.top_paths %}
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Unique IPs</th>
+              <th>Total Hits</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in traffic.top_paths %}
+            <tr>
+              <td>
+                <a class="adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'q': p.path}) }}">
+                  <code class="adm-meta-code">{{ p.path }}</code>
+                </a>
+              </td>
+              <td><strong>{{ p.unique_ips }}</strong></td>
+              <td><span>{{ p.hits }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="adm-empty">
+        <p>No endpoint access recorded for the selected filters.</p>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Top Cities Card -->
+  {% if traffic.top_cities %}
+  <section class="adm-card">
     <div class="adm-card-head">
       <div>
-        <h2>Top Visitor Countries</h2>
-        <p>Highest volume origins resolved via edge network IP routing.</p>
+        <h2>Top Visitor Cities</h2>
+        <p>Most active city locations from resolved non-bot visitor traffic.</p>
       </div>
-      <span class="badge-neutral">Geographic</span>
+      <span class="badge-neutral">Cities</span>
     </div>
-
-    {% if traffic.top_countries %}
     <div class="adm-table-wrap">
       <table class="adm-table">
         <thead>
           <tr>
-            <th>Country Code</th>
+            <th>City</th>
+            <th>Country</th>
             <th>Unique IPs</th>
-            <th>Total Requests</th>
+            <th>Hits</th>
           </tr>
         </thead>
         <tbody>
-          {% for c in traffic.top_countries %}
+          {% for c in traffic.top_cities %}
           <tr>
             <td>
-              <span class="adm-role-badge adm-role-general">{{ c.country }}</span>
+              <a class="adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'q': c.city, 'country': c.country}) }}">
+                <strong>{{ c.city }}</strong>
+              </a>
             </td>
-            <td>
-              <strong>{{ c.unique_ips }}</strong>
-            </td>
-            <td>
-              <span>{{ c.hits }}</span>
-            </td>
+            <td><span class="adm-role-badge adm-role-general">{{ c.country }}</span></td>
+            <td><strong>{{ c.unique_ips }}</strong></td>
+            <td>{{ c.hits }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    {% else %}
-    <div class="adm-empty">
-      <p>No geographic visitor traffic recorded yet.</p>
-    </div>
-    {% endif %}
   </section>
+  {% endif %}
 
-  <!-- Top Visited Routes Card -->
-  <section class="adm-card adm-card-mb0">
+  <!-- Granular Visitor Access Log -->
+  <section class="adm-card">
     <div class="adm-card-head">
       <div>
-        <h2>Top Visited Routes</h2>
-        <p>Human 2xx/3xx page views (bots, APIs, and 4xx/5xx probes excluded).</p>
+        <h2>Granular Visitor Access Log</h2>
+        <p>Filtered audit log of incoming HTTP requests with resolved public IP and client metadata.</p>
       </div>
-      <span class="badge-ok">Routing</span>
+      <span class="badge-neutral">Showing {{ traffic.recent_visitors|length }} of max {{ f.limit }}</span>
     </div>
 
-    {% if traffic.top_paths %}
+    {% if traffic.recent_visitors %}
     <div class="adm-table-wrap">
-      <table class="adm-table">
+      <table class="adm-table adm-log">
         <thead>
           <tr>
-            <th>Path</th>
-            <th>Unique IPs</th>
-            <th>Total Hits</th>
+            <th>Timestamp (UTC)</th>
+            <th>Client IP</th>
+            <th>Location</th>
+            <th>Method / Path</th>
+            <th>Status</th>
+            <th>User Agent / Client</th>
+            <th>Identity</th>
           </tr>
         </thead>
         <tbody>
-          {% for p in traffic.top_paths %}
+          {% for v in traffic.recent_visitors %}
           <tr>
+            <td><span class="adm-date-cell">{{ v.ts_str }}</span></td>
             <td>
-              <code class="adm-meta-code">{{ p.path }}</code>
+              <a class="adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'q': v.ip}) }}" title="Filter by this IP">
+                <code class="adm-meta-code">{{ v.ip }}</code>
+              </a>
             </td>
             <td>
-              <strong>{{ p.unique_ips }}</strong>
+              {% if v.city != 'Unknown' and v.country != 'Unknown' %}
+              <span>{{ v.city }}, {{ v.country }}</span>
+              {% elif v.country != 'Unknown' %}
+              <span>{{ v.country }}</span>
+              {% else %}
+              <span class="adm-text-dim">Unknown</span>
+              {% endif %}
             </td>
             <td>
-              <span>{{ p.hits }}</span>
+              <span class="adm-method-badge">{{ v.method }}</span>
+              <code class="adm-meta-code">{{ v.path }}</code>
+            </td>
+            <td>
+              {% if v.status_code >= 200 and v.status_code < 300 %}
+              <span class="badge-ok">{{ v.status_code }}</span>
+              {% elif v.status_code >= 300 and v.status_code < 400 %}
+              <span class="badge-neutral">{{ v.status_code }}</span>
+              {% elif v.status_code >= 400 and v.status_code < 500 %}
+              <span class="badge-warn">{{ v.status_code }}</span>
+              {% else %}
+              <span class="badge-err">{{ v.status_code }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="adm-ua-cell" title="{{ v.user_agent }}">{{ v.user_agent[:45] }}{% if v.user_agent|length > 45 %}...{% endif %}</span>
+            </td>
+            <td>
+              {% if v.user_id != 'anonymous' %}
+              <span class="adm-role-badge adm-role-admin">{{ v.user_id }}</span>
+              {% else %}
+              <span class="adm-text-dim">anonymous</span>
+              {% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -152,146 +436,98 @@
     </div>
     {% else %}
     <div class="adm-empty">
-      <p>No endpoint access recorded yet.</p>
+      <p>No visitor traffic records match the current filters.</p>
     </div>
     {% endif %}
   </section>
 </div>
 
-<!-- Top Cities Card -->
-{% if traffic.top_cities %}
-<section class="adm-card">
-  <div class="adm-card-head">
-    <div>
-      <h2>Top Visitor Cities</h2>
-      <p>Most active city locations from resolved non-bot visitor traffic.</p>
-    </div>
-    <span class="badge-neutral">Cities</span>
-  </div>
-  <div class="adm-table-wrap">
-    <table class="adm-table">
-      <thead>
-        <tr>
-          <th>City</th>
-          <th>Country</th>
-          <th>Unique IPs</th>
-          <th>Hits</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for c in traffic.top_cities %}
-        <tr>
-          <td><strong>{{ c.city }}</strong></td>
-          <td><span class="adm-role-badge adm-role-general">{{ c.country }}</span></td>
-          <td><strong>{{ c.unique_ips }}</strong></td>
-          <td>{{ c.hits }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-{% endif %}
+<script>
+(() => {
+  const btn = document.getElementById('trafficRefreshBtn');
+  const autoSel = document.getElementById('trafficAutoRefresh');
+  const region = document.getElementById('trafficLiveRegion');
+  const updatedEl = document.getElementById('trafficLastUpdated');
+  const toastEl = document.getElementById('trafficRefreshToast');
+  const storageKey = 'resumate_admin_traffic_autorefresh';
+  let timer = null;
+  let inFlight = false;
 
-<!-- Granular Visitor Access Log -->
-<section class="adm-card">
-  <div class="adm-card-head">
-    <div>
-      <h2>Granular Visitor Access Log</h2>
-      <p>Real-time audit log of incoming HTTP requests with resolved public IP and client metadata.</p>
-    </div>
-    <span class="badge-neutral">Live Feed</span>
-  </div>
+  function buildRefreshUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('refresh', '1');
+    return url.toString();
+  }
 
-  <!-- Search Filter Toolbar -->
-  <div class="adm-toolbar">
-    <form method="GET" action="/admin/traffic" class="adm-search-form">
-      <input
-        type="text"
-        name="q"
-        value="{{ search_query }}"
-        placeholder="Filter by IP address, country, city, or path..." aria-label="Filter by IP address, country, city, or path"
-        class="adm-input"
-      />
-      <button type="submit" class="adm-btn">
-        <span>Filter Log</span>
-      </button>
-      {% if search_query %}
-      <a href="/admin/traffic" class="adm-btn">
-        <span>Clear Filter</span>
-      </a>
-      {% endif %}
-    </form>
-    <span class="badge-neutral">Showing {{ traffic.recent_visitors|length }} Records</span>
-  </div>
+  async function refreshTraffic(silent) {
+    if (inFlight || !region || !btn) return;
+    inFlight = true;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    region.classList.add('is-refreshing');
+    if (!silent && toastEl) toastEl.textContent = '';
 
-  {% if traffic.recent_visitors %}
-  <div class="adm-table-wrap">
-    <table class="adm-table adm-log">
-      <thead>
-        <tr>
-          <th>Timestamp (UTC)</th>
-          <th>Client IP</th>
-          <th>Location</th>
-          <th>Method / Path</th>
-          <th>Status</th>
-          <th>User Agent / Client</th>
-          <th>Identity</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for v in traffic.recent_visitors %}
-        <tr>
-          <td>
-            <span class="adm-date-cell">{{ v.ts_str }}</span>
-          </td>
-          <td>
-            <code class="adm-meta-code">{{ v.ip }}</code>
-          </td>
-          <td>
-            {% if v.city != 'Unknown' and v.country != 'Unknown' %}
-            <span>{{ v.city }}, {{ v.country }}</span>
-            {% elif v.country != 'Unknown' %}
-            <span>{{ v.country }}</span>
-            {% else %}
-            <span class="adm-text-dim">Unknown</span>
-            {% endif %}
-          </td>
-          <td>
-            <span class="adm-method-badge">{{ v.method }}</span>
-            <code class="adm-meta-code">{{ v.path }}</code>
-          </td>
-          <td>
-            {% if v.status_code >= 200 and v.status_code < 300 %}
-            <span class="badge-ok">{{ v.status_code }}</span>
-            {% elif v.status_code >= 300 and v.status_code < 400 %}
-            <span class="badge-neutral">{{ v.status_code }}</span>
-            {% elif v.status_code >= 400 and v.status_code < 500 %}
-            <span class="badge-warn">{{ v.status_code }}</span>
-            {% else %}
-            <span class="badge-err">{{ v.status_code }}</span>
-            {% endif %}
-          </td>
-          <td>
-            <span class="adm-ua-cell" title="{{ v.user_agent }}">{{ v.user_agent[:45] }}{% if v.user_agent|length > 45 %}...{% endif %}</span>
-          </td>
-          <td>
-            {% if v.user_id != 'anonymous' %}
-            <span class="adm-role-badge adm-role-admin">{{ v.user_id }}</span>
-            {% else %}
-            <span class="adm-text-dim">anonymous</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="adm-empty">
-    <p>No visitor traffic records found matching query.</p>
-  </div>
-  {% endif %}
-</section>
+    try {
+      const resp = await fetch(buildRefreshUrl(), {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'X-Requested-With': 'fetch' },
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const html = await resp.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const nextRegion = doc.getElementById('trafficLiveRegion');
+      const nextUpdated = doc.getElementById('trafficLastUpdated');
+      if (!nextRegion) throw new Error('Missing live region');
+      region.innerHTML = nextRegion.innerHTML;
+      if (updatedEl && nextUpdated) updatedEl.innerHTML = nextUpdated.innerHTML;
+      if (toastEl) {
+        toastEl.textContent = 'Refreshed';
+        setTimeout(() => { if (toastEl.textContent === 'Refreshed') toastEl.textContent = ''; }, 2000);
+      }
+    } catch (err) {
+      if (!silent) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('refresh', '1');
+        window.location.href = url.toString();
+        return;
+      }
+      if (toastEl) toastEl.textContent = 'Refresh paused';
+    } finally {
+      inFlight = false;
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      region.classList.remove('is-refreshing');
+    }
+  }
+
+  function scheduleAuto(sec) {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    if (sec > 0) {
+      timer = setInterval(() => {
+        if (!document.hidden) refreshTraffic(true);
+      }, sec * 1000);
+    }
+  }
+
+  if (btn) btn.addEventListener('click', () => refreshTraffic(false));
+
+  if (autoSel) {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved && ['0', '30', '60'].includes(saved)) autoSel.value = saved;
+    } catch (e) {}
+    scheduleAuto(parseInt(autoSel.value, 10) || 0);
+    autoSel.addEventListener('change', () => {
+      const val = parseInt(autoSel.value, 10) || 0;
+      try { sessionStorage.setItem(storageKey, String(val)); } catch (e) {}
+      scheduleAuto(val);
+    });
+  }
+})();
+</script>
 
 {% endblock %}

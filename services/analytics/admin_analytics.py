@@ -1172,14 +1172,149 @@ def prune_old_visitor_traffic(retention_days: int = 30) -> int:
     return deleted
 
 
-def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[str, Any]:
+_TRAFFIC_RANGE_SECONDS = {
+    "24h": 86400,
+    "7d": 7 * 86400,
+    "30d": 30 * 86400,
+}
+
+
+def _normalize_traffic_filters(
+    search_ip: str = "",
+    range_key: str = "all",
+    country: str = "",
+    status_group: str = "",
+    traffic_type: str = "all",
+    method: str = "",
+    limit: int = 50,
+) -> dict[str, Any]:
+    rk = (range_key or "all").strip().lower()
+    if rk not in ("24h", "7d", "30d", "all"):
+        rk = "all"
+    sg = (status_group or "").strip().lower()
+    if sg not in ("", "2xx", "3xx", "4xx", "5xx"):
+        sg = ""
+    tt = (traffic_type or "all").strip().lower()
+    if tt not in ("all", "human", "bot", "admin", "signed_in"):
+        tt = "all"
+    meth = (method or "").strip().upper()
+    if meth not in ("", "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"):
+        meth = ""
+    ctry = (country or "").strip().upper()[:16]
+    try:
+        lim = int(limit or 50)
+    except (TypeError, ValueError):
+        lim = 50
+    lim = max(10, min(250, lim))
+    return {
+        "q": (search_ip or "").strip()[:120],
+        "range": rk,
+        "country": ctry,
+        "status": sg,
+        "type": tt,
+        "method": meth,
+        "limit": lim,
+    }
+
+
+def _build_traffic_where(
+    filters: dict[str, Any],
+    now_ts: int,
+    include_log_facets: bool = True,
+) -> tuple[str, tuple]:
+    """Build parameterized SQL WHERE clause with zero raw % literals (psycopg safe)."""
+    clauses: list[str] = []
+    params: list[Any] = []
+
+    range_sec = _TRAFFIC_RANGE_SECONDS.get(filters["range"])
+    if range_sec:
+        clauses.append("ts >= ?")
+        params.append(now_ts - range_sec)
+
+    if filters["country"]:
+        clauses.append("UPPER(COALESCE(country, '')) = ?")
+        params.append(filters["country"])
+
+    if include_log_facets:
+        q = filters["q"]
+        if q:
+            like_p = f"%{q.lower()}%"
+            clauses.append(
+                "(LOWER(COALESCE(ip, '')) LIKE ? OR LOWER(COALESCE(country, '')) LIKE ? "
+                "OR LOWER(COALESCE(city, '')) LIKE ? OR LOWER(COALESCE(path, '')) LIKE ? "
+                "OR LOWER(COALESCE(user_id, '')) LIKE ?)"
+            )
+            params.extend([like_p, like_p, like_p, like_p, like_p])
+
+        sg = filters["status"]
+        if sg == "2xx":
+            clauses.append("COALESCE(status_code, 200) BETWEEN 200 AND 299")
+        elif sg == "3xx":
+            clauses.append("COALESCE(status_code, 200) BETWEEN 300 AND 399")
+        elif sg == "4xx":
+            clauses.append("COALESCE(status_code, 200) BETWEEN 400 AND 499")
+        elif sg == "5xx":
+            clauses.append("COALESCE(status_code, 200) >= 500")
+
+        if filters["method"]:
+            clauses.append("UPPER(COALESCE(method, 'GET')) = ?")
+            params.append(filters["method"])
+
+        tt = filters["type"]
+        if tt == "human":
+            bot_sql, bot_params = _bot_sql_clause("user_agent")
+            clauses.append(f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE ?)")
+            params.extend(bot_params)
+            params.append("/admin%")
+        elif tt == "bot":
+            bot_sql, bot_params = _bot_sql_clause("user_agent")
+            clauses.append(bot_sql)
+            params.extend(bot_params)
+        elif tt == "admin":
+            clauses.append("path LIKE ?")
+            params.append("/admin%")
+        elif tt == "signed_in":
+            clauses.append("COALESCE(user_id, 'anonymous') NOT IN ('', 'anonymous')")
+
+    if not clauses:
+        return "1=1", ()
+    return " AND ".join(clauses), tuple(params)
+
+
+def get_visitor_traffic_analytics(
+    search_ip: str = "",
+    limit: int = 50,
+    range_key: str = "all",
+    country: str = "",
+    status_group: str = "",
+    traffic_type: str = "all",
+    method: str = "",
+    refresh: bool = False,
+) -> dict[str, Any]:
     """
     Aggregates visitor traffic, unique visitor IPs, top countries/cities, and granular access log
     using SQL-side aggregations. Separates bot crawlers, /admin hits, and 4xx/5xx probes from human metrics.
     """
     now = _now()
-    cache_key = f"{search_ip}:{limit}"
-    if not db.is_testing() and cache_key in _visitor_analytics_cache and (now - _visitor_analytics_cache[cache_key]["ts"] < 10):
+    filters = _normalize_traffic_filters(
+        search_ip=search_ip,
+        range_key=range_key,
+        country=country,
+        status_group=status_group,
+        traffic_type=traffic_type,
+        method=method,
+        limit=limit,
+    )
+    cache_key = (
+        f"{filters['q']}:{filters['range']}:{filters['country']}:"
+        f"{filters['status']}:{filters['type']}:{filters['method']}:{filters['limit']}"
+    )
+    if (
+        not refresh
+        and not db.is_testing()
+        and cache_key in _visitor_analytics_cache
+        and (now - _visitor_analytics_cache[cache_key]["ts"] < 10)
+    ):
         return _visitor_analytics_cache[cache_key]["data"]
 
     conn = _conn()
@@ -1193,6 +1328,21 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         human_cond = f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE ?)"
         human_params = bot_params + ("/admin%",)
         route_sql, route_params = _display_route_sql_clause("path")
+        scope_where, scope_params = _build_traffic_where(filters, now, include_log_facets=False)
+        log_where, log_params = _build_traffic_where(filters, now, include_log_facets=True)
+
+        # 0. Available countries for the filter dropdown (lightweight distinct query)
+        db.execute(
+            cur,
+            """
+            SELECT DISTINCT UPPER(country) AS c
+            FROM visitor_traffic
+            WHERE country IS NOT NULL AND country NOT IN ('Unknown', '')
+            ORDER BY c ASC
+            LIMIT 100
+            """,
+        )
+        available_countries = [str(r[0]) for r in cur.fetchall() if r[0]]
 
         # 1. Consolidated KPI aggregation inside SQL (avoids loading all rows into Python)
         db.execute(
@@ -1209,6 +1359,7 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
                 COUNT(DISTINCT CASE WHEN {human_cond} AND ts >= ? THEN ip ELSE NULL END),
                 COUNT(DISTINCT CASE WHEN {human_cond} AND country NOT IN ('Unknown', '') THEN country ELSE NULL END)
             FROM visitor_traffic
+            WHERE {scope_where}
             """,
             bot_params
             + human_params
@@ -1216,7 +1367,8 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             + human_params + (day_ago,)
             + human_params + (week_ago,)
             + human_params + (month_ago,)
-            + human_params,
+            + human_params
+            + scope_params,
         )
         row = cur.fetchone() or (0, 0, 0, 0, 0, 0, 0, 0, 0)
         total_hits = int(row[0] or 0)
@@ -1235,12 +1387,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             f"""
             SELECT country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {human_cond} AND country NOT IN ('Unknown', '')
+            WHERE {scope_where} AND {human_cond} AND country NOT IN ('Unknown', '')
             GROUP BY country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            human_params,
+            scope_params + human_params,
         )
         top_countries = [
             {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
@@ -1253,12 +1405,12 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             f"""
             SELECT city, country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
+            WHERE {scope_where} AND {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
             GROUP BY city, country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            human_params,
+            scope_params + human_params,
         )
         top_cities = [
             {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
@@ -1271,36 +1423,33 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
             f"""
             SELECT path, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {human_cond} AND {route_sql}
+            WHERE {scope_where} AND {human_cond} AND {route_sql}
             GROUP BY path
             ORDER BY hits DESC, unique_ips DESC
             LIMIT 10
             """,
-            human_params + route_params,
+            scope_params + human_params + route_params,
         )
         top_paths = [
             {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
             for r in cur.fetchall()
         ]
 
-        # 5. Recent Visitor Access Log (keeps full raw log including bots/errors for debugging)
-        query = """
+        # 5. Recent Visitor Access Log (respects all active filters)
+        db.execute(
+            cur,
+            f"""
             SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
             FROM visitor_traffic
-        """
-        params = []
-        if (search_ip or "").strip():
-            query += " WHERE ip LIKE ? OR country LIKE ? OR city LIKE ? OR path LIKE ?"
-            like_p = f"%{search_ip.strip()}%"
-            params.extend([like_p, like_p, like_p, like_p])
-        query += " ORDER BY ts DESC LIMIT ?"
-        params.append(limit)
-
-        db.execute(cur, query, tuple(params))
+            WHERE {log_where}
+            ORDER BY ts DESC
+            LIMIT ?
+            """,
+            log_params + (filters["limit"],),
+        )
         recent_visitors = []
         for r in cur.fetchall():
-            import datetime
-            dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            dt_str = datetime.fromtimestamp(int(r[0]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
             recent_visitors.append({
                 "ts": int(r[0]),
                 "ts_str": dt_str,
@@ -1317,6 +1466,19 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
     finally:
         conn.close()
 
+    active_filter_count = sum(
+        1
+        for active in (
+            bool(filters["q"]),
+            filters["range"] != "all",
+            bool(filters["country"]),
+            bool(filters["status"]),
+            filters["type"] != "all",
+            bool(filters["method"]),
+        )
+        if active
+    )
+    refreshed_at_str = datetime.fromtimestamp(now, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     result = {
         "kpis": {
             "total_hits": total_hits,
@@ -1333,69 +1495,107 @@ def get_visitor_traffic_analytics(search_ip: str = "", limit: int = 50) -> dict[
         "top_cities": top_cities,
         "top_paths": top_paths,
         "recent_visitors": recent_visitors,
-        "search_query": search_ip,
+        "available_countries": available_countries,
+        "filters": filters,
+        "active_filter_count": active_filter_count,
+        "refreshed_at_str": refreshed_at_str,
+        "search_query": filters["q"],
     }
     _visitor_analytics_cache[cache_key] = {"ts": now, "data": result}
     return result
 
 
-def export_visitor_traffic_csv(limit: int = 1000) -> str:
-    """Exports raw visitor traffic access log to CSV format."""
+def _fetch_visitor_traffic_export_rows(
+    limit: int = 1000,
+    search_ip: str = "",
+    range_key: str = "all",
+    country: str = "",
+    status_group: str = "",
+    traffic_type: str = "all",
+    method: str = "",
+) -> list[tuple]:
+    now = _now()
+    filters = _normalize_traffic_filters(
+        search_ip=search_ip,
+        range_key=range_key,
+        country=country,
+        status_group=status_group,
+        traffic_type=traffic_type,
+        method=method,
+        limit=50,
+    )
+    log_where, log_params = _build_traffic_where(filters, now, include_log_facets=True)
     conn = _conn()
     try:
         cur = conn.cursor()
         db.execute(
             cur,
-            """
+            f"""
             SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
             FROM visitor_traffic
+            WHERE {log_where}
             ORDER BY ts DESC
             LIMIT ?
             """,
-            (limit,),
+            log_params + (max(1, min(10000, int(limit or 1000))),),
         )
-        rows = cur.fetchall()
+        return cur.fetchall()
     finally:
         conn.close()
 
-    import csv
-    import datetime
-    import io
+
+def export_visitor_traffic_csv(
+    limit: int = 1000,
+    search_ip: str = "",
+    range_key: str = "all",
+    country: str = "",
+    status_group: str = "",
+    traffic_type: str = "all",
+    method: str = "",
+) -> str:
+    """Exports visitor traffic access log to CSV format (respecting active filters)."""
+    rows = _fetch_visitor_traffic_export_rows(
+        limit=limit,
+        search_ip=search_ip,
+        range_key=range_key,
+        country=country,
+        status_group=status_group,
+        traffic_type=traffic_type,
+        method=method,
+    )
 
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["Timestamp_UTC", "IP", "Country", "Region", "City", "Path", "Method", "Status_Code", "User_Agent", "User_ID"])
     for r in rows:
-        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        dt_str = datetime.fromtimestamp(int(r[0]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         writer.writerow([dt_str, r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]])
     return out.getvalue()
 
 
-def export_visitor_traffic_json(limit: int = 1000) -> str:
-    """Exports raw visitor traffic access log to JSON format."""
-    conn = _conn()
-    try:
-        cur = conn.cursor()
-        db.execute(
-            cur,
-            """
-            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
-            FROM visitor_traffic
-            ORDER BY ts DESC
-            LIMIT ?
-            """,
-            (limit,),
-        )
-        rows = cur.fetchall()
-    finally:
-        conn.close()
-
-    import datetime
-    import json
+def export_visitor_traffic_json(
+    limit: int = 1000,
+    search_ip: str = "",
+    range_key: str = "all",
+    country: str = "",
+    status_group: str = "",
+    traffic_type: str = "all",
+    method: str = "",
+) -> str:
+    """Exports visitor traffic access log to JSON format (respecting active filters)."""
+    rows = _fetch_visitor_traffic_export_rows(
+        limit=limit,
+        search_ip=search_ip,
+        range_key=range_key,
+        country=country,
+        status_group=status_group,
+        traffic_type=traffic_type,
+        method=method,
+    )
 
     records = []
     for r in rows:
-        dt_str = datetime.datetime.fromtimestamp(int(r[0]), tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        dt_str = datetime.fromtimestamp(int(r[0]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         records.append({
             "timestamp": dt_str,
             "ts": int(r[0]),
