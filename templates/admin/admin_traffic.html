@@ -570,9 +570,9 @@
     const nextUpdated = doc.getElementById('trafficLastUpdated');
     if (updatedEl && nextUpdated) updatedEl.innerHTML = nextUpdated.innerHTML;
     if (includeFilters) {
-      const nextFilter = document.getElementById('trafficFilterPanel');
+      const nextFilter = doc.getElementById('trafficFilterPanel');
       if (filterPanel && nextFilter) filterPanel.innerHTML = nextFilter.innerHTML;
-      const nextLogForm = document.getElementById('trafficLogFilterForm');
+      const nextLogForm = doc.getElementById('trafficLogFilterForm');
       if (logForm && nextLogForm) logForm.innerHTML = nextLogForm.innerHTML;
     }
   }
