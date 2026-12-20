@@ -1,5 +1,17 @@
 {% extends "admin_base.html" %}
 {% block admin_content %}
+{% if flash_msg %}
+<div class="adm-alert adm-alert-success">
+  <span>{{ flash_msg }}</span>
+</div>
+{% endif %}
+
+{% if flash_error %}
+<div class="adm-alert adm-alert-error">
+  <span>{{ flash_error }}</span>
+</div>
+{% endif %}
+
 <section class="adm-card">
   <div class="adm-card-head">
     <div>
@@ -43,6 +55,7 @@
           </td>
           <td>
             <form method="post" action="/admin/feedback/{{ f[0] }}/triage" class="adm-flex-col-8">
+              <input type="hidden" name="return_status" value="{{ status_filter }}" />
               <select name="status" class="adm-input adm-badge-sm-status" aria-label="Feedback status">
                 <option value="new" {% if f[7] == 'new' %}selected{% endif %}>New</option>
                 <option value="in_review" {% if f[7] == 'in_review' %}selected{% endif %}>In review</option>
