@@ -35,11 +35,14 @@
 
   </div>
 
+{% if selected_period == 'daily' %}
   <form class="adm-dates" method="get" action="/admin/reports">
+    <input type="hidden" name="period" value="daily">
     <label>From <input type="date" name="start" required value="{{ start or '' }}"></label>
     <label>Through <input type="date" name="end" required value="{{ end or '' }}"></label>
     <button class="adm-btn">Apply dates</button><small>Daily · up to 90 days</small>
   </form>
+  {% endif %}
   <!-- Period Summary KPI Cards -->
   <div class="adm-kpi-row">
     <div class="adm-kpi-card">
