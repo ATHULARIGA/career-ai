@@ -291,7 +291,7 @@ def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
     rep = client.get("/admin/reports?period=daily")
     assert rep.status_code == 200
     assert "/static/styles.css?v=107" in rep.text
-    assert "/static/admin-navigation.css?v=22" in rep.text
+    assert "/static/admin-navigation.css?v=24" in rep.text
     assert "adm-report-scroll" in rep.text
 
     for path in ("/admin/coding", "/admin/experiments", "/admin/safety"):
@@ -443,12 +443,12 @@ def test_traffic_filters_refresh_and_filtered_export(monkeypatch, tmp_path):
     assert 'id="trafficRefreshBtn"' in refreshed.text
     assert 'id="trafficAutoRefresh"' in refreshed.text
     assert 'id="trafficLiveRegion"' in refreshed.text
-    assert "/static/admin-navigation.css?v=22" in refreshed.text
+    assert "/static/admin-navigation.css?v=24" in refreshed.text
     soup = BeautifulSoup(refreshed.text, "html.parser")
     log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
     assert len(log_rows) == 1
     assert "10.0.0.1" in log_rows[0].get_text()
-    assert len(soup.select(".adm-tr-chip")) == 5
+    assert "adm-tr-chips" not in refreshed.text
 
     # Bot filter isolates Googlebot row
     bots = client.get("/admin/traffic?type=bot")
@@ -480,3 +480,354 @@ def test_traffic_filters_refresh_and_filtered_export(monkeypatch, tmp_path):
     csv_lines = exp_csv.text.strip().splitlines()
     assert len(csv_lines) == 2
     assert "10.0.0.3" in csv_lines[1]
+
+
+def test_traffic_unique_ips_today_uses_utc_midnight(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+
+    from services.analytics.admin_analytics import get_visitor_traffic_analytics
+
+    _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    midnight = int(
+        datetime.fromtimestamp(now, tz=timezone.utc)
+        .replace(hour=0, minute=0, second=0, microsecond=0)
+        .timestamp()
+    )
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (now, "10.1.0.1", "IN", "KA", "Bengaluru", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        )
+        # One second before today's UTC midnight: inside the last 24h, but not "today".
+        db.execute(
+            cur,
+            "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (midnight - 1, "10.1.0.2", "IN", "KA", "Bengaluru", "/resume", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    kpis = get_visitor_traffic_analytics()["kpis"]
+    assert kpis["unique_ips_today"] == 1
+    assert kpis["unique_ips_week"] == 2
+    assert kpis["unique_ips_total"] == 2
+
+
+def test_traffic_filters_apply_to_kpis_and_top_tables(monkeypatch, tmp_path):
+    from services.analytics.admin_analytics import get_visitor_traffic_analytics
+
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic")
+        rows = [
+            (now, "10.2.0.1", "IN", "KA", "Bengaluru", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "10.2.0.2", "IN", "MH", "Mumbai", "/resume", "POST", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "10.2.0.3", "US", "CA", "SF", "/roadmap", "GET", 404, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "10.2.0.4", "IN", "TN", "Chennai", "/coding", "GET", 200, "Googlebot/2.1", "anonymous"),
+        ]
+        for row in rows:
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                row,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    base = get_visitor_traffic_analytics()
+    assert base["kpis"]["human_hits"] == 2
+    assert base["kpis"]["unique_ips_total"] == 2
+
+    # Method filter also narrows the KPI cards and the top tables.
+    post = get_visitor_traffic_analytics(method="POST")
+    assert post["kpis"]["total_hits"] == 1
+    assert post["kpis"]["human_hits"] == 1
+    assert post["kpis"]["unique_ips_total"] == 1
+    assert [p["path"] for p in post["top_paths"]] == ["/resume"]
+
+    # Status filter narrows the same metrics. Human metrics stay human-only.
+    errors = get_visitor_traffic_analytics(status_group="4xx")
+    assert errors["kpis"]["total_hits"] == 1
+    assert errors["kpis"]["error_hits"] == 1
+    assert errors["kpis"]["human_hits"] == 0
+    assert errors["top_paths"] == []
+    assert errors["top_countries"] == []
+
+    # Traffic type filter narrows totals and the log.
+    bots = get_visitor_traffic_analytics(traffic_type="bot")
+    assert bots["kpis"]["total_hits"] == 1
+    assert bots["kpis"]["bot_hits"] == 1
+    assert bots["kpis"]["human_hits"] == 0
+    assert [v["ip"] for v in bots["recent_visitors"]] == ["10.2.0.4"]
+
+    # Search filter narrows KPIs and the top countries/cities tables.
+    search = get_visitor_traffic_analytics(search_ip="mumbai")
+    assert search["kpis"]["human_hits"] == 1
+    assert [c["city"] for c in search["top_cities"]] == ["Mumbai"]
+    assert search["top_countries"] == [{"country": "IN", "unique_ips": 1, "hits": 1}]
+
+    # The page renders the filtered values in the KPI cards and top routes card.
+    res = client.get("/admin/traffic?method=POST")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    kpis = {
+        card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True)
+        for card in soup.select(".adm-kpi-card")
+    }
+    assert kpis["HUMAN PAGE HITS"] == "1"
+    assert kpis["UNIQUE IPS TODAY"] == "1"
+    assert kpis["UNIQUE VISITORS (ALL TIME)"] == "1"
+
+    # KPI labels follow the active range filter.
+    ranged = client.get("/admin/traffic?range=24h")
+    assert ranged.status_code == 200
+    ranged_kpis = {
+        card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True)
+        for card in BeautifulSoup(ranged.text, "html.parser").select(".adm-kpi-card")
+    }
+    assert ranged_kpis["UNIQUE IPS (24H)"] == "2"
+    assert ranged_kpis["UNIQUE VISITORS (24H)"] == "2"
+    assert "UNIQUE IPS (7 DAYS)" not in ranged_kpis
+    assert "UNIQUE IPS (30 DAYS)" not in ranged_kpis
+    log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(log_rows) == 1
+    assert "10.2.0.2" in log_rows[0].get_text()
+    routes_card = next(card for card in soup.select(".adm-card") if card.find("h2") and card.find("h2").get_text(strip=True) == "Top Visited Routes")
+    assert "/resume" in routes_card.get_text(" ", strip=True)
+    assert "/pricing" not in routes_card.get_text(" ", strip=True)
+
+
+def test_traffic_log_shows_user_and_has_top_filters(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic")
+        db.execute(
+            cur,
+            "INSERT INTO users(full_name,email,password_hash,role,plan,created_ts) VALUES (?,?,?,?,?,?)",
+            ("Asha Verma", "asha@example.com", "x", "user", "free", now),
+        )
+        db.execute(cur, "SELECT id FROM users WHERE email=?", ("asha@example.com",))
+        user_id = str(cur.fetchone()[0])
+        rows = [
+            (now, "10.9.0.1", "IN", "KA", "Bengaluru", "/resume", "GET", 200, "Mozilla/5.0 Chrome/120", user_id),
+            (now - 10, "10.9.0.2", "IN", "MH", "Mumbai", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        ]
+        for row in rows:
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                row,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    res = client.get("/admin/traffic")
+    assert res.status_code == 200
+    assert 'class="adm-log-filters"' in res.text
+    assert 'id="trafficFilterPanel"' in res.text
+    assert 'id="trafficLogFilterForm"' in res.text
+    soup = BeautifulSoup(res.text, "html.parser")
+    log = soup.select_one("#trafficLiveRegion table.adm-log")
+    headers = [th.get_text(strip=True) for th in log.select("thead th")]
+    assert headers[:3] == ["Time (UTC)", "User", "Client IP"]
+    rows = log.select("tbody tr")
+    assert len(rows) == 2
+    signed_cell = rows[0].select("td")[1].get_text(" ", strip=True)
+    assert "Asha Verma" in signed_cell
+    assert "asha@example.com" in signed_cell
+    guest_cell = rows[1].select("td")[1].get_text(" ", strip=True)
+    assert "Guest" in guest_cell
+
+    # Searching by the resolved user name filters the log to that user.
+    by_user = client.get("/admin/traffic?q=asha")
+    assert by_user.status_code == 200
+    user_rows = BeautifulSoup(by_user.text, "html.parser").select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(user_rows) == 1
+    assert "10.9.0.1" in user_rows[0].get_text()
+
+
+def test_traffic_log_pagination_reaches_older_rows(monkeypatch, tmp_path):
+    from services.analytics.admin_analytics import get_visitor_traffic_analytics
+
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic")
+        for i in range(23):
+            method = "POST" if i < 4 else "GET"
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (now - i * 60, f"10.5.0.{i + 1}", "IN", "KA", "Bengaluru", f"/page-{i + 1}", method, 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    first = get_visitor_traffic_analytics(limit=10, page=1)
+    assert first["pagination"] == {
+        "page": 1, "pages": 3, "total": 23, "limit": 10, "start": 1, "end": 10,
+        "has_prev": False, "has_next": True,
+    }
+    assert [v["path"] for v in first["recent_visitors"]] == [f"/page-{i}" for i in range(1, 11)]
+
+    # The last page reaches the oldest rows.
+    last = get_visitor_traffic_analytics(limit=10, page=3)
+    assert [v["path"] for v in last["recent_visitors"]] == ["/page-21", "/page-22", "/page-23"]
+    assert last["pagination"]["has_prev"] is True
+    assert last["pagination"]["has_next"] is False
+
+    # A page number above the last page falls back to the last page.
+    beyond = get_visitor_traffic_analytics(limit=10, page=99)
+    assert beyond["pagination"]["page"] == 3
+    assert [v["path"] for v in beyond["recent_visitors"]] == ["/page-21", "/page-22", "/page-23"]
+
+    # Page 2 in the browser shows rows 11-20 and pager links keep the row limit.
+    res = client.get("/admin/traffic?q=/page-&limit=10&page=2")
+    assert res.status_code == 200
+    assert "Showing 11–20 of 23" in res.text
+    soup = BeautifulSoup(res.text, "html.parser")
+    rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(rows) == 10
+    assert "/page-11" in rows[0].get_text()
+    assert "/page-20" in rows[9].get_text()
+    pager = soup.select_one("nav.adm-pager")
+    assert "Page 2 of 3" in pager.get_text(" ", strip=True)
+    hrefs = [a.get("href") for a in pager.select("a.adm-pager-btn")]
+    assert any("limit=10" in h and "page=" not in h for h in hrefs)
+    assert any("page=3" in h and "limit=10" in h for h in hrefs)
+
+    # The final page shows the oldest rows and disables Next.
+    res_last = client.get("/admin/traffic?q=/page-&limit=10&page=3")
+    assert res_last.status_code == 200
+    soup_last = BeautifulSoup(res_last.text, "html.parser")
+    assert len(soup_last.select("#trafficLiveRegion table.adm-log tbody tr")) == 3
+    pager_last = soup_last.select_one("nav.adm-pager")
+    assert "Page 3 of 3" in pager_last.get_text(" ", strip=True)
+    assert len(pager_last.select("a.adm-pager-btn")) == 1
+    assert "Page 3 of 3" in soup_last.select_one("#trafficLiveRegion table.adm-log").find_parent("section").get_text(" ", strip=True)
+
+    # Totals follow active filters; a single filtered page hides the pager.
+    filtered = get_visitor_traffic_analytics(method="POST", limit=10, page=1)
+    assert filtered["pagination"]["total"] == 4
+    assert filtered["pagination"]["pages"] == 1
+    assert filtered["pagination"]["start"] == 1
+    assert filtered["pagination"]["end"] == 4
+    res_post = client.get("/admin/traffic?method=POST&limit=10")
+    assert res_post.status_code == 200
+    assert "Showing 1–4 of 4" in res_post.text
+    soup_post = BeautifulSoup(res_post.text, "html.parser")
+    assert soup_post.select_one("nav.adm-pager") is None
+
+
+def test_traffic_log_filter_form_is_outside_refreshed_areas(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    res = client.get("/admin/traffic")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    assert soup.select_one("#trafficLogFilterForm") is not None
+    assert soup.select_one("#trafficLogResults #trafficLogFilterForm") is None
+    assert soup.select_one("#trafficSummary #trafficLogFilterForm") is None
+    assert soup.select_one("#trafficLogBadge") is not None
+
+
+def test_admin_safety_kpis_use_real_totals(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM feedback_queue")
+        db.execute(cur, "DELETE FROM safety_events")
+        db.execute(cur, "DELETE FROM audit_logs")
+        for i in range(55):
+            db.execute(cur, "INSERT INTO feedback_queue(ts,source,severity,message,status) VALUES (?,?,?,?,?)", (now + i, "resume", "low", f"item {i}", "open" if i < 3 else "resolved"))
+        for i in range(35):
+            db.execute(cur, "INSERT INTO safety_events(ts,level,event_type,payload) VALUES (?,?,?,?)", (now + i, "high", "test_event", "payload"))
+        for i in range(65):
+            db.execute(cur, "INSERT INTO audit_logs(ts,actor,action,details) VALUES (?,?,?,?)", (now + i, "admin", "test_action", "details"))
+        conn.commit()
+    finally:
+        conn.close()
+    res = client.get("/admin/safety")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    kpis = {
+        card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True)
+        for card in soup.select(".adm-kpi-card")
+    }
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT COUNT(*) FROM audit_logs")
+        audit_count = int(cur.fetchone()[0])
+    finally:
+        conn.close()
+    assert audit_count > 60
+    assert kpis["OPEN FEEDBACK"] == "3"
+    assert kpis["TOTAL FEEDBACK"] == "55"
+    assert kpis["MODERATION EVENTS"] == "35"
+    assert kpis["AUDIT LOGS"] == str(audit_count)
+
+
+def test_premium_review_requires_pending_status(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "INSERT INTO users(full_name,email,password_hash,role,plan,created_ts) VALUES (?,?,?,?,?,?)", ("Premium User", "prem@example.com", "x", "user", "free", now))
+        db.execute(cur, "INSERT INTO premium_requests(user_id,user_email,upi_txn_ref,amount,status,created_ts) VALUES (?,?,?,?,?,?)", (1, "prem@example.com", "UPI1", "999", "pending", now))
+        db.execute(cur, "INSERT INTO premium_requests(user_id,user_email,upi_txn_ref,amount,status,created_ts) VALUES (?,?,?,?,?,?)", (1, "prem@example.com", "UPI2", "999", "pending", now))
+        db.execute(cur, "SELECT id FROM premium_requests WHERE upi_txn_ref=?", ("UPI1",))
+        req1 = cur.fetchone()[0]
+        db.execute(cur, "SELECT id FROM premium_requests WHERE upi_txn_ref=?", ("UPI2",))
+        req2 = cur.fetchone()[0]
+        conn.commit()
+    finally:
+        conn.close()
+
+    first = client.post(f"/admin/premium/{req1}/approve")
+    assert first.headers["location"] == "/admin/premium?status=approved"
+    again = client.post(f"/admin/premium/{req1}/approve")
+    assert again.headers["location"] == "/admin/premium?status=already-processed"
+    reject_approved = client.post(f"/admin/premium/{req1}/reject", data={"rejection_reason": "no"})
+    assert reject_approved.headers["location"] == "/admin/premium?status=already-processed"
+
+    rejected = client.post(f"/admin/premium/{req2}/reject", data={"rejection_reason": "bad ref"})
+    assert rejected.headers["location"] == "/admin/premium?status=rejected"
+    approve_rejected = client.post(f"/admin/premium/{req2}/approve")
+    assert approve_rejected.headers["location"] == "/admin/premium?status=already-processed"
+
+    assert client.post("/admin/premium/99999/approve").headers["location"] == "/admin/premium?status=not-found"
+    assert client.post("/admin/premium/99999/reject", data={"rejection_reason": "x"}).headers["location"] == "/admin/premium?status=not-found"
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT plan FROM users WHERE email=?", ("prem@example.com",))
+        assert cur.fetchone()[0] == "premium"
+        db.execute(cur, "SELECT status FROM premium_requests WHERE id=?", (req1,))
+        assert cur.fetchone()[0] == "approved"
+        db.execute(cur, "SELECT status FROM premium_requests WHERE id=?", (req2,))
+        assert cur.fetchone()[0] == "rejected"
+    finally:
+        conn.close()
+
+    page = client.get("/admin/premium?status=already-processed")
+    assert "already processed" in page.text

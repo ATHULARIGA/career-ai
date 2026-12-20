@@ -23,6 +23,10 @@
   <div class="adm-alert-success">
     Mentor briefing email sent successfully.
   </div>
+  {% elif mail_state == "queued" %}
+  <div class="adm-alert-success">
+    Mentor briefing email queued for delivery.
+  </div>
   {% elif mail_state == "failed" %}
   <div class="adm-alert-error">
     Mentor briefing email could not be delivered. Please verify the mentor email address and SMTP configuration.
@@ -60,15 +64,19 @@
           </td>
 
           <td>
+            {% if d[5] %}
             <div class="adm-flex-row-6">
-              <a href="{{ (d[5] or '').replace(' ', '-') }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-assign" title="Join video call (opens in a new window)">
+              <a href="{{ d[5].replace(' ', '-') }}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-assign" title="Join video call (opens in a new window)">
                 Join Call
                 <span class="sr-only"> (opens in a new window)</span>
               </a>
-              <button type="button" data-link="{{ (d[5] or '').replace(' ', '-') }}" onclick="copyLink(this, this.dataset.link || '')" class="adm-btn adm-btn-prep">
+              <button type="button" data-link="{{ d[5].replace(' ', '-') }}" onclick="copyLink(this, this.dataset.link || '')" class="adm-btn adm-btn-prep">
                 Copy
               </button>
             </div>
+            {% else %}
+            <span class="adm-step-desc">No link</span>
+            {% endif %}
           </td>
 
           <td>

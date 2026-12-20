@@ -162,21 +162,26 @@ async def admin_import_coding_problems(request: Request, file: UploadFile = File
         raw_bytes = await read_upload_bounded(file, MAX_UPLOAD_BYTES)
         raw = raw_bytes.decode("utf-8", errors="ignore")
         stats = await asyncio.to_thread(import_problems_from_json, raw)
-    except ValueError as exc:
-        return RedirectResponse(f"/admin/coding?error={exc}", status_code=303)
     except Exception:
-        return RedirectResponse("/admin/coding?error=invalid_json", status_code=303)
+        return RedirectResponse("/admin/coding?error=import_failed", status_code=303)
     msg = f"created={stats.get('created', 0)},updated={stats.get('updated', 0)},failed={stats.get('failed', 0)}"
     log_audit("admin", "coding_problem_imported", msg)
     return RedirectResponse(f"/admin/coding?import={msg}", status_code=303)
 
 
 @router.get("/admin/users", response_class=HTMLResponse)
-def admin_users_page(request: Request, q: str = "", role: str = "", msg: str = "", error: str = ""):
+def admin_users_page(request: Request, q: str = "", role: str = "", msg: str = "", error: str = "", page: int = 1):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login", status_code=303)
 
-    users_list = get_admin_users_list(search=q, role_filter=role)
+    page_size = 25
+    page = max(1, int(page or 1))
+    total = get_admin_users_count(search=q, role_filter=role)
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    if page > total_pages:
+        page = total_pages
+    offset = (page - 1) * page_size
+    users_list = get_admin_users_list(search=q, role_filter=role, limit=page_size, offset=offset)
     payload = admin_context_payload(request, minimal=True)
 
     current_email = (request.session.get("user_email") or "").strip().lower()
@@ -195,6 +200,10 @@ def admin_users_page(request: Request, q: str = "", role: str = "", msg: str = "
             "active_admin_page": "users",
             "flash_msg": msg,
             "flash_error": error,
+            "page": page,
+            "page_size": page_size,
+            "total_users": total,
+            "total_pages": total_pages,
         },
     )
 
@@ -305,6 +314,7 @@ def admin_traffic_page(
     type: str = "all",
     method: str = "",
     limit: int = 50,
+    page: int = 1,
     refresh: str = "",
     pruned: str = "",
 ):
@@ -320,6 +330,7 @@ def admin_traffic_page(
         status_group=status,
         traffic_type=type,
         method=method,
+        page=page,
         refresh=force_refresh,
     )
     payload = admin_context_payload(request, minimal=True)

@@ -25,7 +25,7 @@ from routers.billing import (
     razorpay_checkout_enabled,
     ensure_payment_tables,
 )
-from services.analytics.admin_analytics import set_setting
+from services.analytics.admin_analytics import set_setting, delete_experiment, delete_ab_test
 from services.coding.practice_guides import HINTS, PRACTICE_PATHS, SEARCH_TITLES, STUDY_NEIGHBORS, WALKTHROUGHS
 from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
 from services.roadmap.role_guides import ROLE_GUIDES
@@ -1256,6 +1256,7 @@ def admin_coding_page(request: Request):
             **admin_context_payload(request, include_coding_problems=True),
             "active_admin_page": "coding",
             "import_status": (request.query_params.get("import") or "").strip(),
+            "import_error": (request.query_params.get("error") or "").strip(),
             "plagiarism_alerts": plagiarism_alerts(limit=24),
         },
     )
@@ -1277,18 +1278,19 @@ def admin_safety_page(request: Request):
 
 
 @router.get("/admin/feedback", response_class=HTMLResponse)
-def admin_product_feedback_page(request: Request, status: str = ""):
+def admin_product_feedback_page(request: Request, status: str = "", msg: str = "", error: str = ""):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login", status_code=303)
     ensure_product_feedback_table()
+    status_filter = status if status in {"new", "in_review", "planned", "completed"} else ""
     conn = db.get_conn()
     try:
         cur = conn.cursor()
-        if status in {"new", "in_review", "planned", "completed"}:
+        if status_filter:
             db.execute(
                 cur,
                 "SELECT id,user_email,category,rating,message,page_url,follow_up,status,admin_note,created_ts FROM product_feedback WHERE status=? ORDER BY created_ts DESC LIMIT 250",
-                (status,),
+                (status_filter,),
             )
         else:
             db.execute(
@@ -1305,7 +1307,9 @@ def admin_product_feedback_page(request: Request, status: str = ""):
             **admin_context_payload(request, include_coding_problems=True),
             "request": request,
             "feedback_items": feedback_items,
-            "status_filter": status,
+            "status_filter": status_filter,
+            "flash_msg": msg,
+            "flash_error": error,
             "active_admin_page": "feedback",
         },
     )
@@ -1317,11 +1321,14 @@ def admin_product_feedback_triage(
     request: Request,
     status: str = Form("new"),
     admin_note: str = Form(""),
+    return_status: str = Form(""),
 ):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login", status_code=303)
+    filter_status = return_status if return_status in {"new", "in_review", "planned", "completed"} else ""
     if status not in {"new", "in_review", "planned", "completed"}:
-        return RedirectResponse("/admin/feedback?status=invalid", status_code=303)
+        qs = urlencode({"status": filter_status, "error": "Invalid status."}) if filter_status else urlencode({"error": "Invalid status."})
+        return RedirectResponse(f"/admin/feedback?{qs}", status_code=303)
     ensure_product_feedback_table()
     conn = db.get_conn()
     try:
@@ -1336,7 +1343,8 @@ def admin_product_feedback_triage(
         conn.close()
     actor = request.session.get("admin_user") or request.session.get("user_email") or "admin"
     log_audit(actor, "product_feedback_triaged", f"id={feedback_id},status={status}")
-    return RedirectResponse("/admin/feedback", status_code=303)
+    qs = urlencode({"status": filter_status, "msg": "Feedback updated."}) if filter_status else urlencode({"msg": "Feedback updated."})
+    return RedirectResponse(f"/admin/feedback?{qs}", status_code=303)
 
 
 @router.get("/admin/bookings", response_class=HTMLResponse)
@@ -1448,11 +1456,11 @@ def admin_revoke_premium(
         user_id, full_name, email, role, plan = matches[0]
         if role == "admin":
             return RedirectResponse("/admin/premium?status=revoke-admin", status_code=303)
-        if plan != "premium":
+        if plan not in ("pro", "premium", "enterprise"):
             return RedirectResponse("/admin/premium?status=not-premium", status_code=303)
         db.execute(
             cur,
-            "UPDATE users SET plan='free', premium_since=0, premium_expires_ts=0 WHERE id=? AND plan='premium'",
+            "UPDATE users SET plan='free', premium_since=0, premium_expires_ts=0 WHERE id=?",
             (user_id,),
         )
         conn.commit()
@@ -1480,16 +1488,21 @@ def admin_approve_premium(premium_request_id: int, request: Request):
         row = cur.fetchone()
         if not row:
             return RedirectResponse("/admin/premium?status=not-found", status_code=303)
+        if (row[1] or "").strip().lower() != "pending":
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         user_email = (row[0] or "").strip().lower()
         db.execute(
             cur,
             """
             UPDATE premium_requests
             SET status='approved', rejection_reason='', reviewed_ts=?, reviewed_by=?
-            WHERE id=?
+            WHERE id=? AND status='pending'
             """,
             (now_ts, reviewer, premium_request_id),
         )
+        if cur.rowcount == 0:
+            conn.rollback()
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         db.execute(
             cur,
             """
@@ -1520,15 +1533,24 @@ def admin_reject_premium(
     conn = db.get_conn()
     try:
         cur = conn.cursor()
+        db.execute(cur, "SELECT status FROM premium_requests WHERE id=?", (premium_request_id,))
+        row = cur.fetchone()
+        if not row:
+            return RedirectResponse("/admin/premium?status=not-found", status_code=303)
+        if (row[0] or "").strip().lower() != "pending":
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         db.execute(
             cur,
             """
             UPDATE premium_requests
             SET status='rejected', rejection_reason=?, reviewed_ts=?, reviewed_by=?
-            WHERE id=?
+            WHERE id=? AND status='pending'
             """,
             (reason, now_ts, reviewer, premium_request_id),
         )
+        if cur.rowcount == 0:
+            conn.rollback()
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         conn.commit()
     finally:
         conn.close()
@@ -1540,6 +1562,7 @@ def admin_reject_premium(
 def admin_assign_mentor_for_booking(
     booking_id: int,
     request: Request,
+    background_tasks: BackgroundTasks,
     mentor_email: str = Form(...),
 ):
     if not is_admin_session(request):
@@ -1550,7 +1573,7 @@ def admin_assign_mentor_for_booking(
         return RedirectResponse("/admin/bookings", status_code=303)
 
     mentor_email = mentor_email.strip()
-    if "@" not in mentor_email:
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", mentor_email):
         qs = urlencode({"mail": "failed", "reason": "invalid_email"})
         return RedirectResponse(f"/admin/bookings?{qs}", status_code=303)
 
@@ -1580,14 +1603,15 @@ Suggested Prep Checklist:
 - Prepare one targeted mock question on {topic}
 - End session with 3 measurable next steps
 """
-    sent = send_mail(
+    background_tasks.add_task(
+        send_mail,
         mentor_email,
         link=link,
         subject=f"New Mentorship Booking: {topic}",
         body=mentor_body,
     )
-    log_audit("admin", "mentor_assigned_booking", f"booking_id={booking_id},mentor={mentor_email},sent={sent}")
-    qs = urlencode({"mail": ("sent" if sent else "failed"), "mentor": mentor_email})
+    log_audit("admin", "mentor_assigned_booking", f"booking_id={booking_id},mentor={mentor_email},sent=queued")
+    qs = urlencode({"mail": "queued", "mentor": mentor_email})
     return RedirectResponse(f"/admin/bookings?{qs}", status_code=303)
 
 
@@ -1642,8 +1666,30 @@ def admin_save_ab_test(
 ):
     if not is_admin_session(request):
         return RedirectResponse("/admin-login")
+    # Validate winner is one of the variants or empty
+    winner = (winner or "").strip()
+    if winner and winner not in (variant_a, variant_b):
+        winner = ""
     upsert_ab_test(experiment_name, variant_a, variant_b, winner)
     log_audit("admin", "ab_test_saved", f"{experiment_name}|winner={winner}")
+    return RedirectResponse("/admin/experiments", status_code=303)
+
+
+@router.post("/admin/experiments/{feature}/delete")
+def admin_delete_experiment(feature: str, request: Request):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login")
+    delete_experiment(feature)
+    log_audit("admin", "experiment_deleted", feature)
+    return RedirectResponse("/admin/experiments", status_code=303)
+
+
+@router.post("/admin/abtest/{experiment_name}/delete")
+def admin_delete_ab_test(experiment_name: str, request: Request):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login")
+    delete_ab_test(experiment_name)
+    log_audit("admin", "ab_test_deleted", experiment_name)
     return RedirectResponse("/admin/experiments", status_code=303)
 
 

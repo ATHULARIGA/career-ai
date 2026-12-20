@@ -62,9 +62,17 @@ def test_admin_analytics_payload_structure():
 
 
 def test_admin_user_role_management():
-    # Insert a dummy user to test role management
+    # Insert a dummy admin so the candidate is never the last administrator
     conn = db.get_conn()
     cur = conn.cursor()
+    db.execute(cur, """
+        INSERT INTO users (full_name, email, password_hash, role, plan, created_ts)
+        VALUES ('Test Admin', 'test_admin_admin_mgmt@example.com', 'hash', 'admin', 'free', 1700000000)
+    """)
+    conn.commit()
+    admin_id = cur.lastrowid
+
+    # Insert a dummy user to test role management
     db.execute(cur, """
         INSERT INTO users (full_name, email, password_hash, role, plan, created_ts)
         VALUES ('Test Candidate', 'test_candidate_admin_mgmt@example.com', 'hash', 'user', 'free', 1700000000)
@@ -99,9 +107,9 @@ def test_admin_user_role_management():
         assert "Invalid role" in err_msg
 
     finally:
-        # Clean up dummy user
+        # Clean up dummy users
         c = db.get_conn()
         cur_c = c.cursor()
-        db.execute(cur_c, "DELETE FROM users WHERE id = ?", (user_id,))
+        db.execute(cur_c, "DELETE FROM users WHERE id IN (?, ?)", (user_id, admin_id))
         c.commit()
         c.close()

@@ -5,27 +5,26 @@
 <div class="adm-kpi-row">
   <div class="adm-kpi-card">
     <p class="adm-kpi-label">OPEN FEEDBACK</p>
-    {% set open_tickets = admin.feedback_queue|selectattr('5', 'equalto', 'open')|list %}
-    <h3 class="adm-kpi-val {% if open_tickets|length > 0 %}adm-text-warning{% else %}adm-text-success{% endif %}">
-      {{ open_tickets|length }}
+    <h3 class="adm-kpi-val {% if admin.feedback_open|default(0) > 0 %}adm-text-warning{% else %}adm-text-success{% endif %}">
+      {{ admin.feedback_open|default(0) }}
     </h3>
     <span class="adm-kpi-sub">Awaiting review</span>
   </div>
   <div class="adm-kpi-card">
     <p class="adm-kpi-label">TOTAL FEEDBACK</p>
-    <h3 class="adm-kpi-val">{{ admin.feedback_queue|length }}</h3>
+    <h3 class="adm-kpi-val">{{ admin.feedback_total|default(admin.feedback_queue|length) }}</h3>
     <span class="adm-kpi-sub">Candidate reports</span>
   </div>
   <div class="adm-kpi-card">
     <p class="adm-kpi-label">MODERATION EVENTS</p>
-    <h3 class="adm-kpi-val {% if admin.safety_events|length > 0 %}adm-text-danger{% else %}adm-text-success{% endif %}">
-      {{ admin.safety_events|length }}
+    <h3 class="adm-kpi-val {% if admin.safety_total|default(0) > 0 %}adm-text-danger{% else %}adm-text-success{% endif %}">
+      {{ admin.safety_total|default(admin.safety_events|length) }}
     </h3>
     <span class="adm-kpi-sub">Guardrail triggers</span>
   </div>
   <div class="adm-kpi-card">
     <p class="adm-kpi-label">AUDIT LOGS</p>
-    <h3 class="adm-kpi-val">{{ admin.audit_logs|length }}</h3>
+    <h3 class="adm-kpi-val">{{ admin.audit_total|default(admin.audit_logs|length) }}</h3>
     <span class="adm-kpi-sub">Security actions</span>
   </div>
 </div>

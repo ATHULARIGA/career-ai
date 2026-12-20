@@ -29,6 +29,13 @@
 </div>
 {% endif %}
 
+{% if import_error %}
+<div class="adm-alert-error" role="alert">
+  <span><strong>Import Error:</strong> Import failed. Check the file format and try again.</span>
+  <a href="/admin/coding" class="adm-link-underlined">Dismiss</a>
+</div>
+{% endif %}
+
 <!-- Problem Bank & Stats Grid -->
 <div class="adm-grid-coding-main">
 

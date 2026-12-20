@@ -111,6 +111,10 @@
   <div class="adm-alert-warning">
     Premium request rejected. Status logged in user account history.
   </div>
+  {% elif status == "already-processed" %}
+  <div class="adm-alert-warning" role="status">
+    That request was already processed. Its status did not change.
+  </div>
   {% elif status == "not-found" %}
   <div class="adm-alert-error">
     Target subscription record was not found.

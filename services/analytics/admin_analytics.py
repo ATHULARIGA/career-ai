@@ -386,6 +386,26 @@ def upsert_experiment(feature: str, prompt_version: str, model_name: str, enable
         conn.close()
 
 
+def delete_experiment(feature: str) -> None:
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM experiments WHERE feature = ?", (feature,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def delete_ab_test(experiment_name: str) -> None:
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM ab_tests WHERE experiment_name = ?", (experiment_name,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def upsert_ab_test(experiment_name: str, variant_a: str, variant_b: str, winner: str) -> None:
     conn = _conn()
     try:
@@ -643,6 +663,14 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         ab_tests = cur.fetchall()
         db.execute(cur, "SELECT ts, actor, action, details FROM audit_logs ORDER BY ts DESC LIMIT 60")
         audit = cur.fetchall()
+        db.execute(cur, "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status='open' THEN 1 ELSE 0 END), 0) FROM feedback_queue")
+        fb_totals = cur.fetchone() or (0, 0)
+        feedback_total = int(fb_totals[0] or 0)
+        feedback_open = int(fb_totals[1] or 0)
+        db.execute(cur, "SELECT COUNT(*) FROM safety_events")
+        safety_total = int((cur.fetchone() or (0,))[0] or 0)
+        db.execute(cur, "SELECT COUNT(*) FROM audit_logs")
+        audit_total = int((cur.fetchone() or (0,))[0] or 0)
         db.execute(
             cur,
             "SELECT cohort, COUNT(*) FROM user_events WHERE event_type='resume_review_completed' GROUP BY cohort ORDER BY COUNT(*) DESC",
@@ -716,7 +744,11 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "recent": model_rows,
         },
         "feedback_queue": feedback,
+        "feedback_total": feedback_total,
+        "feedback_open": feedback_open,
         "safety_events": safety,
+        "safety_total": safety_total,
+        "audit_total": audit_total,
         "experiments": experiments,
         "ab_tests": ab_tests,
         "audit_logs": audit,
@@ -761,6 +793,21 @@ def get_admin_users_list(search: str = "", role_filter: str = "", limit: int = 1
     return users
 
 
+def get_admin_users_count(search: str = "", role_filter: str = "") -> int:
+    """Counts registered users for the admin user management interface."""
+    query = "SELECT COUNT(*) FROM users WHERE 1=1"
+    params = []
+    if search:
+        s = f"%{search.strip().lower()}%"
+        query += " AND (LOWER(email) LIKE ? OR LOWER(full_name) LIKE ?)"
+        params.extend([s, s])
+    if role_filter and role_filter in ("admin", "user", "mentor"):
+        query += " AND role = ?"
+        params.append(role_filter)
+    rows = _fetchall(query, tuple(params))
+    return int(rows[0][0]) if rows else 0
+
+
 def update_user_role(user_id: int, new_role: str, actor: str) -> tuple[bool, str]:
     """Promotes or demotes a user's role and logs an audit trail event."""
     if new_role not in ("admin", "user", "mentor"):
@@ -776,6 +823,12 @@ def update_user_role(user_id: int, new_role: str, actor: str) -> tuple[bool, str
 
         old_role = target[2] or "user"
         target_email = target[1]
+
+        if old_role == "admin" and new_role != "admin":
+            db.execute(cur, "SELECT COUNT(*) FROM users WHERE role = 'admin'")
+            admin_count = (cur.fetchone() or [0])[0]
+            if admin_count <= 1:
+                return False, "Cannot demote the last administrator."
 
         db.execute(cur, "UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
         conn.commit()
@@ -1187,6 +1240,7 @@ def _normalize_traffic_filters(
     traffic_type: str = "all",
     method: str = "",
     limit: int = 50,
+    page: int = 1,
 ) -> dict[str, Any]:
     rk = (range_key or "all").strip().lower()
     if rk not in ("24h", "7d", "30d", "all"):
@@ -1206,6 +1260,11 @@ def _normalize_traffic_filters(
     except (TypeError, ValueError):
         lim = 50
     lim = max(10, min(250, lim))
+    try:
+        page_no = int(page or 1)
+    except (TypeError, ValueError):
+        page_no = 1
+    page_no = max(1, page_no)
     return {
         "q": (search_ip or "").strip()[:120],
         "range": rk,
@@ -1214,6 +1273,7 @@ def _normalize_traffic_filters(
         "type": tt,
         "method": meth,
         "limit": lim,
+        "page": page_no,
     }
 
 
@@ -1242,9 +1302,13 @@ def _build_traffic_where(
             clauses.append(
                 "(LOWER(COALESCE(ip, '')) LIKE ? OR LOWER(COALESCE(country, '')) LIKE ? "
                 "OR LOWER(COALESCE(city, '')) LIKE ? OR LOWER(COALESCE(path, '')) LIKE ? "
-                "OR LOWER(COALESCE(user_id, '')) LIKE ?)"
+                "OR LOWER(COALESCE(user_id, '')) LIKE ? "
+                "OR COALESCE(user_id, '') IN (SELECT CAST(u.id AS TEXT) FROM users u "
+                "WHERE LOWER(COALESCE(u.full_name, '')) LIKE ? OR LOWER(u.email) LIKE ?) "
+                "OR LOWER(COALESCE(user_id, '')) IN (SELECT LOWER(u.email) FROM users u "
+                "WHERE LOWER(COALESCE(u.full_name, '')) LIKE ? OR LOWER(u.email) LIKE ?))"
             )
-            params.extend([like_p, like_p, like_p, like_p, like_p])
+            params.extend([like_p] * 9)
 
         sg = filters["status"]
         if sg == "2xx":
@@ -1289,6 +1353,7 @@ def get_visitor_traffic_analytics(
     status_group: str = "",
     traffic_type: str = "all",
     method: str = "",
+    page: int = 1,
     refresh: bool = False,
 ) -> dict[str, Any]:
     """
@@ -1304,10 +1369,11 @@ def get_visitor_traffic_analytics(
         traffic_type=traffic_type,
         method=method,
         limit=limit,
+        page=page,
     )
     cache_key = (
         f"{filters['q']}:{filters['range']}:{filters['country']}:"
-        f"{filters['status']}:{filters['type']}:{filters['method']}:{filters['limit']}"
+        f"{filters['status']}:{filters['type']}:{filters['method']}:{filters['limit']}:{filters['page']}"
     )
     if (
         not refresh
@@ -1320,7 +1386,11 @@ def get_visitor_traffic_analytics(
     conn = _conn()
     try:
         cur = conn.cursor()
-        day_ago = now - 86400
+        today_start = int(
+            datetime.fromtimestamp(now, tz=timezone.utc)
+            .replace(hour=0, minute=0, second=0, microsecond=0)
+            .timestamp()
+        )
         week_ago = now - 7 * 86400
         month_ago = now - 30 * 86400
 
@@ -1328,7 +1398,7 @@ def get_visitor_traffic_analytics(
         human_cond = f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE ?)"
         human_params = bot_params + ("/admin%",)
         route_sql, route_params = _display_route_sql_clause("path")
-        scope_where, scope_params = _build_traffic_where(filters, now, include_log_facets=False)
+        # Every metric on the page uses the same active filter as the access log.
         log_where, log_params = _build_traffic_where(filters, now, include_log_facets=True)
 
         # 0. Available countries for the filter dropdown (lightweight distinct query)
@@ -1359,16 +1429,16 @@ def get_visitor_traffic_analytics(
                 COUNT(DISTINCT CASE WHEN {human_cond} AND ts >= ? THEN ip ELSE NULL END),
                 COUNT(DISTINCT CASE WHEN {human_cond} AND country NOT IN ('Unknown', '') THEN country ELSE NULL END)
             FROM visitor_traffic
-            WHERE {scope_where}
+            WHERE {log_where}
             """,
             bot_params
             + human_params
             + human_params
-            + human_params + (day_ago,)
+            + human_params + (today_start,)
             + human_params + (week_ago,)
             + human_params + (month_ago,)
             + human_params
-            + scope_params,
+            + log_params,
         )
         row = cur.fetchone() or (0, 0, 0, 0, 0, 0, 0, 0, 0)
         total_hits = int(row[0] or 0)
@@ -1387,12 +1457,12 @@ def get_visitor_traffic_analytics(
             f"""
             SELECT country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {scope_where} AND {human_cond} AND country NOT IN ('Unknown', '')
+            WHERE {log_where} AND {human_cond} AND country NOT IN ('Unknown', '')
             GROUP BY country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            scope_params + human_params,
+            log_params + human_params,
         )
         top_countries = [
             {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
@@ -1405,12 +1475,12 @@ def get_visitor_traffic_analytics(
             f"""
             SELECT city, country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {scope_where} AND {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
+            WHERE {log_where} AND {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
             GROUP BY city, country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            scope_params + human_params,
+            log_params + human_params,
         )
         top_cities = [
             {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
@@ -1423,33 +1493,88 @@ def get_visitor_traffic_analytics(
             f"""
             SELECT path, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {scope_where} AND {human_cond} AND {route_sql}
+            WHERE {log_where} AND {human_cond} AND {route_sql}
             GROUP BY path
             ORDER BY hits DESC, unique_ips DESC
             LIMIT 10
             """,
-            scope_params + human_params + route_params,
+            log_params + human_params + route_params,
         )
         top_paths = [
             {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
             for r in cur.fetchall()
         ]
 
-        # 5. Recent Visitor Access Log (respects all active filters)
-        db.execute(
-            cur,
-            f"""
-            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id
+        # 5. Recent Visitor Access Log (respects all active filters, newest first, paged)
+        # Fetch page rows and the filtered total in one query via a window count.
+        page = filters["page"]
+        offset = (page - 1) * filters["limit"]
+        log_sql = f"""
+            SELECT ts, ip, country, region, city, path, method, status_code, user_agent, user_id,
+                   COUNT(*) OVER() AS total_rows
             FROM visitor_traffic
             WHERE {log_where}
-            ORDER BY ts DESC
-            LIMIT ?
-            """,
-            log_params + (filters["limit"],),
-        )
+            ORDER BY ts DESC, id DESC
+            LIMIT ? OFFSET ?
+        """
+        db.execute(cur, log_sql, log_params + (filters["limit"], offset))
+        log_rows = cur.fetchall()
+        if not log_rows and page > 1:
+            # Requested page is past the end: count rows, then load the last page.
+            db.execute(cur, f"SELECT COUNT(*) FROM visitor_traffic WHERE {log_where}", log_params)
+            count_row = cur.fetchone()
+            total_rows = int(count_row[0] or 0) if count_row else 0
+            last_page = max(1, (total_rows + filters["limit"] - 1) // filters["limit"])
+            page = min(page, last_page)
+            offset = (page - 1) * filters["limit"]
+            db.execute(cur, log_sql, log_params + (filters["limit"], offset))
+            log_rows = cur.fetchall()
+        total_rows = int(log_rows[0][10] or 0) if log_rows else 0
+        log_rows = [r[:10] for r in log_rows]
+        filters["page"] = page
+        total_pages = max(1, (total_rows + filters["limit"] - 1) // filters["limit"]) if total_rows else 0
+        raw_user_ids = {
+            str(r[9] or "").strip()
+            for r in log_rows
+            if str(r[9] or "").strip() not in ("", "anonymous")
+        }
+        user_lookup: dict[str, dict[str, str]] = {}
+        if raw_user_ids:
+            try:
+                num_ids = sorted(uid for uid in raw_user_ids if uid.lstrip("-").isdigit())
+                emails = sorted({uid.lower() for uid in raw_user_ids if not uid.lstrip("-").isdigit()})
+                ors: list[str] = []
+                user_params: list[Any] = []
+                if num_ids:
+                    ors.append(f"CAST(id AS TEXT) IN ({','.join('?' for _ in num_ids)})")
+                    user_params.extend(num_ids)
+                if emails:
+                    ors.append(f"LOWER(email) IN ({','.join('?' for _ in emails)})")
+                    user_params.extend(emails)
+                if ors:
+                    db.execute(cur, f"SELECT id, full_name, email FROM users WHERE {' OR '.join(ors)}", tuple(user_params))
+                    for uid_row in cur.fetchall():
+                        info = {
+                            "name": (uid_row[1] or "").strip(),
+                            "email": (uid_row[2] or "").strip(),
+                        }
+                        user_lookup[str(uid_row[0])] = info
+                        if info["email"]:
+                            user_lookup[info["email"].lower()] = info
+            except Exception:
+                user_lookup = {}
+
         recent_visitors = []
-        for r in cur.fetchall():
+        for r in log_rows:
             dt_str = datetime.fromtimestamp(int(r[0]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            uid = str(r[9] or "").strip() or "anonymous"
+            if uid == "anonymous":
+                user_name, user_email, user_label = "", "", "Guest"
+            else:
+                info = user_lookup.get(uid) or user_lookup.get(uid.lower()) or {}
+                user_name = info.get("name", "")
+                user_email = info.get("email", "")
+                user_label = user_name or user_email or uid
             recent_visitors.append({
                 "ts": int(r[0]),
                 "ts_str": dt_str,
@@ -1461,7 +1586,12 @@ def get_visitor_traffic_analytics(
                 "method": r[6] or "GET",
                 "status_code": int(r[7] or 200),
                 "user_agent": r[8] or "",
-                "user_id": r[9] or "anonymous",
+                "user_id": uid,
+                "user_name": user_name,
+                "user_email": user_email,
+                "user_label": user_label,
+                "user_initial": (user_name or user_email or uid)[:1].upper(),
+                "is_signed_in": uid != "anonymous",
             })
     finally:
         conn.close()
@@ -1495,6 +1625,16 @@ def get_visitor_traffic_analytics(
         "top_cities": top_cities,
         "top_paths": top_paths,
         "recent_visitors": recent_visitors,
+        "pagination": {
+            "page": page,
+            "pages": total_pages,
+            "total": total_rows,
+            "limit": filters["limit"],
+            "start": (offset + 1) if log_rows else 0,
+            "end": offset + len(log_rows),
+            "has_prev": page > 1,
+            "has_next": page < total_pages,
+        },
         "available_countries": available_countries,
         "filters": filters,
         "active_filter_count": active_filter_count,

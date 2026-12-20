@@ -45,6 +45,7 @@ from services.analytics.admin_analytics import (
     export_visitor_traffic_csv,
     export_visitor_traffic_json,
     get_admin_users_list,
+    get_admin_users_count,
     get_periodic_report,
     get_visitor_traffic_analytics,
     init_admin_tables,
@@ -119,4 +120,3 @@ from services.interview.interview_feedback import analyze_answer, hiring_decisio
 from services.resume.resume_parser import extract_text
 from services.resume.scoring import score_resume
 from services.roadmap.mindmap_generator import generate_mindmap
-
