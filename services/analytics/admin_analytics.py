@@ -386,6 +386,26 @@ def upsert_experiment(feature: str, prompt_version: str, model_name: str, enable
         conn.close()
 
 
+def delete_experiment(feature: str) -> None:
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM experiments WHERE feature = ?", (feature,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def delete_ab_test(experiment_name: str) -> None:
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM ab_tests WHERE experiment_name = ?", (experiment_name,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def upsert_ab_test(experiment_name: str, variant_a: str, variant_b: str, winner: str) -> None:
     conn = _conn()
     try:
@@ -773,6 +793,21 @@ def get_admin_users_list(search: str = "", role_filter: str = "", limit: int = 1
     return users
 
 
+def get_admin_users_count(search: str = "", role_filter: str = "") -> int:
+    """Counts registered users for the admin user management interface."""
+    query = "SELECT COUNT(*) FROM users WHERE 1=1"
+    params = []
+    if search:
+        s = f"%{search.strip().lower()}%"
+        query += " AND (LOWER(email) LIKE ? OR LOWER(full_name) LIKE ?)"
+        params.extend([s, s])
+    if role_filter and role_filter in ("admin", "user", "mentor"):
+        query += " AND role = ?"
+        params.append(role_filter)
+    rows = _fetchall(query, tuple(params))
+    return int(rows[0][0]) if rows else 0
+
+
 def update_user_role(user_id: int, new_role: str, actor: str) -> tuple[bool, str]:
     """Promotes or demotes a user's role and logs an audit trail event."""
     if new_role not in ("admin", "user", "mentor"):
@@ -788,6 +823,12 @@ def update_user_role(user_id: int, new_role: str, actor: str) -> tuple[bool, str
 
         old_role = target[2] or "user"
         target_email = target[1]
+
+        if old_role == "admin" and new_role != "admin":
+            db.execute(cur, "SELECT COUNT(*) FROM users WHERE role = 'admin'")
+            admin_count = (cur.fetchone() or [0])[0]
+            if admin_count <= 1:
+                return False, "Cannot demote the last administrator."
 
         db.execute(cur, "UPDATE users SET role = ? WHERE id = ?", (new_role, user_id))
         conn.commit()
