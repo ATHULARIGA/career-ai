@@ -1,0 +1,34 @@
+/* Text links need more contrast than a filled brand button. */
+main {
+  --link-red: #b51f28;
+  --link-active: #89151c;
+}
+.theme-dark main {
+  --link-red: #ff6060;
+  --link-active: #ff9292;
+}
+
+main .clean-card .card-action {
+  color: var(--link-red);
+  font-weight: 600;
+  text-decoration: none;
+}
+main .clean-card:is(:hover, :focus-visible) .card-action {
+  color: var(--link-active);
+}
+
+/* Keep inline destinations recognizable even without color. */
+#main-content :is(p, li, blockquote, dd, .pr-banner-demo) a:not([class]) {
+  color: var(--link-red);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+}
+#main-content :is(p, li, blockquote, dd, .pr-banner-demo) a:not([class]):is(:hover, :focus-visible) {
+  color: var(--link-active);
+  text-decoration-thickness: 2px;
+}
+#main-content :is(a.clean-card, a:not([class])):focus-visible {
+  outline: 2px solid var(--link-red);
+  outline-offset: 4px;
+}
