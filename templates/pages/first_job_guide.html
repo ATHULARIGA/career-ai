@@ -1,0 +1,50 @@
+{% extends "layout.html" %}
+{% block title %}{{ search_title }} | ResuMate{% endblock %}
+{% block meta_desc %}{{ summary }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="/static/roadmaps.css?v=3">
+<style>
+  .first-job { max-width: 860px }
+  .first-job .rm-heading { display: block }
+  .first-job .rm-heading h1 { font-size: clamp(1.9rem, 4vw, 3rem) }
+  .first-job .rm-phase-card p + p { margin-top: 12px }
+  .first-job p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+  .first-job .rm-phase-card strong { color: var(--ink) }
+</style>
+{% endblock %}
+{% block extra_schema %}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": heading,
+  "description": summary,
+  "mainEntityOfPage": self.canonical() | trim,
+  "author": {"@type": "Organization", "@id": PUBLIC_BASE_URL ~ "/#organization", "name": "ResuMate", "url": PUBLIC_BASE_URL ~ "/"},
+  "inLanguage": "en-IN"
+} | tojson }}
+</script>
+{% endblock %}
+{% block content %}
+{% from "_roadmap_ui.html" import icon %}
+<article class="roadmaps rm-guide first-job">
+  <nav class="rm-breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a> {{ icon('next', 14) }}
+    <a href="{{ tool_path }}">{{ tool_name }}</a> {{ icon('next', 14) }}
+    <span aria-current="page">For freshers</span>
+  </nav>
+  <header class="rm-heading">
+    <h1>{{ heading }}</h1>
+    <p>{{ intro }}</p>
+  </header>
+  {% block lesson %}{% endblock %}
+  <section class="rm-project">
+    <h2>{{ next_step }}</h2>
+    <p>{{ instructions }}</p>
+    <div class="rm-related">
+      <a class="rm-btn primary" href="{{ tool_path }}">{{ action }}</a>
+      <a class="rm-btn" href="{{ related_path }}">{{ related_title }}</a>
+    </div>
+  </section>
+</article>
+{% endblock %}

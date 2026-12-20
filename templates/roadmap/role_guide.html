@@ -69,6 +69,11 @@
     <span class="rm-label">Portfolio exercise</span>
     <h2>{{ track.project.title }}</h2>
     <p>{{ track.project.exercise }}</p>
+    {% if resume_guide %}
+    <p>Applying for your first role? See where to put this project on a <a class="rm-link" href="/resume/for-freshers">resume with no work experience</a>.</p>
+    {% else %}
+    <p>For your first interview, rehearse a <a class="rm-link" href="/interview/for-freshers">project introduction and follow-up questions</a>.</p>
+    {% endif %}
     <div class="rm-related">
       <a class="rm-btn" href="{{ path }}#portfolio-project">Check your project</a>
       {% if resume_guide %}

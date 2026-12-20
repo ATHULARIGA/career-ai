@@ -1034,6 +1034,11 @@ def view_dashboard_demo(request: Request):
     }, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"} if not request.session.get("user_email") else None)
 
 
+@router.get("/resume/for-freshers", response_class=HTMLResponse)
+def fresher_resume_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="resume_freshers.html", context={"request": request})
+
+
 @router.get("/resume/{report_id}", response_class=HTMLResponse)
 def view_dashboard_by_id(request: Request, report_id: int):
     user_email = (request.session.get("user_email") or "").strip().lower()

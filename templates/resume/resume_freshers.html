@@ -1,0 +1,43 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "How to write an ATS-friendly resume as a fresher" %}
+{% set search_title = "ATS Resume for Freshers With No Experience" %}
+{% set summary = "Turn a college project into a resume for your first job. Compare a sample job description with a fresher resume, rewrite two bullets and check your ATS match." %}
+{% set tool_name = "Resume review" %}
+{% set tool_path = "/resume" %}
+{% set intro = "If you have no full-time work experience, put your strongest project near the top. Show what you built, what you tested and which part you owned. Here’s how to do that for a junior analyst role." %}
+{% set next_step = "Check your resume against a job description" %}
+{% set instructions = "Sign in for a free review within the daily limit. Read each suggested edit alongside your project notes and keep only claims you can explain in an interview." %}
+{% set action = "Open the free ATS resume checker" %}
+{% set related_path = "/interview/for-freshers" %}
+{% set related_title = "Practice the project interview" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>What does the job actually ask for?</h2>
+  <p>Imagine a junior data analyst opening that asks you to write SQL queries, build an Excel report and explain why sales figures change. Power BI is preferred. You used SQL and Excel for a college project but have never used Power BI.</p>
+  <p>Start with the two tools you can demonstrate. Leave Power BI off your skills list. The strongest evidence for this job is the time you caught a misleading number and explained it.</p>
+</section>
+<section class="rm-overview">
+  <h2>Sample fresher resume with no internship</h2>
+  <p>This fictional example uses a classroom dataset. Replace the details and numbers with your own.</p>
+  <div class="rm-phase-card">
+    <span class="rm-label">Education</span>
+    <h3>Riya Shah · BSc in Statistics</h3>
+    <p>Class of 2026 · Coursework in databases and applied statistics</p>
+    <p><strong>Skills</strong> · SQL joins and aggregation, Excel pivot tables</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">Project · Team of three</span>
+    <h3>Campus bookstore sales report</h3>
+    <p><strong>Before</strong> · Worked on data cleaning using SQL.</p>
+    <p><strong>After</strong> · Traced a discrepancy between 120 payment records and 114 orders to six payment retries. Counted paid orders once per order ID in SQL.</p>
+    <p><strong>Before</strong> · Made an Excel dashboard with my team.</p>
+    <p><strong>After</strong> · Built an Excel pivot table of weekly paid orders by category and reconciled the total with the SQL report before presenting it to the class.</p>
+  </div>
+  <p>The first rewrite explains the error. The second shows how Riya checked her work. Neither needs a made-up revenue figure. For a different role, compare <a href="/roadmap/python-developer/resume-examples">Python developer project bullets</a> with <a href="/roadmap/data-analyst/resume-examples">data analyst resume examples</a>.</p>
+</section>
+<section class="rm-overview">
+  <h2>How to check the format and read your ATS score</h2>
+  <p>Use a simple single-column layout with clear headings for Education, Projects and Skills. Copy the finished document into a plain text editor. Check that your email, project title, dates and bullets appear in order. This is a quick reading-order check, not a simulation of every applicant tracking system.</p>
+  <p>Open the <a href="/resume/demo">sample ATS report</a> and look at how a job requirement maps to a bullet. If a missing keyword describes work you did, name it in the relevant bullet. If it describes a skill you lack, keep it as a learning goal. A match score estimates fit for that posting and cannot predict an interview invitation.</p>
+</section>
+{% endblock %}

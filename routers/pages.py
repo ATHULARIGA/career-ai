@@ -146,6 +146,8 @@ def sitemap_xml():
         ("/", "weekly", "1.0"),
         ("/resume", "weekly", "0.9"),
         ("/resume/demo", "weekly", "0.9"),
+        ("/resume/for-freshers", "monthly", "0.8"),
+        ("/interview/for-freshers", "monthly", "0.8"),
         ("/roadmap", "weekly", "0.9"),
         ("/career-map", "weekly", "0.8"),
         ("/interview", "weekly", "0.8"),
@@ -195,6 +197,11 @@ def html_sitemap(request: Request):
         request=request, name="sitemap.html",
         context={"request": request, "problems": CURATED_CODING_PROBLEMS.values(), "tracks": get_all_tracks()},
     )
+
+
+@router.get("/interview/for-freshers", response_class=HTMLResponse)
+def fresher_interview_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="interview_freshers.html", context={"request": request})
 
 
 @router.api_route("/roadmap", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -336,6 +343,10 @@ def llms_full_txt():
 - [Coding Practice]({base}/coding/problems): Multi-language algorithmic challenges (Python, JavaScript, TypeScript, Java, C++) with test execution and complexity feedback.
 - [Mentorship]({base}/book-call): 1-on-1 career strategy sessions with industry mentors.
 - [Pricing]({base}/pricing): Free and premium plans.
+
+## First job guides
+- [ATS resume for freshers]({base}/resume/for-freshers) — Compare project bullets with a job description.
+- [Mock interview for freshers]({base}/interview/for-freshers) — Practice five questions with sample answers and follow-ups.
 
 ## Career Roadmap Tracks
 {track_lines}

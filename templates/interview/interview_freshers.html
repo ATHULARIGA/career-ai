@@ -1,0 +1,53 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "Mock interview for freshers" %}
+{% set search_title = "Mock Interview for Freshers | 5 Questions and Answers" %}
+{% set summary = "Practice your introduction, project explanation and first technical interview with five sample answers, follow-up questions and a self-review checklist." %}
+{% set tool_name = "Mock interview" %}
+{% set tool_path = "/interview" %}
+{% set intro = "Try these five interview questions aloud before reading the answers. The fictional candidate is applying for a junior data analyst job with a college project and no internship. Use your own experience in each answer." %}
+{% set next_step = "Try a three-round AI mock interview" %}
+{% set instructions = "Sign in, enter your target role and select three rounds on the free plan. Answer by voice or text, then use the feedback to revise one answer and try it again." %}
+{% set action = "Practice a mock interview" %}
+{% set related_path = "/resume/for-freshers" %}
+{% set related_title = "See the sample fresher resume" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>First job interview questions and sample answers</h2>
+  <p>Give yourself 45 seconds for the introduction and up to two minutes for each project question. After each answer, try the follow-up without looking at your notes.</p>
+  <div class="rm-phase-card">
+    <span class="rm-label">01 · Introduction</span>
+    <h3>Tell me about yourself.</h3>
+    <p>“I’m Riya, a statistics graduate. In my final semester I used SQL and Excel to investigate why two reports gave different order counts. I enjoyed explaining the difference to my classmates, and I’m looking for an analyst role where I can help a sales team trust its weekly reports.”</p>
+    <p><strong>Follow-up</strong> · What about this particular team interests you?</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">02 · Project ownership</span>
+    <h3>What did you personally contribute to your final project?</h3>
+    <p>“My teammates prepared the bookstore data and designed the presentation. I wrote the query for paid orders and built the weekly Excel pivot table. When our totals differed, I traced the gap to repeated payment attempts.”</p>
+    <p><strong>Follow-up</strong> · Which part could you reproduce on a blank screen?</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">03 · Technical reasoning</span>
+    <h3>Why did 120 payment records represent only 114 orders?</h3>
+    <p>“A payment attempt gets a new row even when the order ID stays the same. I grouped attempts by order ID and checked the statuses. Six orders had one failed attempt followed by a successful retry. I filtered for successful payments and counted distinct order IDs. That gave me 114 paid orders.”</p>
+    <p><strong>Follow-up</strong> · What would you investigate if an order had two successful payments?</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">04 · Behavioral</span>
+    <h3>Tell me about a mistake you made.</h3>
+    <p>“I initially labelled the row count as orders. A teammate spotted the mismatch before our presentation. I showed the team one order with two attempts, corrected my query and checked the Excel total against it. I added a metric definition to the workbook so the next person could repeat the check.”</p>
+    <p><strong>Follow-up</strong> · How would you correct a report that had already been shared?</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">05 · Skills gap</span>
+    <h3>Our team uses Power BI. Have you worked with it?</h3>
+    <p>“I’ve built reports in Excel and haven’t used Power BI yet. I’d start by recreating my weekly order report, then compare the results for a single week and category against my SQL query before adding more filters.”</p>
+    <p><strong>Follow-up</strong> · What would convince you the new report is reliable?</p>
+  </div>
+</section>
+<section class="rm-overview">
+  <h2>How to review your answers</h2>
+  <p>Give yourself one point each for naming your contribution, explaining a decision and checking the result. If you scored two out of three on the project question, add the missing detail and record a second attempt. Listen for the change.</p>
+  <p>For a harder round, try <a href="/roadmap/data-analyst/interview-questions">data analyst interview questions</a> or practice handling retries with <a href="/roadmap/java-backend-developer/interview-questions">Java backend interview questions</a>.</p>
+</section>
+{% endblock %}
