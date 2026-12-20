@@ -1,11 +1,11 @@
 /* Text links need more contrast than a filled brand button. */
 main {
-  --link-red: #b51f28;
+  --link-red: #991821;
   --link-active: #89151c;
 }
 .theme-dark main {
-  --link-red: #ff6060;
-  --link-active: #ff9292;
+  --link-red: #ffa9a9;
+  --link-active: #ffcaca;
 }
 
 main .clean-card .card-action {
