@@ -1,7 +1,9 @@
 {% extends "layout.html" %}
 {% block title %}{{ active_admin_page|default("Overview")|title }} · ResuMate Admin{% endblock %}
+{% block body_class %} class="admin-ui"{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="/static/admin-navigation.css?v=24">
+<link rel="stylesheet" href="/static/admin-premium.css?v=2">
 {% endblock %}
 {% block content %}
 
