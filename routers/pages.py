@@ -199,7 +199,7 @@ def html_sitemap(request: Request):
     )
 
 
-@router.get("/interview/for-freshers", response_class=HTMLResponse)
+@router.api_route("/interview/for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def fresher_interview_guide(request: Request):
     return templates.TemplateResponse(request=request, name="interview_freshers.html", context={"request": request})
 
