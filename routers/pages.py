@@ -1480,16 +1480,21 @@ def admin_approve_premium(premium_request_id: int, request: Request):
         row = cur.fetchone()
         if not row:
             return RedirectResponse("/admin/premium?status=not-found", status_code=303)
+        if (row[1] or "").strip().lower() != "pending":
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         user_email = (row[0] or "").strip().lower()
         db.execute(
             cur,
             """
             UPDATE premium_requests
             SET status='approved', rejection_reason='', reviewed_ts=?, reviewed_by=?
-            WHERE id=?
+            WHERE id=? AND status='pending'
             """,
             (now_ts, reviewer, premium_request_id),
         )
+        if cur.rowcount == 0:
+            conn.rollback()
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         db.execute(
             cur,
             """
@@ -1520,15 +1525,24 @@ def admin_reject_premium(
     conn = db.get_conn()
     try:
         cur = conn.cursor()
+        db.execute(cur, "SELECT status FROM premium_requests WHERE id=?", (premium_request_id,))
+        row = cur.fetchone()
+        if not row:
+            return RedirectResponse("/admin/premium?status=not-found", status_code=303)
+        if (row[0] or "").strip().lower() != "pending":
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         db.execute(
             cur,
             """
             UPDATE premium_requests
             SET status='rejected', rejection_reason=?, reviewed_ts=?, reviewed_by=?
-            WHERE id=?
+            WHERE id=? AND status='pending'
             """,
             (reason, now_ts, reviewer, premium_request_id),
         )
+        if cur.rowcount == 0:
+            conn.rollback()
+            return RedirectResponse("/admin/premium?status=already-processed", status_code=303)
         conn.commit()
     finally:
         conn.close()

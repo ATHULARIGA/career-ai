@@ -643,6 +643,14 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         ab_tests = cur.fetchall()
         db.execute(cur, "SELECT ts, actor, action, details FROM audit_logs ORDER BY ts DESC LIMIT 60")
         audit = cur.fetchall()
+        db.execute(cur, "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status='open' THEN 1 ELSE 0 END), 0) FROM feedback_queue")
+        fb_totals = cur.fetchone() or (0, 0)
+        feedback_total = int(fb_totals[0] or 0)
+        feedback_open = int(fb_totals[1] or 0)
+        db.execute(cur, "SELECT COUNT(*) FROM safety_events")
+        safety_total = int((cur.fetchone() or (0,))[0] or 0)
+        db.execute(cur, "SELECT COUNT(*) FROM audit_logs")
+        audit_total = int((cur.fetchone() or (0,))[0] or 0)
         db.execute(
             cur,
             "SELECT cohort, COUNT(*) FROM user_events WHERE event_type='resume_review_completed' GROUP BY cohort ORDER BY COUNT(*) DESC",
@@ -716,7 +724,11 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "recent": model_rows,
         },
         "feedback_queue": feedback,
+        "feedback_total": feedback_total,
+        "feedback_open": feedback_open,
         "safety_events": safety,
+        "safety_total": safety_total,
+        "audit_total": audit_total,
         "experiments": experiments,
         "ab_tests": ab_tests,
         "audit_logs": audit,

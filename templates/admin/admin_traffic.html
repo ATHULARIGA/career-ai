@@ -183,6 +183,8 @@
 
 <!-- Live-refreshable Traffic Data Region -->
 <div id="trafficLiveRegion" class="adm-tr-region">
+  <div id="trafficSummary">
+  {% set rl = {'24h': '24H', '7d': '7D', '30d': '30D'}.get(f.range, 'ALL TIME') %}
   <!-- Unique IP KPI Cards -->
   <div class="adm-kpi-row" style="margin-bottom:20px;">
     <div class="adm-kpi-card">
@@ -191,29 +193,30 @@
     </div>
 
     <div class="adm-kpi-card">
-      <p class="adm-kpi-label">UNIQUE IPS (7 DAYS)</p>
+      <p class="adm-kpi-label">UNIQUE IPS ({{ '24H' if f.range == '24h' else '7 DAYS' }})</p>
       <h3 class="adm-kpi-val">{{ traffic.kpis.unique_ips_week }}</h3>
     </div>
 
     <div class="adm-kpi-card">
-      <p class="adm-kpi-label">UNIQUE IPS (30 DAYS)</p>
+      <p class="adm-kpi-label">UNIQUE IPS ({{ {'24h': '24H', '7d': '7D'}.get(f.range, '30 DAYS') }})</p>
       <h3 class="adm-kpi-val">{{ traffic.kpis.unique_ips_month }}</h3>
     </div>
 
     <div class="adm-kpi-card adm-kpi-featured">
-      <p class="adm-kpi-label adm-primary-text">TOTAL UNIQUE VISITORS</p>
+      <p class="adm-kpi-label adm-primary-text">UNIQUE VISITORS ({{ rl }})</p>
       <h3 class="adm-kpi-val adm-primary-text">{{ traffic.kpis.unique_ips_total }}</h3>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">HUMAN PAGE HITS</p>
       <h3 class="adm-kpi-val">{{ traffic.kpis.human_hits|default(traffic.kpis.total_hits) }}</h3>
-      <span class="adm-kpi-sub">{{ traffic.kpis.bot_hits|default(0) }} bot &middot; {{ traffic.kpis.error_hits|default(0) }} error</span>
+      <span class="adm-kpi-sub">{{ rl }} &middot; {{ traffic.kpis.bot_hits|default(0) }} bot &middot; {{ traffic.kpis.error_hits|default(0) }} error</span>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">DISTINCT COUNTRIES</p>
       <h3 class="adm-kpi-val">{{ traffic.kpis.unique_countries }}</h3>
+      <span class="adm-kpi-sub">{{ rl }}</span>
     </div>
   </div>
 
@@ -342,6 +345,7 @@
     </div>
   </section>
   {% endif %}
+  </div>
 
   <!-- Granular Visitor Access Log -->
   {% set pg = traffic.pagination|default({'page': 1, 'pages': 0, 'total': traffic.recent_visitors|length, 'limit': f.limit, 'start': 1 if traffic.recent_visitors else 0, 'end': traffic.recent_visitors|length, 'has_prev': false, 'has_next': false}) %}
@@ -352,9 +356,9 @@
         <p>Filtered audit log of incoming HTTP requests with resolved public IP and client metadata.</p>
       </div>
       {% if pg.total > 0 %}
-      <span class="badge-neutral">Showing {{ pg.start }}–{{ pg.end }} of {{ pg.total }}</span>
+      <span class="badge-neutral" id="trafficLogBadge">Showing {{ pg.start }}–{{ pg.end }} of {{ pg.total }}</span>
       {% else %}
-      <span class="badge-neutral">0 rows</span>
+      <span class="badge-neutral" id="trafficLogBadge">0 rows</span>
       {% endif %}
     </div>
 
@@ -423,6 +427,7 @@
       </div>
     </form>
 
+    <div id="trafficLogResults">
     {% if traffic.recent_visitors %}
     <div class="adm-table-wrap">
       <table class="adm-table adm-log">
@@ -524,6 +529,7 @@
       <p>No visitor traffic records match the current filters.</p>
     </div>
     {% endif %}
+    </div>
   </section>
 </div>
 
@@ -532,6 +538,10 @@
   const btn = document.getElementById('trafficRefreshBtn');
   const autoSel = document.getElementById('trafficAutoRefresh');
   const region = document.getElementById('trafficLiveRegion');
+  const summary = document.getElementById('trafficSummary');
+  const logResults = document.getElementById('trafficLogResults');
+  const logBadge = document.getElementById('trafficLogBadge');
+  const logForm = document.getElementById('trafficLogFilterForm');
   const filterPanel = document.getElementById('trafficFilterPanel');
   const updatedEl = document.getElementById('trafficLastUpdated');
   const toastEl = document.getElementById('trafficRefreshToast');
@@ -550,13 +560,21 @@
   }
 
   function swapTrafficContent(doc, includeFilters) {
-    const nextRegion = doc.getElementById('trafficLiveRegion');
-    if (!nextRegion) throw new Error('Missing live region');
+    const nextSummary = doc.getElementById('trafficSummary');
+    const nextResults = doc.getElementById('trafficLogResults');
+    if (!nextSummary || !nextResults || !summary || !logResults) throw new Error('Missing live region');
+    summary.innerHTML = nextSummary.innerHTML;
+    logResults.innerHTML = nextResults.innerHTML;
+    const nextBadge = doc.getElementById('trafficLogBadge');
+    if (logBadge && nextBadge) logBadge.innerHTML = nextBadge.innerHTML;
     const nextUpdated = doc.getElementById('trafficLastUpdated');
-    region.innerHTML = nextRegion.innerHTML;
     if (updatedEl && nextUpdated) updatedEl.innerHTML = nextUpdated.innerHTML;
-    const nextFilter = doc.getElementById('trafficFilterPanel');
-    if (includeFilters && filterPanel && nextFilter) filterPanel.innerHTML = nextFilter.innerHTML;
+    if (includeFilters) {
+      const nextFilter = document.getElementById('trafficFilterPanel');
+      if (filterPanel && nextFilter) filterPanel.innerHTML = nextFilter.innerHTML;
+      const nextLogForm = document.getElementById('trafficLogFilterForm');
+      if (logForm && nextLogForm) logForm.innerHTML = nextLogForm.innerHTML;
+    }
   }
 
   // Fetch a traffic URL and swap the page sections. Only the newest request applies.

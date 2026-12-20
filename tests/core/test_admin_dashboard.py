@@ -585,7 +585,19 @@ def test_traffic_filters_apply_to_kpis_and_top_tables(monkeypatch, tmp_path):
     }
     assert kpis["HUMAN PAGE HITS"] == "1"
     assert kpis["UNIQUE IPS TODAY"] == "1"
-    assert kpis["TOTAL UNIQUE VISITORS"] == "1"
+    assert kpis["UNIQUE VISITORS (ALL TIME)"] == "1"
+
+    # KPI labels follow the active range filter.
+    ranged = client.get("/admin/traffic?range=24h")
+    assert ranged.status_code == 200
+    ranged_kpis = {
+        card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True)
+        for card in BeautifulSoup(ranged.text, "html.parser").select(".adm-kpi-card")
+    }
+    assert ranged_kpis["UNIQUE IPS (24H)"] == "2"
+    assert ranged_kpis["UNIQUE VISITORS (24H)"] == "2"
+    assert "UNIQUE IPS (7 DAYS)" not in ranged_kpis
+    assert "UNIQUE IPS (30 DAYS)" not in ranged_kpis
     log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
     assert len(log_rows) == 1
     assert "10.2.0.2" in log_rows[0].get_text()
@@ -721,3 +733,101 @@ def test_traffic_log_pagination_reaches_older_rows(monkeypatch, tmp_path):
     assert "Showing 1–4 of 4" in res_post.text
     soup_post = BeautifulSoup(res_post.text, "html.parser")
     assert soup_post.select_one("nav.adm-pager") is None
+
+
+def test_traffic_log_filter_form_is_outside_refreshed_areas(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    res = client.get("/admin/traffic")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    assert soup.select_one("#trafficLogFilterForm") is not None
+    assert soup.select_one("#trafficLogResults #trafficLogFilterForm") is None
+    assert soup.select_one("#trafficSummary #trafficLogFilterForm") is None
+    assert soup.select_one("#trafficLogBadge") is not None
+
+
+def test_admin_safety_kpis_use_real_totals(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM feedback_queue")
+        db.execute(cur, "DELETE FROM safety_events")
+        db.execute(cur, "DELETE FROM audit_logs")
+        for i in range(55):
+            db.execute(cur, "INSERT INTO feedback_queue(ts,source,severity,message,status) VALUES (?,?,?,?,?)", (now + i, "resume", "low", f"item {i}", "open" if i < 3 else "resolved"))
+        for i in range(35):
+            db.execute(cur, "INSERT INTO safety_events(ts,level,event_type,payload) VALUES (?,?,?,?)", (now + i, "high", "test_event", "payload"))
+        for i in range(65):
+            db.execute(cur, "INSERT INTO audit_logs(ts,actor,action,details) VALUES (?,?,?,?)", (now + i, "admin", "test_action", "details"))
+        conn.commit()
+    finally:
+        conn.close()
+    res = client.get("/admin/safety")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    kpis = {
+        card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True)
+        for card in soup.select(".adm-kpi-card")
+    }
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT COUNT(*) FROM audit_logs")
+        audit_count = int(cur.fetchone()[0])
+    finally:
+        conn.close()
+    assert audit_count > 60
+    assert kpis["OPEN FEEDBACK"] == "3"
+    assert kpis["TOTAL FEEDBACK"] == "55"
+    assert kpis["MODERATION EVENTS"] == "35"
+    assert kpis["AUDIT LOGS"] == str(audit_count)
+
+
+def test_premium_review_requires_pending_status(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "INSERT INTO users(full_name,email,password_hash,role,plan,created_ts) VALUES (?,?,?,?,?,?)", ("Premium User", "prem@example.com", "x", "user", "free", now))
+        db.execute(cur, "INSERT INTO premium_requests(user_id,user_email,upi_txn_ref,amount,status,created_ts) VALUES (?,?,?,?,?,?)", (1, "prem@example.com", "UPI1", "999", "pending", now))
+        db.execute(cur, "INSERT INTO premium_requests(user_id,user_email,upi_txn_ref,amount,status,created_ts) VALUES (?,?,?,?,?,?)", (1, "prem@example.com", "UPI2", "999", "pending", now))
+        db.execute(cur, "SELECT id FROM premium_requests WHERE upi_txn_ref=?", ("UPI1",))
+        req1 = cur.fetchone()[0]
+        db.execute(cur, "SELECT id FROM premium_requests WHERE upi_txn_ref=?", ("UPI2",))
+        req2 = cur.fetchone()[0]
+        conn.commit()
+    finally:
+        conn.close()
+
+    first = client.post(f"/admin/premium/{req1}/approve")
+    assert first.headers["location"] == "/admin/premium?status=approved"
+    again = client.post(f"/admin/premium/{req1}/approve")
+    assert again.headers["location"] == "/admin/premium?status=already-processed"
+    reject_approved = client.post(f"/admin/premium/{req1}/reject", data={"rejection_reason": "no"})
+    assert reject_approved.headers["location"] == "/admin/premium?status=already-processed"
+
+    rejected = client.post(f"/admin/premium/{req2}/reject", data={"rejection_reason": "bad ref"})
+    assert rejected.headers["location"] == "/admin/premium?status=rejected"
+    approve_rejected = client.post(f"/admin/premium/{req2}/approve")
+    assert approve_rejected.headers["location"] == "/admin/premium?status=already-processed"
+
+    assert client.post("/admin/premium/99999/approve").headers["location"] == "/admin/premium?status=not-found"
+    assert client.post("/admin/premium/99999/reject", data={"rejection_reason": "x"}).headers["location"] == "/admin/premium?status=not-found"
+
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT plan FROM users WHERE email=?", ("prem@example.com",))
+        assert cur.fetchone()[0] == "premium"
+        db.execute(cur, "SELECT status FROM premium_requests WHERE id=?", (req1,))
+        assert cur.fetchone()[0] == "approved"
+        db.execute(cur, "SELECT status FROM premium_requests WHERE id=?", (req2,))
+        assert cur.fetchone()[0] == "rejected"
+    finally:
+        conn.close()
+
+    page = client.get("/admin/premium?status=already-processed")
+    assert "already processed" in page.text
