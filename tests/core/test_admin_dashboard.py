@@ -480,3 +480,115 @@ def test_traffic_filters_refresh_and_filtered_export(monkeypatch, tmp_path):
     csv_lines = exp_csv.text.strip().splitlines()
     assert len(csv_lines) == 2
     assert "10.0.0.3" in csv_lines[1]
+
+
+def test_traffic_unique_ips_today_uses_utc_midnight(monkeypatch, tmp_path):
+    from datetime import datetime, timezone
+
+    from services.analytics.admin_analytics import get_visitor_traffic_analytics
+
+    _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    midnight = int(
+        datetime.fromtimestamp(now, tz=timezone.utc)
+        .replace(hour=0, minute=0, second=0, microsecond=0)
+        .timestamp()
+    )
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (now, "10.1.0.1", "IN", "KA", "Bengaluru", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        )
+        # One second before today's UTC midnight: inside the last 24h, but not "today".
+        db.execute(
+            cur,
+            "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (midnight - 1, "10.1.0.2", "IN", "KA", "Bengaluru", "/resume", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    kpis = get_visitor_traffic_analytics()["kpis"]
+    assert kpis["unique_ips_today"] == 1
+    assert kpis["unique_ips_week"] == 2
+    assert kpis["unique_ips_total"] == 2
+
+
+def test_traffic_filters_apply_to_kpis_and_top_tables(monkeypatch, tmp_path):
+    from services.analytics.admin_analytics import get_visitor_traffic_analytics
+
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic")
+        rows = [
+            (now, "10.2.0.1", "IN", "KA", "Bengaluru", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "10.2.0.2", "IN", "MH", "Mumbai", "/resume", "POST", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "10.2.0.3", "US", "CA", "SF", "/roadmap", "GET", 404, "Mozilla/5.0 Chrome/120", "anonymous"),
+            (now, "10.2.0.4", "IN", "TN", "Chennai", "/coding", "GET", 200, "Googlebot/2.1", "anonymous"),
+        ]
+        for row in rows:
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                row,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    base = get_visitor_traffic_analytics()
+    assert base["kpis"]["human_hits"] == 2
+    assert base["kpis"]["unique_ips_total"] == 2
+
+    # Method filter also narrows the KPI cards and the top tables.
+    post = get_visitor_traffic_analytics(method="POST")
+    assert post["kpis"]["total_hits"] == 1
+    assert post["kpis"]["human_hits"] == 1
+    assert post["kpis"]["unique_ips_total"] == 1
+    assert [p["path"] for p in post["top_paths"]] == ["/resume"]
+
+    # Status filter narrows the same metrics. Human metrics stay human-only.
+    errors = get_visitor_traffic_analytics(status_group="4xx")
+    assert errors["kpis"]["total_hits"] == 1
+    assert errors["kpis"]["error_hits"] == 1
+    assert errors["kpis"]["human_hits"] == 0
+    assert errors["top_paths"] == []
+    assert errors["top_countries"] == []
+
+    # Traffic type filter narrows totals and the log.
+    bots = get_visitor_traffic_analytics(traffic_type="bot")
+    assert bots["kpis"]["total_hits"] == 1
+    assert bots["kpis"]["bot_hits"] == 1
+    assert bots["kpis"]["human_hits"] == 0
+    assert [v["ip"] for v in bots["recent_visitors"]] == ["10.2.0.4"]
+
+    # Search filter narrows KPIs and the top countries/cities tables.
+    search = get_visitor_traffic_analytics(search_ip="mumbai")
+    assert search["kpis"]["human_hits"] == 1
+    assert [c["city"] for c in search["top_cities"]] == ["Mumbai"]
+    assert search["top_countries"] == [{"country": "IN", "unique_ips": 1, "hits": 1}]
+
+    # The page renders the filtered values in the KPI cards and top routes card.
+    res = client.get("/admin/traffic?method=POST")
+    assert res.status_code == 200
+    soup = BeautifulSoup(res.text, "html.parser")
+    kpis = {
+        card.select_one(".adm-kpi-label").get_text(strip=True): card.select_one(".adm-kpi-val").get_text(strip=True)
+        for card in soup.select(".adm-kpi-card")
+    }
+    assert kpis["HUMAN PAGE HITS"] == "1"
+    assert kpis["UNIQUE IPS TODAY"] == "1"
+    assert kpis["TOTAL UNIQUE VISITORS"] == "1"
+    log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(log_rows) == 1
+    assert "10.2.0.2" in log_rows[0].get_text()
+    routes_card = next(card for card in soup.select(".adm-card") if card.find("h2") and card.find("h2").get_text(strip=True) == "Top Visited Routes")
+    assert "/resume" in routes_card.get_text(" ", strip=True)
+    assert "/pricing" not in routes_card.get_text(" ", strip=True)

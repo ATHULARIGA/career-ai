@@ -1320,7 +1320,11 @@ def get_visitor_traffic_analytics(
     conn = _conn()
     try:
         cur = conn.cursor()
-        day_ago = now - 86400
+        today_start = int(
+            datetime.fromtimestamp(now, tz=timezone.utc)
+            .replace(hour=0, minute=0, second=0, microsecond=0)
+            .timestamp()
+        )
         week_ago = now - 7 * 86400
         month_ago = now - 30 * 86400
 
@@ -1328,7 +1332,7 @@ def get_visitor_traffic_analytics(
         human_cond = f"(NOT {bot_sql} AND COALESCE(status_code, 200) < 400 AND path NOT LIKE ?)"
         human_params = bot_params + ("/admin%",)
         route_sql, route_params = _display_route_sql_clause("path")
-        scope_where, scope_params = _build_traffic_where(filters, now, include_log_facets=False)
+        # Every metric on the page uses the same active filter as the access log.
         log_where, log_params = _build_traffic_where(filters, now, include_log_facets=True)
 
         # 0. Available countries for the filter dropdown (lightweight distinct query)
@@ -1359,16 +1363,16 @@ def get_visitor_traffic_analytics(
                 COUNT(DISTINCT CASE WHEN {human_cond} AND ts >= ? THEN ip ELSE NULL END),
                 COUNT(DISTINCT CASE WHEN {human_cond} AND country NOT IN ('Unknown', '') THEN country ELSE NULL END)
             FROM visitor_traffic
-            WHERE {scope_where}
+            WHERE {log_where}
             """,
             bot_params
             + human_params
             + human_params
-            + human_params + (day_ago,)
+            + human_params + (today_start,)
             + human_params + (week_ago,)
             + human_params + (month_ago,)
             + human_params
-            + scope_params,
+            + log_params,
         )
         row = cur.fetchone() or (0, 0, 0, 0, 0, 0, 0, 0, 0)
         total_hits = int(row[0] or 0)
@@ -1387,12 +1391,12 @@ def get_visitor_traffic_analytics(
             f"""
             SELECT country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {scope_where} AND {human_cond} AND country NOT IN ('Unknown', '')
+            WHERE {log_where} AND {human_cond} AND country NOT IN ('Unknown', '')
             GROUP BY country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            scope_params + human_params,
+            log_params + human_params,
         )
         top_countries = [
             {"country": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
@@ -1405,12 +1409,12 @@ def get_visitor_traffic_analytics(
             f"""
             SELECT city, country, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {scope_where} AND {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
+            WHERE {log_where} AND {human_cond} AND city NOT IN ('Unknown', '') AND country NOT IN ('Unknown', '')
             GROUP BY city, country
             ORDER BY unique_ips DESC, hits DESC
             LIMIT 10
             """,
-            scope_params + human_params,
+            log_params + human_params,
         )
         top_cities = [
             {"city": r[0], "country": r[1], "unique_ips": int(r[2]), "hits": int(r[3])}
@@ -1423,12 +1427,12 @@ def get_visitor_traffic_analytics(
             f"""
             SELECT path, COUNT(DISTINCT ip) AS unique_ips, COUNT(*) AS hits
             FROM visitor_traffic
-            WHERE {scope_where} AND {human_cond} AND {route_sql}
+            WHERE {log_where} AND {human_cond} AND {route_sql}
             GROUP BY path
             ORDER BY hits DESC, unique_ips DESC
             LIMIT 10
             """,
-            scope_params + human_params + route_params,
+            log_params + human_params + route_params,
         )
         top_paths = [
             {"path": r[0], "unique_ips": int(r[1]), "hits": int(r[2])}
