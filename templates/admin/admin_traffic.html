@@ -372,43 +372,134 @@
       <span class="badge-neutral">Showing {{ traffic.recent_visitors|length }} of max {{ f.limit }}</span>
     </div>
 
+    <form method="GET" action="/admin/traffic" class="adm-log-filters" aria-label="Access log filters">
+      <input type="hidden" name="range" value="{{ f.range }}">
+      <input type="hidden" name="country" value="{{ f.country }}">
+
+      <div class="adm-tr-field adm-log-filter-search">
+        <label for="lf-q">Search log</label>
+        <input
+          id="lf-q"
+          type="search"
+          name="q"
+          value="{{ f.q }}"
+          placeholder="IP, user name, email, path, city…"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="lf-type">Traffic</label>
+        <select id="lf-type" name="type">
+          <option value="all" {% if f.type == 'all' %}selected{% endif %}>All traffic</option>
+          <option value="human" {% if f.type == 'human' %}selected{% endif %}>Human only</option>
+          <option value="signed_in" {% if f.type == 'signed_in' %}selected{% endif %}>Signed-in users</option>
+          <option value="bot" {% if f.type == 'bot' %}selected{% endif %}>Bots</option>
+          <option value="admin" {% if f.type == 'admin' %}selected{% endif %}>Admin paths</option>
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="lf-status">Status</label>
+        <select id="lf-status" name="status">
+          <option value="">All codes</option>
+          <option value="2xx" {% if f.status == '2xx' %}selected{% endif %}>2xx Success</option>
+          <option value="3xx" {% if f.status == '3xx' %}selected{% endif %}>3xx Redirect</option>
+          <option value="4xx" {% if f.status == '4xx' %}selected{% endif %}>4xx Client Err</option>
+          <option value="5xx" {% if f.status == '5xx' %}selected{% endif %}>5xx Server Err</option>
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="lf-method">Method</label>
+        <select id="lf-method" name="method">
+          <option value="">All methods</option>
+          {% for m in ('GET', 'POST', 'HEAD', 'PUT', 'DELETE') %}
+          <option value="{{ m }}" {% if f.method == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="adm-tr-field">
+        <label for="lf-limit">Rows</label>
+        <select id="lf-limit" name="limit">
+          {% for n in (50, 100, 200) %}
+          <option value="{{ n }}" {% if f.limit == n %}selected{% endif %}>{{ n }} rows</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="adm-tr-filter-btns">
+        <button type="submit" class="adm-tr-apply-btn">Apply</button>
+        {% if traffic.active_filter_count|default(0) > 0 or f.limit != 50 %}
+        <a href="/admin/traffic" class="adm-tr-reset-btn">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+
     {% if traffic.recent_visitors %}
     <div class="adm-table-wrap">
       <table class="adm-table adm-log">
         <thead>
           <tr>
-            <th>Timestamp (UTC)</th>
+            <th>Time (UTC)</th>
+            <th>User</th>
             <th>Client IP</th>
             <th>Location</th>
-            <th>Method / Path</th>
+            <th>Request</th>
             <th>Status</th>
-            <th>User Agent / Client</th>
-            <th>Identity</th>
+            <th>User Agent</th>
           </tr>
         </thead>
         <tbody>
           {% for v in traffic.recent_visitors %}
           <tr>
-            <td><span class="adm-date-cell">{{ v.ts_str }}</span></td>
+            <td class="adm-log-nowrap">
+              {% set ts_parts = v.ts_str.split(' ') %}
+              <span class="adm-log-time">
+                <span class="adm-log-time-date">{{ ts_parts[0] }}</span>
+                <span class="adm-log-time-hm">{{ ts_parts[1] }} {{ ts_parts[2] }}</span>
+              </span>
+            </td>
             <td>
-              <a class="adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'q': v.ip}) }}" title="Filter by this IP">
+              {% if v.user_id != 'anonymous' %}
+              <a class="adm-log-user adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'q': v.user_email or v.user_id}) }}" title="Filter by this user">
+                <span class="adm-log-avatar" aria-hidden="true">{{ v.user_initial|default('U', true) }}</span>
+                <span class="adm-log-user-text">
+                  <strong class="adm-log-user-name">{{ v.user_label|default(v.user_id, true) }}</strong>
+                  {% if v.user_email and v.user_email != v.user_label %}
+                  <span class="adm-log-user-meta">{{ v.user_email }}</span>
+                  {% elif v.user_name and v.user_id != v.user_label %}
+                  <span class="adm-log-user-meta">ID {{ v.user_id }}</span>
+                  {% else %}
+                  <span class="adm-log-user-meta">Signed-in user</span>
+                  {% endif %}
+                </span>
+              </a>
+              {% else %}
+              <span class="adm-log-guest">Guest <span class="adm-text-dim">(not signed in)</span></span>
+              {% endif %}
+            </td>
+            <td class="adm-log-nowrap">
+              <a class="adm-tr-drill-link" href="/admin/traffic{{ traffic_qs({'q': v.ip}) }}" title="Filter by {{ v.ip }}">
                 <code class="adm-meta-code">{{ v.ip }}</code>
               </a>
             </td>
-            <td>
+            <td class="adm-log-location">
               {% if v.city != 'Unknown' and v.country != 'Unknown' %}
-              <span>{{ v.city }}, {{ v.country }}</span>
+              <span class="adm-log-loc-city">{{ v.city }}</span>
+              <span class="adm-log-loc-country">{{ v.country }}</span>
               {% elif v.country != 'Unknown' %}
-              <span>{{ v.country }}</span>
+              <span class="adm-log-loc-country">{{ v.country }}</span>
               {% else %}
               <span class="adm-text-dim">Unknown</span>
               {% endif %}
             </td>
-            <td>
+            <td class="adm-log-request">
               <span class="adm-method-badge">{{ v.method }}</span>
-              <code class="adm-meta-code">{{ v.path }}</code>
+              <code class="adm-meta-code adm-log-path">{{ v.path }}</code>
             </td>
-            <td>
+            <td class="adm-log-nowrap">
               {% if v.status_code >= 200 and v.status_code < 300 %}
               <span class="badge-ok">{{ v.status_code }}</span>
               {% elif v.status_code >= 300 and v.status_code < 400 %}
@@ -420,14 +511,7 @@
               {% endif %}
             </td>
             <td>
-              <span class="adm-ua-cell" title="{{ v.user_agent }}">{{ v.user_agent[:45] }}{% if v.user_agent|length > 45 %}...{% endif %}</span>
-            </td>
-            <td>
-              {% if v.user_id != 'anonymous' %}
-              <span class="adm-role-badge adm-role-admin">{{ v.user_id }}</span>
-              {% else %}
-              <span class="adm-text-dim">anonymous</span>
-              {% endif %}
+              <span class="adm-ua-cell" title="{{ v.user_agent }}">{{ v.user_agent[:48] }}{% if v.user_agent|length > 48 %}…{% endif %}</span>
             </td>
           </tr>
           {% endfor %}

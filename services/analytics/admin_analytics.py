@@ -1242,9 +1242,12 @@ def _build_traffic_where(
             clauses.append(
                 "(LOWER(COALESCE(ip, '')) LIKE ? OR LOWER(COALESCE(country, '')) LIKE ? "
                 "OR LOWER(COALESCE(city, '')) LIKE ? OR LOWER(COALESCE(path, '')) LIKE ? "
-                "OR LOWER(COALESCE(user_id, '')) LIKE ?)"
+                "OR LOWER(COALESCE(user_id, '')) LIKE ? "
+                "OR EXISTS (SELECT 1 FROM users u WHERE "
+                "(CAST(u.id AS TEXT) = COALESCE(user_id, '') OR LOWER(u.email) = LOWER(COALESCE(user_id, ''))) "
+                "AND (LOWER(COALESCE(u.full_name, '')) LIKE ? OR LOWER(u.email) LIKE ?)))"
             )
-            params.extend([like_p, like_p, like_p, like_p, like_p])
+            params.extend([like_p, like_p, like_p, like_p, like_p, like_p, like_p])
 
         sg = filters["status"]
         if sg == "2xx":
@@ -1451,9 +1454,49 @@ def get_visitor_traffic_analytics(
             """,
             log_params + (filters["limit"],),
         )
+        log_rows = cur.fetchall()
+        raw_user_ids = {
+            str(r[9] or "").strip()
+            for r in log_rows
+            if str(r[9] or "").strip() not in ("", "anonymous")
+        }
+        user_lookup: dict[str, dict[str, str]] = {}
+        if raw_user_ids:
+            try:
+                num_ids = sorted(uid for uid in raw_user_ids if uid.lstrip("-").isdigit())
+                emails = sorted({uid.lower() for uid in raw_user_ids if not uid.lstrip("-").isdigit()})
+                ors: list[str] = []
+                user_params: list[Any] = []
+                if num_ids:
+                    ors.append(f"CAST(id AS TEXT) IN ({','.join('?' for _ in num_ids)})")
+                    user_params.extend(num_ids)
+                if emails:
+                    ors.append(f"LOWER(email) IN ({','.join('?' for _ in emails)})")
+                    user_params.extend(emails)
+                if ors:
+                    db.execute(cur, f"SELECT id, full_name, email FROM users WHERE {' OR '.join(ors)}", tuple(user_params))
+                    for uid_row in cur.fetchall():
+                        info = {
+                            "name": (uid_row[1] or "").strip(),
+                            "email": (uid_row[2] or "").strip(),
+                        }
+                        user_lookup[str(uid_row[0])] = info
+                        if info["email"]:
+                            user_lookup[info["email"].lower()] = info
+            except Exception:
+                user_lookup = {}
+
         recent_visitors = []
-        for r in cur.fetchall():
+        for r in log_rows:
             dt_str = datetime.fromtimestamp(int(r[0]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            uid = str(r[9] or "").strip() or "anonymous"
+            if uid == "anonymous":
+                user_name, user_email, user_label = "", "", "Guest"
+            else:
+                info = user_lookup.get(uid) or user_lookup.get(uid.lower()) or {}
+                user_name = info.get("name", "")
+                user_email = info.get("email", "")
+                user_label = user_name or user_email or uid
             recent_visitors.append({
                 "ts": int(r[0]),
                 "ts_str": dt_str,
@@ -1465,7 +1508,12 @@ def get_visitor_traffic_analytics(
                 "method": r[6] or "GET",
                 "status_code": int(r[7] or 200),
                 "user_agent": r[8] or "",
-                "user_id": r[9] or "anonymous",
+                "user_id": uid,
+                "user_name": user_name,
+                "user_email": user_email,
+                "user_label": user_label,
+                "user_initial": (user_name or user_email or uid)[:1].upper(),
+                "is_signed_in": uid != "anonymous",
             })
     finally:
         conn.close()

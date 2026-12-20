@@ -291,7 +291,7 @@ def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
     rep = client.get("/admin/reports?period=daily")
     assert rep.status_code == 200
     assert "/static/styles.css?v=107" in rep.text
-    assert "/static/admin-navigation.css?v=22" in rep.text
+    assert "/static/admin-navigation.css?v=23" in rep.text
     assert "adm-report-scroll" in rep.text
 
     for path in ("/admin/coding", "/admin/experiments", "/admin/safety"):
@@ -443,7 +443,7 @@ def test_traffic_filters_refresh_and_filtered_export(monkeypatch, tmp_path):
     assert 'id="trafficRefreshBtn"' in refreshed.text
     assert 'id="trafficAutoRefresh"' in refreshed.text
     assert 'id="trafficLiveRegion"' in refreshed.text
-    assert "/static/admin-navigation.css?v=22" in refreshed.text
+    assert "/static/admin-navigation.css?v=23" in refreshed.text
     soup = BeautifulSoup(refreshed.text, "html.parser")
     log_rows = soup.select("#trafficLiveRegion table.adm-log tbody tr")
     assert len(log_rows) == 1
@@ -592,3 +592,54 @@ def test_traffic_filters_apply_to_kpis_and_top_tables(monkeypatch, tmp_path):
     routes_card = next(card for card in soup.select(".adm-card") if card.find("h2") and card.find("h2").get_text(strip=True) == "Top Visited Routes")
     assert "/resume" in routes_card.get_text(" ", strip=True)
     assert "/pricing" not in routes_card.get_text(" ", strip=True)
+
+
+def test_traffic_log_shows_user_and_has_top_filters(monkeypatch, tmp_path):
+    client = _login_admin(monkeypatch, tmp_path)
+    now = int(time.time())
+    conn = db.get_conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "DELETE FROM visitor_traffic")
+        db.execute(
+            cur,
+            "INSERT INTO users(full_name,email,password_hash,role,plan,created_ts) VALUES (?,?,?,?,?,?)",
+            ("Asha Verma", "asha@example.com", "x", "user", "free", now),
+        )
+        db.execute(cur, "SELECT id FROM users WHERE email=?", ("asha@example.com",))
+        user_id = str(cur.fetchone()[0])
+        rows = [
+            (now, "10.9.0.1", "IN", "KA", "Bengaluru", "/resume", "GET", 200, "Mozilla/5.0 Chrome/120", user_id),
+            (now - 10, "10.9.0.2", "IN", "MH", "Mumbai", "/pricing", "GET", 200, "Mozilla/5.0 Chrome/120", "anonymous"),
+        ]
+        for row in rows:
+            db.execute(
+                cur,
+                "INSERT INTO visitor_traffic(ts,ip,country,region,city,path,method,status_code,user_agent,user_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                row,
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+    res = client.get("/admin/traffic")
+    assert res.status_code == 200
+    assert 'class="adm-log-filters"' in res.text
+    soup = BeautifulSoup(res.text, "html.parser")
+    log = soup.select_one("#trafficLiveRegion table.adm-log")
+    headers = [th.get_text(strip=True) for th in log.select("thead th")]
+    assert headers[:3] == ["Time (UTC)", "User", "Client IP"]
+    rows = log.select("tbody tr")
+    assert len(rows) == 2
+    signed_cell = rows[0].select("td")[1].get_text(" ", strip=True)
+    assert "Asha Verma" in signed_cell
+    assert "asha@example.com" in signed_cell
+    guest_cell = rows[1].select("td")[1].get_text(" ", strip=True)
+    assert "Guest" in guest_cell
+
+    # Searching by the resolved user name filters the log to that user.
+    by_user = client.get("/admin/traffic?q=asha")
+    assert by_user.status_code == 200
+    user_rows = BeautifulSoup(by_user.text, "html.parser").select("#trafficLiveRegion table.adm-log tbody tr")
+    assert len(user_rows) == 1
+    assert "10.9.0.1" in user_rows[0].get_text()
