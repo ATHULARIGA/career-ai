@@ -217,3 +217,16 @@
   .adm-page .adm-period-selector { display: flex; flex-wrap: wrap }
   .adm-page .adm-page-title, .adm-page .adm-section-title { font-size: 19px }
 }
+.adm-global-search .sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .adm-report-controls .adm-period-detail, .adm-global-search kbd { display: none }
+  .adm-global-search input { padding-right: 12px }
+  .adm-report-controls .adm-toolbar { gap: 10px; margin-bottom: 12px }
+  .adm-report-controls .adm-period-selector { width: 100% }
+  .adm-report-controls .adm-period-pill { flex: 1; padding: 10px 4px; font-size: 14px; text-align: center }
+  .adm-report-controls .adm-section-desc { font-size: 13px; margin: 6px 0 0 }
+  .adm-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .adm-dates input { min-width: 0; width: 100%; box-sizing: border-box }
+}

@@ -400,5 +400,6 @@ def test_conversion_matches_unique_reviewers_in_order(monkeypatch, tmp_path):
     finally:
         conn.close()
     data = dashboard_payload([])
+    assert data["linked_reviews"] == 3
     assert data["conversion"] == {"resume_reviews": 2, "interview_started": 1, "interview_completed": 1}
     assert data["conv_rates"] == {"resume_to_interview": 50, "interview_complete_rate": 100}

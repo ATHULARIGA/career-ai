@@ -573,17 +573,18 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
         # Attribute sessions only to identifiable reviewers, in chronological order.
         db.execute(cur, """
             WITH reviews AS (
-                SELECT u.id, lower(u.email) AS email, MIN(e.ts) AS first_review
+                SELECT u.id, lower(u.email) AS email, MIN(e.ts) AS first_review, COUNT(*) AS review_count
                 FROM users u JOIN user_events e ON e.user_id = CAST(u.id AS TEXT)
                 WHERE e.event_type='resume_review_completed'
                 GROUP BY u.id, lower(u.email)
             )
             SELECT COUNT(DISTINCT r.id), COUNT(DISTINCT CASE WHEN i.session_id IS NOT NULL THEN r.id END),
-                   COUNT(DISTINCT CASE WHEN i.finished=1 THEN r.id END)
+                   COUNT(DISTINCT CASE WHEN i.finished=1 THEN r.id END),
+                   (SELECT COALESCE(SUM(review_count), 0) FROM reviews)
             FROM reviews r LEFT JOIN interview_sessions i
               ON lower(i.user_email)=r.email AND i.created_at >= r.first_review
         """)
-        reviewed, started, finished = cur.fetchone()
+        reviewed, started, finished, linked_reviews = cur.fetchone()
         conversion = dict(resume_reviews=reviewed, interview_started=started, interview_completed=finished)
         conv_rates = {
             "resume_to_interview": round(100 * started / reviewed, 1) if reviewed else 0,
@@ -698,6 +699,7 @@ def dashboard_payload(bookings: list[tuple]) -> dict[str, Any]:
             "free": free_users_count,
         },
         "conversion": conversion,
+        "linked_reviews": int(linked_reviews),
         "comparison": comparison,
         "conv_rates": conv_rates,
         "conv_classes": _pct_width_classes(conv_rates),

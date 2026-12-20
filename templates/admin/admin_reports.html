@@ -2,7 +2,7 @@
 {% block admin_content %}
 
 <!-- Header & Controls -->
-<section class="adm-section">
+<section class="adm-section adm-report-controls">
   <div class="adm-toolbar">
     <div>
       <h2 class="adm-section-title">{{ report.title }}</h2>
@@ -11,10 +11,10 @@
 
     <div class="adm-actions">
       <a class="adm-btn" href="/admin/reports/export?period={{ selected_period }}{% if start %}&start={{ start }}&end={{ end }}{% endif %}&format=csv">
-        <span>Export {{ selected_period|capitalize }} CSV</span>
+        <span>Report CSV</span>
       </a>
       <a class="adm-btn" href="/admin/reports/export?period={{ selected_period }}{% if start %}&start={{ start }}&end={{ end }}{% endif %}&format=json">
-        <span>Export {{ selected_period|capitalize }} JSON</span>
+        <span>Report JSON</span>
       </a>
     </div>
   </div>
@@ -23,16 +23,16 @@
   <div class="adm-toolbar">
     <div class="adm-period-selector">
       <a href="/admin/reports?period=daily" class="adm-period-pill {% if selected_period == 'daily' and not start %}active{% endif %}">
-        <span>Daily Report (14 Days)</span>
+        <span>Daily<span class="adm-period-detail"> Report (14 Days)</span></span>
       </a>
       <a href="/admin/reports?period=monthly" class="adm-period-pill {% if selected_period == 'monthly' %}active{% endif %}">
-        <span>Monthly Report (12 Months)</span>
+        <span>Monthly<span class="adm-period-detail"> Report (12 Months)</span></span>
       </a>
       <a href="/admin/reports?period=yearly" class="adm-period-pill {% if selected_period == 'yearly' %}active{% endif %}">
-        <span>Yearly Report (5 Years)</span>
+        <span>Yearly<span class="adm-period-detail"> Report (5 Years)</span></span>
       </a>
     </div>
-    <span class="badge-neutral">Period: {{ selected_period|upper }}</span>
+
   </div>
 
   <form class="adm-dates" method="get" action="/admin/reports">

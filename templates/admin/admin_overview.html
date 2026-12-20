@@ -142,7 +142,7 @@
 
       <div class="adm-stat-item">
         <div class="adm-stat-head">
-          <span class="adm-stat-label">1:1 Mentorship Sessions</span>
+          <span class="adm-stat-label">Mentorship bookings</span>
           <span class="adm-stat-val">{{ admin.tool_share.mentorship }}%</span>
         </div>
         <div class="adm-bar-track">
@@ -160,7 +160,7 @@
   <section class="adm-card adm-card-mb0">
     <div class="adm-card-head"><div>
       <h2>Review to interview</h2>
-      <p>Unique registered accounts with a linked review. Only interviews started after the first review count.</p>
+      <p>{{ admin.linked_reviews }} of {{ admin.kpis.resume_reviews }} reviews linked to registered accounts. Each account counts once. Interviews must start on or after its first review.</p>
     </div></div>
     {% for label, count, base in [
       ('Reviewed a resume', admin.conversion.resume_reviews, none),
