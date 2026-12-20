@@ -75,16 +75,16 @@
     </form>
 
     <div class="adm-filter-group">
-      <a href="/admin/users{% if search_query %}?q={{ search_query }}{% endif %}" class="adm-filter-pill {% if not role_filter %}active{% endif %}">
+      <a href="/admin/users{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="adm-filter-pill {% if not role_filter %}active{% endif %}">
         <span>All Accounts</span>
       </a>
-      <a href="/admin/users?role=admin{% if search_query %}&q={{ search_query }}{% endif %}" class="adm-filter-pill {% if role_filter == 'admin' %}active{% endif %}">
+      <a href="/admin/users?role=admin{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="adm-filter-pill {% if role_filter == 'admin' %}active{% endif %}">
         <span>Admins Only</span>
       </a>
-      <a href="/admin/users?role=mentor{% if search_query %}&q={{ search_query }}{% endif %}" class="adm-filter-pill {% if role_filter == 'mentor' %}active{% endif %}">
+      <a href="/admin/users?role=mentor{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="adm-filter-pill {% if role_filter == 'mentor' %}active{% endif %}">
         <span>Mentors</span>
       </a>
-      <a href="/admin/users?role=user{% if search_query %}&q={{ search_query }}{% endif %}" class="adm-filter-pill {% if role_filter == 'user' %}active{% endif %}">
+      <a href="/admin/users?role=user{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="adm-filter-pill {% if role_filter == 'user' %}active{% endif %}">
         <span>Standard Users</span>
       </a>
     </div>
@@ -131,27 +131,14 @@
           <td>
             {% if (current_user_id and u.id == current_user_id) or (current_email and u.email|lower == current_email|lower) %}
             <span class="adm-badge-self">Active Session (You)</span>
-            {% elif u.role == 'admin' %}
-            <form method="POST" action="/admin/users/{{ u.id }}/role" data-email="{{ u.email }}">
-              <input type="hidden" name="new_role" value="user" />
-              <button
-                type="submit"
-                class="adm-btn-xs adm-btn-xs-danger"
-                onclick="return confirm('Revoke administrator privileges for ' + (this.closest('form').dataset.email || 'this user') + '?')"
-              >
-                <span>Revoke Admin</span>
-              </button>
-            </form>
             {% else %}
-            <form method="POST" action="/admin/users/{{ u.id }}/role" data-email="{{ u.email }}">
-              <input type="hidden" name="new_role" value="admin" />
-              <button
-                type="submit"
-                class="adm-btn-xs adm-btn-xs-primary"
-                onclick="return confirm('Grant administrator privileges to ' + (this.closest('form').dataset.email || 'this user') + '? This user will have access to all admin operations.')"
-              >
-                <span>Make Admin</span>
-              </button>
+            <form method="POST" action="/admin/users/{{ u.id }}/role" data-email="{{ u.email }}" class="adm-flex-row-6">
+              <select name="new_role" class="adm-input adm-input-sm" aria-label="Role for {{ u.email }}">
+                <option value="user" {% if u.role == 'user' %}selected{% endif %}>User</option>
+                <option value="mentor" {% if u.role == 'mentor' %}selected{% endif %}>Mentor</option>
+                <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+              </select>
+              <button type="submit" class="adm-btn-xs adm-btn-xs-primary">Save</button>
             </form>
             {% endif %}
           </td>
@@ -165,6 +152,20 @@
         {% endfor %}
       </tbody>
     </table>
+  </div>
+
+  <div class="adm-flex-row-6" style="margin-top:12px;justify-content:space-between;align-items:center;">
+    <span class="adm-step-desc">Showing {{ ((page - 1) * page_size + 1) if total_users else 0 }}–{{ [page * page_size, total_users]|min }} of {{ total_users }}</span>
+    <div class="adm-flex-row-6">
+      {% set prev_page = page - 1 %}
+      {% set next_page = page + 1 %}
+      {% if page > 1 %}
+      <a class="adm-btn" href="/admin/users?page={{ prev_page }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}">Prev</a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a class="adm-btn" href="/admin/users?page={{ next_page }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if role_filter %}&role={{ role_filter }}{% endif %}">Next</a>
+      {% endif %}
+    </div>
   </div>
 </section>
 
