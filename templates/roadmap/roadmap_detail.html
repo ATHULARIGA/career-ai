@@ -7,7 +7,7 @@
 
 {% block extra_head %}
 
-<!-- Schema.org Structured Data for Google Rich Snippets (Course & FAQ) -->
+<!-- Roadmap article and visible FAQs -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -26,7 +26,7 @@
         "name": "ResuMate",
         "logo": {
           "@type": "ImageObject",
-          "url": "{{ PUBLIC_BASE_URL }}/static/hero-bg.png"
+          "url": "{{ PUBLIC_BASE_URL }}/static/resumate-logo.png"
         }
       },
       "mainEntityOfPage": "{{ self.canonical() }}"
@@ -50,7 +50,7 @@
 }
 </script>
 
-<link rel="stylesheet" href="/static/roadmaps.css?v=3">
+<link rel="stylesheet" href="/static/roadmaps.css?v=4">
 {% endblock %}
 
 {% block content %}
@@ -125,6 +125,12 @@
     <span class="rm-label">{{ icon('folder') }} Portfolio project</span>
     <h2 id="project-title">{{ track.project.title }}</h2>
     <p>{{ track.project.exercise }}</p>
+    {% if track.project.sql %}
+    <h3>Calculate weekly conversion in SQL</h3>
+    <p>Run this example in SQLite or PostgreSQL. Each row represents one device group for one week. Sum the counts before dividing so each session carries equal weight.</p>
+    <pre class="rm-query" tabindex="0" role="region" aria-label="Weekly conversion query"><code>{{ track.project.sql }}</code></pre>
+    <p>A simple average of 20% and 10% gives 15% both weeks. It hides the shift from 80 desktop sessions to 20. For your dashboard, show session counts beside each rate so a reader can trace the change.</p>
+    {% endif %}
     <div class="rm-checks">
       <div>
         <h3>How to verify your project</h3>

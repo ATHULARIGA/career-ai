@@ -259,6 +259,18 @@ ANALYTICS = _track(
     {
         "topic": "SQL and Dashboards",
         "title": "Explain a conversion drop",
+        "sql": """WITH traffic (wk, device, visits, converted) AS (
+  VALUES (1, 'desktop', 80, 16),
+         (1, 'mobile',  20,  2),
+         (2, 'desktop', 20,  4),
+         (2, 'mobile',  80,  8)
+)
+SELECT wk, SUM(visits) AS sessions,
+       100.0 * SUM(converted)
+       / NULLIF(SUM(visits), 0) AS conversion_pct
+FROM traffic
+GROUP BY wk
+ORDER BY wk""",
         "exercise": "In week one, desktop converts 16 of 80 sessions and mobile converts 2 of 20. In week two, desktop converts 4 of 20 and mobile converts 8 of 80. Explain the change without assuming a checkout defect.",
         "checks": [
             "Reconcile both weeks to 100 sessions and calculate overall rates of 18% and 12%.",

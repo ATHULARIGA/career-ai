@@ -86,7 +86,9 @@
         {% endfor %}
       </ul>
       {% for track in tracks %}
-      <p>Try a portfolio project on the <a href="/roadmap/{{ track.slug }}">{{ track.role_name }} roadmap</a>.</p>
+      <p>Try the project on the <a href="/roadmap/{{ track.slug }}">{{ track.role_name }} roadmap</a>.
+        See how to describe it in <a href="/roadmap/{{ track.slug }}/resume-examples">sample resume bullets</a>
+        and practice <a href="/roadmap/{{ track.slug }}/interview-questions">{{ track.role_name }} interview questions</a>.</p>
       {% endfor %}
       <p>Explain your solution aloud and discuss its trade-offs in a <a href="/interview">mock technical interview</a>.</p>
     </section>

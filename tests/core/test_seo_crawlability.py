@@ -109,6 +109,8 @@ def test_practice_content_and_portfolio_projects_link_both_ways():
             assert f'href="{problem_path}"' in roadmap
             guide = client.get(problem_path).text
             assert f'href="{path}"' in guide
+            assert f'href="{path}/resume-examples"' in guide
+            assert f'href="{path}/interview-questions"' in guide
             assert "Worked example and complexity" in guide
 
 
@@ -215,6 +217,9 @@ def test_googlebot_can_crawl_coding_guides_and_editor_but_skips_actions():
     for path in ("/coding/submit", "/coding/api/submit", "/coding/api/run", "/coding/api/ai-review"):
         assert not rules.can_fetch("Googlebot", PUBLIC_BASE_URL + path), path
         assert client.get(path).status_code == 405
+
+    for path in ("/coding/judge-status/", "/coding/judge-status/example"):
+        assert not rules.can_fetch("Googlebot", PUBLIC_BASE_URL + path)
 
     editor = "/coding?problem=fizzbuzz"
     assert rules.can_fetch("Googlebot", PUBLIC_BASE_URL + editor)

@@ -1,6 +1,7 @@
 """Regression checks for public learning content and the guest interview path."""
 
 import json
+import sqlite3
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
@@ -45,6 +46,7 @@ def test_all_role_guides_have_real_examples_links_and_matching_schema():
     assert len(paths) == len(set(paths))
     assert ROLE_GUIDES.keys() == {t["slug"] for t in get_all_tracks()}
     seen_titles, seen_descriptions = set(), set()
+    seen_projects = set()
     reference = client.get("/llms-full.txt").text
     for slug, guide in ROLE_GUIDES.items():
         parent = "/roadmap/" + slug
@@ -62,6 +64,11 @@ def test_all_role_guides_have_real_examples_links_and_matching_schema():
             assert page.select_one('link[rel="canonical"]')["href"] == PUBLIC_BASE_URL + path
             assert page.select_one(f'article a[href="{sibling}"]')
             assert page.select_one(f'article a[href="{parent}#portfolio-project"]')
+            project = page.select_one("article .rm-project").get_text(" ", strip=True)
+            parts = guide["entry" if items == "examples" else "drill"]
+            assert all(part in project for part in parts)
+            assert parts[-1] not in seen_projects
+            seen_projects.add(parts[-1])
             assert len(guide[items]) >= (2 if items == "examples" else 3)
             cards = page.select("article .rm-phase-card")
             assert len(cards) == len(guide[items])
@@ -82,6 +89,19 @@ def test_all_role_guides_have_real_examples_links_and_matching_schema():
             assert article["description"] not in seen_descriptions
             seen_titles.add(page.title.text)
             seen_descriptions.add(article["description"])
+
+
+def test_data_analyst_example_calculates_weighted_rates():
+    page = BeautifulSoup(TestClient(app).get("/roadmap/data-analyst").text, "html.parser")
+    query = page.select_one("#portfolio-project pre code").get_text()
+    connection = sqlite3.connect(":memory:")
+    try:
+        assert connection.execute(query).fetchall() == [(1, 100, 18.0), (2, 100, 12.0)]
+    finally:
+        connection.close()
+    schemas = [json.loads(s.string) for s in page.select('script[type="application/ld+json"]')]
+    article = next(e for s in schemas for e in s.get("@graph", []) if e["@type"] == "TechArticle")
+    assert article["publisher"]["logo"]["url"] == PUBLIC_BASE_URL + "/static/resumate-logo.png"
 
 
 def test_unknown_role_and_section_do_not_create_duplicate_pages():

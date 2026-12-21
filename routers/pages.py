@@ -109,6 +109,7 @@ Disallow: /admin-delete/
 Disallow: /api/
 Disallow: /coding/submit
 Disallow: /coding/api/
+Disallow: /coding/judge-status/
 Disallow: /login
 Disallow: /signup
 Disallow: /account

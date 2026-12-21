@@ -2,6 +2,15 @@
 
 ROLE_GUIDES = {
     "python-developer": {
+        "entry": (
+            "Order API · Python, FastAPI, SQLite",
+            "Built an order service that lets a customer retry a timed-out checkout. Tested two simultaneous requests with the same key and confirmed that both returned the same order ID. A second customer using that key received a separate order.",
+        ),
+        "drill": (
+            "Can you tell a retry from a new order?",
+            "Customer A sends an order for one book with key K, then sends two books with K. Customer B also uses K. How many orders should exist?",
+            "I expect two orders. I would reject the changed quantity for A and keep the original order intact. B has a separate key space. I would verify the quantities and owners in the database because a count of two alone could hide an overwrite.",
+        ),
         "role": "Python Developer",
         "resume": "Write Python developer resume bullets around a FastAPI order endpoint. Show how you tested retries, transaction boundaries and conflicting requests.",
         "focus": "Lead with the problem the client faced. A payment screen can time out even when an order was saved. Describe the API contract you chose and the observable behavior a reviewer can reproduce.",
@@ -38,6 +47,15 @@ ROLE_GUIDES = {
         ],
     },
     "react-frontend-engineer": {
+        "entry": (
+            "Search suggestions · React and TypeScript",
+            "Built a keyboard-operated search box. Wrote a test that selected a suggestion, cleared the input and delivered an older response. Verified that the list stayed closed and focus remained in the field.",
+        ),
+        "drill": (
+            "What breaks when a search term repeats?",
+            "A shopper types a, then ab, then a again. The last request returns first with a new price. The first request finishes next with the old price. Would comparing the response text with the input protect the shopper?",
+            "Both requests match a. I would give each edit a new sequence number and accept only the latest response. My test would resolve the requests in reverse order and check that the new price stays visible after each response.",
+        ),
         "role": "React Frontend Developer",
         "resume": "Turn a React autocomplete project into resume examples about stale responses, keyboard navigation and user-visible behavior. Learn which tests support each claim.",
         "focus": "Pick a specific interaction and explain what the user can do after your change. A search box gives you two distinct stories, keeping the right suggestions visible and making them usable from a keyboard.",
@@ -74,6 +92,15 @@ ROLE_GUIDES = {
         ],
     },
     "data-scientist": {
+        "entry": (
+            "Next-day demand forecast · Python and pandas",
+            "Compared a demand model with a same-weekday forecast on four weeks of unseen sales. Reported mean absolute error by store and flagged stores where the baseline won. Added a test that changes future sales and checks earlier predictions for leakage.",
+        ),
+        "drill": (
+            "Would you release the new forecast?",
+            "On the same day, a small store and a large store have baseline absolute errors of 12 and 8 units. The new model misses by 4 and 12 units respectively. The large store pays three times as much per unit of error. Which forecast wins?",
+            "Mean absolute error falls from 10 to 8 units. With costs of 1 and 3 per unit, the baseline costs 12 + 24 = 36 and the model costs 4 + 36 = 40. I would keep the baseline for now and compare costs over more days before switching.",
+        ),
         "role": "Data Scientist",
         "resume": "Write data scientist resume bullets with an explicit forecasting baseline, a time-based evaluation split and a leakage check. See two worked rewrites.",
         "focus": "Explain what was predicted, how far ahead and what information was available then. A model score on its own leaves the reader guessing whether the experiment resembled the decision.",
@@ -110,6 +137,15 @@ ROLE_GUIDES = {
         ],
     },
     "devops-engineer": {
+        "entry": (
+            "Release recovery drill · Docker and Kubernetes",
+            "Simulated a broken deployment in a local cluster. Traced a failed readiness check to the wrong port, restored the previous image and verified the serving version from a client. Documented the rollback steps and the timestamps needed to repeat the drill.",
+        ),
+        "drill": (
+            "Which timestamp proves recovery?",
+            "A probe fails at 10:00:00. Rollback starts at 10:00:20. An old replica returns HTTP 200 at 10:00:25. The first verified response from a replacement pod arrives at 10:00:50. What duration would you report?",
+            "The drill took 50 seconds from detection to a verified replacement response, including 30 seconds after rollback began. I would keep the pod ID and image digest with the response. The earlier 200 shows that some traffic succeeded, so these timestamps alone cannot establish downtime.",
+        ),
         "role": "DevOps Engineer",
         "resume": "Show deployment safety on a DevOps resume with readiness checks, rollback drills and recovery evidence. See how to describe a local Kubernetes project accurately.",
         "focus": "Make the environment clear before quoting reliability results. A controlled local deployment can demonstrate a good release decision if the failure signal, corrective action and verification are specific.",
@@ -146,6 +182,15 @@ ROLE_GUIDES = {
         ],
     },
     "java-backend-developer": {
+        "entry": (
+            "Cinema reservations · Java, Spring Boot and PostgreSQL",
+            "Built a seat booking endpoint and tested two clients competing for seat B4. Verified one successful reservation and one HTTP 409 response. Confirmed that another screening could still sell B4 and that only committed bookings generated confirmation events.",
+        ),
+        "drill": (
+            "Where should a booking conflict be handled?",
+            "A Spring service calls save and returns a booking. The unique constraint fails when the transaction commits, after the method body has finished. Why did the catch block around save miss the error?",
+            "The database may see the insert only during a flush. I would let the transaction roll back and handle the exception outside the transactional service. I would map the seat constraint to HTTP 409 and test a different constraint violation to ensure it cannot be mistaken for a sold seat.",
+        ),
         "role": "Java Backend Developer",
         "resume": "Describe a Spring Boot booking API on a Java backend resume with examples covering transaction rollback, SQL uniqueness and concurrent integration tests.",
         "focus": "Use a business rule to organize your backend experience. For example, a screening can sell each seat once. Show where you enforced that rule and how a second client sees a conflict.",
@@ -182,6 +227,15 @@ ROLE_GUIDES = {
         ],
     },
     "data-engineer": {
+        "entry": (
+            "Daily sales pipeline · SQL and Python",
+            "Built a daily load that kept sales at 65 after a duplicate delivery and revised the original day to 60 after a correction. Compared event IDs and amounts after a full rebuild to verify that the incremental load produced the same rows.",
+        ),
+        "drill": (
+            "How can a backfill count a sale twice?",
+            "Event A originally contributes 40 to Monday. A correction moves it to Tuesday at 35. Monday also has a sale of 25. A job rebuilds Tuesday only. What will the report show?",
+            "Monday still shows 65 and Tuesday shows 35, giving 100 instead of 60. I would identify both affected dates from the old and new versions, rebuild them from the latest events and publish them together. A check across both dates should find A once, on Tuesday.",
+        ),
         "role": "Data Engineer",
         "resume": "Turn a SQL pipeline into data engineer resume bullets about replay safety, backfills and reconciliation. See the evidence to keep for each example.",
         "focus": "Define the output grain, the source of truth and what happens when the job runs twice. A small example with a repeated file can demonstrate correctness even when you have no production volume to report.",
@@ -218,6 +272,15 @@ ROLE_GUIDES = {
         ],
     },
     "data-analyst": {
+        "entry": (
+            "Checkout conversion analysis · SQL and Excel",
+            "Investigated a simulated checkout decline from 18% to 12%. Reweighted the second week using the first week’s device mix and recovered 18%. Recommended checking campaign traffic before changing the checkout flow.",
+        ),
+        "drill": (
+            "How much of the drop came from mobile?",
+            "In week one, 16 of 80 desktop sessions and 2 of 20 mobile sessions converted. In week two, 4 of 20 desktop sessions and 4 of 80 mobile sessions converted. How would you explain the change?",
+            "The new total is 8%. Holding the original device rates fixed at 20% and 10%, the new mix alone would give 12%. That accounts for six percentage points. The mobile rate fell from 10% to 5% across 80 sessions, accounting for the remaining four points.",
+        ),
         "role": "Data Analyst",
         "resume": "Write data analyst resume bullets that connect SQL and dashboard work to a decision. Use a worked example of a six-point change in conversion.",
         "focus": "A good analysis bullet tells the reader which decision was in question, how the metric was defined and what changed after segmentation. Keep the distinction between a measured result and a recommendation.",

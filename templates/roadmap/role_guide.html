@@ -66,16 +66,22 @@
   </section>
   {% endif %}
   <section class="rm-project">
-    <span class="rm-label">Portfolio exercise</span>
-    <h2>{{ track.project.title }}</h2>
-    <p>{{ track.project.exercise }}</p>
     {% if resume_guide %}
+    {% set project, entry = guide.entry %}
+    <span class="rm-label">Sample project entry</span>
+    <h2>{{ project }}</h2>
+    <p>{{ entry }}</p>
     <p>Applying for your first role? See where to put this project on a <a class="rm-link" href="/resume/for-freshers">resume with no work experience</a>.</p>
     {% else %}
+    {% set question, scenario, answer = guide.drill %}
+    <span class="rm-label">Practice scenario</span>
+    <h2>{{ question }}</h2>
+    <p>{{ scenario }}</p>
+    <p><strong>Sample answer</strong> · {{ answer }}</p>
     <p>For your first interview, rehearse a <a class="rm-link" href="/interview/for-freshers">project introduction and follow-up questions</a>.</p>
     {% endif %}
     <div class="rm-related">
-      <a class="rm-btn" href="{{ path }}#portfolio-project">Check your project</a>
+      <a class="rm-btn" href="{{ path }}#portfolio-project">Try the project</a>
       {% if resume_guide %}
       <a class="rm-btn" href="{{ path }}/interview-questions">Interview questions</a>
       <a class="rm-btn primary" href="/resume">Review your resume</a>
