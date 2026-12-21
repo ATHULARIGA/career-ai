@@ -2,17 +2,200 @@
 
 from .worked_examples import WORKED_EXAMPLES
 
-# Titles for common search phrasings that differ from the exercise names.
-SEARCH_TITLES = {
-    "reorganize-string": "Reorganize String – Check if a Rearrangement Is Possible",
-    "task-scheduler": "Task Scheduler – Task Scheduling Problem with Cooldowns",
-    "house-robber": "House Robber – Dynamic Programming Step by Step",
-    "kth-smallest-in-bst": "Kth Smallest Element in a BST – Inorder Example",
-    "longest-palindromic-substring": "Longest Palindromic Substring – Center Expansion",
-    "two-sum-indices": "Two Sum – Find Both Indices with a Hash Map",
-    "interleaving-string": "Interleaving String – Dynamic Programming Example",
-    "implement-trie-ops": "Implement a Trie – Insert, Search and Prefix Examples",
+# Search copy stays separate from the visible lesson and exercise name.
+SEARCH_SNIPPETS = {
+    "two-sum-indices": (
+        "Two Sum – Hash Map Solution in O(n)",
+        "Find the indices that add up to 9 in [2, 7, 11, 15]. Trace each lookup, see why you check before inserting and test duplicate values.",
+    ),
+    "course-schedule-ii": (
+        "Course Schedule II – Topological Sort with Ties",
+        "Build a valid course order from prerequisite pairs. Trace the smallest available course first and see how a cycle makes the schedule impossible.",
+    ),
+    "valid-parentheses": (
+        "Valid Parentheses – Stack Solution and Dry Run",
+        "Why does ([)] fail even though every bracket has a partner? Trace the expected closing brackets on a stack and test nested and empty inputs.",
+    ),
+    "coin-change-min": (
+        "Coin Change – Minimum Coins with Dynamic Programming",
+        "Solve Coin Change for 6 using coins 1, 3 and 4. See why greedy takes three coins, how dynamic programming finds two and when to return -1.",
+    ),
+    "interleaving-string": (
+        "Interleaving String – A Worked DP Example",
+        "Can ab and ac form acab? Follow both choices when the next letters match and see how a table of prefix lengths avoids a greedy mistake.",
+    ),
+    "find-all-duplicates": (
+        "Find All Duplicates in an Array – Counting Method",
+        "Find the values that appear twice in [4, 2, 4, 1, 2]. Use the input bounds to count occurrences and return duplicate values in ascending order.",
+    ),
+    "reorganize-string": (
+        "Reorganize String – Are Adjacent Repeats Avoidable?",
+        "Compare aab and aaab. Use the highest character count to decide whether a rearrangement without adjacent duplicates is possible.",
+    ),
+    "palindrome-partitioning-count": (
+        "Palindrome Partitioning – Count All Valid Splits",
+        "Count the ways to split aab into palindromes. Trace how each valid prefix changes the remaining choices and check the base case.",
+    ),
+    "task-scheduler": (
+        "Task Scheduler – Minimum CPU Intervals with Cooldown",
+        "Schedule three As and three Bs with a cooldown of two. Trace the idle slots and see why eight intervals are the shortest possible schedule.",
+    ),
+    "diameter-binary-tree": (
+        "Diameter of Binary Tree – Height vs. Longest Path",
+        "Trace the heights of a five-node tree and count the edges in its longest path. See why the best path can miss the root.",
+    ),
+    "partition-equal-subset-sum": (
+        "Partition Equal Subset Sum – A Step-by-Step DP Trace",
+        "Can [1, 2, 3, 6] split into two equal sums? Track which totals are reachable, reject odd totals and avoid using the same element twice.",
+    ),
+    "counting-bits": (
+        "Counting Bits – Find Every Bit Count from 0 to n",
+        "Trace the bit counts from 0 to 5. Reuse the result for a smaller number and account for the last bit instead of counting every bit again.",
+    ),
+    "subarray-sum-equals-k": (
+        "Subarray Sum Equals K – Count with Prefix Sums",
+        "Find both overlapping subarrays that sum to 2 in [1, 1, 1]. Trace the prefix counts and see why the empty prefix starts with one occurrence.",
+    ),
+    "house-robber": (
+        "House Robber – How to Choose Nonadjacent Houses",
+        "Walk through [1, 2, 3, 1] and compare taking or skipping each house. See how two running totals give the maximum amount without adjacent picks.",
+    ),
+    "longest-consecutive-sequence": (
+        "Longest Consecutive Sequence – O(n) Hash Set Method",
+        "Find the run from 1 to 4 in an unsorted array. See how checking for a missing predecessor prevents repeated scans and handles duplicates.",
+    ),
+    "search-2d-matrix": (
+        "Search a 2D Matrix – Binary Search by Row",
+        "Find 11 in a matrix with sorted rows. See which rows can be skipped, how to search a candidate row and what changes if row ranges overlap.",
+    ),
+    "number-of-islands": (
+        "Number of Islands – Flood Fill on a Grid",
+        "Count islands in a three-row grid. Trace the cells reached from each starting point and see why diagonal neighbors stay separate.",
+    ),
+    "longest-palindromic-substring": (
+        "Longest Palindromic Substring – Find Its Length",
+        "Expand around each center in babad. See why bab and aba tie, how to handle even lengths and how to return the longest length.",
+    ),
+    "invert-binary-tree": (
+        "Invert Binary Tree – Trace Each Child Swap",
+        "Mirror a tree rooted at 4 by swapping left and right children at each node. Follow the lower branches and check what happens to missing children.",
+    ),
+    "course-schedule": (
+        "Course Schedule – Detect Cycles in Prerequisites",
+        "Decide if all courses can be completed. Trace a prerequisite chain, remove finished courses and check what remains when a cycle blocks progress.",
+    ),
+    "largest-rectangle-histogram": (
+        "Largest Rectangle in Histogram – Stack Walkthrough",
+        "Trace heights [2, 1, 4, 5, 1] to see how a shorter bar closes rectangles. Work out the width of each popped bar and the largest area.",
+    ),
+    "spiral-matrix": (
+        "Spiral Matrix – Traverse Four Boundaries",
+        "Walk around a 3×3 matrix one edge at a time. Shrink the boundaries and see how to avoid repeating the final row or column.",
+    ),
+    "reverse-bits": (
+        "Reverse Bits – A 32-Bit Shift Example",
+        "Reverse all 32 bits of the unsigned integer 3. Follow the first two shifts and see why the remaining zero bits still affect the answer.",
+    ),
+    "subtree-of-another-tree": (
+        "Subtree of Another Tree – Match Shape and Values",
+        "Check whether a tree rooted at 4 occurs inside a larger tree. Compare both child branches and see why matching the root value alone can fail.",
+    ),
+    "asteroid-collision": (
+        "Asteroid Collision – Stack Rules and Chain Reactions",
+        "Trace [5, 10, -5] and decide which asteroids survive. See when opposing directions cause a collision and when equal sizes destroy both.",
+    ),
+    "kth-smallest-in-bst": (
+        "Kth Smallest Element in a BST – Inorder Traversal",
+        "Find the third smallest value in a binary search tree. Follow the stack down the left branch, count each visit and stop at the kth node.",
+    ),
+    "best-time-buy-sell-stock-ii": (
+        "Best Time to Buy and Sell Stock II – Greedy Solution",
+        "Trace prices [7, 1, 5, 3, 6, 4]. See how collecting the positive changes gives the best profit when multiple transactions are allowed.",
+    ),
+    "longest-increasing-subsequence": (
+        "Longest Increasing Subsequence – Binary Search",
+        "Trace the smallest possible tails for [3, 1, 5, 2, 4]. See when to replace a tail, when to extend the sequence and how to handle equal values.",
+    ),
+    "majority-element": (
+        "Majority Element – Boyer–Moore Voting Example",
+        "Follow the candidate and vote count through [4, 1, 4, 2, 4]. See how unlike values cancel and when the majority guarantee matters.",
+    ),
+    "move-zeroes": (
+        "Move Zeroes – Keep the Original Order in One Scan",
+        "Move the zeroes in [0, 1, 0, 3, 12] to the end. Track where to write the next nonzero value and preserve the order of the remaining numbers.",
+    ),
+    "same-tree": (
+        "Same Tree – Compare Structure and Node Values",
+        "Compare two trees with the same root and a single child on opposite sides. See when a pair of missing nodes matches and when to return false.",
+    ),
+    "contains-duplicate": (
+        "Contains Duplicate – One Pass with a Hash Set",
+        "Find the first repeat in [8, 3, 5, 3]. Trace the seen set, decide when to stop and compare the time and memory cost of the lookup.",
+    ),
+    "ship-packages-within-d-days": (
+        "Ship Packages Within D Days – Capacity Search",
+        "Find the smallest capacity for shipping [3, 2, 2, 4, 1] in two days. Test a proposed load limit and narrow the search without reordering packages.",
+    ),
+    "climbing-stairs": (
+        "Climbing Stairs – Count Ways with Two Running Totals",
+        "Count routes using one or two steps at a time. Follow how the two previous counts combine and why reaching step zero counts as one way.",
+    ),
+    "count-good-nodes-tree": (
+        "Count Good Nodes in a Binary Tree – Path Maximum",
+        "Track the largest value on each path from the root. See why a node tied with the maximum counts and how sibling branches stay independent.",
+    ),
+    "group-anagrams": (
+        "Group Anagrams – Build a Key from Sorted Letters",
+        "Group tea, eat and bat by sorting their letters. Trace how a shared key collects anagrams while keeping unrelated words in a separate group.",
+    ),
+    "merge-intervals": (
+        "Merge Intervals – Sort and Combine Overlapping Ranges",
+        "Trace [8, 10], [2, 6] and [1, 3] after sorting. See when to extend the last range and when a gap starts a new interval.",
+    ),
+    "validate-bst": (
+        "Validate Binary Search Tree – Use Ancestor Bounds",
+        "Why can a child pass a local comparison and still break a BST? Trace the allowed range down each branch and check strict lower and upper bounds.",
+    ),
+    "find-peak-element": (
+        "Find Peak Element – Binary Search on a Slope",
+        "Find a peak in [1, 2, 3, 1]. Compare the middle element with its neighbor to choose a half and see how the search handles an endpoint.",
+    ),
+    "sliding-window-maximum": (
+        "Sliding Window Maximum – Monotonic Deque Example",
+        "Slide a window of two over [4, 1, 3, 2]. Trace which indices expire, which smaller values can be removed and where to read the maximum.",
+    ),
+    "network-delay-time": (
+        "Network Delay Time – Dijkstra’s Algorithm Example",
+        "Compare a direct edge with a faster route through a third node. Trace distance updates and see when an unreachable node makes the answer -1.",
+    ),
+    "min-stack-ops": (
+        "Min Stack – Constant-Time getMin with Push and Pop",
+        "Push 6, 2 and 4, then pop twice. See how storing a minimum with each value restores the previous minimum without scanning the stack.",
+    ),
+    "sum-array": (
+        "Sum of an Array – Trace a Running Total",
+        "Add [7, -2, 0, 4] one value at a time. Check the intermediate totals, handle negative numbers and try your own input in the coding editor.",
+    ),
+    "longest-common-subsequence": (
+        "Longest Common Subsequence – DP Table Walkthrough",
+        "Find ace inside abcde. Trace which characters to match or skip and how the table gives the longest common subsequence length.",
+    ),
+    "lru-cache-ops": (
+        "LRU Cache – Trace get, put and Eviction",
+        "Fill a cache of size two, read key 1 and add a third key. See how the read changes which item gets evicted and how to track recency.",
+    ),
+    "gas-station": (
+        "Gas Station – Find the Starting Index in One Pass",
+        "Track the fuel balance around a circuit. See why a negative balance rules out a range of starts and how total fuel determines feasibility.",
+    ),
+    "reverse-linked-list": (
+        "Reverse Linked List – Trace Three Pointers",
+        "Reverse 1 → 2 → 3 without losing the rest of the list. Follow the previous, current and next pointers and check which node becomes the new head.",
+    ),
 }
+
+SEARCH_TITLES = {key: pair[0] for key, pair in SEARCH_SNIPPETS.items()}
+SEARCH_TITLES["implement-trie-ops"] = "Implement a Trie – Insert, Search and Prefix Examples"
 
 PRACTICE_PATHS = {
     "Array scans": ("move-zeroes", "best-time-buy-sell-stock", "find-peak-element"),

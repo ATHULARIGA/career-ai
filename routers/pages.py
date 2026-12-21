@@ -26,7 +26,7 @@ from routers.billing import (
     ensure_payment_tables,
 )
 from services.analytics.admin_analytics import set_setting, delete_experiment, delete_ab_test
-from services.coding.practice_guides import HINTS, PRACTICE_PATHS, SEARCH_TITLES, STUDY_NEIGHBORS, WALKTHROUGHS
+from services.coding.practice_guides import HINTS, PRACTICE_PATHS, SEARCH_SNIPPETS, SEARCH_TITLES, STUDY_NEIGHBORS, WALKTHROUGHS
 from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
 from services.roadmap.role_guides import ROLE_GUIDES
 
@@ -968,6 +968,7 @@ def coding_page(request: Request, background_tasks: BackgroundTasks, problem: st
             else:
                 extra["judge_job"] = job
 
+    extra["search_snippet"] = SEARCH_SNIPPETS.get(selected_id)
     return templates.TemplateResponse(request=request, name="coding.html", context=coding_context_payload(request, selected_id, **extra))
 
 
@@ -1007,6 +1008,7 @@ def coding_problem_detail(request: Request, problem_id: str):
         context={
             "problem": problem, "related_problems": related, "tracks": tracks,
             "search_title": SEARCH_TITLES.get(problem_id),
+            "search_snippet": SEARCH_SNIPPETS.get(problem_id),
             "hint": HINTS.get(problem_id), "walkthrough": WALKTHROUGHS.get(problem_id),
         },
     )

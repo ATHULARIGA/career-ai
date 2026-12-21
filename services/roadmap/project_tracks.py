@@ -25,7 +25,7 @@ def _track(slug, role, area, duration, tagline, overview, project, lessons, ques
         "project": project,
         "h1_title": f"{role} Roadmap",
         "seo_title": f"{role} Roadmap – {project['topic']} | ResuMate",
-        "meta_desc": tagline,
+        "meta_desc": project.get("meta_desc", tagline),
         "tagline": tagline,
         "overview": overview,
         "est_time": duration,
@@ -257,7 +257,8 @@ ANALYTICS = _track(
     "Learn SQL, spreadsheets and dashboard design by investigating a conversion drop. Check denominators, separate traffic mix from performance and present the decision.",
     "Work backward from the decision to change a checkout flow. Use two weeks for each phase. A spreadsheet calculation should agree with your SQL result before you publish the dashboard. Finish with a short memo that states what the data cannot establish.",
     {
-        "topic": "SQL and Dashboards",
+        "topic": "8-Week SQL and Dashboard Plan",
+        "meta_desc": "Learn SQL, Excel and dashboard design in eight weeks. Run a sample query to explain why conversion fell from 18% to 12% and present your findings.",
         "title": "Explain a conversion drop",
         "sql": """WITH traffic (wk, device, visits, converted) AS (
   VALUES (1, 'desktop', 80, 16),

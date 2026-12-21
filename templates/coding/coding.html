@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
-{% block title %}{{ problem.title }} Coding Editor | ResuMate{% endblock %}
-{% block meta_desc %}{% if problem.custom %}{{ super() }}{% else %}Solve {{ problem.title }} in your browser. Run sample tests, compare outputs and open the practice guide for hints.{% endif %}{% endblock %}
+{% set fizzbuzz = problem.id == "fizzbuzz" %}
+{% block title %}{% if search_snippet %}{{ search_snippet[0] }}{% elif fizzbuzz %}FizzBuzz Coding Practice – Run Your Solution Online{% else %}{{ problem.title }} Coding Editor{% endif %} | ResuMate{% endblock %}
+{% block meta_desc %}{% if search_snippet %}{{ search_snippet[1] }}{% elif fizzbuzz %}Try FizzBuzz in the browser. Run your code against sample tests, compare expected output and check how to handle multiples of both 3 and 5.{% elif problem.custom %}{{ super() }}{% else %}Solve {{ problem.title }} in your browser. Run sample tests, compare outputs and open the practice guide for hints.{% endif %}{% endblock %}
 {% block canonical %}{{ PUBLIC_BASE_URL }}/coding{% if not problem.custom %}/problems/{{ problem.id }}{% endif %}{% endblock %}
 
 {% block extra_head %}

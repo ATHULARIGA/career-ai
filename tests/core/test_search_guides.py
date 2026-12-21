@@ -13,7 +13,7 @@ from core import helpers
 from core.config import PUBLIC_BASE_URL
 from main import app
 from services.coding.coding_platform import DEFAULT_PROBLEMS
-from services.coding.practice_guides import SEARCH_TITLES, WALKTHROUGHS
+from services.coding.practice_guides import SEARCH_SNIPPETS, SEARCH_TITLES, WALKTHROUGHS
 from services.interview import cheatsheet_generator
 from services.roadmap.roadmap_tracks import get_all_tracks
 from services.roadmap.role_guides import ROLE_GUIDES
@@ -35,6 +35,41 @@ def test_search_titles_leave_problem_headings_and_sharing_consistent():
         assert page.title.get_text(strip=True) == title + " | ResuMate"
         assert page.select_one('meta[property="og:title"]')["content"] == page.title.text
         assert page.h1.get_text(strip=True) == names[key]
+
+
+def test_search_snippets_match_canonical_guides_and_editor_variants():
+    client = TestClient(app, follow_redirects=False)
+    for key, (title, description) in SEARCH_SNIPPETS.items():
+        canonical = "/coding/problems/" + key
+        for path in (canonical, f"/coding?problem={key}&language=python"):
+            response = client.get(path)
+            assert response.status_code == 200, path
+            head = BeautifulSoup(response.text, "html.parser").head
+            assert head.select_one('link[rel="canonical"]')["href"] == PUBLIC_BASE_URL + canonical
+            assert head.title.text == title + " | ResuMate"
+            assert head.select_one('meta[name="description"]')["content"] == description
+            assert head.select_one('meta[property="og:description"]')["content"] == description
+            assert head.select_one('meta[name="twitter:title"]')["content"] == head.title.text
+
+
+def test_public_landing_snippets_are_distinct_and_match_sharing_metadata():
+    client = TestClient(app, follow_redirects=False)
+    titles, descriptions = set(), set()
+    paths = ["/", "/resume", "/resume/demo", "/interview", "/terms", "/privacy",
+             "/coding", "/coding/problems", "/book-call"]
+    paths.extend("/roadmap/" + track["slug"] for track in get_all_tracks())
+    for path in paths:
+        response = client.get(path)
+        assert response.status_code == 200, path
+        head = BeautifulSoup(response.text, "html.parser").head
+        title = head.title.text
+        description = head.select_one('meta[name="description"]')["content"]
+        assert title and title not in titles, path
+        assert description and description not in descriptions, path
+        assert head.select_one('meta[property="og:title"]')["content"] == title, path
+        assert head.select_one('meta[property="og:description"]')["content"] == description, path
+        titles.add(title)
+        descriptions.add(description)
 
 
 def test_all_role_guides_have_real_examples_links_and_matching_schema():
