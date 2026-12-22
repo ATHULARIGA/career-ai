@@ -1,0 +1,45 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "How to use the STAR method in a behavioral interview" %}
+{% set crumb = "STAR method" %}
+{% set search_title = "STAR Method Interview Questions – 2 Sample Answers" %}
+{% set summary = "Practice two behavioral interview answers about a mistake and a disagreement. See each STAR step, the evidence behind the result and likely follow-up questions." %}
+{% set tool_name = "Mock interview" %}
+{% set tool_path = "/interview" %}
+{% set intro = "STAR stands for Situation, Task, Action and Result. Explain the problem and your responsibility briefly. Spend most of your answer on the decision you made, then say how you know what happened." %}
+{% set next_step = "Practice a behavioral round" %}
+{% set instructions = "Select Behavioral and answer one question from memory. On the second attempt, explain the choice you almost made and why you ruled it out." %}
+{% set action = "Practice a mock interview" %}
+{% set related_path = "/interview/tell-me-about-yourself" %}
+{% set related_title = "Practice my introduction" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>Tell me about a mistake you made</h2>
+  <p>“I made a reporting error and fixed it” leaves the interviewer guessing about the consequences. Here is a fictional analyst explaining exactly what changed after sending a report.</p>
+  <div class="rm-phase-card" id="mistake">
+    <h3>A conversion rate that looked too good</h3>
+    <p><strong>Situation</strong> · “I sent a weekly summary showing a 15% signup rate. A colleague asked why the dashboard showed 6%.”</p>
+    <p><strong>Task</strong> · “I owned the summary and had to establish which number the team should use before the afternoon planning meeting.”</p>
+    <p><strong>Action</strong> · “I went back to the counts. One channel had 5 signups from 10 visitors and another had 1 from 90. I had used a stale figure in the summary. I replaced it with a formula that divided total signups by total visitors. I sent a correction to everyone who received the original.”</p>
+    <p><strong>Result</strong> · “The planning sheet used 6 signups from 100 visitors. I added a check that compared the summary with the raw counts before the next report went out.”</p>
+    <p><strong>Follow-up</strong> · Would averaging the two channel rates have worked? The smaller channel converted at 50% and the larger at about 1.1%. A simple average gives them equal weight. Use the combined counts for the overall rate.</p>
+  </div>
+  <p>For another worked calculation, try the <a href="/roadmap/data-analyst#portfolio-project">data analyst SQL project</a>.</p>
+</section>
+<section class="rm-overview">
+  <h2>Describe a time you disagreed with a teammate</h2>
+  <div class="rm-phase-card" id="disagreement">
+    <h3>A release that passed the wrong check</h3>
+    <p><strong>Situation</strong> · “During a deployment rehearsal, the health endpoint returned success. My teammate wanted to move on, but I could still see a failed check on the new container.”</p>
+    <p><strong>Task</strong> · “I was responsible for verifying the replacement before we closed the drill.”</p>
+    <p><strong>Action</strong> · “I asked if we could check which version served the request. The response came from the old replica. We traced the failed check to the configured port, corrected it and repeated the rollout together.”</p>
+    <p><strong>Result</strong> · “We verified a response from the replacement and added the version check to our shared release checklist.”</p>
+    <p><strong>Follow-up</strong> · What would have changed your mind? A successful response from the expected version, together with a passing readiness check, would have resolved the concern.</p>
+  </div>
+  <p>Practice the technical follow-up with the <a href="/roadmap/devops-engineer/interview-questions">DevOps rollback questions</a>.</p>
+</section>
+<section class="rm-overview" id="practice">
+  <h2>How do I answer without a measurable result?</h2>
+  <p>Describe a change someone else could verify. A corrected report, a test that now catches the error or a checklist used on the next release can all work. Avoid guessing money saved or downtime prevented.</p>
+  <p>Write down what happened, what you owned, which alternative you considered and what a teammate could confirm. Cover those notes and try the <a href="/interview/for-freshers">practice interview</a>. If the story begins on your resume, compare it with the <a href="/resume/tailor-resume-to-job-description">evidence behind your bullet</a>.</p>
+</section>
+{% endblock %}

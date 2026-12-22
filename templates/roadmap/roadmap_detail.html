@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% block og_type %}article{% endblock %}
 {% block title %}{{ track.seo_title }}{% endblock %}
 {% block meta_desc %}{{ track.meta_desc }}{% endblock %}
 {% block canonical %}{{ PUBLIC_BASE_URL }}/roadmap/{{ track.slug }}{% endblock %}
@@ -14,15 +15,16 @@
   "@graph": [
     {
       "@type": "TechArticle",
+      "@id": {{ (self.canonical() | trim ~ "#article") | tojson }},
       "headline": {{ track.h1_title | tojson }},
       "description": {{ track.meta_desc | tojson }},
       "author": {
-        "@type": "Organization",
+        "@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization",
         "name": "ResuMate",
         "url": "{{ PUBLIC_BASE_URL }}/"
       },
       "publisher": {
-        "@type": "Organization",
+        "@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization",
         "name": "ResuMate",
         "logo": {
           "@type": "ImageObject",

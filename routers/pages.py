@@ -149,6 +149,10 @@ def sitemap_xml():
         ("/resume/demo", "weekly", "0.9"),
         ("/resume/for-freshers", "monthly", "0.8"),
         ("/interview/for-freshers", "monthly", "0.8"),
+        ("/resume/ats-resume-format", "monthly", "0.8"),
+        ("/resume/tailor-resume-to-job-description", "monthly", "0.8"),
+        ("/interview/tell-me-about-yourself", "monthly", "0.8"),
+        ("/interview/star-method", "monthly", "0.8"),
         ("/roadmap", "weekly", "0.9"),
         ("/career-map", "weekly", "0.8"),
         ("/interview", "weekly", "0.8"),
@@ -198,6 +202,16 @@ def html_sitemap(request: Request):
         request=request, name="sitemap.html",
         context={"request": request, "problems": CURATED_CODING_PROBLEMS.values(), "tracks": get_all_tracks()},
     )
+
+
+@router.api_route("/interview/tell-me-about-yourself", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def interview_intro_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="interview_intro.html", context={"request": request})
+
+
+@router.api_route("/interview/star-method", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def interview_star_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="interview_star.html", context={"request": request})
 
 
 @router.api_route("/interview/for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -354,6 +368,12 @@ def llms_full_txt():
 ## First job guides
 - [ATS resume for freshers]({base}/resume/for-freshers) — Compare project bullets with a job description.
 - [Mock interview for freshers]({base}/interview/for-freshers) — Practice five questions with sample answers and follow-ups.
+
+## Application and interview guides
+- [ATS resume format and checklist]({base}/resume/ats-resume-format) — Check the reading order of a one-page resume with a worked example.
+- [Tailoring a resume to a job description]({base}/resume/tailor-resume-to-job-description) — Compare two applications built from the same project.
+- [Tell me about yourself]({base}/interview/tell-me-about-yourself) — Prepare an introduction for a first job or a career change.
+- [STAR interview answers]({base}/interview/star-method) — Turn a project setback into a behavioral answer and practice follow-ups.
 
 ## Career Roadmap Tracks
 {track_lines}

@@ -5,6 +5,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  {% if request.url.path == "/" %}
+  {# Latin variable font used by all five Plus Jakarta Sans weights in the hero. #}
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yygg_vb.woff2">
+  {% endif %}
+  <link rel="preload" as="style" href="/static/styles.css?v=107">
   <title>{% block title %}ResuMate | AI Resume Optimizer, Mock Interviews & Career Roadmap{% endblock %}</title>
   <meta name="description" content="{% block meta_desc %}AI-powered career suite for ATS resume optimization, realistic mock interviews, system design prep, coding practice, and personalized career roadmaps.{% endblock %}">
   <meta name="application-name" content="ResuMate">
@@ -13,7 +21,7 @@
   <link rel="canonical" href="{% block canonical %}{{ PUBLIC_BASE_URL }}{{ request.url.path.rstrip('/') or '/' }}{% endblock %}">
   <link rel="sitemap" type="application/xml" href="{{ PUBLIC_BASE_URL }}/sitemap.xml">
   
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
   <meta property="og:locale" content="en_IN">
   <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
   <meta property="og:description" content="{% block og_desc %}{{ self.meta_desc() }}{% endblock %}">
@@ -86,7 +94,11 @@
         "name": {{ self.title() | striptags | trim | tojson }},
         "description": {{ self.meta_desc() | striptags | trim | tojson }},
         "isPartOf": {"@id": "{{ PUBLIC_BASE_URL }}/#website"},
+        {% if self.og_type() | trim == "article" %}
+        "mainEntity": {"@id": {{ (self.canonical() | trim ~ '#article') | tojson }}},
+        {% else %}
         "about": {"@id": "{{ PUBLIC_BASE_URL }}/#application"},
+        {% endif %}
         "inLanguage": "en-IN"
       }
     ]
@@ -130,21 +142,19 @@
   </script>
   {% endif %}
   {% block extra_schema %}{% endblock %}
+  {# The signup conversion uses the tracker inline before deferred scripts run. #}
+  {% set defer_tracking = request.url.path in ('/resume', '/interview', '/roadmap', '/coding/problems')
+      or (request.url.path == '/' and request.query_params.get('auth') != 'signup') %}
   {% if google_analytics_id %}
   {% if google_analytics_id.startswith('GTM-') %}
-  <script async src="https://www.googletagmanager.com/gtm.js?id={{ google_analytics_id }}"></script>
+  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtm.js?id={{ google_analytics_id }}"></script>
   {% else %}
-  <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
+  <script async fetchpriority="low" src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
   {% endif %}
-  <script src="/static/gtag-init.js?v=1" data-ga-id="{{ google_analytics_id }}"></script>
+  <script{% if defer_tracking %} defer{% endif %} src="/static/gtag-init.js?v=1" data-ga-id="{{ google_analytics_id }}"></script>
   {% else %}
-  <script src="/static/gtag-init.js?v=1"></script>
+  <script{% if defer_tracking %} defer{% endif %} src="/static/gtag-init.js?v=1"></script>
   {% endif %}
-  <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-  <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=107">
   <link rel="stylesheet" href="/theme-tokens.css?domain=animejs.com">

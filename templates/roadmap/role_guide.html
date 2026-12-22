@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ search_title }} | ResuMate{% endblock %}
 {% block meta_desc %}{{ description }}{% endblock %}
+{% block og_type %}article{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="/static/roadmaps.css?v=3">
 {% endblock %}
@@ -9,11 +10,13 @@
 {{ {
   "@context": "https://schema.org",
   "@type": "TechArticle",
+  "@id": (self.canonical() | trim) ~ "#article",
+  "publisher": {"@id": PUBLIC_BASE_URL ~ "/#organization"},
   "headline": heading,
   "description": description,
   "mainEntityOfPage": self.canonical() | trim,
   "isPartOf": PUBLIC_BASE_URL ~ "/roadmap/" ~ track.slug,
-  "author": {"@type": "Organization", "name": "ResuMate", "url": PUBLIC_BASE_URL ~ "/"},
+  "author": {"@type": "Organization", "@id": PUBLIC_BASE_URL ~ "/#organization", "name": "ResuMate", "url": PUBLIC_BASE_URL ~ "/"},
   "inLanguage": "en"
 } | tojson }}
 </script>
@@ -71,14 +74,14 @@
     <span class="rm-label">Sample project entry</span>
     <h2>{{ project }}</h2>
     <p>{{ entry }}</p>
-    <p>Applying for your first role? See where to put this project on a <a class="rm-link" href="/resume/for-freshers">resume with no work experience</a>.</p>
+    <p>Applying for your first role? See <a class="rm-link" href="/resume/ats-resume-format">where to put this project</a> on a <a class="rm-link" href="/resume/for-freshers">resume with no work experience</a>.</p>
     {% else %}
     {% set question, scenario, answer = guide.drill %}
     <span class="rm-label">Practice scenario</span>
     <h2>{{ question }}</h2>
     <p>{{ scenario }}</p>
     <p><strong>Sample answer</strong> · {{ answer }}</p>
-    <p>For your first interview, rehearse a <a class="rm-link" href="/interview/for-freshers">project introduction and follow-up questions</a>.</p>
+    <p>For your first interview, rehearse a <a class="rm-link" href="/interview/tell-me-about-yourself">project introduction</a> and <a class="rm-link" href="/interview/for-freshers">follow-up questions</a>.</p>
     {% endif %}
     <div class="rm-related">
       <a class="rm-btn" href="{{ path }}#portfolio-project">Try the project</a>

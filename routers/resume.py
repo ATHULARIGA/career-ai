@@ -1034,6 +1034,16 @@ def view_dashboard_demo(request: Request):
     }, headers={"Cache-Control": "public, s-maxage=60, stale-while-revalidate=300"} if not request.session.get("user_email") else None)
 
 
+@router.api_route("/resume/ats-resume-format", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def ats_format_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="ats_format.html", context={"request": request})
+
+
+@router.api_route("/resume/tailor-resume-to-job-description", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def tailor_resume_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="tailor_resume.html", context={"request": request})
+
+
 @router.api_route("/resume/for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def fresher_resume_guide(request: Request):
     return templates.TemplateResponse(request=request, name="resume_freshers.html", context={"request": request})

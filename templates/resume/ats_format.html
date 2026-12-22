@@ -1,0 +1,47 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "ATS-friendly resume format with a one-page example" %}
+{% set crumb = "ATS resume format" %}
+{% set search_title = "ATS Resume Format – One-Page Example and Checklist" %}
+{% set summary = "See a one-page resume layout, compare the text before and after PDF export, and fix misplaced dates, missing contact details and scrambled project bullets." %}
+{% set tool_name = "Resume review" %}
+{% set tool_path = "/resume" %}
+{% set intro = "Use one column, put contact details in the main document and give each job or project its own heading and dates. Then check the text that survives the export. A polished PDF can still put the right date beside the wrong role." %}
+{% set next_step = "Check the finished file" %}
+{% set instructions = "Review the same file you plan to send. Compare the extracted text with the original before acting on any missing skills." %}
+{% set action = "Check my resume" %}
+{% set related_path = "/resume/tailor-resume-to-job-description" %}
+{% set related_title = "Match a job description" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>What belongs on the first page?</h2>
+  <p>Here is a fictional graduate applying for a backend job. The strongest evidence is a team project, so it comes before an unrelated part-time role. If your latest job already demonstrates the skill the employer needs, lead with experience instead.</p>
+  <div class="rm-phase-card" id="sample">
+    <h3>Sam Lee</h3>
+    <p>sam@example.com · Pune · github.com/your-username</p>
+    <p><strong>Skills</strong><br>Python, FastAPI, SQLite, pytest</p>
+    <p><strong>Projects</strong><br>Campus equipment booking API · January–April 2026</p>
+    <p>• Built a FastAPI route to reserve a camera by equipment ID and date. Returned a conflict when a second student requested the same slot.</p>
+    <p>• Wrote a pytest case with two simultaneous requests. Checked that the database contained a single booking and that the other student could still book the next day.</p>
+    <p><strong>Experience</strong><br>Library assistant · Campus library · August–December 2025</p>
+    <p>• Compared the returns log with the shelf inventory and flagged missing loan records for the librarian.</p>
+    <p><strong>Education</strong><br>BSc in Computer Science · Example College · 2026</p>
+  </div>
+  <p>Replace the placeholder details. Include a repository only if a reviewer can open it and find the work you describe. For a different discipline, see a <a href="/resume/for-freshers">first resume built around an analyst project</a>.</p>
+</section>
+<section class="rm-overview">
+  <h2>Check what happens when the layout disappears</h2>
+  <p>Open the exported file, select all the text, copy it into a plain text editor and read down the page. Try finding your email, the most important skill and each date range. This quick test catches some export problems. Different hiring systems may read the file differently.</p>
+  <div class="rm-phase-card" id="reading-order">
+    <h3>Can you match both dates to the right work?</h3>
+    <p><strong>Problem</strong> · Campus equipment booking API → Library assistant → January–April 2026 → August–December 2025</p>
+    <p><strong>Repair</strong> · Move each date from its floating text box into the paragraph with the corresponding role. Export again.</p>
+    <p><strong>Expected text</strong> · Campus equipment booking API → January–April 2026 → project bullets → Library assistant → August–December 2025</p>
+  </div>
+  <p>If the text is empty, go back to the editable document and export selectable text. If only your email is missing, replace the contact icon or header with the address in the document body.</p>
+</section>
+<section class="rm-overview">
+  <h2>PDF or Word, and how long?</h2>
+  <p>Follow the file instructions in the posting. If both formats are accepted, compare their previews in the application portal. Check any fields the portal fills automatically and correct errors before submitting.</p>
+  <p>For a short first resume, cut repeated duties before shrinking the font. Use a second page when relevant work would otherwise disappear. Review the <a href="/resume/demo">sample resume report</a> to see how formatting and job match are assessed separately.</p>
+</section>
+{% endblock %}

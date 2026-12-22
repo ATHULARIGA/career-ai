@@ -44,6 +44,15 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
         schemas = _schemas(page.text)
         entities = [entry for schema in schemas for entry in schema.get("@graph", [])]
         assert any(e.get("@type") == "WebPage" and e["url"] == loc.text for e in entities), path
+        articles = [e for e in schemas + entities if e.get("@type") in ("Article", "TechArticle")]
+        if articles:
+            assert len(articles) == 1, path
+            article = articles[0]
+            webpage = next(e for e in entities if e["@type"] == "WebPage")
+            assert webpage["mainEntity"]["@id"] == article["@id"] == loc.text + "#article", path
+            assert article["publisher"]["@id"] == PUBLIC_BASE_URL + "/#organization"
+            assert article["mainEntityOfPage"] == loc.text
+            assert 'property="og:type" content="article"' in page.text
         if path.startswith("/coding/problems/"):
             assert "Show a hint" in page.text, path
             assert 'href="/interview"' in page.text, path

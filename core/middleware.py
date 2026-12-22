@@ -234,7 +234,10 @@ class RequestGuardMiddleware(BaseHTTPMiddleware):
         ip = get_client_ip(request)
 
         if _is_rate_limited_ip(ip, time.time()):
-            return PlainTextResponse("Too Many Requests", status_code=429, headers={"X-Request-ID": req_id})
+            return PlainTextResponse(
+                "Too Many Requests", status_code=429,
+                headers={"X-Request-ID": req_id, "Retry-After": "60", "Cache-Control": "no-store"},
+            )
 
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
             csrf_exempt = path.startswith("/healthz") or path.rstrip("/") == "/billing/razorpay/webhook"

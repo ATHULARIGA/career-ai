@@ -1,0 +1,44 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "How to answer “Tell me about yourself”" %}
+{% set crumb = "Interview introduction" %}
+{% set search_title = "Tell Me About Yourself – 3 Sample Interview Answers" %}
+{% set summary = "Prepare a short interview introduction with examples for a fresher, an experienced developer and a career changer. Practice a different follow-up for each." %}
+{% set tool_name = "Mock interview" %}
+{% set tool_path = "/interview" %}
+{% set intro = "Start with the work you want to do, give one example that shows you can do it and finish with a reason this job interests you. Try a 45-second first take. Leave room for the interviewer to ask about the example." %}
+{% set next_step = "Practice without reading" %}
+{% set instructions = "Keep three words in front of you as reminders. Give the introduction, answer one follow-up and try again with fewer notes." %}
+{% set action = "Start a mock interview" %}
+{% set related_path = "/interview/star-method" %}
+{% set related_title = "Build a STAR answer" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>Three ways to introduce yourself</h2>
+  <p>These fictional candidates chose one detail that an interviewer could explore. Substitute your own experience and a responsibility you found in the job posting.</p>
+  <div class="rm-phase-card" id="fresher">
+    <span class="rm-label">First job · Frontend developer</span>
+    <h3>What can I say without an internship?</h3>
+    <p>“I’m a computer science graduate who likes working on the small details of search interfaces. For our college library project, I built a React search box. If I typed quickly, an older response sometimes replaced the right results. I wrote a test that delivered the responses in reverse order and fixed the component so it kept the latest suggestions. I’d like to work on the product search features in this role.”</p>
+    <p><strong>Follow-up</strong> · How would you test a search term that someone types, deletes and types again?</p>
+    <p>Rehearse the <a href="/roadmap/react-frontend-engineer/interview-questions">React autocomplete scenario</a> or try <a href="/interview/for-freshers">five first-job interview questions</a>.</p>
+  </div>
+  <div class="rm-phase-card" id="experienced">
+    <span class="rm-label">Experienced hire · Backend developer</span>
+    <h3>How much of my work history should I cover?</h3>
+    <p>“I build order APIs in Python. My recent work focused on checkout retries. Support had found duplicate orders after mobile timeouts, so I worked with the app team to agree on a request key. I implemented the database check and wrote a test for simultaneous submissions. Your team is moving order processing into a separate service, and I’d like to help define what clients can safely retry.”</p>
+    <p><strong>Follow-up</strong> · What should happen if the customer changes the quantity and reuses the key?</p>
+    <p>Compare your reasoning with the <a href="/roadmap/python-developer/interview-questions">Python API interview examples</a>.</p>
+  </div>
+  <div class="rm-phase-card" id="career-change">
+    <span class="rm-label">Career change · Support to analytics</span>
+    <h3>How do I connect my previous job to this one?</h3>
+    <p>“I spent three years in customer support. I became interested in analytics when our weekly report showed a jump in complaints. I checked the tickets and found that reopened cases were counted again. I learnt enough SQL to separate new issues from repeat contacts and showed the team both counts. I’m applying because this role works directly with support managers on service quality.”</p>
+    <p><strong>Follow-up</strong> · What information would you need to decide whether service actually got worse?</p>
+  </div>
+</section>
+<section class="rm-overview">
+  <h2>Cut the sentence anyone could say</h2>
+  <p>Record your answer once. Replace “I am a motivated problem solver” with the moment you noticed the wrong result. If your answer runs long, remove the list of tools and keep the one that changed your decision.</p>
+  <p>Ask a listener to name the job you want and the example they remember. If they can recall only your previous title, use the <a href="/resume/tailor-resume-to-job-description#worksheet">job match worksheet</a> to choose a more relevant story.</p>
+</section>
+{% endblock %}

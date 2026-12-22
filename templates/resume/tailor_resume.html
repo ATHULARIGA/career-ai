@@ -1,0 +1,47 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "How to tailor a resume to a job description" %}
+{% set crumb = "Tailoring a resume" %}
+{% set search_title = "Tailor Your Resume to a Job Description – 2 Examples" %}
+{% set summary = "Compare two job descriptions and two resume rewrites from one project. Use a simple evidence check to decide which keywords to include and which to leave out." %}
+{% set tool_name = "Resume review" %}
+{% set tool_path = "/resume" %}
+{% set intro = "Underline the work the employer wants done. For each requirement, find something you did, a decision you made and a result you can demonstrate. Lead with the strongest match. If a keyword has no example behind it, leave it out." %}
+{% set next_step = "Compare your version with the posting" %}
+{% set instructions = "Paste the target job description into the resume checker. For every suggested term, locate the work that supports it before making an edit." %}
+{% set action = "Review my resume" %}
+{% set related_path = "/interview/tell-me-about-yourself" %}
+{% set related_title = "Practice my introduction" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>Start with one project and two openings</h2>
+  <p>In this fictional project, you imported a store’s returns file with Python, wrote a SQL query and built a weekly Excel report. The file contained 50 rows. Two rows repeated earlier return IDs with identical details. The warehouse team confirmed that the 48 distinct IDs represented 48 returns.</p>
+  <p>Your original bullet reads “Worked on returns data using Python, SQL and Excel.” It lists the tools, but a hiring manager still has to guess which part you could do for their team.</p>
+  <div class="rm-phase-card" id="analyst">
+    <span class="rm-label">Opening A · Data analyst</span>
+    <h3>“Explain changes in return volume and maintain weekly Excel reports.”</h3>
+    <p><strong>Lead bullet</strong> · Reconciled 50 source rows with 48 confirmed returns in SQL and documented two duplicate records in the weekly Excel report for the warehouse team.</p>
+    <p><strong>Why this version works</strong> · It answers the team’s question about the count. Keep the workbook and your query so you can show where the difference came from.</p>
+    <p>Compare <a href="/roadmap/data-analyst/resume-examples">data analyst bullets about reporting decisions</a>.</p>
+  </div>
+  <div class="rm-phase-card" id="engineer">
+    <span class="rm-label">Opening B · Data engineer</span>
+    <h3>“Build repeatable imports in Python and SQL. Airflow experience preferred.”</h3>
+    <p>Before claiming the import is repeatable, run the same file twice. Check the stored IDs and amounts after each run. In this example the second run produced the same 48 records.</p>
+    <p><strong>Lead bullet</strong> · Built a Python import keyed by return ID and verified in SQL that reloading the same file preserved all 48 returns and their original amounts.</p>
+    <p>Leave Airflow out if you ran the script by hand. For a harder case, see how a <a href="/roadmap/data-engineer/resume-examples">SQL pipeline handles late corrections</a>.</p>
+  </div>
+</section>
+<section class="rm-overview" id="worksheet">
+  <h2>A reusable job match worksheet</h2>
+  <p>Copy these four prompts into your notes for each essential requirement. Try filling them out before opening your resume.</p>
+  <div class="rm-phase-card">
+    <h3>Requirement → evidence → check → wording</h3>
+    <p><strong>Requirement</strong> · What task will I be expected to complete?</p>
+    <p><strong>Evidence</strong> · Which part did I own, and what could I show someone?</p>
+    <p><strong>Check</strong> · What could have gone wrong? How did I verify the result?</p>
+    <p><strong>Wording</strong> · I used ___ to do ___ and checked it by ___.</p>
+  </div>
+  <p>If the same number appears in two versions, it should mean the same thing. The two duplicate rows explain a counting difference. They give you no basis for claiming a reduction in customer returns.</p>
+  <p>Read the strongest bullet aloud. Prepare for a follow-up using the <a href="/interview/star-method">STAR answer examples</a>, then check your <a href="/resume/ats-resume-format">exported resume format</a>.</p>
+</section>
+{% endblock %}

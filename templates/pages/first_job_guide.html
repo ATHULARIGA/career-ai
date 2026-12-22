@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% block title %}{{ search_title }} | ResuMate{% endblock %}
 {% block meta_desc %}{{ summary }}{% endblock %}
+{% block og_type %}article{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="/static/roadmaps.css?v=3">
 <style>
@@ -17,6 +18,9 @@
 {{ {
   "@context": "https://schema.org",
   "@type": "Article",
+  "@id": (self.canonical() | trim) ~ "#article",
+  "isPartOf": {"@id": PUBLIC_BASE_URL ~ "/#website"},
+  "publisher": {"@id": PUBLIC_BASE_URL ~ "/#organization"},
   "headline": heading,
   "description": summary,
   "mainEntityOfPage": self.canonical() | trim,
@@ -31,7 +35,7 @@
   <nav class="rm-breadcrumb" aria-label="Breadcrumb">
     <a href="/">Home</a> {{ icon('next', 14) }}
     <a href="{{ tool_path }}">{{ tool_name }}</a> {{ icon('next', 14) }}
-    <span aria-current="page">For freshers</span>
+    <span aria-current="page">{{ crumb | default("For freshers") }}</span>
   </nav>
   <header class="rm-heading">
     <h1>{{ heading }}</h1>
