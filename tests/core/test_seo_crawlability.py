@@ -5,6 +5,7 @@ import re
 import struct
 import xml.etree.ElementTree as ET
 from html import unescape
+from pathlib import Path
 from urllib.robotparser import RobotFileParser
 
 from bs4 import BeautifulSoup
@@ -44,6 +45,7 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
         schemas = _schemas(page.text)
         entities = [entry for schema in schemas for entry in schema.get("@graph", [])]
         assert any(e.get("@type") == "WebPage" and e["url"] == loc.text for e in entities), path
+        html = BeautifulSoup(page.text, "html.parser")
         articles = [e for e in schemas + entities if e.get("@type") in ("Article", "TechArticle")]
         if articles:
             assert len(articles) == 1, path
@@ -52,13 +54,22 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
             assert webpage["mainEntity"]["@id"] == article["@id"] == loc.text + "#article", path
             assert article["publisher"]["@id"] == PUBLIC_BASE_URL + "/#organization"
             assert article["mainEntityOfPage"] == loc.text
+            profile = PUBLIC_BASE_URL + "/editorial"
+            assert article["author"] == {
+                "@type": "Organization", "@id": PUBLIC_BASE_URL + "/#organization",
+                "name": "ResuMate", "url": profile,
+            }, path
+            assert f'<link rel="author" href="{profile}">' in page.text, path
+            assert '<meta name="author" content="ResuMate">' in page.text, path
+            credit = html.select_one('footer .app-footer-copy a[rel="author"]')
+            assert credit and credit["href"] == "/editorial" and credit.text == "ResuMate", path
+            assert credit.parent.get_text(strip=True, separator=" ") == "© 2026 ResuMate"
             assert 'property="og:type" content="article"' in page.text
         if path.startswith("/coding/problems/"):
             assert "Show a hint" in page.text, path
             assert 'href="/interview"' in page.text, path
             assert "hidden_tests" not in page.text, path
             guide_id = path.rsplit("/", 1)[-1]
-            html = BeautifulSoup(page.text, "html.parser")
             description = html.select_one('meta[name="description"]')["content"].strip()
             assert description and not description.endswith(("…", "...")), path
             assert description not in guide_descriptions, path
@@ -207,12 +218,54 @@ def test_robots_txt_allows_ai_crawlers_and_blocks_private_paths():
     assert res.status_code == 200
     body = res.text
     for bot in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot", "Google-Extended"):
-        assert bot in body
-    assert "Disallow: /admin-login" in body
-    assert "Disallow: /login" in body
-    assert "Disallow: /account" in body
-    assert "Allow: /admin-login" not in body
-    assert "Sitemap: http" in body
+        assert f"User-agent: {bot}" in body
+    rules = RobotFileParser()
+    rules.parse(body.splitlines())
+    assert rules.site_maps() == [PUBLIC_BASE_URL + "/sitemap.xml"]
+    sitemap = ET.fromstring(client.get("/sitemap.xml").content)
+    paths = [loc.text for loc in sitemap.findall(".//{*}loc")]
+    assert PUBLIC_BASE_URL + "/editorial" in paths
+    for bot in ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot",
+                "Google-Extended", "Googlebot", "Bingbot", "UnknownCrawler"):
+        for url in paths:
+            assert rules.can_fetch(bot, url), (bot, url)
+        for path in ("/admin", "/admin/users", "/admin-login", "/api/private", "/login",
+                     "/signup", "/account", "/forgot-password", "/reset-password",
+                     "/coding/submit", "/coding/api/run", "/coding/judge-status/123"):
+            assert not rules.can_fetch(bot, PUBLIC_BASE_URL + path), (bot, path)
+
+
+def test_public_author_profile_describes_the_publisher_and_accepts_corrections():
+    client = TestClient(app, follow_redirects=False)
+    assert client.head("/editorial").status_code == 200
+    page = client.get("/editorial")
+    assert page.status_code == 200
+    html = BeautifulSoup(page.text, "html.parser")
+    assert "ResuMate" in html.select_one("main h1").text
+    assert html.select_one('main a[href="/feedback"]')
+    entities = _schemas(page.text)[0]["@graph"]
+    webpage = next(e for e in entities if e["@type"] == "WebPage")
+    assert webpage["about"]["@id"] == PUBLIC_BASE_URL + "/#organization"
+    assert not html.select('link[rel="author"], a[rel="author"]')
+
+
+def test_webp_mime_type_with_missing_system_mapping(monkeypatch):
+    import mimetypes
+
+    # Reproduce the minimal production environment on developer machines.
+    monkeypatch.setattr(mimetypes, "guess_type", lambda *args, **kwargs: (None, None))
+    client = TestClient(app)
+    path = "/static/hero-bg.webp"
+    image = client.get(path)
+    assert image.content[:4] == b"RIFF" and image.content[8:12] == b"WEBP"
+    for response in (image, client.head(path)):
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/webp"
+        assert "immutable" in response.headers["cache-control"]
+    assert client.get("/static/missing.webp").status_code == 404
+    config = json.loads((Path(__file__).parents[2] / "vercel.json").read_text())
+    assert any(rule["source"] == path and {"key": "Content-Type", "value": "image/webp"} in rule["headers"]
+               for rule in config["headers"])
 
 
 def test_googlebot_can_crawl_coding_guides_and_editor_but_skips_actions():

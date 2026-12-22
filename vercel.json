@@ -1,6 +1,15 @@
 {
   "headers": [
     {
+      "source": "/static/hero-bg.webp",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "image/webp"
+        }
+      ]
+    },
+    {
       "source": "/static/(.*)",
       "headers": [
         {

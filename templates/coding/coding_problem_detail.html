@@ -12,7 +12,7 @@
   "headline": {{ problem.title | tojson }},
   "description": {{ summary | tojson }},
   "keywords": {{ problem.tags | join(', ') | tojson }},
-  "author": {"@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization", "name": "ResuMate", "url": "{{ PUBLIC_BASE_URL }}/"},
+  "author": {{ guide_author | tojson }},
   "publisher": {"@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization", "name": "ResuMate"},
   "mainEntityOfPage": {{ self.canonical() | tojson }}
 }

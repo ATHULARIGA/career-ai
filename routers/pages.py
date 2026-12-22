@@ -101,7 +101,14 @@ def healthz():
 
 @router.api_route("/robots.txt", methods=["GET", "HEAD"], response_class=PlainTextResponse)
 def robots_txt():
-    content = f"""User-agent: *
+    # Keep named crawlers in the same group so they receive every exclusion.
+    content = f"""User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: *
 Disallow: /admin/
 Disallow: /admin
 Disallow: /admin-login
@@ -115,24 +122,6 @@ Disallow: /signup
 Disallow: /account
 Disallow: /forgot-password
 Disallow: /reset-password
-Allow: /
-
-User-agent: GPTBot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
 Allow: /
 
 Sitemap: {PUBLIC_BASE_URL}/sitemap.xml
@@ -159,6 +148,7 @@ def sitemap_xml():
         ("/coding/problems", "weekly", "0.8"),
         ("/book-call", "weekly", "0.8"),
         ("/feedback", "monthly", "0.5"),
+        ("/editorial", "monthly", "0.5"),
         ("/privacy", "monthly", "0.3"),
         ("/terms", "monthly", "0.3"),
         ("/sitemap", "weekly", "0.5"),
@@ -452,6 +442,11 @@ def readyz():
         return {"status": "ready"}
     except Exception as e:
         return JSONResponse({"status": "not_ready", "error": str(e)}, status_code=503)
+
+
+@router.api_route("/editorial", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def editorial(request: Request):
+    return templates.TemplateResponse(request=request, name="editorial.html", context={"request": request})
 
 
 @router.get("/privacy", response_class=HTMLResponse)

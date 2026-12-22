@@ -30,6 +30,7 @@ PUBLIC_PATHS = {
     "/admin-logout",
     "/forgot-password",
     "/reset-password",
+    "/editorial",
     "/privacy",
     "/terms",
     "/feedback",
@@ -260,5 +261,8 @@ class CachedStaticFiles(StaticFiles):
     async def get_response(self, path: str, scope):
         response = await super().get_response(path, scope)
         if response.status_code == 200:
+            # Minimal deployment images can lack the system WebP MIME mapping.
+            if path.lower().endswith(".webp"):
+                response.headers["Content-Type"] = "image/webp"
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response

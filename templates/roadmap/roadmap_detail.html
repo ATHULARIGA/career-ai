@@ -18,11 +18,7 @@
       "@id": {{ (self.canonical() | trim ~ "#article") | tojson }},
       "headline": {{ track.h1_title | tojson }},
       "description": {{ track.meta_desc | tojson }},
-      "author": {
-        "@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization",
-        "name": "ResuMate",
-        "url": "{{ PUBLIC_BASE_URL }}/"
-      },
+      "author": {{ guide_author | tojson }},
       "publisher": {
         "@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization",
         "name": "ResuMate",
