@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% block title %}{{ heading }}{% if not resume_guide %} and Answers{% endif %} | ResuMate{% endblock %}
+{% block title %}{{ search_title }} | ResuMate{% endblock %}
 {% block meta_desc %}{{ description }}{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="/static/roadmaps.css?v=3">
@@ -31,7 +31,7 @@
   <header class="rm-heading">
     <div>
       <h1>{{ heading }}</h1>
-      <p>{{ guide.focus if resume_guide else description }}</p>
+      <p>{{ guide.focus if resume_guide else guide.interview }}</p>
     </div>
   </header>
   {% if resume_guide %}

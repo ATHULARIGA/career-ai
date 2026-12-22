@@ -12,7 +12,8 @@ ROLE_GUIDES = {
             "I expect two orders. I would reject the changed quantity for A and keep the original order intact. B has a separate key space. I would verify the quantities and owners in the database because a count of two alone could hide an overwrite.",
         ),
         "role": "Python Developer",
-        "resume": "Write Python developer resume bullets around a FastAPI order endpoint. Show how you tested retries, transaction boundaries and conflicting requests.",
+        "resume_title": "Python Developer Resume Examples – FastAPI Project",
+        "resume": "Compare two before-and-after resume bullets and a sample FastAPI project entry. Show how you tested checkout retries with pytest and prevented duplicate orders.",
         "focus": "Lead with the problem the client faced. A payment screen can time out even when an order was saved. Describe the API contract you chose and the observable behavior a reviewer can reproduce.",
         "examples": [
             (
@@ -57,7 +58,8 @@ ROLE_GUIDES = {
             "Both requests match a. I would give each edit a new sequence number and accept only the latest response. My test would resolve the requests in reverse order and check that the new price stays visible after each response.",
         ),
         "role": "React Frontend Developer",
-        "resume": "Turn a React autocomplete project into resume examples about stale responses, keyboard navigation and user-visible behavior. Learn which tests support each claim.",
+        "resume_title": "React Developer Resume Examples – TypeScript Project",
+        "resume": "See how to describe a React autocomplete project on your resume. Two bullet rewrites show how you handled stale results and supported keyboard navigation.",
         "focus": "Pick a specific interaction and explain what the user can do after your change. A search box gives you two distinct stories, keeping the right suggestions visible and making them usable from a keyboard.",
         "examples": [
             (
@@ -72,6 +74,8 @@ ROLE_GUIDES = {
             ),
         ],
         "skills": "Name the state that TypeScript models, the behavior that React manages and the interaction your test exercises. If you mention performance, record device, network conditions and a repeatable metric.",
+        "interview_title": "React Interview Questions and Answers – Autocomplete",
+        "interview_description": "What happens when search results arrive out of order? Practice three React questions with sample answers and follow-ups on races, focus and rendering.",
         "interview": "Prepare for React interviews with autocomplete race conditions, keyboard focus and render performance. Work through three scenarios with follow-up questions.",
         "questions": [
             (
@@ -147,7 +151,8 @@ ROLE_GUIDES = {
             "The drill took 50 seconds from detection to a verified replacement response, including 30 seconds after rollback began. I would keep the pod ID and image digest with the response. The earlier 200 shows that some traffic succeeded, so these timestamps alone cannot establish downtime.",
         ),
         "role": "DevOps Engineer",
-        "resume": "Show deployment safety on a DevOps resume with readiness checks, rollback drills and recovery evidence. See how to describe a local Kubernetes project accurately.",
+        "resume_title": "DevOps Engineer Resume Examples – Kubernetes",
+        "resume": "Turn a local Kubernetes rollback drill into two clear resume bullets. See a sample project entry and the evidence to keep for readiness and recovery claims.",
         "focus": "Make the environment clear before quoting reliability results. A controlled local deployment can demonstrate a good release decision if the failure signal, corrective action and verification are specific.",
         "examples": [
             (
@@ -192,7 +197,8 @@ ROLE_GUIDES = {
             "The database may see the insert only during a flush. I would let the transaction roll back and handle the exception outside the transactional service. I would map the seat constraint to HTTP 409 and test a different constraint violation to ensure it cannot be mistaken for a sold seat.",
         ),
         "role": "Java Backend Developer",
-        "resume": "Describe a Spring Boot booking API on a Java backend resume with examples covering transaction rollback, SQL uniqueness and concurrent integration tests.",
+        "resume_title": "Java Backend Resume Examples – Spring Boot",
+        "resume": "See two before-and-after Java resume bullets and a Spring Boot project entry. Show how you prevented double bookings with PostgreSQL and tested them with JUnit.",
         "focus": "Use a business rule to organize your backend experience. For example, a screening can sell each seat once. Show where you enforced that rule and how a second client sees a conflict.",
         "examples": [
             (
@@ -207,6 +213,8 @@ ROLE_GUIDES = {
             ),
         ],
         "skills": "Place Java collections in the context of your domain types and Spring transactions beside the writes they protect. List Testcontainers only if the integration test starts the real database through it.",
+        "interview_title": "Java Backend Interview Questions – Spring Boot",
+        "interview_description": "Can two customers book the same seat? Work through three Java backend questions with sample answers on Spring transactions, constraints and concurrency tests.",
         "interview": "Practice Java backend interview questions on double bookings, Spring transactions and concurrent database tests with sample reasoning and follow-ups.",
         "questions": [
             (
@@ -237,7 +245,8 @@ ROLE_GUIDES = {
             "Monday still shows 65 and Tuesday shows 35, giving 100 instead of 60. I would identify both affected dates from the old and new versions, rebuild them from the latest events and publish them together. A check across both dates should find A once, on Tuesday.",
         ),
         "role": "Data Engineer",
-        "resume": "Turn a SQL pipeline into data engineer resume bullets about replay safety, backfills and reconciliation. See the evidence to keep for each example.",
+        "resume_title": "Data Engineer Resume Examples – SQL Pipeline",
+        "resume": "Rewrite vague ETL resume bullets with a sample SQL sales pipeline. See how to describe duplicate files, late corrections and data quality checks.",
         "focus": "Define the output grain, the source of truth and what happens when the job runs twice. A small example with a repeated file can demonstrate correctness even when you have no production volume to report.",
         "examples": [
             (
@@ -252,6 +261,8 @@ ROLE_GUIDES = {
             ),
         ],
         "skills": "Pair SQL window functions with the business key and tie-break rule. Describe the scheduling tool through the task dependency or recovery policy you configured. Measure throughput on a named dataset before citing a rate.",
+        "interview_title": "Data Engineer Interview Questions – ETL Scenarios",
+        "interview_description": "How can a backfill count a sale twice? Practice three data engineering questions with sample answers on pipeline reruns, late events and reconciliation.",
         "interview": "Practice data engineer interview questions about late events, idempotent pipeline reruns and reconciliation. Trace a small sales pipeline through failure and recovery.",
         "questions": [
             (

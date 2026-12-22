@@ -96,6 +96,22 @@ def test_all_role_guides_have_real_examples_links_and_matching_schema():
             assert response.status_code == 200
             page = BeautifulSoup(response.text, "html.parser")
             assert len(page.select("h1")) == 1
+            is_resume = path == resume
+            heading = guide["role"] + (" Resume Examples" if is_resume else " Interview Questions")
+            assert page.h1.get_text(strip=True) == heading
+            intro = guide["focus" if is_resume else "interview"]
+            assert page.select_one(".rm-heading p").get_text(strip=True) == intro
+            if is_resume:
+                title = guide.get("resume_title", heading)
+                description = guide["resume"]
+            else:
+                title = guide.get("interview_title", heading + " and Answers")
+                description = guide.get("interview_description", intro)
+            assert page.title.text == title + " | ResuMate"
+            assert page.select_one('meta[name="description"]')["content"] == description
+            for attribute, prefix in (("property", "og"), ("name", "twitter")):
+                assert page.select_one(f'meta[{attribute}="{prefix}:title"]')["content"] == page.title.text
+                assert page.select_one(f'meta[{attribute}="{prefix}:description"]')["content"] == description
             assert page.select_one('link[rel="canonical"]')["href"] == PUBLIC_BASE_URL + path
             assert page.select_one(f'article a[href="{sibling}"]')
             assert page.select_one(f'article a[href="{parent}#portfolio-project"]')

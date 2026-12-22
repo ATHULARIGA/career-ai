@@ -241,11 +241,17 @@ def role_guide(request: Request, slug: str, section: str):
         raise HTTPException(status_code=404)
     resume = section == "resume-examples"
     heading = guide["role"] + (" Resume Examples" if resume else " Interview Questions")
+    if resume:
+        search_title = guide.get("resume_title", heading)
+        description = guide["resume"]
+    else:
+        search_title = guide.get("interview_title", heading + " and Answers")
+        description = guide.get("interview_description", guide["interview"])
     return templates.TemplateResponse(
         request=request, name="role_guide.html",
         context={
             "request": request, "track": track, "guide": guide, "resume_guide": resume,
-            "heading": heading, "description": guide["resume" if resume else "interview"],
+            "heading": heading, "search_title": search_title, "description": description,
         },
     )
 
