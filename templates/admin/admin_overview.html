@@ -1,69 +1,91 @@
 {% extends "admin_base.html" %}
 {% block admin_content %}
 
-<section class="adm-alert-grid" aria-label="Action center">
-  <a class="adm-alert-card adm-alert-card-warning" href="/admin/feedback">
-    <span class="adm-alert-icon" aria-hidden="true">!</span>
-    <span><strong>Feedback queue</strong><small>{{ admin.kpis.product_feedback_new|default(0) }} new item{{ '' if admin.kpis.product_feedback_new == 1 else 's' }} to review</small></span>
-    <span aria-hidden="true">→</span>
-  </a>
-  <a class="adm-alert-card adm-alert-card-neutral" href="/admin/safety">
-    <span class="adm-alert-icon" aria-hidden="true">✓</span>
-    <span><strong>Safety events</strong><small>{{ admin.safety_events|length }} recent events recorded</small></span>
-    <span aria-hidden="true">→</span>
-  </a>
-  <a class="adm-alert-card {% if admin.model_health.total_checked and admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="/admin/experiments">
-    <span class="adm-alert-icon" aria-hidden="true">◌</span>
-    <span><strong>Model reliability</strong><small>{% if admin.model_health.total_checked %}{{ admin.model_health.fallback_rate }}% fallback rate · {{ admin.model_health.success_rate }}% success{% else %}No recent telemetry{% endif %}</small></span>
-    <span aria-hidden="true">→</span>
-  </a>
+<!-- 1. Action Center -->
+<section class="adm-ov-section" aria-label="Action center">
+  <div class="adm-alert-grid">
+    <a class="adm-alert-card adm-alert-card-warning" href="/admin/feedback">
+      <span class="adm-alert-icon" aria-hidden="true">!</span>
+      <span>
+        <strong>Feedback queue</strong>
+        <small>{{ admin.kpis.product_feedback_new|default(0) }} new item{{ '' if admin.kpis.product_feedback_new == 1 else 's' }} to review</small>
+      </span>
+      <span class="adm-ov-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="adm-alert-card adm-alert-card-neutral" href="/admin/safety">
+      <span class="adm-alert-icon" aria-hidden="true">✓</span>
+      <span>
+        <strong>Safety events</strong>
+        <small>{{ admin.safety_events|length }} recent event{{ '' if admin.safety_events|length == 1 else 's' }} recorded</small>
+      </span>
+      <span class="adm-ov-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="adm-alert-card {% if admin.model_health.total_checked and admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="/admin/experiments">
+      <span class="adm-alert-icon" aria-hidden="true">◌</span>
+      <span>
+        <strong>Model reliability</strong>
+        <small>{% if admin.model_health.total_checked %}{{ admin.model_health.fallback_rate }}% fallback · {{ admin.model_health.success_rate }}% success{% else %}No recent telemetry{% endif %}</small>
+      </span>
+      <span class="adm-ov-arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
 </section>
 
-<!-- 1. Executive Platform Metrics -->
-<section class="adm-section">
-  <div class="adm-section-head">
-    <h2 class="adm-section-title">Platform overview</h2>
-    <p class="adm-section-desc">All-time activity and current accounts. Mock interviews count completed sessions.</p>
+<!-- 2. Executive KPIs -->
+<section class="adm-section adm-ov-section" aria-labelledby="adm-ov-kpis-heading">
+  <div class="adm-ov-section-bar">
+    <div>
+      <h2 id="adm-ov-kpis-heading" class="adm-section-title">Platform overview</h2>
+      <p class="adm-section-desc">All-time activity and current accounts. Mock interviews count completed sessions.</p>
+    </div>
+    <div class="adm-ov-quick-links">
+      <a href="/admin/traffic" class="adm-link-primary">Visitor Traffic →</a>
+      <a href="/admin/reports" class="adm-link-primary">Executive Reports →</a>
+    </div>
   </div>
 
   <div class="adm-kpi-row">
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">TOTAL USERS</p>
       <h3 class="adm-kpi-val">{{ admin.kpis.total_users }}</h3>
+      <span class="adm-kpi-sub">Registered accounts</span>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">RESUME AUDITS</p>
       <h3 class="adm-kpi-val">{{ admin.kpis.resume_reviews }}</h3>
+      <span class="adm-kpi-sub">Completed reviews</span>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">MOCK INTERVIEWS</p>
-      <h3 class="adm-kpi-val">{{ admin.kpis.interview_completed }}</h3><small>Completed</small>
+      <h3 class="adm-kpi-val">{{ admin.kpis.interview_completed }}</h3>
+      <span class="adm-kpi-sub">Completed</span>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">CODING SUBMISSIONS</p>
       <h3 class="adm-kpi-val">{{ admin.kpis.coding_submissions }}</h3>
+      <span class="adm-kpi-sub">Runs &amp; submits</span>
     </div>
 
     <div class="adm-kpi-card">
       <p class="adm-kpi-label">ROADMAPS GENERATED</p>
       <h3 class="adm-kpi-val">{{ admin.kpis.roadmap_generated }}</h3>
+      <span class="adm-kpi-sub">AI career trees</span>
     </div>
 
     <div class="adm-kpi-card adm-kpi-featured">
       <p class="adm-kpi-label adm-primary-text">TOTAL BOOKINGS</p>
       <h3 class="adm-kpi-val adm-primary-text">{{ admin.kpis.total_bookings }}</h3>
+      <span class="adm-kpi-sub">Active records</span>
     </div>
   </div>
 </section>
 
-<!-- 2. 7-Day Activity Trends & Feature Distribution -->
-<div class="adm-grid-2col">
-
-  <!-- 7-Day Activity Timeline -->
-  <section class="adm-card adm-card-mb0">
+<!-- 3. Activity & Feature Engagement -->
+<div class="adm-grid-2col adm-ov-grid">
+  <section class="adm-card adm-card-mb0 adm-ov-card">
     <div class="adm-card-head">
       <div>
         <h2>Events by day</h2>
@@ -83,14 +105,20 @@
       </div>
       {% endfor %}
     </div>
+
     {% if admin.comparison %}
-    <p class="adm-change">Last 7 complete days · <strong>{{ admin.comparison.recent }}</strong> events vs {{ admin.comparison.prior }} the previous week
-    {% if admin.comparison.change is not none %}({{ '%+.1f'|format(admin.comparison.change) }}%){% endif %}</p>
+    <div class="adm-ov-card-foot">
+      <p class="adm-change">
+        Last 7 complete days: <strong>{{ admin.comparison.recent }}</strong> events vs {{ admin.comparison.prior }} the previous week
+        {% if admin.comparison.change is not none %}
+        <span class="adm-ov-delta">{% if admin.comparison.change >= 0 %}+{% endif %}{{ '%.1f'|format(admin.comparison.change) }}%</span>
+        {% endif %}
+      </p>
+    </div>
     {% endif %}
   </section>
 
-  <!-- Feature Usage Share -->
-  <section class="adm-card adm-card-mb0">
+  <section class="adm-card adm-card-mb0 adm-ov-card">
     <div class="adm-card-head">
       <div>
         <h2>Activity by tool</h2>
@@ -100,82 +128,67 @@
     </div>
 
     <div class="adm-stat-list">
+      {% for label, share in [
+        ('Resume Review AI', admin.tool_share.resume),
+        ('AI Mock Interviews', admin.tool_share.interview),
+        ('Career Roadmaps', admin.tool_share.roadmap),
+        ('Coding Sandbox', admin.tool_share.coding),
+        ('Mentorship bookings', admin.tool_share.mentorship),
+      ] %}
       <div class="adm-stat-item">
         <div class="adm-stat-head">
-          <span class="adm-stat-label">Resume Review AI</span>
-          <span class="adm-stat-val">{{ admin.tool_share.resume }}%</span>
+          <span class="adm-stat-label">{{ label }}</span>
+          <span class="adm-stat-val">{{ share }}%</span>
         </div>
         <div class="adm-bar-track">
-          <div class="adm-bar-fill" style="width:{{ admin.tool_share.resume }}%"></div>
+          <div class="adm-bar-fill" style="width:{{ share }}%"></div>
         </div>
       </div>
-
-      <div class="adm-stat-item">
-        <div class="adm-stat-head">
-          <span class="adm-stat-label">AI Mock Interviews</span>
-          <span class="adm-stat-val">{{ admin.tool_share.interview }}%</span>
-        </div>
-        <div class="adm-bar-track">
-          <div class="adm-bar-fill" style="width:{{ admin.tool_share.interview }}%"></div>
-        </div>
-      </div>
-
-      <div class="adm-stat-item">
-        <div class="adm-stat-head">
-          <span class="adm-stat-label">Career Roadmaps</span>
-          <span class="adm-stat-val">{{ admin.tool_share.roadmap }}%</span>
-        </div>
-        <div class="adm-bar-track">
-          <div class="adm-bar-fill" style="width:{{ admin.tool_share.roadmap }}%"></div>
-        </div>
-      </div>
-
-      <div class="adm-stat-item">
-        <div class="adm-stat-head">
-          <span class="adm-stat-label">Coding Sandbox</span>
-          <span class="adm-stat-val">{{ admin.tool_share.coding }}%</span>
-        </div>
-        <div class="adm-bar-track">
-          <div class="adm-bar-fill" style="width:{{ admin.tool_share.coding }}%"></div>
-        </div>
-      </div>
-
-      <div class="adm-stat-item">
-        <div class="adm-stat-head">
-          <span class="adm-stat-label">Mentorship bookings</span>
-          <span class="adm-stat-val">{{ admin.tool_share.mentorship }}%</span>
-        </div>
-        <div class="adm-bar-track">
-          <div class="adm-bar-fill" style="width:{{ admin.tool_share.mentorship }}%"></div>
-        </div>
-      </div>
+      {% endfor %}
     </div>
   </section>
-
 </div>
 
-<!-- 3. Conversion Funnel & Account Tiers -->
-<div class="adm-grid-2col">
-
-  <section class="adm-card adm-card-mb0">
-    <div class="adm-card-head"><div>
-      <h2>Review to interview</h2>
-      <p>{{ admin.linked_reviews }} of {{ admin.kpis.resume_reviews }} reviews linked to registered accounts. Each account counts once. Interviews must start on or after its first review.</p>
-    </div></div>
-    {% for label, count, base in [
-      ('Reviewed a resume', admin.conversion.resume_reviews, none),
-      ('Started an interview', admin.conversion.interview_started, admin.conversion.resume_reviews),
-      ('Completed an interview', admin.conversion.interview_completed, admin.conversion.interview_started)] %}
-    <div class="adm-funnel-step">
-      <div><strong class="adm-step-title">{{ label }}</strong>
-      {% if base %}<span class="adm-step-desc">{{ (100 * count / base)|round(1) }}% of previous step</span>{% endif %}</div>
-      <strong class="adm-step-val">{{ count }}</strong>
+<!-- 4. Conversion Funnel & Account Distribution -->
+<div class="adm-grid-2col adm-ov-grid">
+  <section class="adm-card adm-card-mb0 adm-ov-card">
+    <div class="adm-card-head">
+      <div>
+        <h2>Review to interview</h2>
+        <p>{{ admin.linked_reviews }} of {{ admin.kpis.resume_reviews }} reviews linked to registered accounts. Each account counts once. Interviews must start on or after its first review.</p>
+      </div>
+      <span class="badge-neutral">Funnel</span>
     </div>
-    {% endfor %}
-    <p class="adm-change">Booking history is tracked separately in <a href="/admin/reports">Executive Reports</a>.</p>
+
+    <div class="adm-flex-col-10">
+      {% for idx, label, count, base in [
+        ('01', 'Reviewed a resume', admin.conversion.resume_reviews, none),
+        ('02', 'Started an interview', admin.conversion.interview_started, admin.conversion.resume_reviews),
+        ('03', 'Completed an interview', admin.conversion.interview_completed, admin.conversion.interview_started),
+      ] %}
+      <div class="adm-funnel-step">
+        <div class="adm-step-left">
+          <span class="adm-step-num">{{ idx }}</span>
+          <div>
+            <strong class="adm-step-title">{{ label }}</strong>
+            {% if base %}
+            <span class="adm-step-desc">{{ (100 * count / base)|round(1) }}% of previous step</span>
+            {% else %}
+            <span class="adm-step-desc">Entry milestone</span>
+            {% endif %}
+          </div>
+        </div>
+        <strong class="adm-step-val">{{ count }}</strong>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="adm-ov-card-foot">
+      <p class="adm-change">Booking history is tracked separately in <a href="/admin/reports" class="adm-link-primary">Executive Reports →</a></p>
+    </div>
   </section>
 
-  <section class="adm-card adm-card-mb0">
+  <section class="adm-card adm-card-mb0 adm-ov-card">
     <div class="adm-card-head">
       <div>
         <h2>User Account Distribution</h2>
@@ -216,43 +229,55 @@
       </div>
     </div>
 
-    <div class="adm-cohort-head">Top Resume Experience Cohorts · Reviews</div>
-    <div class="adm-cohort-list">
-      {% for c in admin.cohorts[:3] %}
-      <div class="adm-sub-card adm-cohort-item">
-        <span class="adm-cohort-label">{{ c[0] if c[0] and c[0] != "unknown" else "Unspecified" }}</span>
-        <span class="badge-neutral adm-badge-sm">{{ c[1] }} reviews</span>
+    <div class="adm-ov-cohorts">
+      <div class="adm-cohort-head">Top Resume Experience Cohorts · Reviews</div>
+      <div class="adm-cohort-list">
+        {% for c in admin.cohorts[:3] %}
+        <div class="adm-sub-card adm-cohort-item">
+          <span class="adm-cohort-label">{{ c[0] if c[0] and c[0] != "unknown" else "Unspecified" }}</span>
+          <span class="badge-neutral adm-badge-sm">{{ c[1] }} reviews</span>
+        </div>
+        {% else %}
+        <p class="adm-empty-note">No candidate cohort data recorded yet.</p>
+        {% endfor %}
       </div>
-      {% else %}
-      <p class="adm-empty-note">No candidate cohort data recorded yet.</p>
-      {% endfor %}
     </div>
   </section>
-
 </div>
 
-<!-- 4. Mentor Operations -->
-<section class="adm-card">
+<!-- 5. Mentorship Operations -->
+<section class="adm-card adm-ov-ops">
   <div class="adm-card-head">
     <div>
       <h2>Mentorship Operations</h2>
-      <p>Current records in the <a href="/admin/bookings">bookings list</a>. Historical booking events may include removed bookings.</p>
+      <p>Current records in the <a href="/admin/bookings" class="adm-link-primary">bookings list</a>. Historical booking events may include removed bookings.</p>
     </div>
+    <a href="/admin/bookings" class="adm-btn">Manage Bookings</a>
   </div>
+
   {% if not admin.kpis.total_bookings %}
-  <p class="adm-empty-note">No current bookings.</p>
-  <details><summary>Historical operations records</summary>
+  <p class="adm-empty-note adm-ov-ops-empty">No current bookings.</p>
+  <details class="adm-ov-details">
+    <summary>Historical operations records</summary>
   {% endif %}
   <div class="adm-ops-grid">
-    {% for key,label,unit in [('calendar_load_pct','Calendar load','%'),('mentor_quality_score','Mentor rating','/10'),('no_show_rate_pct','No-show rate','%'),('reschedule_rate_pct','Reschedules','%')] %}
+    {% for key, label, unit in [
+      ('calendar_load_pct', 'Calendar load', '%'),
+      ('mentor_quality_score', 'Mentor rating', '/10'),
+      ('no_show_rate_pct', 'No-show rate', '%'),
+      ('reschedule_rate_pct', 'Reschedules', '%'),
+    ] %}
     {% set metric = admin.mentor_ops[key] %}
     <div class="adm-metric-tile">
       <span class="adm-metric-tile-label">{{ label }}</span>
       <strong class="adm-metric-tile-val">{{ (metric.value|string ~ unit) if metric.ts else '—' }}</strong>
-      <small>{{ 'Ops record · ' ~ (metric.ts|format_ts) if metric.ts else 'No data' }}</small>
+      <small class="adm-ov-tile-meta">{{ 'Ops record · ' ~ (metric.ts|format_ts) if metric.ts else 'No data' }}</small>
     </div>
     {% endfor %}
   </div>
-  {% if not admin.kpis.total_bookings %}</details>{% endif %}
+  {% if not admin.kpis.total_bookings %}
+  </details>
+  {% endif %}
 </section>
+
 {% endblock %}
