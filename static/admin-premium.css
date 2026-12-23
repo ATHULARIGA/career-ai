@@ -1741,3 +1741,101 @@ body.admin-ui .adm-bookings-head-actions .adm-input {
   background: rgba(240, 86, 76, 0.24) !important;
   color: #ffb4ad !important;
 }
+
+/* ── Product Feedback Table Formatting ──────────────── */
+body.admin-ui .adm-feedback-table {
+  min-width: 880px;
+  table-layout: auto;
+}
+
+body.admin-ui .adm-feedback-table th {
+  white-space: nowrap;
+}
+
+body.admin-ui .adm-feedback-table td {
+  vertical-align: top;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-date {
+  width: 130px;
+  min-width: 130px;
+  white-space: nowrap;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-account {
+  width: 150px;
+  min-width: 130px;
+  word-break: break-word;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-account-name {
+  font-weight: 600;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-category {
+  width: 140px;
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-cat-badge {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-rating {
+  width: 72px;
+  min-width: 68px;
+  white-space: nowrap;
+  font-family: var(--adm-mono);
+  font-weight: 600;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-suggestion {
+  min-width: 240px;
+  max-width: 420px;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-message {
+  line-height: 1.5;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-url {
+  display: block;
+  margin-top: 6px;
+  color: var(--adm-text-muted);
+  font-family: var(--adm-mono);
+  font-size: 0.74rem;
+  word-break: break-all;
+}
+
+body.admin-ui .adm-feedback-table .adm-fb-status {
+  width: 190px;
+  min-width: 180px;
+}
+
+body.admin-ui .adm-fb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.admin-ui .adm-fb-form .adm-fb-select,
+body.admin-ui .adm-fb-form .adm-fb-note,
+body.admin-ui .adm-fb-form .adm-fb-save {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body.admin-ui .adm-fb-form .adm-fb-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 700;
+}
