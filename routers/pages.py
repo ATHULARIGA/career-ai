@@ -464,19 +464,27 @@ def feedback_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="feedback.html",
-        context={"request": request, "submitted": request.query_params.get("status") == "submitted"},
+        context={
+            "request": request,
+            "submitted": request.query_params.get("status") == "submitted",
+            "prefill_email": (request.session.get("user_email") or "").strip(),
+        },
     )
 
 
 @router.post("/feedback")
 def submit_product_feedback(
     request: Request,
+    email: str = Form(""),
     category: str = Form("Other"),
     rating: str = Form("0"),
     message: str = Form(""),
     page_url: str = Form(""),
     follow_up: str = Form(""),
 ):
+    contact_email = (email or request.session.get("user_email") or "").strip().lower()
+    if not contact_email or len(contact_email) > 254 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", contact_email):
+        return RedirectResponse("/feedback?status=invalid_email", status_code=303)
     message = (message or "").strip()
     allowed_categories = {"Resume Review", "Mock Interview", "Coding", "Career Roadmaps", "Payments", "Other"}
     category = category.strip() if category.strip() in allowed_categories else "Other"
@@ -496,7 +504,7 @@ def submit_product_feedback(
             "INSERT INTO product_feedback(user_id,user_email,category,rating,message,page_url,follow_up,status,created_ts,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (
                 request.session.get("user_id"),
-                (request.session.get("user_email") or "").strip().lower(),
+                contact_email,
                 category,
                 rating_value,
                 message[:2000],
@@ -510,7 +518,7 @@ def submit_product_feedback(
         conn.commit()
     finally:
         conn.close()
-    log_audit(request.session.get("user_email") or "anonymous", "product_feedback_submitted", f"category={category}")
+    log_audit(contact_email, "product_feedback_submitted", f"category={category}")
     return RedirectResponse("/feedback?status=submitted", status_code=303)
 
 
