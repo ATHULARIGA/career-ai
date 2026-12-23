@@ -840,6 +840,8 @@ def admin_context_payload(request: Request, minimal: bool = False, include_codin
 
     if minimal:
         user_stats = {"total": 0, "admins": 0, "mentors": 0, "premium": 0}
+        product_feedback_new = 0
+        safety_events_count = 0
         try:
             import db.backend as _db_mod
             conn = _db_mod.get_conn()
@@ -855,12 +857,36 @@ def admin_context_payload(request: Request, minimal: bool = False, include_codin
                         user_stats["mentors"] += c
                     if plan_val in ("pro", "premium", "enterprise"):
                         user_stats["premium"] += c
+                try:
+                    _db_mod.execute(cur, "SELECT COUNT(*) FROM product_feedback WHERE status = 'new'")
+                    row = cur.fetchone()
+                    product_feedback_new = int(row[0] or 0) if row else 0
+                except Exception:
+                    if _db_mod.is_postgres():
+                        try:
+                            conn.rollback()
+                        except Exception:
+                            pass
+                try:
+                    _db_mod.execute(cur, "SELECT COUNT(*) FROM safety_events")
+                    row = cur.fetchone()
+                    safety_events_count = int(row[0] or 0) if row else 0
+                except Exception:
+                    if _db_mod.is_postgres():
+                        try:
+                            conn.rollback()
+                        except Exception:
+                            pass
             finally:
                 conn.close()
         except Exception:
             pass
         payload = {
-            "kpis": {"total_bookings": len(data)},
+            "kpis": {
+                "total_bookings": len(data),
+                "product_feedback_new": product_feedback_new,
+                "safety_events_count": safety_events_count,
+            },
             "user_stats": user_stats,
         }
     else:

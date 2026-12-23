@@ -3,7 +3,7 @@
 {% block body_class %} class="admin-ui"{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="/static/admin-navigation.css?v=24">
-<link rel="stylesheet" href="/static/admin-premium.css?v=9">
+<link rel="stylesheet" href="/static/admin-premium.css?v=12">
 {% endblock %}
 {% block content %}
 
@@ -50,12 +50,11 @@
           <input id="admin-global-search" name="q" type="search" placeholder="Search users…" autocomplete="off">
           <kbd>⌘K</kbd>
         </form>
-        <a class="adm-btn" href="/admin/export?format=json">
-          <span>Bookings JSON</span>
-        </a>
-        <a class="adm-btn" href="/admin/export?format=csv">
-          <span>Bookings CSV</span>
-        </a>
+        <span id="adm-updated-at" class="adm-updated-at" aria-live="polite"></span>
+        <button type="button" class="adm-btn adm-refresh-btn" id="adm-refresh-btn" aria-label="Refresh current admin view">
+          <span aria-hidden="true">↻</span>
+          <span>Refresh</span>
+        </button>
 
       </div>
     </header>
@@ -78,6 +77,13 @@
                 <span class="adm-nav-badge">{{ admin.kpis.total_bookings }}</span>
                 {% elif page == 'users' and admin.user_stats and admin.user_stats.admins %}
                 <span class="adm-nav-badge">{{ admin.user_stats.admins }} Admin</span>
+                {% elif page == 'feedback' and admin.kpis.product_feedback_new %}
+                <span class="adm-nav-badge adm-nav-badge-alert">{{ admin.kpis.product_feedback_new }}</span>
+                {% elif page == 'safety' %}
+                {% set safety_count = admin.kpis.safety_events_count if admin.kpis.safety_events_count is defined else (admin.safety_events|length if admin.safety_events is defined else 0) %}
+                {% if safety_count %}
+                <span class="adm-nav-badge adm-nav-badge-alert">{{ safety_count }}</span>
+                {% endif %}
                 {% endif %}
               </a>
             </li>
@@ -116,6 +122,19 @@
         search?.focus();
       }
     });
+    const refreshBtn = document.getElementById('adm-refresh-btn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        refreshBtn.classList.add('is-spinning');
+        refreshBtn.disabled = true;
+        window.location.reload();
+      });
+    }
+    const updatedAt = document.getElementById('adm-updated-at');
+    if (updatedAt) {
+      const now = new Date();
+      updatedAt.textContent = 'Updated ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
   })();
 </script>
 {% endblock %}

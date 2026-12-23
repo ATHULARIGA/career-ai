@@ -1,10 +1,14 @@
 {% extends "admin_base.html" %}
 {% block admin_content %}
 
+{% set demo_path = is_demo and request.scope.get('path', '').startswith('/admin/demo') %}
+{% set admin_path = '/admin/demo' if demo_path else '/admin' %}
+{% set demo_query = '?demo=true' if is_demo and not demo_path else '' %}
+
 <!-- 1. Action Center -->
 <section class="adm-ov-section" aria-label="Action center">
   <div class="adm-alert-grid">
-    <a class="adm-alert-card adm-alert-card-warning" href="/admin/feedback">
+    <a class="adm-alert-card adm-alert-card-warning" href="{{ admin_path }}/feedback{{ demo_query }}">
       <span class="adm-alert-icon" aria-hidden="true">!</span>
       <span>
         <strong>Feedback queue</strong>
@@ -12,7 +16,7 @@
       </span>
       <span class="adm-ov-arrow" aria-hidden="true">→</span>
     </a>
-    <a class="adm-alert-card adm-alert-card-neutral" href="/admin/safety">
+    <a class="adm-alert-card adm-alert-card-neutral" href="{{ admin_path }}/safety{{ demo_query }}">
       <span class="adm-alert-icon" aria-hidden="true">✓</span>
       <span>
         <strong>Safety events</strong>
@@ -20,7 +24,7 @@
       </span>
       <span class="adm-ov-arrow" aria-hidden="true">→</span>
     </a>
-    <a class="adm-alert-card {% if admin.model_health.total_checked and admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="/admin/experiments">
+    <a class="adm-alert-card {% if admin.model_health.total_checked and admin.model_health.fallback_rate > 10 %}adm-alert-card-danger{% else %}adm-alert-card-success{% endif %}" href="{{ admin_path }}/experiments{{ demo_query }}">
       <span class="adm-alert-icon" aria-hidden="true">◌</span>
       <span>
         <strong>Model reliability</strong>
@@ -39,8 +43,8 @@
       <p class="adm-section-desc">All-time activity and current accounts. Mock interviews count completed sessions.</p>
     </div>
     <div class="adm-ov-quick-links">
-      <a href="/admin/traffic" class="adm-link-primary">Visitor Traffic →</a>
-      <a href="/admin/reports" class="adm-link-primary">Executive Reports →</a>
+      <a href="{{ admin_path }}/traffic{{ demo_query }}" class="adm-link-primary">Visitor Traffic →</a>
+      <a href="{{ admin_path }}/reports{{ demo_query }}" class="adm-link-primary">Executive Reports →</a>
     </div>
   </div>
 
@@ -75,10 +79,10 @@
       <span class="adm-kpi-sub">AI career trees</span>
     </div>
 
-    <div class="adm-kpi-card adm-kpi-featured">
-      <p class="adm-kpi-label adm-primary-text">TOTAL BOOKINGS</p>
-      <h3 class="adm-kpi-val adm-primary-text">{{ admin.kpis.total_bookings }}</h3>
-      <span class="adm-kpi-sub">Active records</span>
+    <div class="adm-kpi-card{% if admin.kpis.total_bookings %} adm-kpi-featured{% endif %}">
+      <p class="adm-kpi-label{% if admin.kpis.total_bookings %} adm-primary-text{% endif %}">TOTAL BOOKINGS</p>
+      <h3 class="adm-kpi-val{% if admin.kpis.total_bookings %} adm-primary-text{% endif %}">{{ admin.kpis.total_bookings }}</h3>
+      <span class="adm-kpi-sub">{{ 'Active records' if admin.kpis.total_bookings else 'No active bookings' }}</span>
     </div>
   </div>
 </section>
@@ -184,7 +188,7 @@
     </div>
 
     <div class="adm-ov-card-foot">
-      <p class="adm-change">Booking history is tracked separately in <a href="/admin/reports" class="adm-link-primary">Executive Reports →</a></p>
+      <p class="adm-change">Booking history is tracked separately in <a href="{{ admin_path }}/reports{{ demo_query }}" class="adm-link-primary">Executive Reports →</a></p>
     </div>
   </section>
 
@@ -194,7 +198,7 @@
         <h2>User Account Distribution</h2>
         <p>Breakdown of registered accounts across tiers and administrative roles.</p>
       </div>
-      <a href="/admin/users" class="adm-link-primary">Manage Users →</a>
+      <a href="{{ admin_path }}/users{{ demo_query }}" class="adm-link-primary">Manage Users →</a>
     </div>
 
     <div class="adm-stat-list">
@@ -250,9 +254,9 @@
   <div class="adm-card-head">
     <div>
       <h2>Mentorship Operations</h2>
-      <p>Current records in the <a href="/admin/bookings" class="adm-link-primary">bookings list</a>. Historical booking events may include removed bookings.</p>
+      <p>Current records in the <a href="{{ admin_path }}/bookings{{ demo_query }}" class="adm-link-primary">bookings list</a>. Historical booking events may include removed bookings.</p>
     </div>
-    <a href="/admin/bookings" class="adm-btn">Manage Bookings</a>
+    <a href="{{ admin_path }}/bookings{{ demo_query }}" class="adm-btn">Manage Bookings</a>
   </div>
 
   {% if not admin.kpis.total_bookings %}

@@ -1676,3 +1676,68 @@ body.admin-ui .adm-ov-tile-meta {
     align-items: flex-start;
   }
 }
+
+/* ── Header Refresh, Nav Alert Badges & Bookings Actions ── */
+body.admin-ui .adm-updated-at {
+  color: var(--adm-text-muted);
+  font-family: var(--adm-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+body.admin-ui .adm-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+body.admin-ui .adm-refresh-btn.is-spinning span:first-child {
+  display: inline-block;
+  animation: adm-spin 0.7s linear infinite;
+}
+
+@keyframes adm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+body.admin-ui .adm-feature-nav .adm-nav-badge-alert {
+  background: var(--adm-accent-glow);
+  border-color: var(--adm-accent);
+  color: var(--adm-accent);
+  font-weight: 700;
+}
+
+body.admin-ui .adm-feature-nav .adm-nav-item {
+  flex-wrap: nowrap !important;
+  align-items: center;
+  white-space: nowrap;
+}
+
+body.admin-ui .adm-feature-nav .adm-nav-item > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.admin-ui .adm-feature-nav .adm-nav-badge {
+  flex-shrink: 0;
+}
+
+body.admin-ui .adm-bookings-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.admin-ui .adm-bookings-head-actions .adm-input {
+  width: 220px;
+  min-width: 190px;
+}
+
+:is(html.theme-dark body.admin-ui, body.admin-ui.theme-dark) .adm-alert-icon {
+  background: rgba(240, 86, 76, 0.24) !important;
+  color: #ffb4ad !important;
+}

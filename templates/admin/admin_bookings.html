@@ -7,14 +7,16 @@
       <h2>Mentorship Bookings</h2>
       <p>Scheduled 1:1 sessions, meeting URLs, and mentor dispatch.</p>
     </div>
-    <div>
+    <div class="adm-bookings-head-actions">
       <input
         type="text"
         id="searchInput"
-        placeholder="Filter by candidate, email, or domain..."
+        placeholder="Filter bookings..."
         onkeyup="searchTable()"
         class="adm-input adm-w-260" aria-label="Filter by candidate, email, or domain"
       >
+      <a class="adm-btn" href="/admin/export?format=json">Bookings JSON</a>
+      <a class="adm-btn" href="/admin/export?format=csv">Bookings CSV</a>
     </div>
   </div>
 
