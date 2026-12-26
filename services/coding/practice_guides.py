@@ -4,6 +4,18 @@ from .worked_examples import WORKED_EXAMPLES
 
 # Search copy stays separate from the visible lesson and exercise name.
 SEARCH_SNIPPETS = {
+    "minimum-add-to-make-parentheses-valid": (
+        "Minimum Add to Make Parentheses Valid – Greedy Solution",
+        "Count missing opening and closing parentheses in one pass. Trace )(( and see why three insertions are needed even though the counts differ by one.",
+    ),
+    "minimum-remove-to-make-valid-parentheses": (
+        "Minimum Remove to Make Valid Parentheses – Stack Solution",
+        "Trace a)b(c)d with a stack of indices. Remove only unmatched parentheses, preserve letters and test strings with more than one valid answer.",
+    ),
+    "distinct-subsequences": (
+        "Distinct Subsequences – Count Matches with Dynamic Programming",
+        "Why does aa occur three times as a subsequence of aaa? Trace each index choice and see why the counting array updates from right to left.",
+    ),
     "two-sum-indices": (
         "Two Sum – Hash Map Solution in O(n)",
         "Find the indices that add up to 9 in [2, 7, 11, 15]. Trace each lookup, see why you check before inserting and test duplicate values.",
@@ -54,7 +66,7 @@ SEARCH_SNIPPETS = {
     ),
     "subarray-sum-equals-k": (
         "Subarray Sum Equals K – Count with Prefix Sums",
-        "Find both overlapping subarrays that sum to 2 in [1, 1, 1]. Trace the prefix counts and see why the empty prefix starts with one occurrence.",
+        "Count subarrays with sum K using prefix sums and a hash map. Compare counting matches with finding the longest matching subarray, including negative numbers.",
     ),
     "house-robber": (
         "House Robber – How to Choose Nonadjacent Houses",
@@ -81,7 +93,7 @@ SEARCH_SNIPPETS = {
         "Mirror a tree rooted at 4 by swapping left and right children at each node. Follow the lower branches and check what happens to missing children.",
     ),
     "course-schedule": (
-        "Course Schedule – Detect Cycles in Prerequisites",
+        "Course Schedule I – Detect Cycles in Prerequisites",
         "Decide if all courses can be completed. Trace a prerequisite chain, remove finished courses and check what remains when a cycle blocks progress.",
     ),
     "largest-rectangle-histogram": (
@@ -225,7 +237,8 @@ _STUDY_SEQUENCES = (
     ("move-zeroes", "sort-colors", "rotate-array", "next-permutation"),
     ("best-time-buy-sell-stock", "best-time-buy-sell-stock-ii", "max-subarray-sum", "max-product-subarray"),
     ("longest-substring-no-repeat", "fruit-into-baskets", "longest-repeating-char-replacement", "permutation-in-string", "minimum-window-substring"),
-    ("valid-parentheses", "decode-string", "eval-reverse-polish-notation", "basic-calculator-ii"),
+    ("minimum-add-to-make-parentheses-valid", "valid-parentheses", "minimum-remove-to-make-valid-parentheses", "minimum-add-to-make-parentheses-valid"),
+    ("valid-parentheses", "asteroid-collision", "decode-string", "eval-reverse-polish-notation", "basic-calculator-ii"),
     ("car-fleet", "asteroid-collision", "daily-temperatures", "largest-rectangle-histogram", "sliding-window-maximum"),
     ("min-stack-ops", "lru-cache-ops", "time-based-kv-store"),
     ("binary-search-index", "search-2d-matrix", "search-rotated-sorted-array", "find-min-rotated-sorted", "find-peak-element"),
@@ -265,6 +278,8 @@ def _study_neighbors():
 STUDY_NEIGHBORS = _study_neighbors()
 
 HINTS = {
+    "minimum-add-to-make-parentheses-valid": "Count available openers. What must you insert if a closer appears while that count is zero?",
+    "minimum-remove-to-make-valid-parentheses": "Store positions of openers so a second pass can skip unmatched brackets without moving any letters.",
     "fizzbuzz": "Check divisibility by both numbers first. At 15, a check for 3 alone would print Fizz too early.",
     "two-sum-indices": "Look for target minus the current value in a map of earlier indices. Insert the current value after looking it up so one index cannot pair with itself.",
     "valid-parentheses": "Push the expected closing bracket for each opener. A closer must match the top of the stack, and the stack must end empty.",
@@ -412,6 +427,18 @@ HINTS = {
 
 # Keep longer examples separate so readers can reveal a hint without seeing the answer.
 WALKTHROUGHS = {
+    "minimum-add-to-make-parentheses-valid": {
+        "method": "Count forced insertions as you scan",
+        "example": "In )(( the first closer needs an opener before it. The two later openers each need a closer. Three insertions give ()(()).",
+        "check": "For )( the counts are equal, but a later opener cannot match an earlier closer. Two insertions give ()().",
+        "cost": "Scan once in O(n) time. Two counters for unmatched openers and forced insertions use O(1) space.",
+    },
+    "minimum-remove-to-make-valid-parentheses": {
+        "method": "Mark unpaired indices and keep the remaining characters",
+        "example": "In a)b(c)d, index 1 has no partner. Pair indices 3 and 5 and skip only index 1 to produce ab(c)d. The unmatched closer forces at least one deletion.",
+        "check": "In (a(b)c the closer pairs with the second opener. Removing the first opener gives a(b)c, the required tie break.",
+        "cost": "Each index is pushed and popped at most once. A second pass builds the answer in O(n) total time and O(n) extra space.",
+    },
     **WORKED_EXAMPLES,
     "merge-two-sorted": {
         "method": "Merge two sorted arrays with one pointer per array",
@@ -532,7 +559,7 @@ WALKTHROUGHS = {
         "cost": "Fill a palindrome table from shorter substrings to longer ones, then sum the counts of reachable suffixes from right to left. This takes O(n²) time and O(n²) space.",
     },
     "course-schedule-ii": {
-        "method": "Pick the smallest available course at each step",
+        "method": "How do you return a course order instead of a yes or no?",
         "example": "With four courses and prerequisite pairs 1 0 and 3 2, the initial choices are 0 and 2. Taking 0 unlocks 1. A min-heap selects 1 before the waiting 2, so the required order is 0 1 2 3. A first-in, first-out queue could produce 0 2 1 3 and fail the tie rule.",
         "check": "Add both 1 0 and 0 1 to a three-course schedule. You can take 2 but neither remaining course becomes available. Return impossible if the final list is shorter than the course count.",
         "cost": "Each of V courses enters and leaves the heap once and each of E prerequisite edges is processed once. Time is O(E + V log V) and storage is O(V + E).",
@@ -563,6 +590,8 @@ WALKTHROUGHS = {
     },
     "subarray-sum-equals-k": {
         "method": "Count repeated prefix sums with a frequency map",
+        "variant": "How do you find the maximum size subarray with sum K?",
+        "answer": "For length, store the earliest index of each prefix sum, starting with sum 0 at index −1. At index i, look up the running sum minus K and keep the largest distance to a matching index. For [1, −1, 2] and K = 2, there are two matches but the longest has length 3.",
         "example": "For 1 1 1 and k = 2, begin with one empty prefix of sum 0. At running sum 1 there is no earlier −1. At sum 2 the empty prefix gives the first match. At sum 3 the prefix of sum 1 gives the second match. The two valid ranges overlap.",
         "check": "For 0 0 and k = 0, look up the current sum before recording it. The first zero adds one match and the second adds two. A set would lose the repeated prefix and undercount the three ranges.",
         "cost": "Each position requires one lookup and one update. Expected time is O(n) with a hash map and space is O(n) when all prefix sums differ.",
@@ -699,8 +728,8 @@ WALKTHROUGHS = {
         "cost": "Write prefix products in the output and carry one suffix product through the reverse pass for O(n) time and O(1) additional space beyond the output.",
     },
     "course-schedule": {
-        "method": "Remove available courses in prerequisite order",
-        "check": "Suppose 0 and 1 require each other while 2 has no prerequisites. Completing 2 leaves a cycle. Compare the number completed with the total before returning true.",
+        "method": "Can you finish all courses?",
+        "check": "Course Schedule I asks whether a solution exists. Course Schedule II asks you to return an order. Suppose 0 and 1 require each other while 2 has no prerequisites. Completing 2 leaves a cycle. Compare the number completed with the total before returning true.",
         "example": "If course 1 requires 0 and course 2 requires 1, start with 0. Completing it releases 1 and then 2. Adding a requirement that 0 needs 2 leaves no available course at the start.",
         "cost": "With a prerequisite list per course, processing V courses and E dependencies takes O(V + E) time and space including the graph.",
     },

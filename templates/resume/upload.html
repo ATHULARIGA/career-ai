@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
-{% block title %}Free ATS Resume Checker – Match Your Resume to a Job | ResuMate{% endblock %}
-{% block meta_desc %}See a sample report before signing in. Compare your resume with a job description to find missing keywords, get a match score and review suggested edits.{% endblock %}
+{% block title %}Free ATS Resume Checker – Score and Keyword Gaps | ResuMate{% endblock %}
+{% block meta_desc %}Preview a sample report or sign in for a free resume check. Compare your resume with a job description to see your match score, missing skills and suggested edits.{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/resume-review.css?v=9">
@@ -27,7 +27,7 @@
                 {% if can_review %}
                 <p>See how your resume matches the role and which bullets to rewrite.</p>
                 {% else %}
-                <p><a href="/login">Sign in</a> before adding your resume, or explore the sample report.</p>
+                <p><a href="/login">Sign in</a> to compare your resume with a job description, or preview the sample report.</p>
                 {% endif %}
             </div>
             <a class="review-sample" href="/resume/demo">
@@ -207,12 +207,12 @@
         {% else %}
         </div>
         <section class="review-guide" aria-labelledby="match-guide">
-            <h2 id="match-guide">How to read your ATS score</h2>
-            <p>Sign in to check your resume within the free daily limit. The score estimates how well your resume matches the role. Employers use different screening criteria.</p>
-            <p>If a job asks for API testing, replace “Worked on backend quality” with a specific example of a test you wrote. Only include work you can explain.</p>
+            <h2 id="match-guide">How can I check my ATS score for free?</h2>
+            <p>Sign in, add your resume and choose a role within the free daily limit. Paste the job description to compare skills and keywords. The score estimates your match, and each employer may screen differently.</p>
+            <p>Check missing skills against projects you can explain. If a job asks for API testing, replace “Worked on backend quality” with a specific example of a test you wrote.</p>
             <blockquote>Added Python tests for expired tokens and verified that the API rejected each request.</blockquote>
             <p>No internship yet? See how a <a href="/resume/for-freshers">fresher resume with no work experience</a> can show SQL and Excel skills through a class project.</p>
-            <p>Use the <a href="/roadmap/python-developer">Python developer roadmap</a> to spot skills to learn, then try <a href="/interview">AI mock interview practice</a> to explain a project in your own words.</p>
+            <p>Use the <a href="/roadmap/python-developer">Python developer roadmap</a> and <a href="/roadmap/python-developer/resume-examples">Python resume examples</a> to describe a project, then try <a href="/interview">AI mock interview practice</a> to explain a project in your own words.</p>
         </section>
         {% endif %}
     </div>

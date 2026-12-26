@@ -14,7 +14,7 @@ ROLE_GUIDES = {
         "role": "Python Developer",
         "resume_title": "Python Developer Resume Examples – FastAPI Project",
         "resume": "Compare two before-and-after resume bullets and a sample FastAPI project entry. Show how you tested checkout retries with pytest and prevented duplicate orders.",
-        "focus": "Lead with the problem the client faced. A payment screen can time out even when an order was saved. Describe the API contract you chose and the observable behavior a reviewer can reproduce.",
+        "focus": "For a first Python role, include one project, the libraries you used and a test someone can repeat. For example, show how a FastAPI checkout handles a retry without creating a second order.",
         "examples": [
             (
                 "Built APIs using Python and FastAPI.",
@@ -28,7 +28,7 @@ ROLE_GUIDES = {
             ),
         ],
         "skills": "List FastAPI beside the route, SQL beside the uniqueness rule and pytest beside the reproduction. Mention asyncio only if you can point to where the coroutine yields during I/O.",
-        "interview": "Practice Python interviews with FastAPI retry scenarios, blocking I/O and data integrity. Compare your reasoning with sample answers and follow-up questions.",
+        "interview": "What happens if a Python API saves an order but the client times out? Practice explaining safe retries, blocking I/O and data integrity with FastAPI interview questions and sample answers.",
         "questions": [
             (
                 "An order commits but the response times out. What should a retry do?",
@@ -74,9 +74,9 @@ ROLE_GUIDES = {
             ),
         ],
         "skills": "Name the state that TypeScript models, the behavior that React manages and the interaction your test exercises. If you mention performance, record device, network conditions and a repeatable metric.",
-        "interview_title": "React Interview Questions and Answers – Autocomplete",
+        "interview_title": "React Frontend Interview Questions and Answers",
         "interview_description": "What happens when search results arrive out of order? Practice three React questions with sample answers and follow-ups on races, focus and rendering.",
-        "interview": "Prepare for React interviews with autocomplete race conditions, keyboard focus and render performance. Work through three scenarios with follow-up questions.",
+        "interview": "For a first React interview, practice explaining how you manage state, handle late responses and keep keyboard focus stable. Use the same autocomplete component to answer all three questions.",
         "questions": [
             (
                 "An older search response replaces a newer result. How do you prevent it?",
@@ -245,9 +245,9 @@ ROLE_GUIDES = {
             "Monday still shows 65 and Tuesday shows 35, giving 100 instead of 60. I would identify both affected dates from the old and new versions, rebuild them from the latest events and publish them together. A check across both dates should find A once, on Tuesday.",
         ),
         "role": "Data Engineer",
-        "resume_title": "Data Engineer Resume Examples – SQL Pipeline",
+        "resume_title": "Data Engineer Resume Examples – SQL and Python ETL",
         "resume": "Rewrite vague ETL resume bullets with a sample SQL sales pipeline. See how to describe duplicate files, late corrections and data quality checks.",
-        "focus": "Define the output grain, the source of truth and what happens when the job runs twice. A small example with a repeated file can demonstrate correctness even when you have no production volume to report.",
+        "focus": "Describe your ETL project by naming the source, what each output row represents and how you checked the result. For a daily sales pipeline, show how rerunning a file avoids double counting and how you reconcile a correction.",
         "examples": [
             (
                 "Created ETL pipelines.",
@@ -263,7 +263,7 @@ ROLE_GUIDES = {
         "skills": "Pair SQL window functions with the business key and tie-break rule. Describe the scheduling tool through the task dependency or recovery policy you configured. Measure throughput on a named dataset before citing a rate.",
         "interview_title": "Data Engineer Interview Questions – ETL Scenarios",
         "interview_description": "How can a backfill count a sale twice? Practice three data engineering questions with sample answers on pipeline reruns, late events and reconciliation.",
-        "interview": "Practice data engineer interview questions about late events, idempotent pipeline reruns and reconciliation. Trace a small sales pipeline through failure and recovery.",
+        "interview": "How do you rerun a sales pipeline without counting a sale twice? Track each event by ID, apply its latest correction and reconcile the affected days. Practice those decisions in three ETL interview questions.",
         "questions": [
             (
                 "A file arrives twice and then an older sale changes. Which records win?",

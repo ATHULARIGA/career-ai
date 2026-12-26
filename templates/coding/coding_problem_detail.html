@@ -75,6 +75,10 @@
         {% endif %}
         <h3>Time and space complexity</h3>
         <p>{{ walkthrough.cost }}</p>
+        {% if walkthrough.variant %}
+        <h3>{{ walkthrough.variant }}</h3>
+        <p>{{ walkthrough.answer }}</p>
+        {% endif %}
       </details>
       {% endif %}
     </section>

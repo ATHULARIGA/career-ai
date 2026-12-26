@@ -219,7 +219,7 @@ TRACKS_DATA = {
         "h1_title": "React & Frontend Engineer Roadmap 2026",
         "seo_title": "React Developer Roadmap – TypeScript to Testing | ResuMate",
         "meta_desc": "Follow a 4 to 5 month frontend plan. Build an autocomplete component in React and TypeScript, test keyboard controls and fix out-of-order results.",
-        "tagline": "Build fast, accessible, and reactive web applications with React 19, Next.js, TypeScript, and state-of-the-art styling.",
+        "tagline": "Start with HTML, CSS and JavaScript, then learn React state and TypeScript. Build an accessible search box and test keyboard navigation and delayed results.",
         "avg_salary": "₹10,00,000 – ₹24,00,000 / yr",
         "est_time": "4 – 5 Months",
         "demand_level": "Extremely High",
