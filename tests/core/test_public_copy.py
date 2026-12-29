@@ -12,7 +12,7 @@ STATIC = Path(__file__).resolve().parents[2] / "static"
 
 
 @pytest.mark.parametrize("path, examples", [
-    ("/", [".original-text", ".suggestion-text", ".sample-role div", ".hero-subnote"]),
+    ("/", [".resume-line-sub"]),
     ("/book-call", [".bc-agenda-desc", ".bc-agenda-title"]),
     ("/coding/problems", [".cp-progress-meta", ".cp-library-problem-desc", ".cp-std-sidebar p"]),
     ("/interview", [".iv-practice strong", ".iv-practice p", ".iv-lock"]),
