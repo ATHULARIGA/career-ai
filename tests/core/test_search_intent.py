@@ -78,3 +78,24 @@ def test_search_answers_are_visible_in_the_page_body(path, phrases):
     assert all(phrase in html.body.get_text() for phrase in phrases)
     if path.endswith("course-schedule"):
         assert html.find("a", href=BASE + "course-schedule-ii")
+
+
+@pytest.mark.parametrize("path,terms", [
+    ("/resume", ("job description", "sample report")),
+    ("/interview/for-freshers", ("college project", "data analyst")),
+    ("/roadmap/devops-engineer", ("Kubernetes", "rollback")),
+    (BASE + "asteroid-collision", ("-12", "stack")),
+    (BASE + "reverse-linked-list", ("O(1)", "next")),
+    (BASE + "house-robber", ("O(1)", "two")),
+    (BASE + "search-2d-matrix", ("11", "binary search")),
+])
+def test_search_preview_promises_are_supported_by_visible_content(path, terms):
+    html = page(TestClient(app, follow_redirects=False), path)
+    description = html.select_one('meta[name="description"]')["content"]
+    preview = f"{html.title.text} {description}".casefold()
+    body = html.body.get_text(" ", strip=True).casefold().replace("−", "-")
+    for term in terms:
+        assert term.casefold() in preview
+        assert term.casefold() in body
+    assert html.select_one('link[rel="canonical"]')["href"] == PUBLIC_BASE_URL + path
+    assert html.select_one('meta[property="og:description"]')["content"] == description

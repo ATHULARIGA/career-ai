@@ -69,16 +69,16 @@ SEARCH_SNIPPETS = {
         "Count subarrays with sum K using prefix sums and a hash map. Compare counting matches with finding the longest matching subarray, including negative numbers.",
     ),
     "house-robber": (
-        "House Robber – How to Choose Nonadjacent Houses",
-        "Walk through [1, 2, 3, 1] and compare taking or skipping each house. See how two running totals give the maximum amount without adjacent picks.",
+        "House Robber – Dynamic Programming in O(1) Space",
+        "Why does picking the largest house fail for [5, 6, 5]? Trace the take-or-skip decision and solve House Robber in O(n) time with two running totals.",
     ),
     "longest-consecutive-sequence": (
         "Longest Consecutive Sequence – O(n) Hash Set Method",
         "Find the run from 1 to 4 in an unsorted array. See how checking for a missing predecessor prevents repeated scans and handles duplicates.",
     ),
     "search-2d-matrix": (
-        "Search a 2D Matrix – Binary Search by Row",
-        "Find 11 in a matrix with sorted rows. See which rows can be skipped, how to search a candidate row and what changes if row ranges overlap.",
+        "Search a 2D Matrix – Binary Search in Sorted Rows",
+        "Can you flatten a matrix if its sorted rows overlap? Trace a search for 11, then see why a second example needs a row-by-row binary search.",
     ),
     "number-of-islands": (
         "Number of Islands – Flood Fill on a Grid",
@@ -113,8 +113,8 @@ SEARCH_SNIPPETS = {
         "Check whether a tree rooted at 4 occurs inside a larger tree. Compare both child branches and see why matching the root value alone can fail.",
     ),
     "asteroid-collision": (
-        "Asteroid Collision – Stack Rules and Chain Reactions",
-        "Trace [5, 10, -5] and decide which asteroids survive. See when opposing directions cause a collision and when equal sizes destroy both.",
+        "Asteroid Collision – O(n) Stack Solution with Examples",
+        "Which asteroids survive [5, 10, -12]? Trace the chain reaction, then compare [8, -8] with [-8, 8] to see when equal sizes cancel out.",
     ),
     "kth-smallest-in-bst": (
         "Kth Smallest Element in a BST – Inorder Traversal",
@@ -201,8 +201,8 @@ SEARCH_SNIPPETS = {
         "Track the fuel balance around a circuit. See why a negative balance rules out a range of starts and how total fuel determines feasibility.",
     ),
     "reverse-linked-list": (
-        "Reverse Linked List – Trace Three Pointers",
-        "Reverse 1 → 2 → 3 without losing the rest of the list. Follow the previous, current and next pointers and check which node becomes the new head.",
+        "Reverse Linked List – Iterative Solution in O(1) Space",
+        "Trace 1 → 2 → 3 one link at a time. See why you save the next node first, how to update the head and where a pointer mistake can lose the list.",
     ),
 }
 
