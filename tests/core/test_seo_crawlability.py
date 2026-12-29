@@ -417,3 +417,29 @@ def test_schema_and_llms_full_txt():
     llms_full = client.get("/llms-full.txt")
     assert llms_full.status_code == 200
     assert "/roadmap/python-developer" in llms_full.text
+
+
+def test_site_logo_and_favicon_use_the_same_vector():
+    client = TestClient(app)
+    html = BeautifulSoup(client.get("/").text, "html.parser")
+    src = "/static/resumate-logo.svg"
+    assert html.select_one('link[rel="icon"]')["href"] == src
+    assert html.select_one('link[rel="apple-touch-icon"]')["href"] == "/static/resumate-logo.png"
+    for selector in ("nav .logo", "footer .footer-logo"):
+        link = html.select_one(selector)
+        assert link["href"] == "/" and link.get_text(strip=True) == "ResuMate"
+        mark = link.select_one("img.logo-box")
+        assert mark["src"] == src and mark["alt"] == ""
+    icon = client.get("/favicon.ico")
+    assert icon.status_code == client.head("/favicon.ico").status_code == 200
+    assert icon.headers["content-type"].startswith("image/svg+xml")
+    assert icon.content == client.get(src).content
+    assert ET.fromstring(icon.content).get("viewBox") == "0 0 64 64"
+
+
+def test_homepage_statement_matches_shared_card():
+    html = BeautifulSoup(TestClient(app).get("/").text, "html.parser")
+    statement = html.select_one(".hero-subnote").get_text(strip=True)
+    assert statement == "Outgrow the page."
+    for selector in ('meta[property="og:image:alt"]', 'meta[name="twitter:image:alt"]'):
+        assert html.select_one(selector)["content"] == f"ResuMate — {statement}"

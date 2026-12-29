@@ -104,7 +104,7 @@
                 <a href="{{ '/resume' if request.session.get('user_email') else '/resume/demo' }}" class="btn-primary">{{ "Review my resume" if request.session.get("user_email") else "Explore a sample review" }}</a>
                 <a href="/roadmap" class="btn-secondary">Explore career roadmaps →</a>
             </div>
-            <div class="hero-subnote">Your next step, made clearer.</div>
+            <div class="hero-subnote">{{ brand_statement }}</div>
         </div>
 
         <!-- Right Column: Scroll-Driven Foldable Resume Showcase -->

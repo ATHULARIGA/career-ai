@@ -3,6 +3,8 @@
 
 <head>
   <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/static/resumate-logo.svg">
+  <link rel="apple-touch-icon" href="/static/resumate-logo.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,7 +37,8 @@
   <meta property="og:url" content="{{ self.canonical() }}">
   <meta property="og:site_name" content="ResuMate">
   {% set share_image = PUBLIC_BASE_URL ~ '/static/resumate-share.png' %}
-  {% set share_alt = 'ResuMate — Your AI-Powered Career Companion · resumate.quest' %}
+  {% set brand_statement = 'Outgrow the page.' %}
+  {% set share_alt = 'ResuMate — ' ~ brand_statement %}
   <meta property="og:image" content="{{ share_image }}">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -172,6 +175,15 @@
   {% if not request.url.path.startswith('/interview/assessments') %}
   <script defer src="/static/clarity.js"></script>
   {% endif %}
+  <style>
+    .navbar .logo img.logo-box, .app-footer .footer-logo img.logo-box {
+      background: transparent !important;
+      border-radius: 0;
+      box-shadow: none;
+      flex-shrink: 0;
+      margin-right: 0.4em;
+    }
+  </style>
   {% set google_account = request.session.get("user_id") and request.session.get("login_provider") == "google" %}
   {% if google_account %}
   <style>
@@ -224,7 +236,7 @@
 
   <nav class="navbar">
     <a class="logo" href="/">
-      <div class="logo-box" aria-hidden="true">R</div>
+      <img class="logo-box" src="/static/resumate-logo.svg" width="32" height="32" alt="">
       <span>ResuMate</span>
     </a>
 
@@ -299,7 +311,7 @@
   <footer class="app-footer">
     <div class="app-footer-inner">
       <a class="footer-logo" href="/">
-        <div class="logo-box" aria-hidden="true">R</div>
+        <img class="logo-box" src="/static/resumate-logo.svg" width="32" height="32" alt="">
         <span>ResuMate</span>
       </a>
       <div class="app-footer-links">

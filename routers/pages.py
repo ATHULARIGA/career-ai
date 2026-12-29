@@ -1,5 +1,6 @@
 import re
 from contextlib import closing
+from pathlib import Path
 from datetime import datetime, timezone
 import db.backend as db
 from decimal import Decimal
@@ -7,6 +8,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import (
+    FileResponse,
     HTMLResponse,
     JSONResponse,
     PlainTextResponse,
@@ -292,13 +294,11 @@ ResuMate helps software engineers and job seekers prepare for technical hiring, 
 
 @router.api_route("/favicon.ico", methods=["GET", "HEAD"])
 def favicon_ico():
-    svg = (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
-        '<rect width="32" height="32" rx="7" fill="#1a1918"/>'
-        '<text x="16" y="22" text-anchor="middle" font-family="system-ui,sans-serif" '
-        'font-size="18" font-weight="700" fill="#ff4b4b">R</text></svg>'
+    return FileResponse(
+        Path(__file__).resolve().parents[1] / "static" / "resumate-logo.svg",
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
     )
-    return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.api_route("/theme-tokens.css", methods=["GET", "HEAD"])

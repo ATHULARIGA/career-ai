@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>ResuMate</title>
+  <desc>Two lines of a résumé. The last line rises beyond the page.</desc>
+  <path fill="#ff4b4b" d="M3 22H29L20.5 35H3Z
+    M3 42H14C22 42 26 39 31 31L39 19Q47 7 62 7L41 40Q31 55 17 55H3Z"/>
+</svg>
