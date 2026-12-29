@@ -227,7 +227,7 @@
   <link rel="stylesheet" href="/static/public-links.css?v=2">
   {% endif %}
   {% if request.url.path in ('/', '/book-call', '/coding/problems', '/interview', '/resume', '/roadmap') %}
-  <link rel="stylesheet" href="/static/public-copy.css?v=2">
+  <link rel="stylesheet" href="/static/public-copy.css?v=3">
   {% endif %}
 </head>
 
@@ -297,7 +297,7 @@
         </div>
       </details>
       {% endif %}
-      <button id="mobileMenuToggle" class="mobile-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+      <button id="mobileMenuToggle" class="mobile-menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
     </div>
@@ -330,7 +330,7 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=5" defer></script>
+  <script src="/static/app.js?v=7" defer></script>
 </body>
 
 </html>

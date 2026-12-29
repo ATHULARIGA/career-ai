@@ -41,25 +41,33 @@
     const mobileToggle = document.getElementById("mobileMenuToggle");
     const navLinks = document.getElementById("navLinks");
     if (mobileToggle && navLinks) {
-      mobileToggle.addEventListener("click", function (e) {
-        e.stopPropagation();
-        const isOpen = navLinks.classList.toggle("mobile-open");
-        mobileToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      function setMenu(open) {
+        navLinks.classList.toggle("mobile-open", open);
+        mobileToggle.setAttribute("aria-expanded", String(open));
+        mobileToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      }
+
+      window.addEventListener("resize", function () {
+        if (navLinks.classList.contains("mobile-open") && !mobileToggle.offsetWidth) setMenu(false);
       });
 
-      navLinks.querySelectorAll("a").forEach(function (link) {
-        link.addEventListener("click", function () {
-          navLinks.classList.remove("mobile-open");
-          mobileToggle.setAttribute("aria-expanded", "false");
-        });
+      mobileToggle.addEventListener("click", function (e) {
+        const opening = !navLinks.classList.contains("mobile-open");
+        setMenu(opening);
+        // The links precede the toggle in the tab order.
+        if (opening && e.detail === 0) navLinks.querySelector("a")?.focus();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && navLinks.classList.contains("mobile-open")) {
+          setMenu(false);
+          mobileToggle.focus();
+        }
       });
 
       document.addEventListener("click", function (e) {
-        if (!navLinks.contains(e.target) && !mobileToggle.contains(e.target)) {
-          if (navLinks.classList.contains("mobile-open")) {
-            navLinks.classList.remove("mobile-open");
-            mobileToggle.setAttribute("aria-expanded", "false");
-          }
+        if (!mobileToggle.contains(e.target) && (!navLinks.contains(e.target) || e.target.closest("a"))) {
+          if (navLinks.classList.contains("mobile-open")) setMenu(false);
         }
       });
     }
