@@ -152,7 +152,7 @@ def test_data_analyst_example_calculates_weighted_rates():
         connection.close()
     schemas = [json.loads(s.string) for s in page.select('script[type="application/ld+json"]')]
     article = next(e for s in schemas for e in s.get("@graph", []) if e["@type"] == "TechArticle")
-    assert article["publisher"]["logo"]["url"] == PUBLIC_BASE_URL + "/static/resumate-logo.png"
+    assert article["publisher"]["logo"]["url"] == PUBLIC_BASE_URL + "/static/resumate-logo.png?v=rise"
 
 
 def test_unknown_role_and_section_do_not_create_duplicate_pages():

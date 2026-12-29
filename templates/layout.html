@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/static/resumate-logo.svg">
-  <link rel="apple-touch-icon" href="/static/resumate-logo.png">
+  <link rel="apple-touch-icon" href="/static/resumate-logo.png?v=rise">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,7 +36,7 @@
   <meta property="og:description" content="{% block og_desc %}{{ self.meta_desc() }}{% endblock %}">
   <meta property="og:url" content="{{ self.canonical() }}">
   <meta property="og:site_name" content="ResuMate">
-  {% set share_image = PUBLIC_BASE_URL ~ '/static/resumate-share.png' %}
+  {% set share_image = PUBLIC_BASE_URL ~ '/static/resumate-share.png?v=rise' %}
   {% set brand_statement = 'Outgrow the page.' %}
   {% set share_alt = 'ResuMate — ' ~ brand_statement %}
   <meta property="og:image" content="{{ share_image }}">
@@ -67,7 +67,7 @@
         "name": "ResuMate",
         "alternateName": "ResuMate AI",
         "url": "{{ PUBLIC_BASE_URL }}/",
-        "logo": "{{ PUBLIC_BASE_URL }}/static/resumate-logo.png",
+        "logo": "{{ PUBLIC_BASE_URL }}/static/resumate-logo.png?v=rise",
         "description": "AI-powered career coaching, ATS resume optimization, mock interviews, and career roadmap intelligence platform."
       },
       {

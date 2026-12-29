@@ -379,14 +379,14 @@ def test_auth_pages_have_noindex_header():
 def test_branded_share_card_and_organization_logo():
     client = TestClient(app)
     html = client.get("/").text
-    card = f"{PUBLIC_BASE_URL}/static/resumate-share.png"
+    card = f"{PUBLIC_BASE_URL}/static/resumate-share.png?v=rise"
     assert f'property="og:image" content="{card}"' in html
     assert f'name="twitter:image" content="{card}"' in html
     assert 'property="og:image:width" content="1200"' in html
     assert 'property="og:image:height" content="630"' in html
-    assert f'"logo": "{PUBLIC_BASE_URL}/static/resumate-logo.png"' in html
+    assert f'"logo": "{PUBLIC_BASE_URL}/static/resumate-logo.png?v=rise"' in html
     for name, size in [("share", (1200, 630)), ("logo", (512, 512))]:
-        image = client.get(f"/static/resumate-{name}.png")
+        image = client.get(f"/static/resumate-{name}.png?v=rise")
         assert image.status_code == 200
         assert image.headers["content-type"] == "image/png"
         assert struct.unpack(">II", image.content[16:24]) == size
@@ -424,7 +424,7 @@ def test_site_logo_and_favicon_use_the_same_vector():
     html = BeautifulSoup(client.get("/").text, "html.parser")
     src = "/static/resumate-logo.svg"
     assert html.select_one('link[rel="icon"]')["href"] == src
-    assert html.select_one('link[rel="apple-touch-icon"]')["href"] == "/static/resumate-logo.png"
+    assert html.select_one('link[rel="apple-touch-icon"]')["href"] == "/static/resumate-logo.png?v=rise"
     for selector in ("nav .logo", "footer .footer-logo"):
         link = html.select_one(selector)
         assert link["href"] == "/" and link.get_text(strip=True) == "ResuMate"
