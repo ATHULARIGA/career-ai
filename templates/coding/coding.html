@@ -779,8 +779,14 @@ function renderAjaxResult(result) {
   const compHtml = result.complexity
     ? `<span class="lc-kpi-pill">Est: <strong>${escHtml(result.complexity.estimated)}</strong></span>`
     : "";
+  const sandboxHtml = result.sandbox_source === "browser"
+    ? `<span class="lc-kpi-pill">Browser sandbox</span>`
+    : "";
   const errHtml = ((result.status === "Runtime Error" || result.status === "Service Unavailable") && result.cases && result.cases.length)
     ? `<div class="lc-err-box">${escHtml(result.cases[0].actual)}</div>`
+    : "";
+  const submitHintHtml = result.submit_fallback_note
+    ? `<p class="lc-muted" style="margin:8px 0 0;">${escHtml(result.submit_fallback_note)}</p>`
     : "";
   const cases = result.cases || [];
   const pillsHtml = cases.map((c, i) => `
@@ -803,10 +809,12 @@ function renderAjaxResult(result) {
         <span class="lc-kpi-pill">Passed: <strong>${result.passed}/${result.total}</strong></span>
         <span class="lc-kpi-pill">Runtime: <strong>${result.runtime_ms} ms</strong></span>
         ${compHtml}
+        ${sandboxHtml}
         <button type="button" class="lc-btn-subtle" onclick="document.querySelector('[data-tab=\\'lc-testcase-tab\\']').click()">View test cases</button>
       </div>
     </div>
     ${errHtml}
+    ${submitHintHtml}
     ${cases.length ? `<div class="lc-case-pills">${pillsHtml}</div>${panesHtml}` : ""}
   `;
 
@@ -831,6 +839,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const timedLocked = {{ 'true' if (timed_state.enabled and timed_state.submitted) else 'false' }};
   const languageSelect = document.getElementById("language");
   const starters = {{ problem.starter_codes|tojson }};
+  const sampleTests = {{ problem.sample_tests|default([])|tojson }};
   const problemSelect = document.getElementById("problem");
   const countdownEl = document.getElementById("timedCountdown");
   const timedStatusEl = document.getElementById("timedStatus");
@@ -926,6 +935,35 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
       if (data.result) {
+        const lang = languageSelect.value || "python";
+        const canLocal = window.ResuMateBrowserSandbox && window.ResuMateBrowserSandbox.canRun(lang);
+        if (actionKey === "/coding/run" && data.result.failure_reason === "service_unavailable" && canLocal) {
+          const panel = document.getElementById("lc-result-tab");
+          if (panel) {
+            panel.innerHTML = '<div class="lc-verdict-row"><div class="lc-verdict-title">Running in browser sandbox...</div><span class="lc-kpi-pill">Fallback</span></div>';
+            openResults();
+          }
+          const customVal = (lcUseInlineCustom && inlineCustom) ? (inlineCustom.value || "") : (fd.get("custom_input") || "");
+          const localResult = await window.ResuMateBrowserSandbox.runTests({
+            language: lang,
+            code: codeField.value || "",
+            customInput: String(customVal),
+            sampleTests,
+            onStatus: (msg) => {
+              if (panel) {
+                panel.innerHTML = `<div class="lc-verdict-row"><div class="lc-verdict-title">${escHtml(msg)}</div><span class="lc-kpi-pill">Browser sandbox</span></div>`;
+              }
+            },
+          });
+          if (localResult) {
+            if (data.result.complexity) localResult.complexity = data.result.complexity;
+            renderAjaxResult(localResult);
+            return;
+          }
+        }
+        if (actionKey === "/coding/submit" && data.result.failure_reason === "service_unavailable" && canLocal) {
+          data.result.submit_fallback_note = "Remote grader is temporarily unavailable — click Run to test sample cases in the in-browser sandbox right now.";
+        }
         renderAjaxResult(data.result);
       }
       if (typeof data.solved_count === "number") {
@@ -1118,4 +1156,5 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+<script src="/static/js/browser-sandbox.js?v=1" defer></script>
 {% endblock %}
