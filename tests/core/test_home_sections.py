@@ -1,5 +1,7 @@
 """Guard the boundary between the animated opening and the static homepage sections."""
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -61,3 +63,77 @@ def test_homepage_offers_an_appropriate_next_step(session, expected):
     action = page.select_one(".home-invitation a")
     assert (resume["href"], interview["href"], action["href"]) == expected
     assert ("Create your account" in action.text) == (not session)
+
+
+def test_lenis_preview_is_local_opt_in_and_preserves_homepage():
+    local = TestClient(app, base_url="http://localhost:8786")
+    normal = BeautifulSoup(local.get("/").text, "html.parser")
+    preview = BeautifulSoup(local.get("/?scroll=lenis").text, "html.parser")
+    public = TestClient(app, base_url=PUBLIC_BASE_URL).get("/?scroll=lenis")
+    assert public.status_code == 200
+    assert "lenis" not in public.text
+    assert "lenis" not in str(normal)
+    scripts = preview.select('script[src*="lenis"]')
+    assert len(scripts) == 2
+    for script in scripts:
+        assert script.has_attr("defer")
+        assert local.get(script["src"]).status_code == 200
+        script.decompose()
+    for selector in ("title", "meta[name=description]", 'link[rel=canonical]',
+                     'script[type="application/ld+json"]', "nav", ".hero-clean",
+                     ".skill-pills-wrap", ".home-sections", "footer"):
+        assert preview.select(selector) == normal.select(selector), selector
+
+
+def test_lenis_only_smooths_vertical_wheel_input_below_the_opening():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the scroll behavior check")
+    script = """
+const assert = require('node:assert/strict');
+let top = 500, options, sync, instance, destroyed = false, reset = false;
+const listeners = {};
+const media = { matches: true, addEventListener: (_, fn) => { sync = fn; } };
+global.document = { getElementById: id => id === 'career-tools' && {
+    getBoundingClientRect: () => ({ top })
+} };
+global.getComputedStyle = () => ({ scrollMarginTop: '82px' });
+global.window = {
+    scrollY: 1000,
+    addEventListener: (name, fn) => { listeners[name] = fn; },
+    matchMedia(query) {
+        assert.match(query, /prefers-reduced-motion: no-preference/);
+        return media;
+    },
+    Lenis: class {
+        constructor(config) { options = config; instance = this; }
+        reset() { reset = true; }
+        destroy() { destroyed = true; }
+    }
+};
+require(process.argv[1]);
+const wheel = {event: {type: 'wheel'}, deltaX: 0, deltaY: 70};
+assert.equal(options.virtualScroll(wheel), false);
+top = 82.25;
+assert.equal(options.virtualScroll(wheel), true);
+assert.equal(options.virtualScroll({...wheel, deltaX: 100}), false);
+assert.equal(options.virtualScroll({...wheel, event: {type: 'wheel', ctrlKey: true}}), false);
+assert.equal(options.virtualScroll({...wheel, event: {type: 'touchmove'}}), false);
+assert.equal(options.smoothKeyboard, false);
+assert.equal(options.virtualScroll({...wheel, deltaY: -100}), false);
+top = -50;
+assert.equal(options.virtualScroll({...wheel, deltaY: -100}), true);
+instance.isScrolling = 'smooth';
+instance.targetScroll = 940;
+assert.equal(options.virtualScroll({...wheel, deltaY: -100}), false);
+assert.ok(reset);
+for (const action of ['keydown', 'pointerdown']) {
+    reset = false;
+    listeners[action]();
+    assert.ok(reset);
+}
+media.matches = false;
+sync();
+assert.equal(destroyed, true);
+"""
+    subprocess.run([node, "-e", script, STATIC / "js/home-lenis-preview.js"], check=True)

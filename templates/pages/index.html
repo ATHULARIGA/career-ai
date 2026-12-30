@@ -394,5 +394,9 @@
 </div>
 
 <script src="/static/js/home-motion.js?v=2" defer></script>
+{%- if request.url.hostname in ('localhost', '127.0.0.1', '::1') and request.query_params.get('scroll') == 'lenis' %}
+<script src="/static/vendor/lenis-1.3.32/lenis.min.js" defer></script>
+<script src="/static/js/home-lenis-preview.js?v=4" defer></script>
+{%- endif %}
 
 {% endblock %}
