@@ -412,6 +412,53 @@ def coding_api_run(
     })
 
 
+def _browser_ticket_serializer():
+    from itsdangerous import URLSafeTimedSerializer
+
+    return URLSafeTimedSerializer(session_secret, salt="resumate-browser-submit-v1")
+
+
+_USED_BROWSER_TICKETS: dict[str, int] = {}
+
+
+def _make_browser_submit_ticket(request: Request, problem_id: str, language: str) -> str:
+    import secrets
+
+    return _browser_ticket_serializer().dumps({
+        "p": problem_id,
+        "l": language,
+        "u": (request.session.get("user_email") or "").strip().lower(),
+        "j": secrets.token_hex(8),
+    })
+
+
+def _verify_browser_submit_ticket(request: Request, token: str, problem_id: str, language: str) -> bool:
+    from itsdangerous import BadSignature, SignatureExpired
+
+    if not token:
+        return False
+    now_ts = int(time.time())
+    for k, exp in list(_USED_BROWSER_TICKETS.items()):
+        if exp < now_ts:
+            _USED_BROWSER_TICKETS.pop(k, None)
+    try:
+        data = _browser_ticket_serializer().loads(token, max_age=300)
+    except (BadSignature, SignatureExpired):
+        return False
+    if (
+        not isinstance(data, dict)
+        or data.get("p") != problem_id
+        or data.get("l") != language
+        or data.get("u") != (request.session.get("user_email") or "").strip().lower()
+    ):
+        return False
+    jti = str(data.get("j") or "")
+    if not jti or jti in _USED_BROWSER_TICKETS:
+        return False
+    _USED_BROWSER_TICKETS[jti] = now_ts + 310
+    return True
+
+
 @router.post("/coding/api/submit", response_class=JSONResponse)
 def coding_api_submit(
     request: Request,
@@ -469,6 +516,150 @@ def coding_api_submit(
         })
 
     result = evaluate_submission(selected, code, language=language, mode="submit")
+    browser_fallback_enabled = os.getenv("CODING_BROWSER_SUBMIT_FALLBACK", "1") != "0"
+    if (
+        browser_fallback_enabled
+        and result.get("failure_reason") == "service_unavailable"
+        and language in ("python", "javascript")
+    ):
+        all_tests = list(selected.get("sample_tests", [])) + list(selected.get("hidden_tests", []))
+        if all_tests:
+            return JSONResponse({
+                "ok": True,
+                "result": result,
+                "browser_fallback": {
+                    "problem_id": selected["id"],
+                    "language": language,
+                    "inputs": [str(tc.get("input", "")) for tc in all_tests],
+                    "ticket": _make_browser_submit_ticket(request, selected["id"], language),
+                },
+                "timed_state": timed_state,
+            })
+
+    _record_coding_submission(request, selected, language, code, explanation, idem_key, result)
+    if timed_state.get("enabled"):
+        _mark_timed_mode_submitted(request, selected["id"])
+        timed_state = _timed_mode_state(request, selected["id"])
+    user_email = request.session.get("user_email", "")
+    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+    solved_count = sum(1 for v in statuses.values() if v == "solved")
+    return JSONResponse({
+        "ok": True,
+        "result": result,
+        "editorial": editorial_bundle(selected, result, code, language=language),
+        "followups": coding_followup_questions(selected, code, language=language),
+        "timed_state": timed_state,
+        "solved_count": solved_count,
+        "timeline": get_problem_timeline(user_email, selected["id"], limit=12),
+    })
+
+
+@router.post("/coding/api/submit-browser-verify", response_class=JSONResponse)
+def coding_api_submit_browser_verify(
+    request: Request,
+    problem_id: str = Form(...),
+    code: str = Form(""),
+    language: str = Form("python"),
+    outputs_json: str = Form("[]"),
+    errors_json: str = Form("[]"),
+    runtimes_json: str = Form("[]"),
+    ticket: str = Form(""),
+    explanation: str = Form(""),
+    timed_mode: str = Form(""),
+    idem_key: str = Form(""),
+):
+    from services.coding.coding_platform import (
+        build_failure_debug,
+        classify_failure_reason,
+        estimate_complexity,
+        first_diff_index,
+        normalize_runtime_error,
+    )
+
+    if os.getenv("CODING_BROWSER_SUBMIT_FALLBACK", "1") == "0":
+        return JSONResponse({"ok": False, "error": "Browser submit fallback is disabled."}, status_code=403)
+
+    selected = get_problem(problem_id)
+    if language not in ("python", "javascript"):
+        return JSONResponse({"ok": False, "error": "Unsupported language for browser fallback."}, status_code=400)
+
+    if not _verify_browser_submit_ticket(request, (ticket or "").strip(), selected["id"], language):
+        return JSONResponse({"ok": False, "error": "Browser verification ticket expired or missing. Please click Submit again."}, status_code=400)
+
+    timed_state = _apply_timed_mode_selection(request, selected["id"], timed_mode)
+    if timed_state.get("enabled") and timed_state.get("expired"):
+        return JSONResponse({"ok": False, "error": "Timed interview mode expired.", "timed_state": timed_state}, status_code=400)
+    if timed_state.get("enabled") and timed_state.get("submitted"):
+        return JSONResponse({"ok": False, "error": "Timed interview mode allows only one submit attempt.", "timed_state": timed_state}, status_code=400)
+
+    try:
+        raw_outputs = json.loads(outputs_json or "[]")
+        raw_errors = json.loads(errors_json or "[]")
+        raw_runtimes = json.loads(runtimes_json or "[]")
+    except (ValueError, TypeError):
+        return JSONResponse({"ok": False, "error": "Invalid verification payload."}, status_code=400)
+
+    if not isinstance(raw_outputs, list) or not isinstance(raw_errors, list) or not isinstance(raw_runtimes, list):
+        return JSONResponse({"ok": False, "error": "Invalid verification payload."}, status_code=400)
+
+    code = (code or "")[:CODING_MAX_CODE_CHARS]
+    sample_tests = list(selected.get("sample_tests", []))
+    hidden_tests = list(selected.get("hidden_tests", []))
+    all_tests = sample_tests + hidden_tests
+    sample_count = len(sample_tests)
+
+    case_results = []
+    passed = 0
+    total_time = 0.0
+    for i, tc in enumerate(all_tests, start=1):
+        idx = i - 1
+        err_raw = str(raw_errors[idx] if idx < len(raw_errors) else "").strip()
+        out_raw = str(raw_outputs[idx] if idx < len(raw_outputs) else "").strip()
+        try:
+            elapsed = max(0.0, min(30000.0, float(raw_runtimes[idx] if idx < len(raw_runtimes) else 0.0)))
+        except (ValueError, TypeError):
+            elapsed = 0.0
+        total_time += elapsed
+        ok = not bool(err_raw)
+        expected = str(tc.get("expected", "")).strip()
+        actual = out_raw if ok else normalize_runtime_error(err_raw)
+        is_pass = ok and out_raw == expected
+        hidden = i > sample_count
+        if is_pass:
+            passed += 1
+        case_results.append({
+            "index": i,
+            "input": str(tc.get("input", "")) if not hidden else "Hidden test case",
+            "expected": expected if not hidden else "Hidden expected output",
+            "actual": actual,
+            "diff_index": first_diff_index(expected if not hidden else "", actual),
+            "passed": is_pass,
+            "time_ms": round(elapsed, 1),
+            "hidden": hidden,
+        })
+
+    result: Dict[str, Any] = {
+        "mode": "submit",
+        "language": language,
+        "passed": passed,
+        "total": len(all_tests),
+        "status": "Accepted" if passed == len(all_tests) else "Wrong Answer",
+        "runtime_ms": round(total_time, 1),
+        "sandbox_source": "browser",
+        "cases": case_results,
+    }
+    failure_reason = classify_failure_reason(result)
+    if passed < len(all_tests):
+        if failure_reason == "service_unavailable":
+            result["status"] = "Service Unavailable"
+        elif failure_reason in ("timeout", "time_limit"):
+            result["status"] = "Time Limit Exceeded"
+        elif failure_reason in ("runtime_error", "syntax_error"):
+            result["status"] = "Runtime Error"
+    result["failure_reason"] = failure_reason
+    result["complexity"] = estimate_complexity(code, language, selected.get("constraints", []))
+    result["failure_debug"] = build_failure_debug(result)
+
     _record_coding_submission(request, selected, language, code, explanation, idem_key, result)
     if timed_state.get("enabled"):
         _mark_timed_mode_submitted(request, selected["id"])
@@ -545,6 +736,21 @@ def coding_judge_status(request: Request, job_id: str):
         payload["timeline"] = get_problem_timeline(user_email, pid, limit=12) if user_email else [
             attempt for attempt in attempts if attempt.get("problem_id") == pid
         ][:12]
+        if (
+            os.getenv("CODING_BROWSER_SUBMIT_FALLBACK", "1") != "0"
+            and job.get("mode") == "submit"
+            and result.get("failure_reason") == "service_unavailable"
+            and lang in ("python", "javascript")
+        ):
+            sel = get_problem(pid)
+            all_tests = list(sel.get("sample_tests", [])) + list(sel.get("hidden_tests", []))
+            if all_tests:
+                payload["browser_fallback"] = {
+                    "problem_id": sel["id"],
+                    "language": lang,
+                    "inputs": [str(tc.get("input", "")) for tc in all_tests],
+                    "ticket": _make_browser_submit_ticket(request, sel["id"], lang),
+                }
     elif status == "failed":
         payload["error"] = str(job.get("error_text") or "Judge failed.")
     return JSONResponse(payload)

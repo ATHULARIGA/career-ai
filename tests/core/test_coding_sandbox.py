@@ -205,3 +205,119 @@ def test_evaluate_submission_reports_service_unavailable_and_fails_fast(monkeypa
     assert "judge0.example" not in res["cases"][0]["actual"]
     assert res["cases"][0]["actual"] == coding_platform.SANDBOX_UNAVAILABLE_MSG
     assert len(seen) == 2  # 1 judge0 + 1 wandbox, did not repeat for cases 2 & 3
+
+
+def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
+    from fastapi.testclient import TestClient
+    from main import app
+    import json
+    import routers.coding as coding_router
+
+    monkeypatch.setattr(coding_router, "CODING_ASYNC_JUDGE", False)
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "judge0")
+    monkeypatch.setenv("CODING_JUDGE0_URL", "https://ce.judge0.example")
+    monkeypatch.setenv("CODING_JUDGE0_RETRIES", "0")
+    monkeypatch.setenv("CODING_SANDBOX_FALLBACK", "1")
+    monkeypatch.setenv("CODING_ASYNC_JUDGE", "0")
+
+    class FakeResp:
+        status_code = 502
+
+        def raise_for_status(self):
+            err = sandbox.requests.exceptions.HTTPError("502 Server Error: Bad Gateway")
+            err.response = self
+            raise err
+
+        def json(self):
+            return {}
+
+    monkeypatch.setattr(sandbox.requests, "post", lambda *a, **kw: FakeResp())
+
+    client = TestClient(app)
+    # Without ticket -> rejected
+    no_ticket = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices",
+            "language": "python",
+            "code": "def solve(x):\n    return '0 1'",
+            "outputs_json": '["0 1", "1 2", "0 1"]',
+            "errors_json": '["", "", ""]',
+            "runtimes_json": '[1.0, 1.0, 1.0]',
+        },
+    )
+    assert no_ticket.status_code == 400
+
+    # Trigger submit outage -> issues single-use ticket with inputs only (no expected values)
+    sub = client.post(
+        "/coding/api/submit",
+        data={
+            "problem_id": "two-sum-indices",
+            "language": "python",
+            "code": "def solve(x):\n    return '0 1'",
+        },
+    )
+    assert sub.status_code == 200
+    body = sub.json()
+    assert body["ok"] is True
+    assert "browser_fallback" in body
+    fb = body["browser_fallback"]
+    assert "expected" not in json.dumps(fb)
+    assert len(fb["inputs"]) == 3
+    assert fb.get("ticket")
+
+    # Tampered ticket must fail
+    tampered = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices",
+            "language": "python",
+            "code": "def solve(x):\n    return '0 1'",
+            "ticket": fb["ticket"] + "bad",
+            "outputs_json": '["0 1", "1 2", "0 1"]',
+            "errors_json": '["", "", ""]',
+            "runtimes_json": '[1.0, 1.0, 1.0]',
+        },
+    )
+    assert tampered.status_code == 400
+
+    # Verify outputs server-side (use real expected outputs from problem bank inside test)
+    problem = coding_platform.get_problem("two-sum-indices")
+    expected_outs = [tc["expected"] for tc in (list(problem["sample_tests"]) + list(problem["hidden_tests"]))]
+    verify = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices",
+            "language": "python",
+            "code": "def solve(x):\n    return '0 1'",
+            "ticket": fb["ticket"],
+            "outputs_json": json.dumps(expected_outs),
+            "errors_json": json.dumps(["", "", ""]),
+            "runtimes_json": json.dumps([1.2, 1.1, 1.4]),
+        },
+    )
+    assert verify.status_code == 200
+    vb = verify.json()
+    assert vb["ok"] is True
+    assert vb["result"]["status"] == "Accepted"
+    assert vb["result"]["passed"] == 3
+    assert vb["result"]["total"] == 3
+    assert vb["result"]["sandbox_source"] == "browser"
+    assert vb["result"]["cases"][2]["hidden"] is True
+    assert vb["result"]["cases"][2]["input"] == "Hidden test case"
+    assert vb["result"]["cases"][2]["expected"] == "Hidden expected output"
+
+    # Replaying the consumed ticket must fail
+    replay = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices",
+            "language": "python",
+            "code": "def solve(x):\n    return '0 1'",
+            "ticket": fb["ticket"],
+            "outputs_json": json.dumps(expected_outs),
+            "errors_json": json.dumps(["", "", ""]),
+            "runtimes_json": json.dumps([1.2, 1.1, 1.4]),
+        },
+    )
+    assert replay.status_code == 400

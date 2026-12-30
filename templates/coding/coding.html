@@ -889,7 +889,46 @@ document.addEventListener("DOMContentLoaded", function () {
       if (btn.dataset.origLabel) btn.innerHTML = btn.dataset.origLabel;
     });
   }
+  let actionInFlight = false;
+  async function runBrowserSubmitFallback(fallback, panel) {
+    if (!window.ResuMateBrowserSandbox?.runInputs || !window.ResuMateBrowserSandbox.canRun(fallback.language)) {
+      return false;
+    }
+    if (panel) {
+      panel.innerHTML = '<div class="lc-verdict-row"><div class="lc-verdict-title">Running tests in browser sandbox...</div><span class="lc-kpi-pill">Browser sandbox</span></div>';
+      openResults();
+    }
+    const runRes = await window.ResuMateBrowserSandbox.runInputs({
+      language: fallback.language,
+      code: codeField.value || "",
+      inputs: fallback.inputs || [],
+      onStatus: (msg) => {
+        if (panel) {
+          panel.innerHTML = `<div class="lc-verdict-row"><div class="lc-verdict-title">${escHtml(msg)}</div><span class="lc-kpi-pill">Browser sandbox</span></div>`;
+        }
+      },
+    });
+    if (!runRes || runRes.loadFailed) return false;
+    const verifyFd = new FormData(form);
+    verifyFd.set("ticket", fallback.ticket || "");
+    verifyFd.set("outputs_json", JSON.stringify(runRes.outputs));
+    verifyFd.set("errors_json", JSON.stringify(runRes.errors));
+    verifyFd.set("runtimes_json", JSON.stringify(runRes.runtimes));
+    const vr = await fetch("/coding/api/submit-browser-verify", { method: "POST", body: verifyFd, credentials: "same-origin" });
+    const vd = await vr.json();
+    if (!vd.ok || !vd.result) return false;
+    renderAjaxResult(vd.result);
+    if (typeof vd.solved_count === "number") {
+      const sc = document.getElementById("lcSolvedCount");
+      if (sc) sc.textContent = String(vd.solved_count);
+    }
+    if (vd.editorial) renderAjaxEditorial(vd.editorial);
+    if (vd.timeline?.length) renderAjaxTimeline(vd.timeline);
+    return true;
+  }
   async function runInPlace(endpoint, actionKey, triggerButton) {
+    if (actionInFlight) return;
+    actionInFlight = true;
     syncCodeFromEditor();
     setBusyState(actionKey, triggerButton);
     if (idemKeyField && actionKey === "/coding/submit") {
@@ -917,6 +956,9 @@ document.addEventListener("DOMContentLoaded", function () {
           const jr = await fetch("/coding/judge-status/" + encodeURIComponent(data.judge_job.job_id), { credentials: "same-origin" });
           const jd = await jr.json();
           if (jd.status === "completed" && jd.result) {
+            if (jd.browser_fallback && await runBrowserSubmitFallback(jd.browser_fallback, panel)) {
+              return;
+            }
             renderAjaxResult(jd.result);
             if (typeof jd.solved_count === "number") {
               const sc = document.getElementById("lcSolvedCount");
@@ -961,7 +1003,13 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
           }
         }
-        if (actionKey === "/coding/submit" && data.result.failure_reason === "service_unavailable" && canLocal) {
+        if (actionKey === "/coding/submit" && data.browser_fallback && canLocal) {
+          const panel = document.getElementById("lc-result-tab");
+          if (await runBrowserSubmitFallback(data.browser_fallback, panel)) {
+            return;
+          }
+          data.result.submit_fallback_note = "Could not complete browser sandbox submission — please try again in a moment.";
+        } else if (actionKey === "/coding/submit" && data.result.failure_reason === "service_unavailable" && canLocal) {
           data.result.submit_fallback_note = "Remote grader is temporarily unavailable — click Run to test sample cases in the in-browser sandbox right now.";
         }
         renderAjaxResult(data.result);
@@ -978,6 +1026,7 @@ document.addEventListener("DOMContentLoaded", function () {
       form.action = actionKey;
       form.submit();
     } finally {
+      actionInFlight = false;
       clearBusyState();
     }
   }
@@ -1156,5 +1205,5 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
-<script src="/static/js/browser-sandbox.js?v=1" defer></script>
+<script src="/static/js/browser-sandbox.js?v=2" defer></script>
 {% endblock %}
