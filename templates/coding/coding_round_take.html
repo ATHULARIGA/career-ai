@@ -308,7 +308,7 @@
               <strong style="font-size:1.1rem; color:{{ 'var(--good)' if result.status == 'Accepted' or result.status == 'Ran' else 'var(--bad)' }};">{{ result.status }}</strong>
               <span style="font-size:0.84rem; color:var(--muted);">{{ result.passed }}/{{ result.total }} tests passed &middot; {{ result.runtime_ms }} ms</span>
             </div>
-            {% if result.status == 'Runtime Error' and result.cases %}
+            {% if result.status in ('Runtime Error', 'Service Unavailable') and result.cases %}
             <div class="lc-err-box">{{ result.cases[0].actual }}</div>
             {% endif %}
             {% if result.cases %}

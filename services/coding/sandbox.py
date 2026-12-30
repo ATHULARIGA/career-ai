@@ -10,6 +10,7 @@ Supports:
 from __future__ import annotations
 
 import ast
+import logging
 import os
 import resource
 import shutil
@@ -20,6 +21,10 @@ import time
 from typing import Any
 
 import requests
+
+logger = logging.getLogger(__name__)
+_RETRYABLE_HTTP_STATUS = {429, 500, 502, 503, 504}
+_SANDBOX_PROVIDER_PREFIX = "Sandbox Provider Error:"
 
 _BLOCKED_PY_MODULES = {
     "os",
@@ -248,11 +253,21 @@ def _execute_piston(wrapped_code: str, input_data: str, language: str, timeout_s
         return False, "", f"Sandbox Provider Error: {exc}", (time.time() - start) * 1000.0
 
 
+def _is_retryable_exc(exc: Exception) -> bool:
+    if isinstance(exc, (requests.exceptions.Timeout, requests.exceptions.ConnectionError)):
+        return True
+    if isinstance(exc, requests.exceptions.HTTPError):
+        resp = getattr(exc, "response", None)
+        status_code = getattr(resp, "status_code", None)
+        return status_code in _RETRYABLE_HTTP_STATUS
+    return False
+
+
 def _execute_judge0(wrapped_code: str, input_data: str, language: str, timeout_sec: float) -> tuple[bool, str, str, float]:
     start = time.time()
     base_url = (os.getenv("CODING_JUDGE0_URL") or "").strip().rstrip("/")
     if not base_url:
-        return False, "", "CODING_JUDGE0_URL is not configured.", 0.0
+        return False, "", f"{_SANDBOX_PROVIDER_PREFIX} CODING_JUDGE0_URL is not configured.", 0.0
     lang_ids = {"python": 71, "javascript": 63, "java": 62, "cpp": 54}
     headers = {"Content-Type": "application/json"}
     api_key = (os.getenv("CODING_JUDGE0_KEY") or "").strip()
@@ -265,23 +280,38 @@ def _execute_judge0(wrapped_code: str, input_data: str, language: str, timeout_s
         "cpu_time_limit": max(1.0, timeout_sec),
     }
     try:
-        resp = requests.post(
-            f"{base_url}/submissions?base64_encoded=false&wait=true",
-            json=payload,
-            headers=headers,
-            timeout=max(6.0, timeout_sec + 5.0),
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        elapsed = (time.time() - start) * 1000.0
-        status_id = int(((data.get("status") or {}).get("id")) or 0)
-        stdout = str(data.get("stdout") or "")
-        err = str(data.get("compile_output") or data.get("stderr") or data.get("message") or "")
-        if status_id == 5:
-            return False, stdout, "Time Limit Exceeded", elapsed
-        return status_id == 3, stdout, err, elapsed
-    except Exception as exc:
-        return False, "", f"Sandbox Provider Error: {exc}", (time.time() - start) * 1000.0
+        max_retries = max(0, min(3, int(os.getenv("CODING_JUDGE0_RETRIES", "2") or 2)))
+    except ValueError:
+        max_retries = 2
+
+    last_exc: Exception | None = None
+    for attempt in range(max_retries + 1):
+        try:
+            resp = requests.post(
+                f"{base_url}/submissions?base64_encoded=false&wait=true",
+                json=payload,
+                headers=headers,
+                timeout=max(6.0, timeout_sec + 5.0),
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            elapsed = (time.time() - start) * 1000.0
+            status_id = int(((data.get("status") or {}).get("id")) or 0)
+            stdout = str(data.get("stdout") or "")
+            err = str(data.get("compile_output") or data.get("stderr") or data.get("message") or "")
+            if status_id == 5:
+                return False, stdout, "Time Limit Exceeded", elapsed
+            return status_id == 3, stdout, err, elapsed
+        except Exception as exc:
+            last_exc = exc
+            if attempt < max_retries and _is_retryable_exc(exc):
+                logger.warning("judge0 attempt %d failed (%s); retrying", attempt + 1, exc)
+                if not os.getenv("PYTEST_CURRENT_TEST"):
+                    time.sleep(0.35 * (attempt + 1))
+                continue
+            break
+
+    return False, "", f"{_SANDBOX_PROVIDER_PREFIX} {last_exc}", (time.time() - start) * 1000.0
 
 
 def run_sandboxed(
@@ -343,7 +373,15 @@ def run_sandboxed(
         remote_code = wrapped_code
         if lang == "java" and java_pair:
             remote_code = f"{java_pair[1]}\n\n{java_pair[0].replace('public class Solution', 'class Solution')}"
-        return _execute_judge0(remote_code, input_data, lang, timeout_sec)
+        ok, stdout, err, elapsed = _execute_judge0(remote_code, input_data, lang, timeout_sec)
+        fallback_enabled = os.getenv("CODING_SANDBOX_FALLBACK", "1") != "0"
+        if not ok and fallback_enabled and err.startswith(_SANDBOX_PROVIDER_PREFIX):
+            logger.warning("judge0 unavailable (%s); falling back to wandbox", err)
+            wb_ok, wb_out, wb_err, wb_elapsed = _execute_wandbox(remote_code, input_data, lang, timeout_sec)
+            if wb_ok or not wb_err.startswith(_SANDBOX_PROVIDER_PREFIX):
+                return wb_ok, wb_out, wb_err, elapsed + wb_elapsed
+            return False, "", f"{_SANDBOX_PROVIDER_PREFIX} Judge0 and Wandbox are temporarily unavailable.", elapsed + wb_elapsed
+        return ok, stdout, err, elapsed
 
     # Hardened local subprocess sandbox
     start = time.time()

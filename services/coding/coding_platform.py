@@ -1483,9 +1483,22 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
+SANDBOX_UNAVAILABLE_MSG = "Code runner is temporarily unavailable. Please try again in a moment."
+
+
+def is_sandbox_unavailable(err: str) -> bool:
+    low = (err or "").strip().lower()
+    return (
+        "sandbox provider error" in low
+        or "code runner is temporarily unavailable" in low
+    )
+
+
 def normalize_runtime_error(err: str) -> str:
     e = (err or "").strip()
     low = e.lower()
+    if is_sandbox_unavailable(e):
+        return SANDBOX_UNAVAILABLE_MSG
     if "time limit exceeded" in low or "timeout" in low:
         return "Time Limit Exceeded"
     if "memory" in low:
@@ -1514,6 +1527,8 @@ def classify_failure_reason(result: dict[str, Any]) -> str:
     cases = result.get("cases", []) or []
     if "accepted" in status:
         return "accepted"
+    if "service unavailable" in status:
+        return "service_unavailable"
     if "runtime" in status:
         return "runtime_error"
     if "failed" in status and not cases:
@@ -1523,6 +1538,8 @@ def classify_failure_reason(result: dict[str, Any]) -> str:
         return "partial"
     first = fails[0]
     actual = str(first.get("actual", "")).lower()
+    if is_sandbox_unavailable(actual):
+        return "service_unavailable"
     if "time limit exceeded" in actual:
         return "time_limit"
     if "error" in actual or "exception" in actual:
@@ -1560,7 +1577,9 @@ def build_failure_debug(result: dict[str, Any]) -> dict[str, Any]:
         diff_idx = first_diff_index(expected, actual)
     hint = "Check parsing and output formatting."
     reason = str(payload.get("failure_reason") or "")
-    if reason == "time_limit":
+    if reason == "service_unavailable":
+        hint = "The code runner is temporarily unavailable. Retry in a few seconds — your code was not marked wrong."
+    elif reason == "time_limit":
         hint = "Optimize algorithmic complexity and avoid nested scans."
     elif reason == "runtime_error":
         hint = "Add guard checks for empty input and invalid indexes."
@@ -2596,15 +2615,18 @@ def evaluate_submission(
 
     if mode == "run" and str(custom_input or "").strip():
         ok, out, err, elapsed = run_code_once(code, custom_input, language=language)
+        unavailable = (not ok) and is_sandbox_unavailable(err)
         actual = str(out).strip() if ok else err.strip()
+        status_label = "Ran" if ok else ("Service Unavailable" if unavailable else "Runtime Error")
+        reason_label = "" if ok else ("service_unavailable" if unavailable else "runtime_error")
         out = {
             "mode": "run_custom",
             "language": language,
             "passed": 1 if ok else 0,
             "total": 1,
-            "status": "Ran" if ok else "Runtime Error",
+            "status": status_label,
             "runtime_ms": round(elapsed, 1),
-            "failure_reason": "" if ok else "runtime_error",
+            "failure_reason": reason_label,
             "cases": [
                 {
                     "index": 1,
@@ -2618,7 +2640,6 @@ def evaluate_submission(
                 }
             ],
         }
-        out["failure_reason"] = "" if ok else "runtime_error"
         out["failure_debug"] = build_failure_debug(out) if not ok else {}
         return out
 
@@ -2652,6 +2673,8 @@ def evaluate_submission(
                 "hidden": hidden,
             }
         )
+        if not ok and is_sandbox_unavailable(err):
+            break
 
     result = {
         "mode": mode,
@@ -2664,7 +2687,9 @@ def evaluate_submission(
     }
     failure_reason = classify_failure_reason(result)
     if passed < len(tests):
-        if failure_reason in ("timeout", "time_limit"):
+        if failure_reason == "service_unavailable":
+            result["status"] = "Service Unavailable"
+        elif failure_reason in ("timeout", "time_limit"):
             result["status"] = "Time Limit Exceeded"
         elif failure_reason in ("runtime_error", "syntax_error"):
             result["status"] = "Runtime Error"

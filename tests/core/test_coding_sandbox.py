@@ -90,3 +90,118 @@ def test_ai_review_and_api_run_sync():
     payload = run_resp.json()
     assert "solved_count" in payload
     assert isinstance(payload.get("timeline"), list)
+
+
+def test_judge0_retries_transient_502_then_succeeds(monkeypatch):
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "judge0")
+    monkeypatch.setenv("CODING_JUDGE0_URL", "https://ce.judge0.example")
+    monkeypatch.setenv("CODING_JUDGE0_RETRIES", "2")
+    monkeypatch.setenv("CODING_SANDBOX_FALLBACK", "0")
+
+    calls = []
+
+    class FakeResp:
+        def __init__(self, status_code, body):
+            self.status_code = status_code
+            self._body = body
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                err = sandbox.requests.exceptions.HTTPError(f"{self.status_code} Server Error")
+                err.response = self
+                raise err
+
+        def json(self):
+            return self._body
+
+    def fake_post(url, *args, **kwargs):
+        calls.append(url)
+        if len(calls) == 1:
+            return FakeResp(502, {})
+        return FakeResp(200, {"status": {"id": 3}, "stdout": "0 1\n", "stderr": ""})
+
+    monkeypatch.setattr(sandbox.requests, "post", fake_post)
+    ok, out, err, _ = coding_platform.run_code_once("def solve(x):\n    return '0 1'", "2 7\n9", language="python")
+    assert ok, err
+    assert out.strip() == "0 1"
+    assert len(calls) == 2
+
+
+def test_judge0_falls_back_to_wandbox_on_502(monkeypatch):
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "judge0")
+    monkeypatch.setenv("CODING_JUDGE0_URL", "https://ce.judge0.example")
+    monkeypatch.setenv("CODING_JUDGE0_RETRIES", "1")
+    monkeypatch.setenv("CODING_SANDBOX_FALLBACK", "1")
+    monkeypatch.setenv("VERCEL", "1")  # Verify fallback still works on Vercel despite default no_remote=1
+
+    seen = []
+
+    class FakeResp:
+        def __init__(self, status_code, body):
+            self.status_code = status_code
+            self._body = body
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                err = sandbox.requests.exceptions.HTTPError(f"{self.status_code} Server Error")
+                err.response = self
+                raise err
+
+        def json(self):
+            return self._body
+
+    def fake_post(url, *args, **kwargs):
+        seen.append(url)
+        if "judge0" in url:
+            return FakeResp(502, {})
+        return FakeResp(200, {"status": "0", "program_output": "ok-from-wandbox\n", "program_error": ""})
+
+    monkeypatch.setattr(sandbox.requests, "post", fake_post)
+    ok, out, err, _ = coding_platform.run_code_once("def solve(x):\n    return 'ok-from-wandbox'", "1", language="python")
+    assert ok, err
+    assert out.strip() == "ok-from-wandbox"
+    assert sum("judge0" in u for u in seen) == 2
+    assert sum("wandbox" in u for u in seen) == 1
+
+
+def test_evaluate_submission_reports_service_unavailable_and_fails_fast(monkeypatch):
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "judge0")
+    monkeypatch.setenv("CODING_JUDGE0_URL", "https://ce.judge0.example")
+    monkeypatch.setenv("CODING_JUDGE0_RETRIES", "0")
+    monkeypatch.setenv("CODING_SANDBOX_FALLBACK", "1")
+
+    seen = []
+
+    class FakeResp:
+        status_code = 502
+
+        def raise_for_status(self):
+            err = sandbox.requests.exceptions.HTTPError("502 Server Error: Bad Gateway")
+            err.response = self
+            raise err
+
+        def json(self):
+            return {}
+
+    def fake_post(url, *args, **kwargs):
+        seen.append(url)
+        return FakeResp()
+
+    monkeypatch.setattr(sandbox.requests, "post", fake_post)
+    problem = {
+        "sample_tests": [
+            {"input": "1", "expected": "1"},
+            {"input": "2", "expected": "2"},
+        ],
+        "hidden_tests": [{"input": "3", "expected": "3"}],
+        "constraints": [],
+    }
+    res = coding_platform.evaluate_submission(problem, "def solve(x):\n    return x", language="python", mode="submit")
+    assert res["status"] == "Service Unavailable"
+    assert res["failure_reason"] == "service_unavailable"
+    assert res["passed"] == 0
+    assert res["total"] == 3
+    assert len(res["cases"]) == 1  # failed fast after case 1
+    assert "judge0.example" not in res["cases"][0]["actual"]
+    assert res["cases"][0]["actual"] == coding_platform.SANDBOX_UNAVAILABLE_MSG
+    assert len(seen) == 2  # 1 judge0 + 1 wandbox, did not repeat for cases 2 & 3

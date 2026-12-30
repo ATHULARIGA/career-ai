@@ -164,7 +164,7 @@
       {% if result %}
       <div style="margin:12px; padding:12px; border-radius:8px; border:1px solid {{ '#10b981' if result.status == 'Accepted' else '#ef4444' }};">
         <strong>{{ result.status }}</strong> &middot; Passed {{ result.passed }}/{{ result.total }} &middot; {{ result.runtime_ms }} ms
-        {% if result.status == 'Runtime Error' and result.cases %}<div class="lc-err-box">{{ result.cases[0].actual }}</div>{% endif %}
+        {% if result.status in ('Runtime Error', 'Service Unavailable') and result.cases %}<div class="lc-err-box">{{ result.cases[0].actual }}</div>{% endif %}
         {% if result.error %}<pre style="margin:6px 0 0; white-space:pre-wrap;">{{ result.error }}</pre>{% endif %}
       </div>
       {% endif %}

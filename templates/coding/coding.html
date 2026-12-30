@@ -403,7 +403,7 @@
                 </div>
               </div>
 
-              {% if result.status == 'Runtime Error' and result.cases %}
+              {% if result.status in ('Runtime Error', 'Service Unavailable') and result.cases %}
               <div class="lc-err-box">{{ result.cases[0].actual }}</div>
               {% endif %}
 
@@ -779,7 +779,7 @@ function renderAjaxResult(result) {
   const compHtml = result.complexity
     ? `<span class="lc-kpi-pill">Est: <strong>${escHtml(result.complexity.estimated)}</strong></span>`
     : "";
-  const errHtml = (result.status === "Runtime Error" && result.cases && result.cases.length)
+  const errHtml = ((result.status === "Runtime Error" || result.status === "Service Unavailable") && result.cases && result.cases.length)
     ? `<div class="lc-err-box">${escHtml(result.cases[0].actual)}</div>`
     : "";
   const cases = result.cases || [];
