@@ -65,24 +65,21 @@ def test_homepage_offers_an_appropriate_next_step(session, expected):
     assert ("Create your account" in action.text) == (not session)
 
 
-def test_lenis_preview_is_local_opt_in_and_preserves_homepage():
-    local = TestClient(app, base_url="http://localhost:8786")
-    normal = BeautifulSoup(local.get("/").text, "html.parser")
-    preview = BeautifulSoup(local.get("/?scroll=lenis").text, "html.parser")
-    public = TestClient(app, base_url=PUBLIC_BASE_URL).get("/?scroll=lenis")
-    assert public.status_code == 200
-    assert "lenis" not in public.text
-    assert "lenis" not in str(normal)
-    scripts = preview.select('script[src*="lenis"]')
-    assert len(scripts) == 2
-    for script in scripts:
-        assert script.has_attr("defer")
-        assert local.get(script["src"]).status_code == 200
-        script.decompose()
-    for selector in ("title", "meta[name=description]", 'link[rel=canonical]',
-                     'script[type="application/ld+json"]', "nav", ".hero-clean",
-                     ".skill-pills-wrap", ".home-sections", "footer"):
-        assert preview.select(selector) == normal.select(selector), selector
+def test_scroll_loader_is_only_on_homepage_and_vendor_is_conditional():
+    client = TestClient(app, base_url=PUBLIC_BASE_URL)
+    page = BeautifulSoup(client.get("/").text, "html.parser")
+    loaders = page.select('script[src^="/static/js/home-scroll.js"]')
+    assert len(loaders) == 1 and loaders[0].has_attr("defer")
+    assert not page.select('script[src*="lenis"], link[href*="lenis"]')
+    loader = client.get(loaders[0]["src"])
+    assert loader.status_code == 200
+    vendor = re.search(r"library.src = '([^']+)'", loader.text).group(1)
+    assert vendor.startswith("/static/vendor/lenis-")
+    assert client.get(vendor).status_code == 200
+    for path in ("/resume", "/interview", "/coding/problems", "/roadmap"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert "home-scroll.js" not in response.text and "lenis.min.js" not in response.text
 
 
 def test_lenis_only_smooths_vertical_wheel_input_below_the_opening():
@@ -91,35 +88,58 @@ def test_lenis_only_smooths_vertical_wheel_input_below_the_opening():
         pytest.skip("Node is required for the scroll behavior check")
     script = """
 const assert = require('node:assert/strict');
-let top = 500, options, sync, instance, destroyed = false, reset = false;
+let top = 500, options, sync, instance, reset = false;
+let downloads = 0, active = 0, library;
 const listeners = {};
-const media = { matches: true, addEventListener: (_, fn) => { sync = fn; } };
-global.document = { getElementById: id => id === 'career-tools' && {
-    getBoundingClientRect: () => ({ top })
-} };
+const media = { matches: false, addEventListener: (_, fn) => { sync = fn; } };
+global.document = {
+    getElementById: id => id === 'career-tools' && {getBoundingClientRect: () => ({ top })},
+    createElement: tag => { assert.equal(tag, 'script'); return {}; },
+    head: {appendChild(el) { downloads++; library = el; }}
+};
 global.getComputedStyle = () => ({ scrollMarginTop: '82px' });
 global.window = {
     scrollY: 1000,
     addEventListener: (name, fn) => { listeners[name] = fn; },
-    matchMedia(query) {
-        assert.match(query, /prefers-reduced-motion: no-preference/);
-        return media;
+    removeEventListener: (name, fn) => {
+        if (listeners[name] === fn) delete listeners[name];
     },
-    Lenis: class {
-        constructor(config) { options = config; instance = this; }
-        reset() { reset = true; }
-        destroy() { destroyed = true; }
+    matchMedia(query) {
+        for (const rule of ['min-width: 901px', 'hover: hover', 'pointer: fine',
+                            'prefers-reduced-motion: no-preference']) assert.ok(query.includes(rule));
+        return media;
     }
 };
 require(process.argv[1]);
-const wheel = {event: {type: 'wheel'}, deltaX: 0, deltaY: 70};
-assert.equal(options.virtualScroll(wheel), false);
+assert.equal(downloads, 0);
+assert.deepEqual(listeners, {});
+media.matches = true;
+sync();
+assert.equal(downloads, 1);
+// The viewport can change while the local script is still in flight.
+media.matches = false;
+sync();
+window.Lenis = class {
+    constructor(config) { options = config; instance = this; active++; }
+    reset() { reset = true; }
+    destroy() { active--; }
+};
+library.onload();
+assert.deepEqual(listeners, {});
+media.matches = true;
+sync();
+assert.equal(active, 0);
 top = 82.25;
+listeners.scroll();
+listeners.scroll();
+assert.equal(active, 1);
+const wheel = {event: {type: 'wheel'}, deltaX: 0, deltaY: 70};
 assert.equal(options.virtualScroll(wheel), true);
 assert.equal(options.virtualScroll({...wheel, deltaX: 100}), false);
 assert.equal(options.virtualScroll({...wheel, event: {type: 'wheel', ctrlKey: true}}), false);
 assert.equal(options.virtualScroll({...wheel, event: {type: 'touchmove'}}), false);
 assert.equal(options.smoothKeyboard, false);
+assert.equal(options.syncTouch, false);
 assert.equal(options.virtualScroll({...wheel, deltaY: -100}), false);
 top = -50;
 assert.equal(options.virtualScroll({...wheel, deltaY: -100}), true);
@@ -132,8 +152,17 @@ for (const action of ['keydown', 'pointerdown']) {
     listeners[action]();
     assert.ok(reset);
 }
+top = 500;
+listeners.scroll();
+assert.equal(active, 0);
+assert.equal(listeners.keydown, undefined);
+top = -100;
+listeners.resize();
+assert.equal(active, 1);
 media.matches = false;
 sync();
-assert.equal(destroyed, true);
+assert.equal(active, 0);
+assert.deepEqual(listeners, {});
+assert.equal(downloads, 1);
 """
-    subprocess.run([node, "-e", script, STATIC / "js/home-lenis-preview.js"], check=True)
+    subprocess.run([node, "-e", script, STATIC / "js/home-scroll.js"], check=True)
