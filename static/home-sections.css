@@ -1,0 +1,323 @@
+/* Only the homepage content after the skill labels. */
+.home-sections {
+  --paper: #fff;
+  --line: #dedbd6;
+  --title: #1c1a19;
+  --copy: #45413e;
+  --mark: #cf2632;
+  --accent: var(--brand-accent, #ff4b4b);
+  --tint: #fff2ee;
+  --rhythm: clamp(3rem, 5vw, 4.5rem);
+  --inset: clamp(1.125rem, 2.2vw, 1.75rem);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 24px var(--rhythm);
+  scroll-margin-top: 82px;
+  color: var(--title);
+}
+
+.theme-dark .home-sections {
+  --paper: #2b2a29;
+  --line: #484542;
+  --title: #faf9f7;
+  --copy: #d5d3d1;
+  --mark: var(--accent);
+  --tint: #392c2b;
+}
+
+.home-sections, .home-sections * { box-sizing: border-box; }
+.home-sections section + section {
+  margin-top: var(--rhythm);
+  padding-top: var(--rhythm);
+  border-top: 1px solid var(--line);
+}
+.home-sections .home-label {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  font: 500 .8125rem/1.4 "IBM Plex Mono", monospace;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--link-red);
+  margin-bottom: .75rem;
+}
+.home-sections .home-label::before {
+  content: "";
+  width: 1.75rem;
+  height: 3px;
+  background: var(--accent);
+}
+.home-sections h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.3vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.home-sections h3, .home-sections .clean-card h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: -.025em;
+  color: var(--title);
+}
+.home-sections p, .home-sections .clean-card p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--copy);
+  text-wrap: pretty;
+}
+.home-sections :is(a, summary):focus-visible {
+  outline: 2px solid var(--link-red);
+  outline-offset: 4px;
+}
+.home-sections :is(a, summary) { scroll-margin-top: 96px; }
+
+/* Five tools share one grid, with actions aligned along each row. */
+.home-sections .tool-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.home-sections .clean-card {
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: var(--inset);
+  gap: .625rem;
+  justify-content: flex-start;
+  align-items: flex-start;
+  color: var(--title);
+  transition: border-color .16s ease;
+}
+.home-sections .clean-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+.home-sections .tool-grid .clean-card { grid-column: span 2; }
+.home-sections .tool-grid .clean-card:nth-child(n+4) { grid-column: span 3; }
+.home-sections .tool-grid .clean-card:is(:hover,:focus-visible) {
+  border-color: var(--mark) !important;
+}
+.home-sections .tool-icon, .home-sections .guide-art {
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.home-sections .tool-icon {
+  width: 2.875rem;
+  height: 2.875rem;
+  padding: .625rem;
+  background: var(--tint);
+  border-radius: 9px;
+  margin-bottom: .5rem;
+}
+.home-sections .ink { stroke: var(--mark); }
+.home-sections .card-action {
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-top: auto;
+  padding-top: .75rem;
+}
+
+/* Separate quick links from worked examples without another grid of cards. */
+.home-sections .home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(2rem, 5vw, 4rem);
+}
+.home-sections .guide-links h3 {
+  font-size: 1.05rem;
+  margin: 2rem 0 .5rem;
+}
+.home-sections .guide-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: .55rem 0;
+  color: var(--link-red);
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-sections .guide-link + .guide-link { border-top: 1px solid var(--line); }
+.home-sections .guide-link::after { content: '→'; }
+.home-sections .guide-link:hover { text-decoration: underline; text-underline-offset: .2em; }
+.home-sections .guide-row {
+  display: grid;
+  grid-template-columns: clamp(5rem, 8vw, 6.25rem) 1fr;
+  gap: 1.375rem;
+  padding: 0;
+  align-items: center;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+.home-sections .guide-row + .guide-row {
+  border-top: 1px solid var(--line) !important;
+  margin-top: 1.625rem;
+  padding-top: 1.625rem;
+}
+.home-sections .guide-art {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: radial-gradient(var(--line) .8px, transparent 1px) center/12px 12px, var(--paper);
+}
+.home-sections .paper { fill: var(--paper); }
+.home-sections .guide-row p { margin-top: .375rem; }
+.home-sections .guide-row .card-action { padding-top: .5rem; }
+.home-sections .guide-row:is(:hover,:focus-visible) h3 { color: var(--link-red); }
+
+/* A single sequence replaces the second feature grid and the separate step cards. */
+.home-sections .prep-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+}
+.home-sections .prep-steps li {
+  position: relative;
+  padding-top: 3.625rem;
+}
+.home-sections .prep-steps li::before {
+  content: counter(list-item, decimal-leading-zero);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--link-red);
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--mark) 30%, transparent);
+  border-radius: 50%;
+  font: 500 1rem "IBM Plex Mono", monospace;
+}
+.home-sections .prep-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  background: var(--line);
+  height: 1px;
+  top: 1.25rem;
+  left: 3.5rem;
+  right: 0;
+}
+.home-sections .prep-steps p { margin-top: .625rem; }
+
+/* The whole question row is a native disclosure control. */
+.home-sections .faq-list {
+  display: grid;
+  gap: .75rem;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  perspective: none;
+}
+.home-sections .faq-item {
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 8px;
+  padding: 0;
+  margin: 0;
+}
+.home-sections .faq-question {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--title) !important;
+  padding: 1.125rem 1.375rem;
+  border-radius: 8px;
+}
+.home-sections .faq-item[open] .faq-question,
+.home-sections .faq-question:hover { color: var(--link-red) !important; }
+.home-sections .faq-chevron { margin-left: 1rem; color: inherit !important; }
+.home-sections .faq-answer {
+  margin: 0;
+  padding: 0 1.375rem 1.375rem;
+  color: var(--copy) !important;
+  line-height: 1.65;
+}
+.home-sections .home-invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.home-sections .home-invitation h2 { font-size: clamp(1.5rem, 2.5vw, 1.875rem); }
+.home-sections .home-invitation p { margin-top: .625rem; }
+.home-sections .home-invitation a {
+  flex-shrink: 0;
+  background: var(--accent);
+  color: #1a1918;
+  border-radius: var(--brand-btn-radius, 4px);
+  text-decoration: none;
+  text-align: center;
+  padding: .875rem 1.25rem;
+  font: 600 .9375rem/1.5 "IBM Plex Mono", monospace;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.home-sections .home-invitation a:hover { background: #ff6565; }
+
+@media (max-width: 900px) {
+  .home-sections .tool-grid .clean-card { grid-column: span 3; }
+  .home-sections .tool-grid .clean-card:last-child { grid-column: 1 / -1; }
+  .home-sections .home-split { grid-template-columns: 1fr; gap: 1.75rem; }
+  .home-sections .guide-links { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+  .home-sections .guide-links h3 { grid-row: 1; }
+  .home-sections .guide-list { border-top: 1px solid var(--line); padding-top: 1.75rem; }
+  .home-sections .prep-steps { grid-template-columns: 1fr; gap: 1.75rem; }
+  .home-sections .prep-steps li { padding: .375rem 0 0 3.75rem; }
+  .home-sections .prep-steps li:not(:last-child)::after {
+    width: 1px;
+    height: auto;
+    left: 1.25rem;
+    top: 3.25rem;
+    bottom: -1rem;
+  }
+  .home-sections .home-invitation { gap: 1.25rem; }
+}
+
+@media (max-width: 650px) {
+  .home-sections { padding: 1rem 1.125rem var(--rhythm); }
+  .home-sections .tool-grid { display: flex; flex-direction: column; gap: .875rem; margin-top: 1.5rem; }
+  .home-sections .tool-grid .clean-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: .75rem;
+  }
+  .home-sections .tool-icon { width: 2.375rem; height: 2.375rem; padding: .5rem; margin: 0; }
+  .home-sections .tool-grid :is(p,.card-action) { grid-column: 1 / -1; }
+  .home-sections .tool-grid .card-action { padding: 0; }
+  .home-sections .guide-links { display: block; }
+  .home-sections .guide-links h3 { margin: 1.5rem 0 .375rem; }
+  .home-sections .guide-row { grid-template-columns: 1fr; gap: .875rem; }
+  .home-sections .guide-art { width: 4rem; }
+  .home-sections .prep-steps { margin-top: 1.5rem; }
+  .home-sections .faq-question { padding: 1rem; }
+  .home-sections .faq-answer { padding: 0 1rem 1rem; }
+  .home-sections .home-invitation { flex-direction: column; align-items: stretch; padding: 1.25rem; }
+  .home-sections .home-invitation a { padding-inline: .625rem; font-size: .875rem; text-wrap: balance; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-sections :is(.clean-card, .faq-chevron, .faq-item, .faq-question) { transition: none; }
+}

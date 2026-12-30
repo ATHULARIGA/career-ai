@@ -1,7 +1,4 @@
-/**
- * Responsive scroll-driven 3D fold/unfold ("opening & closing") animation
- * across the entire ResuMate landing page.
- */
+// The fold effect ends at the skill labels. Keep all following content stationary.
 (function () {
   function initHomeMotion() {
     const stage = document.getElementById('resumeScrollStage');
@@ -12,13 +9,8 @@
     const foldLabel = document.getElementById('resumeFoldState');
     const bars = document.querySelectorAll('.telemetry-bar-fill');
 
-    const foldItems = Array.from(
-      document.querySelectorAll(
-        '.skill-pills-wrap, .capabilities-heading-wrap, .clean-card, .feature-card-detailed, .how-heading-col, .step-row-item, .faq-item, .clean-banner'
-      )
-    ).map((el, idx) => ({
+    const foldItems = Array.from(document.querySelectorAll('.skill-pills-wrap'), (el) => ({
       el,
-      staggerOffset: (idx % 3) * 0.08,
       current: 0,
       target: 0,
       visible: true,
@@ -117,7 +109,7 @@
       foldItems.forEach((item) => {
         if (!item.visible) return;
         const rect = item.el.getBoundingClientRect();
-        const raw = (startY - rect.top) / span - item.staggerOffset;
+        const raw = (startY - rect.top) / span;
         item.target = Math.max(0, Math.min(1, raw));
       });
     }
@@ -225,7 +217,7 @@
     const spanInit = Math.max(160, startInit - vhInit * 0.48);
     foldItems.forEach((item) => {
       const rect = item.el.getBoundingClientRect();
-      const raw = (startInit - rect.top) / spanInit - item.staggerOffset;
+      const raw = (startInit - rect.top) / spanInit;
       item.target = Math.max(0, Math.min(1, raw));
       item.current = item.target;
       applyItemFold(item);
