@@ -42,6 +42,31 @@
 .theme-dark .lc-page .lc-action-pill .lc-btn-submit:hover {
   background:rgba(74, 222, 128, 0.22) !important;
 }
+.lc-page .lc-action-pill .lc-btn-submit:disabled,
+.lc-page .lc-action-pill .lc-btn-subtle:disabled,
+.lc-page .lc-action-pill .lc-btn-run:disabled {
+  opacity:0.48;
+  cursor:not-allowed;
+  pointer-events:auto;
+}
+.lc-page .lc-action-pill .lc-btn-submit:disabled {
+  color:var(--muted) !important;
+  background:transparent !important;
+}
+.lc-page select.lc-select,
+.lc-page select.lc-lang-ghost {
+  appearance:none !important;
+  -webkit-appearance:none !important;
+  padding-right:28px !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat !important;
+  background-position:right 9px center !important;
+  background-size:12px 12px !important;
+}
+.theme-dark .lc-page select.lc-select,
+.theme-dark .lc-page select.lc-lang-ghost {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a8a29e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
 .lc-page .lc-progress { gap:12px; color:var(--muted); font-size:12.5px; flex-wrap:wrap; margin-right:4px }
 .lc-progress strong { color:var(--ink) }
 .lc-page .lc-problem-nav { gap:2px }
@@ -198,6 +223,7 @@
 }
 @media(max-width:860px) {
   .practice.lc-page { width:calc(100% - 24px) }
+  .lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run,.lc-btn-submit) { min-height:36px }
   .lc-page .lc-workspace { grid-template-columns:minmax(0,1fr); height:auto; gap:12px }
   .lc-resizer { display:none }
   .lc-left-card { max-height:clamp(320px,48dvh,480px) }
@@ -218,8 +244,8 @@
   .lc-page .lc-tabbar,.lc-page .lc-subbar { padding-inline:10px }
   .lc-page .lc-code-header .lc-code-title,.lc-page .lc-code-header .lc-tab-sep { display:none }
   .lc-page .lc-code-header>div { gap:4px !important; min-width:0 }
-  .lc-page .lc-code-header .lc-icon-btn { width:28px; min-height:28px }
-  .lc-page select.lc-lang-ghost { min-width:0; max-width:112px; padding-inline:6px 20px; font-size:12px }
+  .lc-page .lc-code-header .lc-icon-btn { width:30px; min-height:30px }
+  .lc-page select.lc-lang-ghost { min-width:0; max-width:116px; padding-left:7px !important; padding-right:24px !important; background-position:right 7px center !important; font-size:12px }
   .lc-page #lcAutoPill { padding:3px 6px !important; font-size:12px !important; white-space:nowrap }
   .lc-page :is(.lc-btn-subtle,.lc-btn-submit,.lc-btn-run,#lcLayoutBtn) { padding-inline:9px }
   .lc-page :is(.lc-btn-subtle,.lc-btn-submit,.lc-btn-run,#lcLayoutBtn,.lc-select) { font-size:12px }
@@ -232,7 +258,7 @@
   .lc-page .lc-problem-nav .lc-back-link,.lc-page .lc-icon-btn { width:28px }
   .lc-page .lc-tab-btn { font-size:12px }
   .lc-page .lc-tabbar-tabs { gap:10px }
-  .lc-page select.lc-lang-ghost { width:auto; max-width:104px }
+  .lc-page select.lc-lang-ghost { width:auto; max-width:108px }
 }
 
 /* LeetCode-style Submissions history table */
