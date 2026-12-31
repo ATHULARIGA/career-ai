@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=11">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=12">
 {% endblock %}
 
 {% block content %}
@@ -541,7 +541,7 @@
 
             <!-- Custom Input & Notes Tab -->
             <div id="lc-notes-tab" class="lc-tab-panel">
-              <div class="lc-example">
+              <div class="lc-notes-grid">
                 <div>
                   <label class="lc-io-label" for="custom_input" style="display:block;">Custom Input (Run only)</label>
                   <textarea id="custom_input" name="custom_input" rows="3" class="lc-textarea" spellcheck="false" placeholder="Custom stdin...">{{ last_custom_input }}</textarea>
@@ -1416,12 +1416,15 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
   let saveTimer = null;
+  let suppressNextSave = false;
   editor.session.on("change", function () {
+    if (suppressNextSave) return;
     if (saveStatusEl) saveStatusEl.textContent = "Saving...";
-    try { localStorage.setItem(draftKey, editor.getValue()); } catch (e) {}
+    let savedOk = true;
+    try { localStorage.setItem(draftKey, editor.getValue()); } catch (e) { savedOk = false; }
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      if (saveStatusEl) saveStatusEl.textContent = "Saved";
+      if (saveStatusEl) saveStatusEl.textContent = savedOk ? "Saved locally" : "Not saved";
     }, 350);
   });
 
@@ -1461,9 +1464,13 @@ document.addEventListener("DOMContentLoaded", function () {
   if (hintBtn) hintBtn.addEventListener("click", function () { submitTo("/coding/hint", hintBtn); });
   submitBtn.addEventListener("click", function () { if (!timedLocked) submitTo("/coding/submit", submitBtn); });
   resetBtn.addEventListener("click", function () {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    suppressNextSave = true;
     editor.setValue(starters[languageSelect.value] || "", -1);
+    suppressNextSave = false;
     syncCodeFromEditor();
     try { localStorage.removeItem(draftKey); } catch (e) {}
+    if (saveStatusEl) saveStatusEl.textContent = "Default";
   });
 
   editor.commands.addCommand({
@@ -1544,6 +1551,12 @@ document.addEventListener("DOMContentLoaded", function () {
         menu.classList.remove("open");
         menu.previousElementSibling.focus();
       });
+    } else if ((e.metaKey || e.ctrlKey) && e.key === "'" && !e.shiftKey && !e.altKey) {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+      if (tag !== "input" && tag !== "textarea" && tag !== "select" && !(e.target && e.target.isContentEditable)) {
+        e.preventDefault();
+        submitTo("/coding/run", runBtn);
+      }
     }
   });
   document.addEventListener("click", function (e) {

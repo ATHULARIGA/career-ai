@@ -112,9 +112,11 @@
 .lc-page a.cp-problem-link:hover { text-decoration:underline }
 .lc-ex-block { margin-top:22px }
 .lc-ex-block :is(h2, h3) { font-size:15px; margin-bottom:10px }
-.lc-example,.lc-sample-pane,.lc-result-pane { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:10px }
+.lc-example,.lc-sample-pane,.lc-result-pane,.lc-notes-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:10px }
+.lc-sample-pane[data-sample-idx="custom"] { grid-template-columns:minmax(0,1fr) }
 .lc-example { border-left:2px solid var(--control); padding-left:14px; gap:12px }
 .lc-example>div { background:transparent; padding:2px 0; min-width:0 }
+.lc-notes-grid>div { min-width:0 }
 .lc-io-box { background:var(--inset); border-radius:8px; padding:12px 14px; min-width:0 }
 .lc-io-label { display:block; font-size:12px; color:var(--muted); font-weight:700; margin-bottom:5px }
 .lc-page .lc-ex-pre,.lc-page .lc-constraint-code,.lc-page .lc-err-box,.lc-page .lc-case pre {
@@ -175,10 +177,17 @@
   .layout-stacked:not(.expanded) .lc-right-stack { grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:1fr }
   .layout-stacked #lcDrawerBtn { display:none }
 }
-@media(min-width:1100px) {
+@media(min-width:1280px) {
   .lc-page .lc-workspace.layout-leet:not(.expanded) { grid-template-columns: minmax(0,1fr) minmax(405px,1.35fr) minmax(320px,.9fr); gap:12px }
   .layout-leet:not(.expanded) .lc-right-stack { display:contents }
   .layout-leet:not(.expanded) .lc-resizer,.layout-leet #lcDrawerBtn { display:none }
+}
+@media(max-width:1180px) {
+  .lc-page .lc-topbar-left { flex:1 0 100% }
+  .lc-page .lc-action-pill { order:3; width:100%; justify-content:center }
+  .lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run,.lc-btn-submit) { flex:1 }
+  .lc-page #problem { width:0; flex:1 }
+  .lc-page .lc-topbar-right { margin-left:auto; flex-wrap:wrap }
 }
 @media(max-width:1100px) {
   .lc-page .lc-progress { gap:6px; font-size:12px }
@@ -189,11 +198,6 @@
 }
 @media(max-width:860px) {
   .practice.lc-page { width:calc(100% - 24px) }
-  .lc-page .lc-topbar-left { flex:1 0 100% }
-  .lc-page .lc-action-pill { order:3; width:100%; justify-content:center }
-  .lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run,.lc-btn-submit) { flex:1 }
-  .lc-page #problem { width:0; flex:1 }
-  .lc-page .lc-topbar-right { margin-left:auto; flex-wrap:wrap }
   .lc-page .lc-workspace { grid-template-columns:minmax(0,1fr); height:auto; gap:12px }
   .lc-resizer { display:none }
   .lc-left-card { max-height:clamp(320px,48dvh,480px) }
@@ -226,11 +230,9 @@
 }
 @media(max-width:365px) {
   .lc-page .lc-problem-nav .lc-back-link,.lc-page .lc-icon-btn { width:28px }
-  .lc-page .lc-code-title svg,.lc-actions svg { display:none }
   .lc-page .lc-tab-btn { font-size:12px }
   .lc-page .lc-tabbar-tabs { gap:10px }
-  .lc-page select.lc-lang-ghost { width:86px }
-  .lc-page .lc-subbar { padding-inline:5px }
+  .lc-page select.lc-lang-ghost { width:auto; max-width:104px }
 }
 
 /* LeetCode-style Submissions history table */
