@@ -28,4 +28,20 @@
     } catch (e) {}
     window.resumateTrack(eventName, params);
   };
+
+  function flushDeclarativeTrackOnce() {
+    document.querySelectorAll('[data-resumate-track-once][data-track-event]').forEach(function (el) {
+      var key = el.getAttribute('data-resumate-track-once');
+      var evt = el.getAttribute('data-track-event');
+      var params = {};
+      try { params = JSON.parse(el.getAttribute('data-track-params') || '{}'); } catch (e) {}
+      if (key && evt) window.resumateTrackOnce(key, evt, params);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', flushDeclarativeTrackOnce);
+  } else {
+    flushDeclarativeTrackOnce();
+  }
 })();

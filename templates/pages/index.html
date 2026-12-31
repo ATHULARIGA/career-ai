@@ -77,9 +77,8 @@
 {% block content %}
 
 {% if request.query_params.get('auth') == 'signup' %}
-<script>
-  window.resumateTrackOnce('signup-{{ request.query_params.get("provider", "password") }}', 'sign_up', { method: {{ request.query_params.get("provider", "password") | tojson }} });
-</script>
+{% set signup_provider = request.query_params.get("provider", "password") %}
+<div hidden data-resumate-track-once="signup-{{ signup_provider }}" data-track-event="sign_up" data-track-params='{{ {"method": signup_provider} | tojson }}'></div>
 {% endif %}
 
 <!-- HERO SECTION (CLEAN ANIME.JS-INSPIRED GRID) -->

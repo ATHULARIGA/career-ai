@@ -1147,6 +1147,9 @@ document.addEventListener("DOMContentLoaded", function () {
       idemKeyField.value = "submit-" + Date.now() + "-" + Math.random().toString(16).slice(2, 10);
     }
     const fd = new FormData(form);
+    if (actionKey === "/coding/run") {
+      fd.delete("idem_key");
+    }
     const inlineCustom = document.getElementById("lcInlineCustomInput");
     if (actionKey === "/coding/run" && lcUseInlineCustom && inlineCustom) {
       fd.set("custom_input", inlineCustom.value || "");
@@ -1216,6 +1219,17 @@ document.addEventListener("DOMContentLoaded", function () {
           if (localResult) {
             if (data.result.complexity) localResult.complexity = data.result.complexity;
             renderAjaxResult(localResult);
+            if (typeof data.solved_count === "number") {
+              const sc = document.getElementById("lcSolvedCount");
+              if (sc) sc.textContent = String(data.solved_count);
+            }
+            if (typeof data.streak_days === "number") {
+              const sd = document.getElementById("lcStreakDays");
+              if (sd) sd.textContent = String(data.streak_days);
+            }
+            if (Array.isArray(data.timeline)) renderAjaxTimeline(data.timeline);
+            const saveEl = document.getElementById("lcSaveStatus");
+            if (saveEl) saveEl.textContent = "Saved";
             return;
           }
         }

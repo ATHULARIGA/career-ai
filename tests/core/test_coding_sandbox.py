@@ -543,6 +543,17 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     )
     assert "code_two-sum-indices_python" in fake_sess
 
+    # Final bugfix checks: Run clears idem_key, Pyodide Run fallback refreshes timeline,
+    # and /?auth=signup uses declarative tracking (no inline CSP-violating script).
+    assert 'fd.delete("idem_key")' in html
+    fallback_idx = html.find("if (localResult)")
+    assert fallback_idx != -1
+    fallback_block = html[fallback_idx:fallback_idx + 750]
+    assert "renderAjaxTimeline(data.timeline)" in fallback_block
+    signup_home = client.get("/?auth=signup").text
+    assert 'data-resumate-track-once="signup-password"' in signup_home
+    assert "window.resumateTrackOnce('signup-" not in signup_home
+
 
 def test_problem_timeline_fields_xss_and_deep_insights_off(monkeypatch, tmp_path):
     import re
