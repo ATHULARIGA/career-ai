@@ -460,7 +460,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
-    assert "/static/coding-workspace.css?v=7" in html
+    assert "/static/coding-workspace.css?v=8" in html
     assert 'id="lcStreakDays">1<' in html
     assert 'id="lcSubsTable"' in html
     assert 'data-mode="run"' in html
@@ -526,6 +526,23 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     bad_redir = login_client.post("/login", data={"email": qa_email, "password": "TestPass123!", "next": "https://evil.example/phish"}, follow_redirects=False)
     assert bad_redir.status_code == 303
     assert bad_redir.headers["location"] == "/"
+
+    # Verify GET /login?next=... and GET /signup?next=... persist validated coding destination.
+    get_login_c = TestClient(main.app)
+    assert get_login_c.get("/login?next=/coding?problem=two-sum-indices").status_code == 200
+    after_get_login = get_login_c.post("/login", data={"email": qa_email, "password": "TestPass123!"}, follow_redirects=False)
+    assert after_get_login.status_code == 303
+    assert after_get_login.headers["location"] == "/coding?problem=two-sum-indices"
+
+    get_signup_c = TestClient(main.app)
+    assert get_signup_c.get("/signup?next=/coding?problem=two-sum-indices").status_code == 200
+    after_get_signup = get_signup_c.post(
+        "/signup",
+        data={"full_name": "Next Signup", "email": "next-signup@example.test", "password": "TestPass123!", "confirm_password": "TestPass123!"},
+        follow_redirects=False,
+    )
+    assert after_get_signup.status_code == 303
+    assert after_get_signup.headers["location"] == "/coding?problem=two-sum-indices"
 
     # BUG-A (DB path): signed-in mode='run' Accepted must NOT mark problem solved.
     coding_platform.save_submission(

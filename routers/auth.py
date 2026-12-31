@@ -282,6 +282,7 @@ def signup(
     password: str = Form(...),
     confirm_password: str = Form(...),
     website: str = Form(""),
+    next: str = Form(""),
 ):
     if (website or "").strip():
         return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": "Request blocked."})
@@ -338,7 +339,7 @@ def signup(
     conn.close()
 
     record_campaign_signup(request, user_id)
-    destination = _post_login_destination(request, "/?auth=signup")
+    destination = _post_login_destination(request, "/?auth=signup", next_url=next)
     request.session.clear()
     request.session["user_id"] = int(user_id)
     request.session["user_name"] = full_name
@@ -595,6 +596,7 @@ def reset_password(
     password: str = Form(...),
     confirm_password: str = Form(...),
     website: str = Form(""),
+    next: str = Form(""),
 ):
     if (website or "").strip():
         return templates.TemplateResponse(request=request, name="reset_password.html", context={"request": request, "error": "Request blocked.", "token": token})

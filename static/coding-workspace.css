@@ -623,6 +623,13 @@
   font-size: 0.9rem;
 }
 
+.lc-auth-modal-card input[type="email"]:focus,
+.lc-auth-modal-card input[type="password"]:focus {
+  outline: none !important;
+  border-color: #b91c1c !important;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.22) !important;
+}
+
 .theme-dark .lc-auth-modal-card input[type="email"],
 .theme-dark .lc-auth-modal-card input[type="password"] {
   background: #1c1b19;
@@ -652,7 +659,7 @@
 }
 
 .lc-auth-modal-terms {
-  margin: 12px 0 0;
+  margin: 15px 0 0;
   text-align: center;
   font-size: 0.75rem;
   color: var(--ui-text-muted, #64748b);

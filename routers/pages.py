@@ -555,18 +555,28 @@ def home(request: Request, background_tasks: BackgroundTasks):
 def signup_page(request: Request):
     if request.session.get("user_id"):
         return RedirectResponse("/", status_code=303)
+    from routers.auth import _safe_coding_next
+
+    safe_next = _safe_coding_next(request.query_params.get("next"))
+    if safe_next:
+        request.session["coding_after_login"] = safe_next
     error = request.query_params.get("error", "")
     return templates.TemplateResponse(request=request, name="signup.html", context={"request": request, "error": error})
 
 
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
+    from routers.auth import _safe_coding_next
+
     interview_id = interview_sign_in_id(request)
     if not interview_id and "interview_after_login" not in request.session and is_admin_session(request):
         return RedirectResponse("/admin", status_code=303)
+    safe_next = _safe_coding_next(request.query_params.get("next"))
     if request.session.get("user_id"):
-        destination = "/interview?" + urlencode({"session_id": interview_id}) if interview_id else "/"
+        destination = "/interview?" + urlencode({"session_id": interview_id}) if interview_id else (safe_next or "/")
         return RedirectResponse(destination, status_code=303)
+    if safe_next:
+        request.session["coding_after_login"] = safe_next
     error = request.query_params.get("error", "")
     message = request.query_params.get("message", "")
     if not message and (interview_id or "interview_after_login" in request.session):
