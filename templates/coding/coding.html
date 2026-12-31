@@ -325,8 +325,8 @@
             <div class="lc-actions">
               <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% endif %}>{{ icon('hint',16) }} Hint</button>
               <button id="runBtn" type="button" class="lc-btn-run">{{ icon('run',15) }} Run</button>
-              <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% endif %}>
-                Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
+              <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% elif not request.session.get('user_email') %}title="Log in to submit and save your solution"{% endif %}>
+                {% if not request.session.get('user_email') %}Log in to Submit{% else %}Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}{% endif %}
               </button>
             </div>
           </div>
@@ -1158,6 +1158,10 @@ document.addEventListener("DOMContentLoaded", function () {
       const resp = await fetch(endpoint, { method: "POST", body: fd, credentials: "same-origin" });
       const data = await resp.json();
       if (!data.ok) {
+        if (resp.status === 401 && data.login_required && data.login_url) {
+          window.location.href = data.login_url;
+          return;
+        }
         alert(data.error || "Execution failed.");
         return;
       }
@@ -1271,6 +1275,13 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (action === "/coding/submit") {
+      if (!LC_IS_SIGNED_IN) {
+        syncCodeFromEditor();
+        try { localStorage.setItem(draftKey, codeField.value || ""); } catch (e) {}
+        const nextUrl = "/coding?problem=" + encodeURIComponent({{ selected_problem_id | tojson }});
+        window.location.href = "/login?next=" + encodeURIComponent(nextUrl);
+        return;
+      }
       window.resumateTrack("coding_submission", {
         problem_id: {{ selected_problem_id | tojson }},
         language: languageSelect.value || "python"

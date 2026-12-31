@@ -754,7 +754,7 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
         if a.get("mode") == "submit" and a.get("status") == "Accepted"
     )
     solved_count = len(solved)
-    if CODING_DEEP_INSIGHTS and email:
+    if email:
         solved_count = _safe_call(_solved_problem_count, solved_count, email)
 
     summary_default = {

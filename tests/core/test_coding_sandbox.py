@@ -233,7 +233,51 @@ def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
 
     monkeypatch.setattr(sandbox.requests, "post", lambda *a, **kw: FakeResp())
 
+    from uuid import uuid4
+
     client = TestClient(app)
+    # Guest requests must be blocked before ticket/verification processing.
+    unauth = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices",
+            "language": "python",
+            "code": "def solve(x):\n    return '0 1'",
+            "outputs_json": '["0 1", "1 2", "0 1"]',
+            "errors_json": '["", "", ""]',
+            "runtimes_json": '[1.0, 1.0, 1.0]',
+        },
+    )
+    assert unauth.status_code == 401
+    assert unauth.json()["login_required"] is True
+
+    guest_sub = client.post(
+        "/coding/api/submit",
+        data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
+    )
+    assert guest_sub.status_code == 401
+    assert guest_sub.json()["login_required"] is True
+
+    guest_form = client.post(
+        "/coding/submit",
+        data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
+        follow_redirects=False,
+    )
+    assert guest_form.status_code == 303
+    assert guest_form.headers["location"].startswith("/login?next=")
+
+    guest_html = client.get("/coding?problem=two-sum-indices").text
+    assert "Log in to Submit" in guest_html
+
+    # Sign in to test ticketed browser-verify submit flow.
+    email = f"verify-{uuid4().hex}@example.test"
+    signup = client.post(
+        "/signup",
+        data={"full_name": "Verify User", "email": email, "password": "TestPass123!", "confirm_password": "TestPass123!"},
+        follow_redirects=False,
+    )
+    assert signup.status_code == 303
+
     # Without ticket -> rejected
     no_ticket = client.post(
         "/coding/api/submit-browser-verify",
@@ -351,6 +395,24 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     monkeypatch.setattr(coding_platform, "run_code_once", fake_run_once)
 
     client = TestClient(main.app)
+    # Guest submit is blocked; guest UI shows Log in to Submit.
+    blocked = client.post(
+        "/coding/api/submit",
+        data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
+    )
+    assert blocked.status_code == 401
+    assert blocked.json()["login_required"] is True
+    guest_html = client.get("/coding?problem=two-sum-indices").text
+    assert "Log in to Submit" in guest_html
+
+    # Sign in for submit + run timeline persistence checks.
+    signup = client.post(
+        "/signup",
+        data={"full_name": "Coder QA", "email": "coder-qa@example.test", "password": "TestPass123!", "confirm_password": "TestPass123!"},
+        follow_redirects=False,
+    )
+    assert signup.status_code == 303
+
     sub = client.post(
         "/coding/api/submit",
         data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
@@ -370,7 +432,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert len(sd["timeline"]) == 1
     assert sd["timeline"][0]["mode"] == "submit"
 
-    # Repeated runs must show up in guest timeline without evicting the accepted submit.
+    # Repeated runs must show up in timeline without evicting the accepted submit.
     for _ in range(6):
         call_idx["n"] = 0
         rr = client.post(
@@ -382,7 +444,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
         assert rd["solved_count"] == 1
         assert rd["streak_days"] == 1
     run_count = sum(1 for t in rd["timeline"] if t.get("mode") == "run")
-    assert run_count == 3
+    assert run_count == 6
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
@@ -391,7 +453,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert 'id="lcSubsTable"' in html
     assert 'data-mode="run"' in html
     assert 'lc-subs-detail-inner' in html
-    assert "No code snapshot saved for guest attempts" in html
+    assert "Load into Editor" in html
     assert "editorCodeInput" in html
 
     # Hidden test runtime error should still show diagnostic error text (not masked).
@@ -438,7 +500,13 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     statuses = coding_platform.get_user_problem_statuses(user_email="runonly@example.test")
     assert statuses.get("two-sum-indices") == "attempted"
 
-    # BUG-B: 10 submits + 5 runs + 1200-char code draft + 300-char custom input stays <= 4096 bytes.
+    # BUG-B: Sign in so submits are allowed; 10 submits + 5 runs + 1200-char code draft + 300-char custom input stays <= 4096 bytes.
+    qa_email = "senior-qa@example.test"
+    client.post(
+        "/signup",
+        data={"full_name": "Senior QA", "email": qa_email, "password": "TestPass123!", "confirm_password": "TestPass123!"},
+        follow_redirects=False,
+    )
     big_code = "def solve(x):\n    # " + ("a" * 1160) + "\n    return '0 1'"
     big_in = "1 " * 145
     all_probs = coding_platform.get_all_problems()[:10]
@@ -456,7 +524,7 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     # BUG-C: NaN / Infinity runtimes sanitize to 0.0 (not 30000.0).
     for bad_rt in ('["NaN", 1.0, 2.0]', '["Infinity", 1.0, 2.0]', '["-Infinity", 1.0, 2.0]'):
         ticket = coding_router._make_browser_submit_ticket(
-            type("R", (), {"session": {"user_email": ""}})(), "two-sum-indices", "python"
+            type("R", (), {"session": {"user_email": qa_email}})(), "two-sum-indices", "python"
         )
         vr = client.post(
             "/coding/api/submit-browser-verify",
@@ -496,7 +564,7 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
 
     # BUG-2A: null entries in errors_json / outputs_json must NOT coerce to literal "None".
     ticket_null = coding_router._make_browser_submit_ticket(
-        type("R", (), {"session": {"user_email": ""}})(), "two-sum-indices", "python"
+        type("R", (), {"session": {"user_email": qa_email}})(), "two-sum-indices", "python"
     )
     vr_null = client.post(
         "/coding/api/submit-browser-verify",
@@ -509,7 +577,7 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     assert vr_null.json()["result"]["status"] == "Accepted"
 
     ticket_null_out = coding_router._make_browser_submit_ticket(
-        type("R", (), {"session": {"user_email": ""}})(), "two-sum-indices", "python"
+        type("R", (), {"session": {"user_email": qa_email}})(), "two-sum-indices", "python"
     )
     vr_null_out = client.post(
         "/coding/api/submit-browser-verify",

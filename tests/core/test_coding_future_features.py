@@ -19,26 +19,45 @@ def _set_temp_sqlite(tmp_path: Path) -> Path:
 
 
 def test_guest_progress_survives_refresh_and_repeated_polling(tmp_path, monkeypatch):
+    from uuid import uuid4
+
     _set_temp_sqlite(tmp_path)
     monkeypatch.setattr(coding, "CODING_ASYNC_JUDGE", True)
     guest = TestClient(app)
-    response = guest.post("/coding/api/submit", data={
+    guest_submit = guest.post("/coding/api/submit", data={
+        "problem_id": "reverse-string",
+        "language": "python",
+        "code": "def solve(input_data):\n    return input_data.strip()[::-1]\n",
+    })
+    assert guest_submit.status_code == 401
+    assert guest_submit.json()["login_required"] is True
+
+    user = TestClient(app)
+    signup = user.post("/signup", data={
+        "full_name": "Async Coder",
+        "email": f"async-{uuid4().hex}@example.test",
+        "password": "TestPass123!",
+        "confirm_password": "TestPass123!",
+    }, follow_redirects=False)
+    assert signup.status_code == 303
+
+    response = user.post("/coding/api/submit", data={
         "problem_id": "reverse-string",
         "language": "python",
         "code": "def solve(input_data):\n    return input_data.strip()[::-1]\n",
     })
     job_id = response.json()["judge_job"]["job_id"]
     for _ in range(2):
-        progress = guest.get(f"/coding/judge-status/{job_id}").json()
+        progress = user.get(f"/coding/judge-status/{job_id}").json()
         assert progress["solved_count"] == 1
         assert len(progress["timeline"]) == 1
         assert progress["timeline"][0]["status"] == "Accepted"
-    editor = guest.get("/coding?problem=reverse-string").text
+    editor = user.get("/coding?problem=reverse-string").text
     assert 'id="lcSolvedCount">1</strong>' in editor
     assert 'id="lcSubsTable"' in editor
     assert 'data-status="Accepted"' in editor
     assert 'data-lang="python"' in editor
-    assert "<span>SUBMIT</span>" in editor
+    assert "<span>SUBMIT" in editor
     assert TestClient(app).get(f"/coding/judge-status/{job_id}").status_code == 404
 
 

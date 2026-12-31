@@ -88,6 +88,16 @@ def _trim_session_for_cookie_budget(
         request.session["coding_attempts"] = attempts
 
 
+def _submit_login_url(problem_id: str) -> str:
+    from urllib.parse import quote
+
+    return f"/login?next={quote(f'/coding?problem={problem_id}', safe='')}"
+
+
+def _is_logged_in_for_submit(request: Request) -> bool:
+    return bool((request.session.get("user_email") or "").strip())
+
+
 def _append_session_attempt(
     request: Request,
     entry: dict,
@@ -372,6 +382,8 @@ def coding_submit(
     idem_key: str = Form(""),
 ):
     selected = get_problem(problem_id)
+    if not _is_logged_in_for_submit(request):
+        return RedirectResponse(_submit_login_url(selected["id"]), status_code=303)
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code = code or ""
@@ -593,6 +605,16 @@ def coding_api_submit(
     idem_key: str = Form(""),
 ):
     selected = get_problem(problem_id)
+    if not _is_logged_in_for_submit(request):
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "Please log in to submit your solution.",
+                "login_required": True,
+                "login_url": _submit_login_url(selected["id"]),
+            },
+            status_code=401,
+        )
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code = (code or "")[:CODING_MAX_CODE_CHARS]
@@ -716,6 +738,16 @@ def coding_api_submit_browser_verify(
         return JSONResponse({"ok": False, "error": "Browser submit fallback is disabled."}, status_code=403)
 
     selected = get_problem(problem_id)
+    if not _is_logged_in_for_submit(request):
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "Please log in to submit your solution.",
+                "login_required": True,
+                "login_url": _submit_login_url(selected["id"]),
+            },
+            status_code=401,
+        )
     if language not in ("python", "javascript"):
         return JSONResponse({"ok": False, "error": "Unsupported language for browser fallback."}, status_code=400)
 
