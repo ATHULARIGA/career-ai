@@ -182,7 +182,7 @@
   .layout-leet:not(.expanded) .lc-right-stack { display:contents }
   .layout-leet:not(.expanded) .lc-resizer,.layout-leet #lcDrawerBtn { display:none }
 }
-@media(max-width:1180px) {
+@media(max-width:1279px) {
   .lc-page .lc-topbar-left { flex:1 0 100% }
   .lc-page .lc-action-pill { order:3; width:100%; justify-content:center }
   .lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run,.lc-btn-submit) { flex:1 }
