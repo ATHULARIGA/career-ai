@@ -993,7 +993,9 @@ def save_attempt_timeline(
     conn.close()
 
 
-def get_problem_timeline(user_email: str, problem_id: str, limit: int = 12) -> list[dict[str, Any]]:
+def get_problem_timeline(user_email: str, problem_id: str, limit: int = 20) -> list[dict[str, Any]]:
+    from datetime import datetime, timezone
+
     email = (user_email or "").strip().lower()
     if not email:
         return []
@@ -1002,7 +1004,7 @@ def get_problem_timeline(user_email: str, problem_id: str, limit: int = 12) -> l
     db.execute(
         cur,
         """
-        SELECT mode,status,passed,total,runtime_ms,code_hash,code_size,code_preview,explanation,failure_reason,created_ts
+        SELECT mode,status,passed,total,runtime_ms,code_hash,code_size,code_preview,explanation,failure_reason,created_ts,language
         FROM coding_attempt_timeline
         WHERE user_email=? AND problem_id=?
         ORDER BY created_ts DESC, id DESC
@@ -1014,9 +1016,16 @@ def get_problem_timeline(user_email: str, problem_id: str, limit: int = 12) -> l
     conn.close()
     out = []
     for r in rows:
+        ts_val = int(r[10] or 0)
+        date_label = ""
+        if ts_val > 0:
+            dt = datetime.fromtimestamp(ts_val, tz=timezone.utc)
+            date_label = f"{dt.strftime('%b')} {dt.day}, {dt.year}"
+        lang_raw = str(r[11] or "python").strip().lower()
         out.append(
             {
                 "mode": str(r[0] or ""),
+                "language": lang_raw,
                 "status": str(r[1] or ""),
                 "score": f"{int(r[2] or 0)}/{int(r[3] or 0)}",
                 "runtime_ms": round(float(r[4] or 0.0), 1),
@@ -1025,7 +1034,8 @@ def get_problem_timeline(user_email: str, problem_id: str, limit: int = 12) -> l
                 "code_preview": str(r[7] or ""),
                 "explanation": str(r[8] or ""),
                 "failure_reason": str(r[9] or ""),
-                "ts": int(r[10] or 0),
+                "ts": ts_val,
+                "date_label": date_label,
             }
         )
     return out

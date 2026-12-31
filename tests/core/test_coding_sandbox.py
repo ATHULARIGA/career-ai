@@ -321,3 +321,77 @@ def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
         },
     )
     assert replay.status_code == 400
+
+
+def test_problem_timeline_fields_xss_and_deep_insights_off(monkeypatch, tmp_path):
+    import re
+    from fastapi.testclient import TestClient
+    import db.backend as db
+    from core.app import init_all_tables
+    import core.helpers as helpers
+    import main
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "timeline_qa.db"))
+    init_all_tables()
+
+    assert coding_platform.get_problem_timeline("", "two-sum-indices") == []
+    assert coding_platform.get_problem_timeline("   ", "two-sum-indices") == []
+
+    conn = db.get_conn()
+    cur = conn.cursor()
+    xss = '"><script>alert(1)</script><img src=x onerror=alert(2)>'
+    for i in range(1, 26):
+        lang = None if i == 2 else ("" if i == 3 else ("CPP" if i == 4 else ("JavaScript" if i % 2 == 0 else "python")))
+        ts = 0 if i == 5 else (None if i == 6 else 1798700000 + i)
+        note = xss if i == 25 else f"note-{i}"
+        code = xss if i == 24 else f"def solve(x): return {i}"
+        status = "Accepted" if i % 3 == 0 else ("Ran" if i == 22 else ("Service Unavailable" if i == 23 else "Wrong Answer"))
+        db.execute(
+            cur,
+            """INSERT INTO coding_attempt_timeline(
+                user_email,problem_id,language,mode,status,passed,total,runtime_ms,
+                code_hash,code_size,code_preview,explanation,failure_reason,result_json,created_ts
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("qa-timeline@example.test", "two-sum-indices", lang, "submit", status, 3 if status == "Accepted" else 1, 3, float(i * 10), f"h{i}", len(code), code, note, "", "{}", ts),
+        )
+    conn.commit()
+    conn.close()
+
+    rows = coding_platform.get_problem_timeline("qa-timeline@example.test", "two-sum-indices")
+    assert len(rows) == 20
+    assert rows[0]["explanation"] == xss
+    assert rows[1]["code_preview"] == xss
+    assert rows[0]["language"] == "python"
+    assert rows[0]["date_label"]
+
+    all_rows = coding_platform.get_problem_timeline("qa-timeline@example.test", "two-sum-indices", limit=30)
+    assert len(all_rows) == 25
+    assert all(r["language"] for r in all_rows)
+    assert "cpp" in [r["language"] for r in all_rows]
+    assert all(r["date_label"] == "" for r in all_rows if r["ts"] == 0)
+    assert len(coding_platform.get_problem_timeline("qa-timeline@example.test", "two-sum-indices", limit=0)) == 1
+
+    monkeypatch.setattr(helpers, "CODING_DEEP_INSIGHTS", False)
+    client = TestClient(main.app)
+    client.post(
+        "/signup",
+        data={
+            "full_name": "QA Timeline",
+            "email": "qa-timeline@example.test",
+            "password": "TestPass123!",
+            "confirm_password": "TestPass123!",
+        },
+        follow_redirects=False,
+    )
+    html = client.get("/coding?problem=two-sum-indices").text
+    tbody = re.search(r'<table[^>]*id="lcSubsTable"[^>]*>.*?<tbody>(.*?)</tbody>', html, re.S).group(1)
+    assert tbody.count('class="lc-subs-row"') == 20
+    assert tbody.count('class="lc-subs-detail-row"') == 20
+    assert 'id="lcSubsNoMatch"' in tbody
+    assert 'tabindex="0"' in tbody
+    assert 'aria-expanded="false"' in tbody
+    assert 'value="Ran"' in html
+    assert "<script>alert(1)</script>" not in tbody
+    assert "onerror=alert(2)>" not in tbody
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in tbody
+    assert ">20</td>" in tbody and ">1</td>" in tbody

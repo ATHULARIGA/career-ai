@@ -767,8 +767,8 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
     }
     user_summary = _safe_call(get_user_submission_summary, summary_default, email) if email else summary_default
 
+    problem_timeline = _safe_call(get_problem_timeline, [], email, selected["id"], 20) if email else []
     if CODING_DEEP_INSIGHTS and email:
-        problem_timeline = _safe_call(get_problem_timeline, [], email, selected["id"], 12)
         weak = _safe_call(weak_tags_for_user, [], email, 30)
         readiness = _safe_call(interview_readiness_score, _readiness_from_summary(user_summary), email)
         plan_7 = _safe_call(study_plan, ["Day 1-2: Solve 2 Easy problems.", "Day 3-4: Solve 2 Medium problems."], email, 7)
@@ -779,7 +779,6 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
         daily_goal = _safe_call(daily_goal_progress, _daily_goal_from_attempts(attempts), email)
         contest = _safe_call(contest_snapshot, _light_contest_snapshot(problems), email, 10)
     else:
-        problem_timeline = []
         weak = []
         readiness = _readiness_from_summary(user_summary)
         plan_7 = ["Day 1-2: Solve 2 Easy problems.", "Day 3-4: Solve 2 Medium problems.", "Day 5-7: Review failures and retry."]

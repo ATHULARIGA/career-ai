@@ -35,7 +35,10 @@ def test_guest_progress_survives_refresh_and_repeated_polling(tmp_path, monkeypa
         assert progress["timeline"][0]["status"] == "Accepted"
     editor = guest.get("/coding?problem=reverse-string").text
     assert 'id="lcSolvedCount">1</strong>' in editor
-    assert "SUBMIT · Accepted" in editor
+    assert 'id="lcSubsTable"' in editor
+    assert 'data-status="Accepted"' in editor
+    assert 'data-lang="python"' in editor
+    assert "<span>SUBMIT</span>" in editor
     assert TestClient(app).get(f"/coding/judge-status/{job_id}").status_code == 404
 
 

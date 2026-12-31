@@ -408,7 +408,7 @@ def coding_api_run(
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
         "solved_count": solved_count,
-        "timeline": get_problem_timeline(user_email, selected["id"], limit=12),
+        "timeline": get_problem_timeline(user_email, selected["id"], limit=20),
     })
 
 
@@ -550,7 +550,7 @@ def coding_api_submit(
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
         "solved_count": solved_count,
-        "timeline": get_problem_timeline(user_email, selected["id"], limit=12),
+        "timeline": get_problem_timeline(user_email, selected["id"], limit=20),
     })
 
 
@@ -674,7 +674,7 @@ def coding_api_submit_browser_verify(
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
         "solved_count": solved_count,
-        "timeline": get_problem_timeline(user_email, selected["id"], limit=12),
+        "timeline": get_problem_timeline(user_email, selected["id"], limit=20),
     })
 
 
@@ -733,9 +733,9 @@ def coding_judge_status(request: Request, job_id: str):
         payload["redirect_url"] = f"/coding?problem={pid}&language={lang}&job_id={job_id}"
         payload["result"] = result
         payload["solved_count"] = sum(1 for v in statuses.values() if v == "solved")
-        payload["timeline"] = get_problem_timeline(user_email, pid, limit=12) if user_email else [
+        payload["timeline"] = get_problem_timeline(user_email, pid, limit=20) if user_email else [
             attempt for attempt in attempts if attempt.get("problem_id") == pid
-        ][:12]
+        ][:20]
         if (
             os.getenv("CODING_BROWSER_SUBMIT_FALLBACK", "1") != "0"
             and job.get("mode") == "submit"

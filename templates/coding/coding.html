@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=1">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=3">
 {% endblock %}
 
 {% block content %}
@@ -226,23 +226,83 @@
 
           <div id="lc-subs-tab" class="lc-tab-panel">
             <div id="lcSubsTimeline" class="cp-timeline">
-              {% if not request.session.get("user_email") %}
+              {% if not problem_timeline and problem_attempts %}
               {% set problem_timeline = problem_attempts %}
               {% endif %}
+              {% set lang_labels = {'python': 'Python 3', 'javascript': 'JavaScript', 'java': 'Java', 'cpp': 'C++'} %}
               {% if problem_timeline %}
-              {% for t in problem_timeline %}
-              <div class="lc-case {{ 'ok' if t.status == 'Accepted' else 'bad' }}" style="margin-bottom:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <strong>{{ t.mode|upper }} · {{ t.status }} · {{ t.score }} · {{ t.runtime_ms }} ms</strong>
-                  {% if t.code_preview %}
-                  <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="loadTimelineCode(this)" data-code="{{ t.code_preview|e }}">Load into Editor</button>
-                  {% endif %}
-                </div>
-                {% if t.failure_reason %}<p class="lc-muted">Failure: {{ t.failure_reason }}</p>{% endif %}
-                {% if t.explanation %}<p class="lc-muted">Notes: {{ t.explanation }}</p>{% endif %}
-                {% if t.code_preview %}<pre class="lc-ex-pre">{{ t.code_preview }}</pre>{% endif %}
+              <div class="lc-subs-wrap">
+                <table class="lc-subs-table" id="lcSubsTable">
+                  <thead>
+                    <tr>
+                      <th class="lc-subs-num">#</th>
+                      <th>
+                        <select class="lc-subs-filter" id="lcSubsStatusFilter" aria-label="Filter submissions by status" onchange="filterSubsTable()">
+                          <option value="">Status</option>
+                          <option value="Accepted">Accepted</option>
+                          <option value="Ran">Ran</option>
+                          <option value="Wrong Answer">Wrong Answer</option>
+                          <option value="Runtime Error">Runtime Error</option>
+                          <option value="Time Limit Exceeded">TLE</option>
+                          <option value="Service Unavailable">Unavailable</option>
+                        </select>
+                      </th>
+                      <th>
+                        <select class="lc-subs-filter" id="lcSubsLangFilter" aria-label="Filter submissions by language" onchange="filterSubsTable()">
+                          <option value="">Language</option>
+                          <option value="python">Python 3</option>
+                          <option value="javascript">JavaScript</option>
+                          <option value="java">Java</option>
+                          <option value="cpp">C++</option>
+                        </select>
+                      </th>
+                      <th>Runtime</th>
+                      <th>Score</th>
+                      <th>Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% set total_rows = problem_timeline|length %}
+                    {% for t in problem_timeline %}
+                    {% set st = t.status or '' %}
+                    {% set st_cls = 'lc-subs-status-ok' if st in ('Accepted', 'Ran') else ('lc-subs-status-warn' if st == 'Service Unavailable' else 'lc-subs-status-bad') %}
+                    {% set lang_key = (t.language or 'python')|lower %}
+                    {% set lang_lbl = lang_labels.get(lang_key, lang_key|title) %}
+                    {% set rt_val = (t.runtime_ms|round(0)|int) if t.runtime_ms is defined and t.runtime_ms is not none else 0 %}
+                    {% set row_date = t.date_label if t.date_label is defined and t.date_label else '' %}
+                    <tr class="lc-subs-row" tabindex="0" aria-expanded="false" aria-controls="lcSubDetail-{{ loop.index0 }}" data-status="{{ st }}" data-lang="{{ lang_key }}" data-detail-id="lcSubDetail-{{ loop.index0 }}" onclick="toggleSubDetail(this)" onkeydown="handleSubRowKey(event, this)">
+                      <td class="lc-subs-num">{{ total_rows - loop.index0 }}</td>
+                      <td>
+                        <span class="{{ st_cls }}">{{ st }}</span>
+                        <span class="lc-subs-date" data-ts="{{ t.ts if t.ts is defined else (t.timestamp if t.timestamp is defined else 0) }}">{{ row_date }}</span>
+                      </td>
+                      <td><span class="lc-subs-lang-pill">{{ lang_lbl }}</span></td>
+                      <td>
+                        <span class="lc-subs-metric">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                          {{ rt_val }} ms
+                        </span>
+                      </td>
+                      <td style="font-variant-numeric:tabular-nums;">{{ t.score or '—' }}</td>
+                      <td class="lc-subs-notes" title="{{ t.explanation or '' }}">{{ t.explanation or ('Run' if t.mode == 'run' else '') }}</td>
+                    </tr>
+                    <tr class="lc-subs-detail-row" id="lcSubDetail-{{ loop.index0 }}" hidden>
+                      <td colspan="6">
+                        <div class="lc-subs-detail-head">
+                          <span>{{ (t.mode or 'submit')|upper }}{% if t.failure_reason %} · {{ t.failure_reason }}{% endif %}</span>
+                          {% if t.code_preview %}
+                          <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="event.stopPropagation(); loadTimelineCode(this)" data-code="{{ t.code_preview|e }}">Load into Editor</button>
+                          {% endif %}
+                        </div>
+                        {% if t.explanation %}<p class="lc-muted" style="margin:0 0 8px;">{{ t.explanation }}</p>{% endif %}
+                        {% if t.code_preview %}<pre class="lc-ex-pre" style="margin:0;">{{ t.code_preview }}</pre>{% else %}<span class="lc-muted">No code snapshot saved for this attempt.</span>{% endif %}
+                      </td>
+                    </tr>
+                    {% endfor %}
+                    <tr id="lcSubsNoMatch" hidden><td colspan="6" class="lc-subs-empty">No matching submissions.</td></tr>
+                  </tbody>
+                </table>
               </div>
-              {% endfor %}
               {% else %}
               <p class="lc-muted">No submissions for this problem yet.</p>
               {% endif %}
@@ -687,7 +747,71 @@ function escHtml(s) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const LC_LANG_LABELS = { python: "Python 3", javascript: "JavaScript", java: "Java", cpp: "C++" };
+
+function formatSubDate(ts) {
+  const n = Number(ts || 0);
+  if (!n) return "";
+  try {
+    return new Date(n * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  } catch (e) {
+    return "";
+  }
+}
+
+function handleSubRowKey(event, row) {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    toggleSubDetail(row);
+  }
+}
+
+function toggleSubDetail(row) {
+  const id = row?.dataset?.detailId;
+  if (!id) return;
+  const detail = document.getElementById(id);
+  if (!detail) return;
+  const willShow = detail.hasAttribute("hidden");
+  if (willShow) detail.removeAttribute("hidden");
+  else detail.setAttribute("hidden", "");
+  row.setAttribute("aria-expanded", String(willShow));
+}
+
+function filterSubsTable() {
+  const table = document.getElementById("lcSubsTable");
+  if (!table) return;
+  const statusVal = (document.getElementById("lcSubsStatusFilter")?.value || "").toLowerCase();
+  const langVal = (document.getElementById("lcSubsLangFilter")?.value || "").toLowerCase();
+  let visibleCount = 0;
+  table.querySelectorAll("tbody tr.lc-subs-row").forEach((row) => {
+    const okStatus = !statusVal || (row.dataset.status || "").toLowerCase() === statusVal;
+    const okLang = !langVal || (row.dataset.lang || "").toLowerCase() === langVal;
+    const visible = okStatus && okLang;
+    row.style.display = visible ? "" : "none";
+    if (visible) visibleCount += 1;
+    const detailId = row.dataset.detailId;
+    if (!visible && detailId) {
+      const d = document.getElementById(detailId);
+      if (d) d.setAttribute("hidden", "");
+      row.setAttribute("aria-expanded", "false");
+    }
+  });
+  const emptyRow = document.getElementById("lcSubsNoMatch");
+  if (emptyRow) {
+    if (visibleCount === 0) emptyRow.removeAttribute("hidden");
+    else emptyRow.setAttribute("hidden", "");
+  }
+}
+
+function hydrateSubDates() {
+  document.querySelectorAll("#lcSubsTimeline .lc-subs-date[data-ts]").forEach((el) => {
+    const formatted = formatSubDate(el.dataset.ts);
+    if (formatted) el.textContent = formatted;
+  });
 }
 
 function loadTimelineCode(btn) {
@@ -705,17 +829,91 @@ function renderAjaxTimeline(timeline) {
     box.innerHTML = '<p class="lc-muted">No submissions for this problem yet.</p>';
     return;
   }
-  box.innerHTML = timeline.map((t) => `
-    <div class="lc-case ${t.status === "Accepted" ? "ok" : "bad"}" style="margin-bottom:10px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <strong>${escHtml((t.mode || "").toUpperCase())} · ${escHtml(t.status)} · ${escHtml(t.score)} · ${escHtml(t.runtime_ms)} ms</strong>
-        ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" data-code="${escHtml(t.code_preview)}" onclick="loadTimelineCode(this)">Load into Editor</button>` : ""}
-      </div>
-      ${t.failure_reason ? `<p class="lc-muted">Failure: ${escHtml(t.failure_reason)}</p>` : ""}
-      ${t.code_preview ? `<pre class="lc-ex-pre">${escHtml(t.code_preview)}</pre>` : ""}
+  const prevStatus = document.getElementById("lcSubsStatusFilter")?.value || "";
+  const prevLang = document.getElementById("lcSubsLangFilter")?.value || "";
+  const total = timeline.length;
+  const clockSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const rowsHtml = timeline.map((t, idx) => {
+    const st = String(t.status || "");
+    const stCls = (st === "Accepted" || st === "Ran")
+      ? "lc-subs-status-ok"
+      : st === "Service Unavailable"
+        ? "lc-subs-status-warn"
+        : "lc-subs-status-bad";
+    const langKey = String(t.language || "python").toLowerCase();
+    const langLabel = LC_LANG_LABELS[langKey] || langKey;
+    const rt = Math.round(Number(t.runtime_ms || 0));
+    const tsVal = Number(t.ts || t.timestamp || 0);
+    const dateLabel = formatSubDate(tsVal) || t.date_label || "";
+    const note = t.explanation || (t.mode === "run" ? "Run" : "");
+    const detailId = `lcSubDetail-${idx}`;
+    return `
+      <tr class="lc-subs-row" tabindex="0" aria-expanded="false" aria-controls="${detailId}" data-status="${escHtml(st)}" data-lang="${escHtml(langKey)}" data-detail-id="${detailId}" onclick="toggleSubDetail(this)" onkeydown="handleSubRowKey(event, this)">
+        <td class="lc-subs-num">${total - idx}</td>
+        <td>
+          <span class="${stCls}">${escHtml(st)}</span>
+          <span class="lc-subs-date" data-ts="${tsVal}">${escHtml(dateLabel)}</span>
+        </td>
+        <td><span class="lc-subs-lang-pill">${escHtml(langLabel)}</span></td>
+        <td><span class="lc-subs-metric">${clockSvg}${rt} ms</span></td>
+        <td style="font-variant-numeric:tabular-nums;">${escHtml(t.score || "—")}</td>
+        <td class="lc-subs-notes" title="${escHtml(t.explanation || "")}">${escHtml(note)}</td>
+      </tr>
+      <tr class="lc-subs-detail-row" id="${detailId}" hidden>
+        <td colspan="6">
+          <div class="lc-subs-detail-head">
+            <span>${escHtml((t.mode || "submit").toUpperCase())}${t.failure_reason ? " · " + escHtml(t.failure_reason) : ""}</span>
+            ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" data-code="${escHtml(t.code_preview)}" onclick="event.stopPropagation(); loadTimelineCode(this)">Load into Editor</button>` : ""}
+          </div>
+          ${t.explanation ? `<p class="lc-muted" style="margin:0 0 8px;">${escHtml(t.explanation)}</p>` : ""}
+          ${t.code_preview ? `<pre class="lc-ex-pre" style="margin:0;">${escHtml(t.code_preview)}</pre>` : '<span class="lc-muted">No code snapshot saved for this attempt.</span>'}
+        </td>
+      </tr>
+    `;
+  }).join("");
+  box.innerHTML = `
+    <div class="lc-subs-wrap">
+      <table class="lc-subs-table" id="lcSubsTable">
+        <thead>
+          <tr>
+            <th class="lc-subs-num">#</th>
+            <th>
+              <select class="lc-subs-filter" id="lcSubsStatusFilter" aria-label="Filter submissions by status" onchange="filterSubsTable()">
+                <option value="">Status</option>
+                <option value="Accepted">Accepted</option>
+                <option value="Ran">Ran</option>
+                <option value="Wrong Answer">Wrong Answer</option>
+                <option value="Runtime Error">Runtime Error</option>
+                <option value="Time Limit Exceeded">TLE</option>
+                <option value="Service Unavailable">Unavailable</option>
+              </select>
+            </th>
+            <th>
+              <select class="lc-subs-filter" id="lcSubsLangFilter" aria-label="Filter submissions by language" onchange="filterSubsTable()">
+                <option value="">Language</option>
+                <option value="python">Python 3</option>
+                <option value="javascript">JavaScript</option>
+                <option value="java">Java</option>
+                <option value="cpp">C++</option>
+              </select>
+            </th>
+            <th>Runtime</th>
+            <th>Score</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}<tr id="lcSubsNoMatch" hidden><td colspan="6" class="lc-subs-empty">No matching submissions.</td></tr></tbody>
+      </table>
     </div>
-  `).join("");
+  `;
+  const sf = document.getElementById("lcSubsStatusFilter");
+  const lf = document.getElementById("lcSubsLangFilter");
+  if (sf && prevStatus) sf.value = prevStatus;
+  if (lf && prevLang) lf.value = prevLang;
+  if (prevStatus || prevLang) filterSubsTable();
 }
+
+document.addEventListener("DOMContentLoaded", hydrateSubDates);
 
 function renderAjaxEditorial(editorial) {
   const box = document.getElementById("lcEditorialContent");
