@@ -494,6 +494,55 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     assert r1.status_code == 200 and r2.status_code == 200
     assert set(r1.json().keys()) == set(r2.json().keys())
 
+    # BUG-2A: null entries in errors_json / outputs_json must NOT coerce to literal "None".
+    ticket_null = coding_router._make_browser_submit_ticket(
+        type("R", (), {"session": {"user_email": ""}})(), "two-sum-indices", "python"
+    )
+    vr_null = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return ''",
+            "ticket": ticket_null, "outputs_json": '["0 1","1 2","0 1"]', "errors_json": '[null, null, null]', "runtimes_json": '[1, 2, 3]',
+        },
+    )
+    assert vr_null.status_code == 200
+    assert vr_null.json()["result"]["status"] == "Accepted"
+
+    ticket_null_out = coding_router._make_browser_submit_ticket(
+        type("R", (), {"session": {"user_email": ""}})(), "two-sum-indices", "python"
+    )
+    vr_null_out = client.post(
+        "/coding/api/submit-browser-verify",
+        data={
+            "problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return ''",
+            "ticket": ticket_null_out, "outputs_json": '[null, "", "0 1"]', "errors_json": '["", "", ""]', "runtimes_json": '[1, 2, 3]',
+        },
+    )
+    assert vr_null_out.status_code == 200
+    assert vr_null_out.json()["result"]["cases"][0]["actual"] == ""
+
+    # BUG-2B: Idempotency keys must be scoped by user + problem + language.
+    coding_platform.store_idempotent_response(
+        "shared-r2-key", "alice@example.test", "two-sum-indices", "python", "submit", {"status": "Accepted", "marker": "alice"}
+    )
+    assert coding_platform.fetch_idempotent_response("shared-r2-key", "alice@example.test", "two-sum-indices", "python").get("marker") == "alice"
+    assert coding_platform.fetch_idempotent_response("shared-r2-key", "bob@example.test", "two-sum-indices", "python") == {}
+    assert coding_platform.fetch_idempotent_response("shared-r2-key", "alice@example.test", "valid-parentheses", "python") == {}
+
+    # BUG-2C: Active draft must survive cookie budget trimming ahead of older drafts.
+    fake_sess = {
+        "code_two-sum-indices_python": "A" * 1000,
+        "code_old-1_python": "B" * 1000,
+        "code_old-2_python": "C" * 1000,
+        "coding_attempts": [],
+    }
+    req_draft = type("R", (), {"session": fake_sess})()
+    coding_router._append_session_attempt(
+        req_draft,
+        {"problem_id": "two-sum-indices", "language": "python", "mode": "submit", "status": "Accepted", "score": "3/3", "runtime_ms": 10.0, "timestamp": 1798710000},
+    )
+    assert "code_two-sum-indices_python" in fake_sess
+
 
 def test_problem_timeline_fields_xss_and_deep_insights_off(monkeypatch, tmp_path):
     import re

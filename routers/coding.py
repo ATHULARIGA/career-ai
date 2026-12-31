@@ -117,7 +117,14 @@ def _append_session_attempt(
                 over -= 1
         kept = kept[:max_total]
     request.session["coding_attempts"] = kept
-    _trim_session_for_cookie_budget(request)
+    pid = str(compact_entry.get("problem_id") or "")
+    lang = str(compact_entry.get("language") or "")
+    preserve: set[str] = set()
+    if pid and lang:
+        preserve.add(f"code_{pid}_{lang}")
+    if pid:
+        preserve.add(f"custom_input_{pid}")
+    _trim_session_for_cookie_budget(request, preserve_keys=preserve)
     return list(request.session.get("coding_attempts", []))
 
 
@@ -401,7 +408,12 @@ def coding_submit(
             premium_notice="Timed interview mode allows only one submit attempt.",
         )
 
-    if cached := fetch_idempotent_response(idem_key):
+    if cached := fetch_idempotent_response(
+        idem_key,
+        user_email=request.session.get("user_email", ""),
+        problem_id=selected["id"],
+        language=language,
+    ):
         return _coding_result_response(request, selected, language, code, cached, explanation, timed_mode, timed_state)
 
     request.session[f"lang_{selected['id']}"] = language
@@ -590,7 +602,12 @@ def coding_api_submit(
     if timed_state.get("enabled") and timed_state.get("submitted"):
         return JSONResponse({"ok": False, "error": "Timed interview mode allows only one submit attempt.", "timed_state": timed_state}, status_code=400)
 
-    if cached := fetch_idempotent_response(idem_key):
+    if cached := fetch_idempotent_response(
+        idem_key,
+        user_email=request.session.get("user_email", ""),
+        problem_id=selected["id"],
+        language=language,
+    ):
         user_email = request.session.get("user_email", "")
         attempts = request.session.get("coding_attempts", [])
         statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
@@ -732,8 +749,10 @@ def coding_api_submit_browser_verify(
     total_time = 0.0
     for i, tc in enumerate(all_tests, start=1):
         idx = i - 1
-        err_raw = str(raw_errors[idx] if idx < len(raw_errors) else "").strip()
-        out_raw = str(raw_outputs[idx] if idx < len(raw_outputs) else "").strip()
+        raw_err = raw_errors[idx] if idx < len(raw_errors) else ""
+        err_raw = "" if raw_err is None else str(raw_err).strip()
+        raw_out = raw_outputs[idx] if idx < len(raw_outputs) else ""
+        out_raw = "" if raw_out is None else str(raw_out).strip()
         try:
             raw_rt = float(raw_runtimes[idx] if idx < len(raw_runtimes) else 0.0)
             elapsed = max(0.0, min(30000.0, raw_rt)) if math.isfinite(raw_rt) else 0.0

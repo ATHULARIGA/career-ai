@@ -1812,13 +1812,32 @@ def import_problems_from_json(raw: str) -> dict[str, int]:
     return {"created": created, "updated": updated, "failed": failed}
 
 
-def fetch_idempotent_response(idem_key: str) -> dict[str, Any]:
-    key = (idem_key or "").strip()
+def _scoped_idem_key(idem_key: str, user_email: str = "", problem_id: str = "", language: str = "") -> str:
+    raw = (idem_key or "").strip()[:120]
+    if not raw:
+        return ""
+    email = (user_email or "").strip().lower()
+    pid = (problem_id or "").strip()
+    lang = (language or "").strip().lower()
+    return hashlib.sha256(f"{email}|{pid}|{lang}|{raw}".encode("utf-8")).hexdigest()[:64]
+
+
+def fetch_idempotent_response(
+    idem_key: str,
+    user_email: str = "",
+    problem_id: str = "",
+    language: str = "",
+) -> dict[str, Any]:
+    key = _scoped_idem_key(idem_key, user_email=user_email, problem_id=problem_id, language=language)
     if not key:
         return {}
     conn = _conn()
     cur = conn.cursor()
-    db.execute(cur, "SELECT response_json FROM coding_idempotency WHERE idem_key=?", (key,))
+    db.execute(
+        cur,
+        "SELECT response_json FROM coding_idempotency WHERE idem_key=?",
+        (key,),
+    )
     row = cur.fetchone()
     conn.close()
     if not row:
@@ -1837,7 +1856,7 @@ def store_idempotent_response(
     mode: str,
     response: dict[str, Any],
 ) -> None:
-    key = (idem_key or "").strip()[:120]
+    key = _scoped_idem_key(idem_key, user_email=user_email, problem_id=problem_id, language=language)
     if not key:
         return
     conn = _conn()
@@ -1855,7 +1874,7 @@ def store_idempotent_response(
             key,
             (user_email or "").strip().lower(),
             (problem_id or "").strip(),
-            (language or "").strip(),
+            (language or "").strip().lower(),
             (mode or "").strip(),
             json.dumps(response or {}),
             int(time.time()),
