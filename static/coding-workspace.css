@@ -121,7 +121,7 @@
 .lc-page .lc-tab-btn {
   display:inline-flex; align-items:center; gap:6px;
   flex:none; font-size:13px; color:var(--muted); height:100%; border-bottom:2px solid transparent;
-  padding-top:1px; border-radius:0; outline-offset:-3px !important;
+  padding:1px 6px 0; border-radius:0; outline-offset:-3px !important;
 }
 .lc-page .lc-tab-btn svg { opacity:0.72; flex:none }
 .lc-page .lc-tab-btn.active svg { opacity:1; color:var(--accent) }
@@ -207,6 +207,9 @@
   .lc-page .lc-workspace.layout-leet:not(.expanded) { grid-template-columns: minmax(0,1fr) minmax(405px,1.35fr) minmax(320px,.9fr); gap:12px }
   .layout-leet:not(.expanded) .lc-right-stack { display:contents }
   .layout-leet:not(.expanded) .lc-resizer,.layout-leet #lcDrawerBtn { display:none }
+  .layout-leet:not(.expanded) #lcConsoleCard .lc-tabbar { padding-inline:10px }
+  .layout-leet:not(.expanded) #lcConsoleCard .lc-tabbar-tabs { gap:6px }
+  .layout-leet:not(.expanded) #lcConsoleCard .lc-tab-btn { padding-inline:3px; font-size:12.5px; gap:4px }
 }
 @media(max-width:1279px) {
   .lc-page .lc-topbar-left { flex:1 0 100% }
@@ -243,6 +246,9 @@
   .lc-page .lc-progress span { white-space:nowrap }
   .lc-page :is(.lc-problem-nav,.lc-code-title) { gap:2px }
   .lc-page .lc-tabbar,.lc-page .lc-subbar { padding-inline:10px }
+  .lc-page #lcConsoleCard .lc-tabbar-tabs { gap:8px }
+  .lc-page #lcConsoleCard .lc-tab-btn { font-size:12px; gap:4px; padding-inline:2px }
+  .lc-page #lcConsoleCard #lcDrawerBtn { width:26px; min-height:26px; padding:0 }
   .lc-page .lc-code-header .lc-code-title,.lc-page .lc-code-header .lc-tab-sep { display:none }
   .lc-page .lc-code-header>div { gap:4px !important; min-width:0 }
   .lc-page .lc-code-header .lc-icon-btn { width:30px; min-height:30px }

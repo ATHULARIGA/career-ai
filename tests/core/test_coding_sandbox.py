@@ -462,7 +462,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
-    assert "/static/coding-workspace.css?v=15" in html
+    assert "/static/coding-workspace.css?v=16" in html
     assert 'id="lcStreakDays">1<' in html
     assert 'id="lcSubsTable"' in html
     assert 'data-mode="run"' in html
