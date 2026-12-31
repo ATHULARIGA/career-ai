@@ -87,6 +87,9 @@ def google_auth_login(request: Request):
     interview_id = interview_sign_in_id(request)
     if interview_id:
         request.session["interview_after_login"] = interview_id
+    safe_next = _safe_coding_next(request.query_params.get("next"))
+    if safe_next:
+        request.session["coding_after_login"] = safe_next
     client_id = (os.getenv("GOOGLE_CLIENT_ID") or os.getenv("google_client_id") or "").strip().strip("'\"")
     if not client_id:
         _log.warning("Google OAuth initiated but GOOGLE_CLIENT_ID is not configured.")

@@ -271,6 +271,8 @@ def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
     assert "You need to log in / sign up to Submit" in guest_html
     assert "Join ResuMate to Code!" in guest_html
     assert 'id="lcAuthModal"' in guest_html
+    assert "/auth/google?next=" in guest_html
+    assert "Continue with Google" in guest_html
 
     # Sign in to test ticketed browser-verify submit flow.
     email = f"verify-{uuid4().hex}@example.test"
@@ -460,7 +462,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
-    assert "/static/coding-workspace.css?v=8" in html
+    assert "/static/coding-workspace.css?v=9" in html
     assert 'id="lcStreakDays">1<' in html
     assert 'id="lcSubsTable"' in html
     assert 'data-mode="run"' in html
