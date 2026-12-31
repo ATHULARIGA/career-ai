@@ -1,0 +1,45 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "How to describe a project on your resume" %}
+{% set crumb = "Project descriptions" %}
+{% set search_title = "Resume Project Descriptions – 3 Before and After Examples" %}
+{% set summary = "Rewrite a college project as a resume bullet with examples for software, data and DevOps roles. Download a free worksheet to check your own claims." %}
+{% set tool_name = "Resume review" %}
+{% set tool_path = "/resume" %}
+{% set intro = "Give the project a name, list the tools you used and write one bullet about a decision you made. Show the test or observation that supports your result. A small result you can reproduce is enough." %}
+{% set next_step = "Check your strongest bullet against the role" %}
+{% set instructions = "Compare your PDF with the job description. If a missing keyword names a skill you used, add it where you describe the work." %}
+{% set action = "Check my resume" %}
+{% set related_path = "/interview/how-to-explain-a-project" %}
+{% set related_title = "Rehearse the project answer" %}
+{% block lesson %}
+<section class="rm-overview">
+  <h2>Three project descriptions for a first job</h2>
+  <p>These fictional examples use classroom tests. Use your own counts and name the part of the project you personally completed.</p>
+  <div class="rm-phase-card" id="software">
+    <span class="rm-label">Software developer · Python and SQL</span>
+    <h3>Library seat booking</h3>
+    <p><strong>Before</strong> · Developed a booking application with my team.</p>
+    <p><strong>After</strong> · Added a unique constraint on seat and time slot in SQLite. Tested two simultaneous requests for seat B4 and verified that only one reservation was stored.</p>
+    <p><strong>Keep the evidence</strong> · Save the two responses and the final row count. Repeat with B4 in a later slot. If the later booking fails, your constraint may cover the seat alone.</p>
+  </div>
+  <div class="rm-phase-card" id="analysis">
+    <span class="rm-label">Data analyst · Excel and SQL</span>
+    <h3>Campus workshop attendance</h3>
+    <p><strong>Before</strong> · Analysed event attendance and made charts.</p>
+    <p><strong>After</strong> · Matched 42 distinct attendees to 60 registrations in SQL and reported 70% attendance in Excel after removing three repeat check-ins.</p>
+    <p><strong>Check the denominator</strong> · There were 45 scans, including three repeat scans, and every attendee had registered. Dividing 45 by 60 would give 75%. The extra scans explain the five percentage point difference.</p>
+  </div>
+  <div class="rm-phase-card" id="devops">
+    <span class="rm-label">DevOps engineer · Docker and Kubernetes</span>
+    <h3>Rollback rehearsal</h3>
+    <p><strong>Before</strong> · Improved deployment reliability by 99%.</p>
+    <p><strong>After</strong> · Broke a readiness check in a local Kubernetes deployment and verified the restored image 84 seconds after the first failed check.</p>
+    <p><strong>Set the boundary</strong> · The check failed at 14:02:10. A response identified the restored version at 14:03:34. That measures one rehearsal. You would need separate traffic logs to claim users saw an outage. Try the <a href="/roadmap/devops-engineer#portfolio-project">DevOps rollback project</a>.</p>
+  </div>
+</section>
+<section class="rm-overview" id="worksheet">
+  <h2>A project worksheet you can use in pairs</h2>
+  <p><a href="/static/resumate-project-worksheet.pdf" download>Download the free project worksheet (PDF)</a>. Fill out the evidence and bullet sections, then give a partner the sheet for the interview round. You can print it or type into the fields.</p>
+  <p>If you have no figures, use a check someone can repeat. “Verified that a cancelled booking frees the seat for another student” gives an interviewer a precise question to ask. Compare your entry with a <a href="/resume/for-freshers">complete fresher resume</a> before deciding what belongs in the <a href="/resume/summary-for-freshers">opening summary</a>.</p>
+</section>
+{% endblock %}

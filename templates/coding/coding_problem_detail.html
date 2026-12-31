@@ -14,6 +14,14 @@
   "keywords": {{ problem.tags | join(', ') | tojson }},
   "author": {{ guide_author | tojson }},
   "publisher": {"@type": "Organization", "@id": "{{ PUBLIC_BASE_URL }}/#organization", "name": "ResuMate"},
+  {% if python_solution %}
+  "hasPart": {
+    "@type": "SoftwareSourceCode",
+    "name": {{ (problem.title ~ " – Python solution") | tojson }},
+    "programmingLanguage": "Python",
+    "url": {{ (self.canonical() | trim ~ "#python-solution") | tojson }}
+  },
+  {% endif %}
   "mainEntityOfPage": {{ self.canonical() | tojson }}
 }
 </script>
@@ -75,6 +83,11 @@
         {% endif %}
         <h3>Time and space complexity</h3>
         <p>{{ walkthrough.cost }}</p>
+        {% if python_solution %}
+        <h3 id="python-solution">Python solution</h3>
+        <p>Compare your result with this Python function. The analysis above excludes parsing the input and formatting the output.</p>
+        <pre><code class="language-python">{{ python_solution }}</code></pre>
+        {% endif %}
         {% if walkthrough.variant %}
         <h3>{{ walkthrough.variant }}</h3>
         <p>{{ walkthrough.answer }}</p>

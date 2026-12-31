@@ -4,6 +4,50 @@ from .worked_examples import WORKED_EXAMPLES
 
 # Search copy stays separate from the visible lesson and exercise name.
 SEARCH_SNIPPETS = {
+    "add-two-numbers-lists": (
+        "Add Two Numbers as Linked Lists – Carry in Python",
+        "Add reversed digits one pair at a time. Follow the carry in 342 + 465 and see how to handle unequal lengths or an extra final digit in Python.",
+    ),
+    "binary-tree-level-order": (
+        "Binary Tree Level Order Traversal in Python",
+        "Read a tree with missing children and print one level per line. Walk through the example with null markers, then try the Python implementation.",
+    ),
+    "construct-tree-preorder-inorder": (
+        "Build a Binary Tree from Preorder and Inorder in Python",
+        "Find the root in each inorder range. See how an explicit stack rebuilds the tree and how to keep internal nulls in the level-order output.",
+    ),
+    "factorial-number": (
+        "Factorial in Python – For Loop and Zero Case",
+        "Calculate 5 factorial by following the running product from 1 to 120. Run the Python loop and see why starting at 1 also gives the right answer for zero factorial.",
+    ),
+    "find-duplicate-number": (
+        "Find the Duplicate Number – Floyd’s Algorithm in Python",
+        "Trace slow and fast pointers through an array and find the cycle entrance. Try the Python solution without sorting or changing the input.",
+    ),
+    "find-median-data-stream": (
+        "Find Median from Data Stream – Two Heaps in Python",
+        "Maintain the middle of a stream with a min-heap and a max-heap. Trace odd and even counts, rebalance after insertion and print each median.",
+    ),
+    "missing-number": (
+        "Missing Number in Python – XOR from 0 to n",
+        "Find the missing value with one XOR pass. Trace which values cancel, why you include n and what happens when zero is missing.",
+    ),
+    "number-of-1-bits": (
+        "Count Set Bits in Python – Clear One Bit per Step",
+        "Count the ones in the binary representation of an integer. See how each step clears the lowest set bit and why a power of two takes one step.",
+    ),
+    "number-of-connected-components": (
+        "Count Connected Components in Python – Iterative DFS",
+        "Build an undirected graph from edge pairs, visit one component at a time and count isolated vertices. Run the Python solution with your own graph.",
+    ),
+    "reorder-list": (
+        "Reorder List in Python – Split, Reverse and Merge",
+        "Reorder a linked list by weaving its two halves together. Trace odd and even lengths and see where to cut the list to avoid a cycle.",
+    ),
+    "anagram-check": (
+        "Valid Anagram in Python – Check Character Counts",
+        "Test two strings with Python’s Counter. Trace why aab and abb fail even though they contain the same letters, then run a repeated-letter example.",
+    ),
     "minimum-add-to-make-parentheses-valid": (
         "Minimum Add to Make Parentheses Valid – Greedy Solution",
         "Count missing opening and closing parentheses in one pass. Trace )(( and see why three insertions are needed even though the counts differ by one.",
@@ -17,19 +61,19 @@ SEARCH_SNIPPETS = {
         "Why does aa occur three times as a subsequence of aaa? Trace each index choice and see why the counting array updates from right to left.",
     ),
     "two-sum-indices": (
-        "Two Sum – Hash Map Solution in O(n)",
+        "Two Sum in Python – O(n) Hash Map Solution",
         "Find the indices that add up to 9 in [2, 7, 11, 15]. Trace each lookup, see why you check before inserting and test duplicate values.",
     ),
     "course-schedule-ii": (
-        "Course Schedule II – Topological Sort with Ties",
+        "Course Schedule II in Python – Heap and Topological Sort",
         "Build a valid course order from prerequisite pairs. Trace the smallest available course first and see how a cycle makes the schedule impossible.",
     ),
     "valid-parentheses": (
-        "Valid Parentheses – Stack Solution and Dry Run",
+        "Valid Parentheses in Python – Stack Solution and Dry Run",
         "Why does ([)] fail even though every bracket has a partner? Trace the expected closing brackets on a stack and test nested and empty inputs.",
     ),
     "coin-change-min": (
-        "Coin Change – Minimum Coins with Dynamic Programming",
+        "Coin Change in Python – Minimum Coins with DP",
         "Solve Coin Change for 6 using coins 1, 3 and 4. See why greedy takes three coins, how dynamic programming finds two and when to return -1.",
     ),
     "interleaving-string": (
@@ -65,7 +109,7 @@ SEARCH_SNIPPETS = {
         "Trace the bit counts from 0 to 5. Reuse the result for a smaller number and account for the last bit instead of counting every bit again.",
     ),
     "subarray-sum-equals-k": (
-        "Subarray Sum Equals K – Count with Prefix Sums",
+        "Subarray Sum Equals K in Python – Prefix Sum Example",
         "Count subarrays with sum K using prefix sums and a hash map. Compare counting matches with finding the longest matching subarray, including negative numbers.",
     ),
     "house-robber": (
@@ -73,7 +117,7 @@ SEARCH_SNIPPETS = {
         "Why does picking the largest house fail for [5, 6, 5]? Trace the take-or-skip decision and solve House Robber in O(n) time with two running totals.",
     ),
     "longest-consecutive-sequence": (
-        "Longest Consecutive Sequence – O(n) Hash Set Method",
+        "Longest Consecutive Sequence in Python – O(n) Solution",
         "Find the run from 1 to 4 in an unsorted array. See how checking for a missing predecessor prevents repeated scans and handles duplicates.",
     ),
     "search-2d-matrix": (
@@ -177,7 +221,7 @@ SEARCH_SNIPPETS = {
         "Slide a window of two over [4, 1, 3, 2]. Trace which indices expire, which smaller values can be removed and where to read the maximum.",
     ),
     "network-delay-time": (
-        "Network Delay Time – Dijkstra’s Algorithm Example",
+        "Network Delay Time – Dijkstra’s Algorithm in Python",
         "Compare a direct edge with a faster route through a third node. Trace distance updates and see when an unreachable node makes the answer -1.",
     ),
     "min-stack-ops": (
@@ -637,7 +681,7 @@ WALKTHROUGHS = {
         "method": "Find the last arrival with Dijkstra’s algorithm",
         "check": "Add an isolated node 4 to the three-node example. The longest known arrival is still 3, but only three nodes received the signal. The answer becomes −1.",
         "example": "Suppose 1 reaches 2 in five units and 3 in one unit, while 3 reaches 2 in two units. The path via 3 improves the time for 2 to three. All nodes have received the signal after three units.",
-        "cost": "For nonnegative weights, Dijkstra’s algorithm with an indexed binary heap takes O((V + E) log V) time and O(V + E) space including the graph.",
+        "cost": "With nonnegative weights, the heap can hold multiple entries per node. Processing up to E edges takes O(V + E log(E + 1)) time and O(V + E) space including the graph.",
     },
     "house-robber-ii": {
         "method": "Solve two linear ranges to handle the circle",

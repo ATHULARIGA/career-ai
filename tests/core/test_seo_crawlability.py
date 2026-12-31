@@ -30,7 +30,7 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
     sitemap = ET.fromstring(client.get("/sitemap.xml").content)
     directory = client.get("/sitemap").text
     guide_links = {}
-    guide_descriptions = set()
+    titles, descriptions = set(), set()
     assert 'href="/sitemap"' in client.get("/").text
     for loc in sitemap.findall(".//{*}loc"):
         assert loc.text.startswith(PUBLIC_BASE_URL + "/")
@@ -46,6 +46,17 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
         entities = [entry for schema in schemas for entry in schema.get("@graph", [])]
         assert any(e.get("@type") == "WebPage" and e["url"] == loc.text for e in entities), path
         html = BeautifulSoup(page.text, "html.parser")
+        title = html.title.get_text(strip=True)
+        description = html.select_one('meta[name="description"]')["content"].strip()
+        assert len(html.select("h1")) == 1, path
+        assert title and title not in titles, path
+        assert description and description not in descriptions, path
+        titles.add(title)
+        descriptions.add(description)
+        assert html.select_one('meta[property="og:title"]')["content"] == title, path
+        assert html.select_one('meta[property="og:description"]')["content"] == description, path
+        assert all("noindex" not in tag["content"].lower()
+                   for tag in html.select('meta[name="robots"], meta[name="googlebot"]')), path
         articles = [e for e in schemas + entities if e.get("@type") in ("Article", "TechArticle")]
         if articles:
             assert len(articles) == 1, path
@@ -70,14 +81,10 @@ def test_every_sitemap_page_is_public_and_has_consistent_metadata():
             assert 'href="/interview"' in page.text, path
             assert "hidden_tests" not in page.text, path
             guide_id = path.rsplit("/", 1)[-1]
-            description = html.select_one('meta[name="description"]')["content"].strip()
-            assert description and not description.endswith(("…", "...")), path
-            assert description not in guide_descriptions, path
-            guide_descriptions.add(description)
+            assert not description.endswith(("…", "...")), path
             article = next(schema for schema in schemas if schema.get("@type") == "TechArticle")
             assert article["mainEntityOfPage"] == loc.text, path
             assert article["description"] == description, path
-            assert html.select_one('meta[property="og:description"]')["content"] == description, path
             related = html.select('section[aria-labelledby="related-problems"] li a')
             links = [link["href"] for link in related]
             assert 1 <= len(links) <= 3, path
