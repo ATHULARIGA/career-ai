@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=10">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=11">
 {% endblock %}
 
 {% block content %}
@@ -54,6 +54,15 @@
         <span id="timedStatus" class="lc-kpi-pill">{{ "Expired" if timed_state.expired else "Live" }} · {{ timed_state.duration_min }}m</span>
         <span id="timedCountdown" class="lc-kpi-pill" data-remaining="{{ timed_state.remaining_sec }}">--:--</span>
         {% endif %}
+      </div>
+
+      <div class="lc-action-pill" role="group" aria-label="Code actions">
+        <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% else %}title="Get a hint"{% endif %}>{{ icon('hint',15) }} Hint</button>
+        <button id="runBtn" type="button" class="lc-btn-run" {% if not request.session.get('user_email') %}title="You need to log in / sign up to Run"{% else %}title="Run code (⌘' / Ctrl+')"{% endif %}>{{ icon('run',14) }} Run</button>
+        <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% elif not request.session.get('user_email') %}title="You need to log in / sign up to Submit"{% else %}title="Submit solution (⌘⇧↵ / Ctrl+Shift+Enter)"{% endif %}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+          Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
+        </button>
       </div>
 
       <div class="lc-topbar-right">
@@ -125,9 +134,20 @@
       <div class="lc-card lc-left-card cp-tab-scope">
         <div class="lc-tabbar">
           <div class="lc-tabbar-tabs">
-            <button type="button" class="lc-tab-btn active" data-tab="lc-desc-tab">Description</button>
-            <button type="button" class="lc-tab-btn" data-tab="lc-editorial-tab">Review</button>
-            <button type="button" class="lc-tab-btn" data-tab="lc-subs-tab">Submissions</button>
+            <button type="button" class="lc-tab-btn active" data-tab="lc-desc-tab">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              Description
+            </button>
+            <span class="lc-tab-sep" aria-hidden="true"></span>
+            <button type="button" class="lc-tab-btn" data-tab="lc-editorial-tab">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              Review
+            </button>
+            <span class="lc-tab-sep" aria-hidden="true"></span>
+            <button type="button" class="lc-tab-btn" data-tab="lc-subs-tab">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+              Submissions
+            </button>
           </div>
         </div>
 
@@ -331,25 +351,17 @@
       <div class="lc-right-stack">
         <!-- Code Editor Card -->
         <div class="lc-card" id="lcEditorCard">
-          <div class="lc-tabbar">
-            <strong class="lc-code-title">{{ icon('code',20) }} Code</strong>
-            <div class="lc-actions">
-              <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% endif %}>{{ icon('hint',16) }} Hint</button>
-              <button id="runBtn" type="button" class="lc-btn-run" {% if not request.session.get('user_email') %}title="You need to log in / sign up to Run"{% endif %}>{{ icon('run',15) }} Run</button>
-              <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% elif not request.session.get('user_email') %}title="You need to log in / sign up to Submit"{% endif %}>
-                Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
-              </button>
-            </div>
-          </div>
-          <div class="lc-subbar">
-            <div style="display:flex; align-items:center; gap:10px;">
+          <div class="lc-tabbar lc-code-header">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <strong class="lc-code-title">{{ icon('code',18) }} Code</strong>
+              <span class="lc-tab-sep" aria-hidden="true"></span>
               <select id="language" name="language" aria-label="Programming Language" class="lc-lang-ghost">
                 <option value="python" {% if language == "python" %}selected{% endif %}>Python 3</option>
                 <option value="java" {% if language == "java" %}selected{% endif %}>Java</option>
                 <option value="cpp" {% if language == "cpp" %}selected{% endif %}>C++</option>
                 <option value="javascript" {% if language == "javascript" %}selected{% endif %}>JavaScript</option>
               </select>
-              <button type="button" id="lcAutoPill" class="lc-btn-subtle" style="font-size:0.78rem; padding:3px 8px;" onclick="updateEditorSetting('autocomplete', !getEditorSettings().autocomplete)" title="Toggle Autocomplete">Auto</button>
+              <button type="button" id="lcAutoPill" class="lc-btn-subtle" style="font-size:0.78rem; padding:3px 8px; min-height:28px;" onclick="updateEditorSetting('autocomplete', !getEditorSettings().autocomplete)" title="Toggle Autocomplete">Auto</button>
             </div>
             <div style="display:flex; align-items:center; gap:2px;">
               <button type="button" id="lcFormatBtn" class="lc-icon-btn" onclick="formatEditorCode()" title="Format Code">{{ icon('format',18) }}</button>
@@ -414,9 +426,20 @@
         <div class="lc-card cp-tab-scope" id="lcConsoleCard">
           <div class="lc-tabbar">
             <div class="lc-tabbar-tabs">
-              <button type="button" class="lc-tab-btn {% if not show_result_tab %}active{% endif %}" data-tab="lc-testcase-tab">Test cases</button>
-              <button type="button" class="lc-tab-btn {% if show_result_tab %}active{% endif %}" data-tab="lc-result-tab">Results</button>
-              <button type="button" class="lc-tab-btn" data-tab="lc-notes-tab">Input &amp; notes</button>
+              <button type="button" class="lc-tab-btn {% if not show_result_tab %}active{% endif %}" data-tab="lc-testcase-tab">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Test cases
+              </button>
+              <span class="lc-tab-sep" aria-hidden="true"></span>
+              <button type="button" class="lc-tab-btn {% if show_result_tab %}active{% endif %}" data-tab="lc-result-tab">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                Results
+              </button>
+              <span class="lc-tab-sep" aria-hidden="true"></span>
+              <button type="button" class="lc-tab-btn" data-tab="lc-notes-tab">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                Input &amp; notes
+              </button>
             </div>
             <button type="button" class="lc-btn-subtle" onclick="toggleConsoleDrawer(this)" id="lcDrawerBtn" aria-controls="lcConsoleBody" aria-expanded="true" aria-label="Toggle test panel">{{ icon('down',18) }}</button>
           </div>
@@ -1392,9 +1415,14 @@ document.addEventListener("DOMContentLoaded", function () {
       cursorPosEl.textContent = "Ln " + (pos.row + 1) + ", Col " + (pos.column + 1);
     });
   }
+  let saveTimer = null;
   editor.session.on("change", function () {
-    if (saveStatusEl) saveStatusEl.textContent = "Saved locally";
+    if (saveStatusEl) saveStatusEl.textContent = "Saving...";
     try { localStorage.setItem(draftKey, editor.getValue()); } catch (e) {}
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      if (saveStatusEl) saveStatusEl.textContent = "Saved";
+    }, 350);
   });
 
   applyEditorSettings(getEditorSettings());
@@ -1440,7 +1468,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   editor.commands.addCommand({
     name: "runCode",
-    bindKey: { win: "Ctrl-Enter", mac: "Command-Enter" },
+    bindKey: { win: "Ctrl-Enter|Ctrl-'", mac: "Command-Enter|Command-'" },
     exec: function () { submitTo("/coding/run", runBtn); }
   });
   editor.commands.addCommand({

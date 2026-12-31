@@ -1,12 +1,48 @@
 .practice.lc-page { width:min(1800px,calc(100% - 36px)); padding:12px 0 30px; font-size:14px }
 .lc-page :is(.lc-topbar,.lc-topbar-left,.lc-topbar-right,.lc-progress,.lc-problem-nav,.lc-actions,.lc-code-title,
-.lc-tabbar,.lc-tabbar-tabs,.lc-subbar,.lc-editor-status,.lc-badges,.lc-case-pills,.lc-result-meta,.lc-verdict-row) {
+.lc-tabbar,.lc-tabbar-tabs,.lc-subbar,.lc-editor-status,.lc-badges,.lc-case-pills,.lc-result-meta,.lc-verdict-row,.lc-action-pill) {
   display:flex; align-items:center; gap:10px; min-width:0;
 }
 .lc-page :is(.lc-topbar,.lc-subbar,.lc-tabbar,.lc-editor-status) { justify-content:space-between }
-.lc-topbar { margin-bottom:12px; flex-wrap:wrap }
-.lc-topbar-left { flex:1 }
-.lc-page .lc-progress { gap:16px; color:var(--muted); font-size:13px; flex-wrap:wrap; margin-right:10px }
+.lc-topbar { margin-bottom:10px; flex-wrap:wrap; gap:8px }
+.lc-topbar-left { flex:1 1 auto }
+.lc-action-pill {
+  gap:2px !important;
+  padding:3px;
+  border-radius:9px;
+  background:var(--inset);
+  border:1px solid var(--line);
+  flex:none;
+}
+.lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run,.lc-btn-submit) {
+  min-height:30px;
+  padding:0 12px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  font-size:12.5px;
+  font-weight:650;
+}
+.lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run):hover {
+  background:var(--paper);
+  color:var(--ink);
+}
+.lc-page .lc-action-pill .lc-btn-run { color:var(--ink) }
+.lc-page .lc-action-pill .lc-btn-submit {
+  color:#15803d !important;
+  background:rgba(22, 163, 74, 0.12) !important;
+}
+.lc-page .lc-action-pill .lc-btn-submit:hover {
+  background:rgba(22, 163, 74, 0.2) !important;
+}
+.theme-dark .lc-page .lc-action-pill .lc-btn-submit {
+  color:#4ade80 !important;
+  background:rgba(74, 222, 128, 0.14) !important;
+}
+.theme-dark .lc-page .lc-action-pill .lc-btn-submit:hover {
+  background:rgba(74, 222, 128, 0.22) !important;
+}
+.lc-page .lc-progress { gap:12px; color:var(--muted); font-size:12.5px; flex-wrap:wrap; margin-right:4px }
 .lc-progress strong { color:var(--ink) }
 .lc-page .lc-problem-nav { gap:2px }
 .lc-page :is(.lc-back-link,.lc-btn-run,.lc-btn-submit,.lc-btn-subtle,.lc-icon-btn,.lc-case-pill) {
@@ -44,8 +80,8 @@
 .lc-thumb-box { background:var(--control); border-radius:3px }
 .active .lc-thumb-box { background:var(--accent) }
 .lc-page .lc-workspace {
-  display:grid; grid-template-columns:clamp(320px,var(--lc-left-w,42%),calc(100% - 430px)) 12px minmax(0,1fr);
-  height:clamp(570px,calc(100dvh - 156px),1100px);
+  display:grid; grid-template-columns:clamp(320px,var(--lc-left-w,42%),calc(100% - 430px)) 10px minmax(0,1fr);
+  height:clamp(590px,calc(100dvh - 142px),1120px);
 }
 .lc-card,.lc-insights { background:var(--paper); border-radius:13px; border:1px solid var(--line); box-shadow:var(--shadow) }
 .lc-card { display:flex; flex-direction:column; min-width:0; min-height:0 }
@@ -53,14 +89,18 @@
 .lc-resizer { cursor:col-resize; display:grid; place-content:center; touch-action:none }
 .lc-resizer::before { content:""; width:4px; height:46px; border-radius:4px; background:var(--control) }
 .lc-resizer:is(:hover,.dragging)::before { background:var(--accent) }
-.lc-page .lc-tabbar { padding:0 16px; height:54px; flex:none; border-bottom:1px solid var(--line) }
-.lc-page .lc-tabbar-tabs { gap:20px; height:100%; overflow-x:auto; scrollbar-width:none }
+.lc-page .lc-tabbar { padding:0 14px; height:44px; flex:none; border-bottom:1px solid var(--line) }
+.lc-page .lc-tabbar-tabs { gap:12px; height:100%; overflow-x:auto; scrollbar-width:none }
+.lc-tab-sep { width:1px; height:14px; background:var(--line); flex:none }
 .lc-page .lc-tab-btn {
-  flex:none; font-size:14px; color:var(--muted); height:100%; border-bottom:2px solid transparent;
-  padding-top:2px; border-radius:0; outline-offset:-3px !important;
+  display:inline-flex; align-items:center; gap:6px;
+  flex:none; font-size:13px; color:var(--muted); height:100%; border-bottom:2px solid transparent;
+  padding-top:1px; border-radius:0; outline-offset:-3px !important;
 }
+.lc-page .lc-tab-btn svg { opacity:0.72; flex:none }
+.lc-page .lc-tab-btn.active svg { opacity:1; color:var(--accent) }
 .lc-page .lc-tab-btn:is(.active,:hover) { color:var(--ink) }
-.lc-page .lc-tab-btn.active { border-color:var(--accent); font-weight:750 }
+.lc-page .lc-tab-btn.active { border-color:var(--accent); font-weight:700 }
 .lc-page :is(.lc-left-body,.lc-console-body) { flex:1; min-height:0; overflow:auto; padding:var(--gap); scrollbar-width:thin }
 .lc-tab-panel:not(.active) { display:none }
 .lc-title-row h1 { font-size:clamp(21px,2vw,28px); line-height:1.25 }
@@ -73,7 +113,9 @@
 .lc-ex-block { margin-top:22px }
 .lc-ex-block :is(h2, h3) { font-size:15px; margin-bottom:10px }
 .lc-example,.lc-sample-pane,.lc-result-pane { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:10px }
-.lc-example>div,.lc-io-box { background:var(--inset); border-radius:8px; padding:12px 14px; min-width:0 }
+.lc-example { border-left:2px solid var(--control); padding-left:14px; gap:12px }
+.lc-example>div { background:transparent; padding:2px 0; min-width:0 }
+.lc-io-box { background:var(--inset); border-radius:8px; padding:12px 14px; min-width:0 }
 .lc-io-label { display:block; font-size:12px; color:var(--muted); font-weight:700; margin-bottom:5px }
 .lc-page .lc-ex-pre,.lc-page .lc-constraint-code,.lc-page .lc-err-box,.lc-page .lc-case pre {
   white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.55 var(--mono); color:var(--ink);
@@ -148,6 +190,8 @@
 @media(max-width:860px) {
   .practice.lc-page { width:calc(100% - 24px) }
   .lc-page .lc-topbar-left { flex:1 0 100% }
+  .lc-page .lc-action-pill { order:3; width:100%; justify-content:center }
+  .lc-page .lc-action-pill :is(.lc-btn-subtle,.lc-btn-run,.lc-btn-submit) { flex:1 }
   .lc-page #problem { width:0; flex:1 }
   .lc-page .lc-topbar-right { margin-left:auto; flex-wrap:wrap }
   .lc-page .lc-workspace { grid-template-columns:minmax(0,1fr); height:auto; gap:12px }
@@ -161,10 +205,18 @@
 }
 @media(max-width:580px) {
   .lc-page :is(.lc-topbar,.lc-topbar-left,.lc-topbar-right,.lc-tabbar,.lc-actions,.lc-subbar) { gap:6px }
+  .lc-page .lc-topbar-left { max-width:100%; overflow:hidden; gap:4px }
+  .lc-page .lc-topbar-left>.lc-back-link { flex:none; white-space:nowrap }
+  .lc-page #problem { min-width:0; max-width:100%; padding-inline:8px 24px }
   .lc-page .lc-progress { flex:1; margin:0; line-height:1.2 }
   .lc-page .lc-progress span { white-space:nowrap }
   .lc-page :is(.lc-problem-nav,.lc-code-title) { gap:2px }
   .lc-page .lc-tabbar,.lc-page .lc-subbar { padding-inline:10px }
+  .lc-page .lc-code-header .lc-code-title,.lc-page .lc-code-header .lc-tab-sep { display:none }
+  .lc-page .lc-code-header>div { gap:4px !important; min-width:0 }
+  .lc-page .lc-code-header .lc-icon-btn { width:28px; min-height:28px }
+  .lc-page select.lc-lang-ghost { min-width:0; max-width:112px; padding-inline:6px 20px; font-size:12px }
+  .lc-page #lcAutoPill { padding:3px 6px !important; font-size:12px !important; white-space:nowrap }
   .lc-page :is(.lc-btn-subtle,.lc-btn-submit,.lc-btn-run,#lcLayoutBtn) { padding-inline:9px }
   .lc-page :is(.lc-btn-subtle,.lc-btn-submit,.lc-btn-run,#lcLayoutBtn,.lc-select) { font-size:12px }
   .lc-page .lc-topbar-right { max-width:100%; justify-content:flex-end }
