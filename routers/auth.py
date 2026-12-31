@@ -22,15 +22,29 @@ _log = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _post_login_destination(request: Request, default: str = "/") -> str:
-    """Resume only the interview route recorded by the server before sign-in."""
+def _safe_coding_next(raw: Optional[str]) -> str:
+    val = (raw or "").strip()
+    if not val or len(val) > 200:
+        return ""
+    if any(ch in val for ch in ("\r", "\n", "\\")):
+        return ""
+    if not (val == "/coding" or val.startswith("/coding?")):
+        return ""
+    return val
+
+
+def _post_login_destination(request: Request, default: str = "/", next_url: str = "") -> str:
+    """Resume only validated interview or coding routes after sign-in."""
     saved_id = request.session.pop("interview_after_login", None)
     interview_id = interview_sign_in_id(request) or saved_id
-    if interview_id is None:
-        return default
-    if not interview_id:
-        return "/interview"
-    return "/interview?" + urllib.parse.urlencode({"session_id": interview_id})
+    if interview_id is not None:
+        if not interview_id:
+            return "/interview"
+        return "/interview?" + urllib.parse.urlencode({"session_id": interview_id})
+    safe_next = _safe_coding_next(next_url) or _safe_coding_next(request.session.pop("coding_after_login", None))
+    if safe_next:
+        return safe_next
+    return default
 
 
 def _safe_public_base_url(request: Request) -> str:
@@ -340,6 +354,7 @@ def login(
     email: str = Form(...),
     password: str = Form(...),
     website: str = Form(""),
+    next: str = Form(""),
 ):
     if (website or "").strip():
         return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "error": "Request blocked."})
@@ -363,7 +378,7 @@ def login(
     ):
         # Log admin in as a regular non-admin session for site access.
         # Admin panel access exclusively requires /admin-login.
-        destination = _post_login_destination(request, "/")
+        destination = _post_login_destination(request, "/", next_url=next)
         request.session.clear()
         request.session["user_id"] = -1
         request.session["user_name"] = "Admin"
@@ -394,7 +409,7 @@ def login(
     record_auth_success(request, "login", identity=email)
 
     db_role = (row[4] or "user").strip().lower()
-    destination = _post_login_destination(request, "/")
+    destination = _post_login_destination(request, "/", next_url=next)
     request.session.clear()
     request.session["user_id"] = int(row[0])
     request.session["user_name"] = row[1]

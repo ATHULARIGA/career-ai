@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=5">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=7">
 {% endblock %}
 
 {% block content %}
@@ -226,6 +226,16 @@
 
           <div id="lc-subs-tab" class="lc-tab-panel">
             <div id="lcSubsTimeline" class="cp-timeline">
+              {% if not request.session.get('user_email') %}
+              <div class="lc-subs-guest">
+                <h3>Join ResuMate to Code!</h3>
+                <p>View your Submission records here</p>
+                <button type="button" class="lc-subs-guest-btn" onclick="openAuthModal(event)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                  Sign in
+                </button>
+              </div>
+              {% else %}
               {% if not problem_timeline and problem_attempts %}
               {% set problem_timeline = problem_attempts %}
               {% endif %}
@@ -308,6 +318,7 @@
               {% else %}
               <p class="lc-muted">No submissions for this problem yet.</p>
               {% endif %}
+              {% endif %}
             </div>
           </div>
         </div>
@@ -324,9 +335,9 @@
             <strong class="lc-code-title">{{ icon('code',20) }} Code</strong>
             <div class="lc-actions">
               <button id="hintBtn" type="button" class="lc-btn-subtle" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% endif %}>{{ icon('hint',16) }} Hint</button>
-              <button id="runBtn" type="button" class="lc-btn-run">{{ icon('run',15) }} Run</button>
-              <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% elif not request.session.get('user_email') %}title="Log in to submit and save your solution"{% endif %}>
-                {% if not request.session.get('user_email') %}Log in to Submit{% else %}Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}{% endif %}
+              <button id="runBtn" type="button" class="lc-btn-run" {% if not request.session.get('user_email') %}title="You need to log in / sign up to Run"{% endif %}>{{ icon('run',15) }} Run</button>
+              <button id="submitBtn" type="button" class="lc-btn-submit" {% if timed_state.enabled and timed_state.submitted %}disabled title="Already submitted in timed mode"{% elif not request.session.get('user_email') %}title="You need to log in / sign up to Submit"{% endif %}>
+                Submit{% if timed_state.enabled and timed_state.submitted %} (Used){% endif %}
               </button>
             </div>
           </div>
@@ -391,6 +402,11 @@
             <span id="lcSaveStatus">Saved</span>
             <span id="lcCursorPos">Ln 1, Col 1</span>
           </div>
+          {% if not request.session.get('user_email') %}
+          <div class="lc-auth-banner" role="note">
+            You need to <a href="/login?next={{ ('/coding?problem=' ~ selected_problem_id) | urlencode }}" onclick="openAuthModal(event)">log in / sign up</a> to run or submit
+          </div>
+          {% endif %}
         </div>
 
         <!-- Bottom Right: Testcase / Test Result Card -->
@@ -540,6 +556,33 @@
       </div>
     </div>
   </details>
+
+  {% if not request.session.get('user_email') %}
+  <div id="lcAuthModal" class="lc-auth-modal" role="dialog" aria-modal="true" aria-labelledby="lcAuthModalTitle" hidden onclick="handleAuthModalBackdrop(event)">
+    <div class="lc-auth-modal-wrap">
+      <button type="button" class="lc-auth-modal-close" aria-label="Close sign in dialog" onclick="closeAuthModal()">&times;</button>
+      <div class="lc-auth-modal-card">
+        <div class="lc-auth-modal-brand">
+          <strong id="lcAuthModalTitle">ResuMate</strong>
+          <span>Sign in to run, submit, and save your progress</span>
+        </div>
+        <form method="post" action="/login" id="lcAuthModalForm">
+          <input type="hidden" name="next" value="/coding?problem={{ selected_problem_id }}">
+          <label for="lcAuthEmail">Email</label>
+          <input id="lcAuthEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label for="lcAuthPassword">Password</label>
+          <input id="lcAuthPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button type="submit" class="lc-auth-modal-submit">Sign In</button>
+        </form>
+        <p class="lc-auth-modal-terms">By continuing, you agree to <a href="/terms">Terms</a> &amp; <a href="/privacy">Privacy Policy</a>.</p>
+        <div class="lc-auth-modal-links">
+          <a href="/forgot-password">Forgot Password?</a>
+          <a href="/signup?next={{ ('/coding?problem=' ~ selected_problem_id) | urlencode }}">Sign Up</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.0/ace.js"></script>
@@ -755,6 +798,31 @@ function escHtml(s) {
 
 const LC_LANG_LABELS = { python: "Python 3", javascript: "JavaScript", java: "Java", cpp: "C++" };
 const LC_IS_SIGNED_IN = {{ 'true' if request.session.get('user_email') else 'false' }};
+
+function openAuthModal(event) {
+  if (event) event.preventDefault();
+  const modal = document.getElementById("lcAuthModal");
+  if (!modal) {
+    window.location.href = "/login?next=" + encodeURIComponent("/coding?problem=" + {{ selected_problem_id | tojson }});
+    return;
+  }
+  modal.removeAttribute("hidden");
+  const emailInput = document.getElementById("lcAuthEmail");
+  if (emailInput) setTimeout(() => emailInput.focus(), 20);
+}
+
+function closeAuthModal() {
+  const modal = document.getElementById("lcAuthModal");
+  if (modal) modal.setAttribute("hidden", "");
+}
+
+function handleAuthModalBackdrop(event) {
+  if (event.target && event.target.id === "lcAuthModal") closeAuthModal();
+}
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") closeAuthModal();
+});
 
 function formatSubDate(ts) {
   const n = Number(ts || 0);
@@ -1158,8 +1226,8 @@ document.addEventListener("DOMContentLoaded", function () {
       const resp = await fetch(endpoint, { method: "POST", body: fd, credentials: "same-origin" });
       const data = await resp.json();
       if (!data.ok) {
-        if (resp.status === 401 && data.login_required && data.login_url) {
-          window.location.href = data.login_url;
+        if (resp.status === 401 && data.login_required) {
+          openAuthModal();
           return;
         }
         alert(data.error || "Execution failed.");
@@ -1270,18 +1338,17 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   function submitTo(action, triggerButton) {
     if (triggerButton?.disabled) return;
+    if ((action === "/coding/run" || action === "/coding/submit") && !LC_IS_SIGNED_IN) {
+      syncCodeFromEditor();
+      try { localStorage.setItem(draftKey, codeField.value || ""); } catch (e) {}
+      openAuthModal();
+      return;
+    }
     if (action === "/coding/run") {
       runInPlace("/coding/api/run", action, triggerButton);
       return;
     }
     if (action === "/coding/submit") {
-      if (!LC_IS_SIGNED_IN) {
-        syncCodeFromEditor();
-        try { localStorage.setItem(draftKey, codeField.value || ""); } catch (e) {}
-        const nextUrl = "/coding?problem=" + encodeURIComponent({{ selected_problem_id | tojson }});
-        window.location.href = "/login?next=" + encodeURIComponent(nextUrl);
-        return;
-      }
       window.resumateTrack("coding_submission", {
         problem_id: {{ selected_problem_id | tojson }},
         language: languageSelect.value || "python"

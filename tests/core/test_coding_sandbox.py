@@ -267,7 +267,10 @@ def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
     assert guest_form.headers["location"].startswith("/login?next=")
 
     guest_html = client.get("/coding?problem=two-sum-indices").text
-    assert "Log in to Submit" in guest_html
+    assert "You need to log in / sign up to Run" in guest_html
+    assert "You need to log in / sign up to Submit" in guest_html
+    assert "Join ResuMate to Code!" in guest_html
+    assert 'id="lcAuthModal"' in guest_html
 
     # Sign in to test ticketed browser-verify submit flow.
     email = f"verify-{uuid4().hex}@example.test"
@@ -403,7 +406,16 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert blocked.status_code == 401
     assert blocked.json()["login_required"] is True
     guest_html = client.get("/coding?problem=two-sum-indices").text
-    assert "Log in to Submit" in guest_html
+    assert "Join ResuMate to Code!" in guest_html
+    assert "to run or submit" in guest_html
+
+    # Guest /coding/api/run must also be blocked (LeetCode parity).
+    blocked_run = client.post(
+        "/coding/api/run",
+        data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
+    )
+    assert blocked_run.status_code == 401
+    assert blocked_run.json()["login_required"] is True
 
     # Sign in for submit + run timeline persistence checks.
     signup = client.post(
@@ -448,7 +460,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
-    assert "/static/coding-workspace.css?v=5" in html
+    assert "/static/coding-workspace.css?v=7" in html
     assert 'id="lcStreakDays">1<' in html
     assert 'id="lcSubsTable"' in html
     assert 'data-mode="run"' in html
@@ -476,7 +488,7 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "local")
     monkeypatch.setattr(coding_router, "CODING_ASYNC_JUDGE", False)
 
-    # BUG-A: Guest Run-only must NOT mark problem solved live or on reload.
+    # BUG-A: Guest Run is gated behind login (401); signed-in Run-only must NOT mark problem solved.
     p = coding_platform.get_problem("two-sum-indices")
     sample_outs = [tc["expected"] for tc in p["sample_tests"]]
     idx = {"n": 0}
@@ -486,11 +498,34 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
         lambda code, inp, language="python": (True, sample_outs[(idx.__setitem__("n", idx["n"] + 1) or idx["n"] - 1) % len(sample_outs)], "", 5.0),
     )
     client = TestClient(main.app)
+    guest_run = client.post("/coding/api/run", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return '0 1'"})
+    assert guest_run.status_code == 401
+    assert guest_run.json()["login_required"] is True
+    guest_run_form = client.post("/coding/run", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return '0 1'"}, follow_redirects=False)
+    assert guest_run_form.status_code == 303
+    assert guest_run_form.headers["location"].startswith("/login?next=")
+
+    # Sign in and verify Run-only still does NOT mark problem solved, and open-redirect next is rejected.
+    qa_email = "senior-qa@example.test"
+    client.post(
+        "/signup",
+        data={"full_name": "Senior QA", "email": qa_email, "password": "TestPass123!", "confirm_password": "TestPass123!"},
+        follow_redirects=False,
+    )
     run_resp = client.post("/coding/api/run", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return '0 1'"})
     assert run_resp.status_code == 200
     assert run_resp.json()["solved_count"] == 0
     html = client.get("/coding?problem=two-sum-indices").text
     assert int(re.search(r'id="lcSolvedCount">(\d+)<', html).group(1)) == 0
+
+    # Verify login next redirect accepts /coding?problem=... and rejects external URLs.
+    login_client = TestClient(main.app)
+    ok_redir = login_client.post("/login", data={"email": qa_email, "password": "TestPass123!", "next": "/coding?problem=two-sum-indices"}, follow_redirects=False)
+    assert ok_redir.status_code == 303
+    assert ok_redir.headers["location"] == "/coding?problem=two-sum-indices"
+    bad_redir = login_client.post("/login", data={"email": qa_email, "password": "TestPass123!", "next": "https://evil.example/phish"}, follow_redirects=False)
+    assert bad_redir.status_code == 303
+    assert bad_redir.headers["location"] == "/"
 
     # BUG-A (DB path): signed-in mode='run' Accepted must NOT mark problem solved.
     coding_platform.save_submission(
@@ -500,13 +535,7 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
     statuses = coding_platform.get_user_problem_statuses(user_email="runonly@example.test")
     assert statuses.get("two-sum-indices") == "attempted"
 
-    # BUG-B: Sign in so submits are allowed; 10 submits + 5 runs + 1200-char code draft + 300-char custom input stays <= 4096 bytes.
-    qa_email = "senior-qa@example.test"
-    client.post(
-        "/signup",
-        data={"full_name": "Senior QA", "email": qa_email, "password": "TestPass123!", "confirm_password": "TestPass123!"},
-        follow_redirects=False,
-    )
+    # BUG-B: 10 submits + 5 runs + 1200-char code draft + 300-char custom input stays <= 4096 bytes.
     big_code = "def solve(x):\n    # " + ("a" * 1160) + "\n    return '0 1'"
     big_in = "1 " * 145
     all_probs = coding_platform.get_all_problems()[:10]

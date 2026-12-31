@@ -195,6 +195,9 @@ def coding_run(
     timed_mode: str = Form(""),
 ):
     selected = get_problem(problem_id)
+    if not _is_logged_in_for_submit(request):
+        request.session["coding_after_login"] = f"/coding?problem={selected['id']}"
+        return RedirectResponse(_submit_login_url(selected["id"]), status_code=303)
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code = code or ""
@@ -486,6 +489,17 @@ def coding_api_run(
     timed_mode: str = Form(""),
 ):
     selected = get_problem(problem_id)
+    if not _is_logged_in_for_submit(request):
+        request.session["coding_after_login"] = f"/coding?problem={selected['id']}"
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": "You need to log in / sign up to run or submit.",
+                "login_required": True,
+                "login_url": _submit_login_url(selected["id"]),
+            },
+            status_code=401,
+        )
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code = (code or "")[:CODING_MAX_CODE_CHARS]
