@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=3">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=4">
 {% endblock %}
 
 {% block content %}
@@ -49,7 +49,7 @@
       </div>
       <div class="lc-progress">
         <span><strong id="lcSolvedCount">{{ solved_count }}</strong> / {{ problems|length }} solved</span>
-        <span>{{ daily_goal.streak_days if daily_goal else 0 }} day streak</span>
+        <span><strong id="lcStreakDays">{{ daily_goal.streak_days if daily_goal else 0 }}</strong> day streak</span>
         {% if timed_state.enabled %}
         <span id="timedStatus" class="lc-kpi-pill">{{ "Expired" if timed_state.expired else "Live" }} · {{ timed_state.duration_min }}m</span>
         <span id="timedCountdown" class="lc-kpi-pill" data-remaining="{{ timed_state.remaining_sec }}">--:--</span>
@@ -295,7 +295,7 @@
                           {% endif %}
                         </div>
                         {% if t.explanation %}<p class="lc-muted" style="margin:0 0 8px;">{{ t.explanation }}</p>{% endif %}
-                        {% if t.code_preview %}<pre class="lc-ex-pre" style="margin:0;">{{ t.code_preview }}</pre>{% else %}<span class="lc-muted">No code snapshot saved for this attempt.</span>{% endif %}
+                        {% if t.code_preview %}<pre class="lc-ex-pre" style="margin:0;">{{ t.code_preview }}</pre>{% else %}<span class="lc-muted">{% if request.session.get('user_email') %}No code snapshot saved for this attempt.{% else %}No code snapshot saved for guest attempts — sign in to save code history.{% endif %}</span>{% endif %}
                       </td>
                     </tr>
                     {% endfor %}
@@ -752,6 +752,7 @@ function escHtml(s) {
 }
 
 const LC_LANG_LABELS = { python: "Python 3", javascript: "JavaScript", java: "Java", cpp: "C++" };
+const LC_IS_SIGNED_IN = {{ 'true' if request.session.get('user_email') else 'false' }};
 
 function formatSubDate(ts) {
   const n = Number(ts || 0);
@@ -866,7 +867,7 @@ function renderAjaxTimeline(timeline) {
             ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" data-code="${escHtml(t.code_preview)}" onclick="event.stopPropagation(); loadTimelineCode(this)">Load into Editor</button>` : ""}
           </div>
           ${t.explanation ? `<p class="lc-muted" style="margin:0 0 8px;">${escHtml(t.explanation)}</p>` : ""}
-          ${t.code_preview ? `<pre class="lc-ex-pre" style="margin:0;">${escHtml(t.code_preview)}</pre>` : '<span class="lc-muted">No code snapshot saved for this attempt.</span>'}
+          ${t.code_preview ? `<pre class="lc-ex-pre" style="margin:0;">${escHtml(t.code_preview)}</pre>` : `<span class="lc-muted">${LC_IS_SIGNED_IN ? "No code snapshot saved for this attempt." : "No code snapshot saved for guest attempts — sign in to save code history."}</span>`}
         </td>
       </tr>
     `;
@@ -1054,7 +1055,9 @@ document.addEventListener("DOMContentLoaded", function () {
   editor.session.setUseWorker(false);
   editor.renderer.setPadding(14);
   editor.renderer.setScrollMargin(12, 12);
-  editor.textInput.getElement().setAttribute('aria-label', 'Solution code');
+  const aceInput = editor.textInput.getElement();
+  aceInput.setAttribute('aria-label', 'Solution code');
+  if (!aceInput.id) aceInput.id = 'editorCodeInput';
   new ResizeObserver(() => editor.resize()).observe(editor.container);
 
   function aceMode(lang) {
@@ -1120,8 +1123,12 @@ document.addEventListener("DOMContentLoaded", function () {
       const sc = document.getElementById("lcSolvedCount");
       if (sc) sc.textContent = String(vd.solved_count);
     }
+    if (typeof vd.streak_days === "number") {
+      const sd = document.getElementById("lcStreakDays");
+      if (sd) sd.textContent = String(vd.streak_days);
+    }
     if (vd.editorial) renderAjaxEditorial(vd.editorial);
-    if (vd.timeline?.length) renderAjaxTimeline(vd.timeline);
+    if (Array.isArray(vd.timeline)) renderAjaxTimeline(vd.timeline);
     return true;
   }
   async function runInPlace(endpoint, actionKey, triggerButton) {
@@ -1162,7 +1169,11 @@ document.addEventListener("DOMContentLoaded", function () {
               const sc = document.getElementById("lcSolvedCount");
               if (sc) sc.textContent = String(jd.solved_count);
             }
-            if (jd.timeline) renderAjaxTimeline(jd.timeline);
+            if (typeof jd.streak_days === "number") {
+              const sd = document.getElementById("lcStreakDays");
+              if (sd) sd.textContent = String(jd.streak_days);
+            }
+            if (Array.isArray(jd.timeline)) renderAjaxTimeline(jd.timeline);
             return;
           }
           if (jd.status === "failed") {
@@ -1216,8 +1227,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const sc = document.getElementById("lcSolvedCount");
         if (sc) sc.textContent = String(data.solved_count);
       }
+      if (typeof data.streak_days === "number") {
+        const sd = document.getElementById("lcStreakDays");
+        if (sd) sd.textContent = String(data.streak_days);
+      }
       if (data.editorial) renderAjaxEditorial(data.editorial);
-      if (data.timeline?.length) renderAjaxTimeline(data.timeline);
+      if (Array.isArray(data.timeline)) renderAjaxTimeline(data.timeline);
       const saveEl = document.getElementById("lcSaveStatus");
       if (saveEl) saveEl.textContent = "Saved";
     } catch (e) {

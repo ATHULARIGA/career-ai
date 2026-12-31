@@ -230,6 +230,7 @@
   appearance: none !important;
   -webkit-appearance: none !important;
   width: auto !important;
+  field-sizing: content;
   min-width: 0 !important;
   height: auto !important;
   min-height: 0 !important;

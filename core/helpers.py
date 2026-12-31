@@ -746,7 +746,7 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code_key = f"code_{selected['id']}_{language}"
-    problem_attempts = [a for a in attempts if a.get("problem_id") == selected["id"]][:12]
+    problem_attempts = [a for a in attempts if a.get("problem_id") == selected["id"]][:20]
     timed_state = _timed_mode_state(request, selected["id"])
     solved = set(
         a.get("problem_id")

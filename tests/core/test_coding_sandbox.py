@@ -306,6 +306,11 @@ def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
     assert vb["result"]["cases"][2]["hidden"] is True
     assert vb["result"]["cases"][2]["input"] == "Hidden test case"
     assert vb["result"]["cases"][2]["expected"] == "Hidden expected output"
+    assert vb["result"]["cases"][2]["actual"] == "Hidden output"
+    assert vb["result"]["cases"][2]["diff_index"] == -1
+    assert vb["streak_days"] >= 1
+    assert len(vb["timeline"]) == 1
+    assert vb["timeline"][0]["mode"] == "submit"
 
     # Replaying the consumed ticket must fail
     replay = client.post(
@@ -321,6 +326,78 @@ def test_submit_browser_fallback_verify_ticket_flow(monkeypatch):
         },
     )
     assert replay.status_code == 400
+
+
+def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from core.app import init_all_tables
+    import main
+    import routers.coding as coding_router
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "guest_qa.db"))
+    init_all_tables()
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "local")
+    monkeypatch.setattr(coding_router, "CODING_ASYNC_JUDGE", False)
+
+    problem = coding_platform.get_problem("two-sum-indices")
+    expected_outs = [tc["expected"] for tc in (list(problem["sample_tests"]) + list(problem["hidden_tests"]))]
+    call_idx = {"n": 0}
+
+    def fake_run_once(code, inp, language="python"):
+        idx = call_idx["n"] % len(expected_outs)
+        call_idx["n"] += 1
+        return True, expected_outs[idx], "", 12.0
+
+    monkeypatch.setattr(coding_platform, "run_code_once", fake_run_once)
+
+    client = TestClient(main.app)
+    sub = client.post(
+        "/coding/api/submit",
+        data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
+    )
+    assert sub.status_code == 200
+    sd = sub.json()
+    assert sd["ok"] is True
+    assert sd["result"]["status"] == "Accepted"
+    hidden_case = sd["result"]["cases"][2]
+    assert hidden_case["hidden"] is True
+    assert hidden_case["input"] == "Hidden test case"
+    assert hidden_case["expected"] == "Hidden expected output"
+    assert hidden_case["actual"] == "Hidden output"
+    assert hidden_case["diff_index"] == -1
+    assert sd["solved_count"] == 1
+    assert sd["streak_days"] == 1
+    assert len(sd["timeline"]) == 1
+    assert sd["timeline"][0]["mode"] == "submit"
+
+    # Repeated runs must show up in guest timeline without evicting the accepted submit.
+    for _ in range(6):
+        call_idx["n"] = 0
+        rr = client.post(
+            "/coding/api/run",
+            data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x):\n    return '0 1'"},
+        )
+        assert rr.status_code == 200
+        rd = rr.json()
+        assert rd["solved_count"] == 1
+        assert rd["streak_days"] == 1
+    run_count = sum(1 for t in rd["timeline"] if t.get("mode") == "run")
+    assert run_count == 5
+    assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
+
+    html = client.get("/coding?problem=two-sum-indices").text
+    assert "/static/coding-workspace.css?v=4" in html
+    assert 'id="lcStreakDays">1<' in html
+    assert 'id="lcSubsTable"' in html
+    assert "No code snapshot saved for guest attempts" in html
+    assert "editorCodeInput" in html
+
+    # Hidden test runtime error should still show diagnostic error text (not masked).
+    monkeypatch.setattr(coding_platform, "run_code_once", lambda code, inp, language="python": (False, "", "ZeroDivisionError: division by zero", 5.0))
+    err_res = coding_platform.evaluate_submission(problem, "def solve(x):\n    return 1/0", language="python", mode="submit")
+    assert err_res["cases"][2]["hidden"] is True
+    assert "ZeroDivisionError" in err_res["cases"][2]["actual"]
+    assert err_res["cases"][2]["diff_index"] == -1
 
 
 def test_problem_timeline_fields_xss_and_deep_insights_off(monkeypatch, tmp_path):

@@ -7,10 +7,11 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core import *
 from core.security import require_ai_account
-from services.coding.coding_platform import get_problem_timeline, get_user_problem_statuses
+from services.coding.coding_platform import daily_goal_progress, get_problem_timeline, get_user_problem_statuses
 from core.helpers import (
     _apply_timed_mode_selection,
     _clear_timed_mode,
+    _daily_goal_from_attempts,
     _mark_timed_mode_submitted,
     _timed_mode_state,
 )
@@ -38,6 +39,50 @@ _VANITY_RESERVED_PATHS = {
     "static",
     "terms",
 }
+
+
+def _append_session_attempt(
+    request: Request,
+    entry: dict,
+    max_total: int = 15,
+    max_runs: int = 5,
+) -> list:
+    """Prepend a session attempt while keeping run entries from evicting submits."""
+    attempts = [entry, *list(request.session.get("coding_attempts", []))]
+    kept: list = []
+    run_count = 0
+    for att in attempts:
+        if att.get("mode") == "run":
+            if run_count >= max_runs:
+                continue
+            run_count += 1
+        kept.append(att)
+    if len(kept) > max_total:
+        over = len(kept) - max_total
+        for idx in range(len(kept) - 1, -1, -1):
+            if over <= 0:
+                break
+            if kept[idx].get("mode") == "run":
+                kept.pop(idx)
+                over -= 1
+        kept = kept[:max_total]
+    request.session["coding_attempts"] = kept
+    return kept
+
+
+def _timeline_for_response(user_email: str, problem_id: str, session_attempts: list) -> list:
+    if user_email:
+        return get_problem_timeline(user_email, problem_id, limit=20)
+    return [a for a in (session_attempts or []) if a.get("problem_id") == problem_id][:20]
+
+
+def _streak_days_for_response(user_email: str, session_attempts: list) -> int:
+    if user_email and CODING_DEEP_INSIGHTS:
+        try:
+            return int((daily_goal_progress(user_email) or {}).get("streak_days") or 0)
+        except Exception:
+            pass
+    return int((_daily_goal_from_attempts(session_attempts or []) or {}).get("streak_days") or 0)
 
 
 def _store_session_coding_draft(
@@ -100,9 +145,8 @@ def coding_run(
     request.session[f"lang_{selected['id']}"] = language
     _store_session_coding_draft(request, selected["id"], language, code, custom_input=custom_input)
     result = evaluate_submission(selected, code, language=language, mode="run", custom_input=custom_input)
-    attempts = request.session.get("coding_attempts", [])
-    attempts.insert(
-        0,
+    _append_session_attempt(
+        request,
         {
             "problem_id": selected["id"],
             "title": selected["title"],
@@ -114,7 +158,6 @@ def coding_run(
             "timestamp": int(time.time()),
         },
     )
-    request.session["coding_attempts"] = attempts[:15]
     save_submission(
         problem_id=selected["id"],
         language=language,
@@ -207,9 +250,8 @@ def _record_coding_submission(
     result: dict,
 ) -> None:
     user_email = request.session.get("user_email", "")
-    attempts = request.session.get("coding_attempts", [])
-    attempts.insert(
-        0,
+    _append_session_attempt(
+        request,
         {
             "problem_id": selected["id"],
             "title": selected["title"],
@@ -221,7 +263,6 @@ def _record_coding_submission(
             "timestamp": int(time.time()),
         },
     )
-    request.session["coding_attempts"] = attempts[:15]
     save_submission(
         problem_id=selected["id"],
         language=language,
@@ -374,6 +415,19 @@ def coding_api_run(
     request.session[f"lang_{selected['id']}"] = language
     _store_session_coding_draft(request, selected["id"], language, code, custom_input=custom_input)
     result = evaluate_submission(selected, code, language=language, mode="run", custom_input=custom_input)
+    attempts = _append_session_attempt(
+        request,
+        {
+            "problem_id": selected["id"],
+            "title": selected["title"],
+            "language": language,
+            "status": result["status"],
+            "score": f"{result['passed']}/{result['total']}",
+            "runtime_ms": result["runtime_ms"],
+            "mode": "run",
+            "timestamp": int(time.time()),
+        },
+    )
     save_submission(
         problem_id=selected["id"],
         language=language,
@@ -399,7 +453,7 @@ def coding_api_run(
         result=result,
     )
     user_email = request.session.get("user_email", "")
-    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
     solved_count = sum(1 for v in statuses.values() if v == "solved")
     return JSONResponse({
         "ok": True,
@@ -408,7 +462,8 @@ def coding_api_run(
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
         "solved_count": solved_count,
-        "timeline": get_problem_timeline(user_email, selected["id"], limit=20),
+        "streak_days": _streak_days_for_response(user_email, attempts),
+        "timeline": _timeline_for_response(user_email, selected["id"], attempts),
     })
 
 
@@ -541,7 +596,8 @@ def coding_api_submit(
         _mark_timed_mode_submitted(request, selected["id"])
         timed_state = _timed_mode_state(request, selected["id"])
     user_email = request.session.get("user_email", "")
-    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+    attempts = request.session.get("coding_attempts", [])
+    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
     solved_count = sum(1 for v in statuses.values() if v == "solved")
     return JSONResponse({
         "ok": True,
@@ -550,7 +606,8 @@ def coding_api_submit(
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
         "solved_count": solved_count,
-        "timeline": get_problem_timeline(user_email, selected["id"], limit=20),
+        "streak_days": _streak_days_for_response(user_email, attempts),
+        "timeline": _timeline_for_response(user_email, selected["id"], attempts),
     })
 
 
@@ -627,12 +684,13 @@ def coding_api_submit_browser_verify(
         hidden = i > sample_count
         if is_pass:
             passed += 1
+        shown_actual = "Hidden output" if (hidden and ok) else actual
         case_results.append({
             "index": i,
             "input": str(tc.get("input", "")) if not hidden else "Hidden test case",
             "expected": expected if not hidden else "Hidden expected output",
-            "actual": actual,
-            "diff_index": first_diff_index(expected if not hidden else "", actual),
+            "actual": shown_actual,
+            "diff_index": -1 if hidden else first_diff_index(expected, shown_actual),
             "passed": is_pass,
             "time_ms": round(elapsed, 1),
             "hidden": hidden,
@@ -665,7 +723,8 @@ def coding_api_submit_browser_verify(
         _mark_timed_mode_submitted(request, selected["id"])
         timed_state = _timed_mode_state(request, selected["id"])
     user_email = request.session.get("user_email", "")
-    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=request.session.get("coding_attempts", []))
+    attempts = request.session.get("coding_attempts", [])
+    statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
     solved_count = sum(1 for v in statuses.values() if v == "solved")
     return JSONResponse({
         "ok": True,
@@ -674,7 +733,8 @@ def coding_api_submit_browser_verify(
         "followups": coding_followup_questions(selected, code, language=language),
         "timed_state": timed_state,
         "solved_count": solved_count,
-        "timeline": get_problem_timeline(user_email, selected["id"], limit=20),
+        "streak_days": _streak_days_for_response(user_email, attempts),
+        "timeline": _timeline_for_response(user_email, selected["id"], attempts),
     })
 
 
@@ -718,24 +778,25 @@ def coding_judge_status(request: Request, job_id: str):
         if not user_email and job.get("mode") == "submit" and result.get("status") and not any(
             attempt.get("job_id") == job_id for attempt in attempts
         ):
-            attempts = [{
-                "job_id": job_id,
-                "problem_id": pid,
-                "language": lang,
-                "mode": "submit",
-                "status": result["status"],
-                "score": f"{result.get('passed', 0)}/{result.get('total', 0)}",
-                "runtime_ms": result.get("runtime_ms", 0),
-                "timestamp": job["created_ts"],
-            }, *attempts[:14]]
-            request.session["coding_attempts"] = attempts
+            attempts = _append_session_attempt(
+                request,
+                {
+                    "job_id": job_id,
+                    "problem_id": pid,
+                    "language": lang,
+                    "mode": "submit",
+                    "status": result["status"],
+                    "score": f"{result.get('passed', 0)}/{result.get('total', 0)}",
+                    "runtime_ms": result.get("runtime_ms", 0),
+                    "timestamp": job["created_ts"],
+                },
+            )
         statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
         payload["redirect_url"] = f"/coding?problem={pid}&language={lang}&job_id={job_id}"
         payload["result"] = result
         payload["solved_count"] = sum(1 for v in statuses.values() if v == "solved")
-        payload["timeline"] = get_problem_timeline(user_email, pid, limit=20) if user_email else [
-            attempt for attempt in attempts if attempt.get("problem_id") == pid
-        ][:20]
+        payload["streak_days"] = _streak_days_for_response(user_email, attempts)
+        payload["timeline"] = _timeline_for_response(user_email, pid, attempts)
         if (
             os.getenv("CODING_BROWSER_SUBMIT_FALLBACK", "1") != "0"
             and job.get("mode") == "submit"

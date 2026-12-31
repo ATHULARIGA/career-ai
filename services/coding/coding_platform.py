@@ -2671,13 +2671,14 @@ def evaluate_submission(
         hidden = mode == "submit" and i > sample_count
         if is_pass:
             passed += 1
+        shown_actual = "Hidden output" if (hidden and ok) else (actual if ok else err.strip())
         case_results.append(
             {
                 "index": i,
                 "input": case["input"] if not hidden else "Hidden test case",
                 "expected": expected if not hidden else "Hidden expected output",
-                "actual": actual if ok else err.strip(),
-                "diff_index": first_diff_index(expected if not hidden else "", actual if ok else err.strip()),
+                "actual": shown_actual,
+                "diff_index": -1 if hidden else first_diff_index(expected, shown_actual),
                 "passed": is_pass,
                 "time_ms": round(elapsed, 1),
                 "hidden": hidden,
