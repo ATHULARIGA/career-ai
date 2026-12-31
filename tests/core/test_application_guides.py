@@ -14,6 +14,10 @@ from main import app
 
 
 GUIDES = {
+    "/resume/project-description-examples": ("worksheet", "42", "70%", "84 seconds"),
+    "/resume/summary-for-freshers": ("rewrite", "Technical support", "database constraint"),
+    "/interview/how-to-explain-a-project": ("one-minute", "B4", "10:30", "70%"),
+    "/interview/hr-interview-questions-for-freshers": ("weakness", "salary expectations", "Follow-up"),
     "/resume/ats-resume-format": ("reading-order", "Expected text", "PDF"),
     "/resume/tailor-resume-to-job-description": ("worksheet", "48", "Airflow"),
     "/interview/tell-me-about-yourself": ("career-change", "React", "Follow-up"),

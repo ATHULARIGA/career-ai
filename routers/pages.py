@@ -29,6 +29,7 @@ from routers.billing import (
 )
 from services.analytics.admin_analytics import set_setting, delete_experiment, delete_ab_test
 from services.coding.practice_guides import HINTS, PRACTICE_PATHS, SEARCH_SNIPPETS, SEARCH_TITLES, STUDY_NEIGHBORS, WALKTHROUGHS
+from services.coding.python_solutions import PYTHON_SOLUTIONS
 from services.roadmap.roadmap_tracks import get_all_tracks, get_track_by_slug
 from services.roadmap.role_guides import ROLE_GUIDES
 
@@ -144,6 +145,10 @@ def sitemap_xml():
         ("/resume/tailor-resume-to-job-description", "monthly", "0.8"),
         ("/interview/tell-me-about-yourself", "monthly", "0.8"),
         ("/interview/star-method", "monthly", "0.8"),
+        ("/resume/project-description-examples", "monthly", "0.8"),
+        ("/resume/summary-for-freshers", "monthly", "0.8"),
+        ("/interview/how-to-explain-a-project", "monthly", "0.8"),
+        ("/interview/hr-interview-questions-for-freshers", "monthly", "0.8"),
         ("/roadmap", "weekly", "0.9"),
         ("/career-map", "weekly", "0.8"),
         ("/interview", "weekly", "0.8"),
@@ -204,6 +209,16 @@ def interview_intro_guide(request: Request):
 @router.api_route("/interview/star-method", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def interview_star_guide(request: Request):
     return templates.TemplateResponse(request=request, name="interview_star.html", context={"request": request})
+
+
+@router.api_route("/interview/how-to-explain-a-project", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def project_interview_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="project_interview.html", context={"request": request})
+
+
+@router.api_route("/interview/hr-interview-questions-for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def hr_freshers_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="hr_freshers.html", context={"request": request})
 
 
 @router.api_route("/interview/for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -363,6 +378,10 @@ def llms_full_txt():
 - [ATS resume format and checklist]({base}/resume/ats-resume-format) — Check the reading order of a one-page resume with a worked example.
 - [Tailoring a resume to a job description]({base}/resume/tailor-resume-to-job-description) — Compare two applications built from the same project.
 - [Tell me about yourself]({base}/interview/tell-me-about-yourself) — Prepare an introduction for a first job or a career change.
+- [Resume project description examples]({base}/resume/project-description-examples) — Rewrite project bullets for software, data and DevOps roles and download the practice sheet.
+- [Resume summary for freshers]({base}/resume/summary-for-freshers) — Choose a two-line summary for a first job or learn when to leave it out.
+- [How to explain a project in an interview]({base}/interview/how-to-explain-a-project) — Rehearse a 60-second project answer and defend a technical decision.
+- [HR interview questions for freshers]({base}/interview/hr-interview-questions-for-freshers) — Practice six HR questions about strengths, team decisions and your first role.
 - [STAR interview answers]({base}/interview/star-method) — Turn a project setback into a behavioral answer and practice follow-ups.
 
 ## Career Roadmap Tracks
@@ -1036,6 +1055,7 @@ def coding_problem_detail(request: Request, problem_id: str):
         name="coding_problem_detail.html",
         context={
             "problem": problem, "related_problems": related, "tracks": tracks,
+            "python_solution": PYTHON_SOLUTIONS.get(problem_id),
             "search_title": SEARCH_TITLES.get(problem_id),
             "search_snippet": SEARCH_SNIPPETS.get(problem_id),
             "hint": HINTS.get(problem_id), "walkthrough": WALKTHROUGHS.get(problem_id),

@@ -1044,6 +1044,16 @@ def tailor_resume_guide(request: Request):
     return templates.TemplateResponse(request=request, name="tailor_resume.html", context={"request": request})
 
 
+@router.api_route("/resume/project-description-examples", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def project_bullets_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="project_bullets.html", context={"request": request})
+
+
+@router.api_route("/resume/summary-for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def fresher_summary_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="fresher_summary.html", context={"request": request})
+
+
 @router.api_route("/resume/for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def fresher_resume_guide(request: Request):
     return templates.TemplateResponse(request=request, name="resume_freshers.html", context={"request": request})

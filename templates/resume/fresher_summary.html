@@ -1,0 +1,42 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "Resume summary for freshers with no experience" %}
+{% set crumb = "Resume summaries" %}
+{% set search_title = "Resume Summary for Freshers – 3 Examples by Role" %}
+{% set summary = "Write a two-line resume summary for a first job in software, analytics or support. See three examples, a rewrite and a quick test for when to skip it." %}
+{% set tool_name = "Resume review" %}
+{% set tool_path = "/resume" %}
+{% set intro = "Use the first sentence to connect your training to the role. Give one example of work you can demonstrate in the second. If the summary repeats your education and skills word for word, give the space to a project." %}
+{% set next_step = "Test the summary against a real opening" %}
+{% set instructions = "Read the job description first. Compare its main task with the evidence in your opening lines, then review the rest of the resume for support." %}
+{% set action = "Open resume review" %}
+{% set related_path = "/resume/for-freshers" %}
+{% set related_title = "See a full resume" %}
+{% block lesson %}
+<section class="rm-overview" id="rewrite">
+  <h2>What would a recruiter learn in ten seconds?</h2>
+  <p>Suppose the opening asks for someone to investigate failed API calls. “Hardworking graduate seeking a challenging position in a growing company” says what you want. The reviewer still has to hunt for evidence you can help.</p>
+  <div class="rm-phase-card">
+    <span class="rm-label">01 · Junior software developer</span>
+    <h3>Lead with a debugging decision</h3>
+    <p>Computer science graduate who built a Python booking API for a library project. Reproduced a double booking with two simultaneous requests and used a database constraint to prevent it.</p>
+    <p><strong>What to back up</strong> · Put the test and the fix in your <a href="/resume/project-description-examples#software">booking project entry</a>. A repository link helps if it opens straight to a reproducible example.</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">02 · Junior data analyst</span>
+    <h3>Lead with the question your report answered</h3>
+    <p>Statistics graduate who used SQL and Excel to measure attendance at a campus workshop. Matched check-ins to registrations and explained why counting scans overstated attendance by five percentage points.</p>
+    <p><strong>What to back up</strong> · Show the <a href="/resume/project-description-examples#analysis">attendance calculation</a>. If you only built the chart, describe your chart and credit the person who reconciled the data.</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">03 · Technical support associate</span>
+    <h3>Lead with a person you helped</h3>
+    <p>IT graduate who volunteered at a campus computer lab. Recreated a student login error on a second machine and wrote a checklist that helped the next shift distinguish account problems from browser settings.</p>
+    <p><strong>What to back up</strong> · Bring a version of the checklist without names or account details. Explain the first question you would ask a caller.</p>
+  </div>
+</section>
+<section class="rm-overview" id="decision">
+  <h2>Summary, objective or neither?</h2>
+  <p>Use a summary when the connection between your background and the opening needs explaining. An objective can work for a change of direction if you name the target role and the skill you bring. For example, “Moving from lab support into software testing after writing steps to reproduce student login failures.”</p>
+  <p>Try covering the first two lines. If the rest of the page already makes the same point, start with the most relevant section instead. Keep the space for <a href="/resume/tailor-resume-to-job-description#worksheet">evidence from the job description</a>. Still choosing a role? Explore the <a href="/career-map">interactive career map</a>. Use these examples as fictional models and replace every claim with your own work.</p>
+</section>
+{% endblock %}

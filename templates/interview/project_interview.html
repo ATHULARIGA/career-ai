@@ -1,0 +1,45 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "How to explain your project in an interview" %}
+{% set crumb = "Project interview" %}
+{% set search_title = "Explain Your Project in an Interview – 60-Second Answer" %}
+{% set summary = "Practice a one-minute answer about a final-year project. See a timed software example, a data analyst version and follow-up questions about your contribution." %}
+{% set tool_name = "Mock interview" %}
+{% set tool_path = "/interview" %}
+{% set intro = "Start with the person who had the problem. Name your part of the work, explain a choice you made and finish with how you checked the result. Pause there so the interviewer can choose what to explore." %}
+{% set next_step = "Give the answer without a script" %}
+{% set instructions = "Keep four prompts in view. Who had the problem? What did you own? What did you choose? How did you check it? Record a first attempt and use the follow-up that made you hesitate." %}
+{% set action = "Practice a mock interview" %}
+{% set related_path = "/resume/project-description-examples" %}
+{% set related_title = "Write the resume version" %}
+{% block lesson %}
+<section class="rm-overview" id="one-minute">
+  <h2>Sample answer for a final-year software project</h2>
+  <p>This fictional team built a library booking system. A short answer can cover one technical decision in detail. Save the full architecture for a follow-up.</p>
+  <div class="rm-phase-card">
+    <span class="rm-label">0–15 seconds</span>
+    <h3>Set the scene and separate your work from the team’s</h3>
+    <p>“Our library needed a way for students to reserve study seats. Two teammates built the calendar and sign-in page. I wrote the Python booking endpoint and the database tests.”</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">15–40 seconds</span>
+    <h3>Explain the choice you had to make</h3>
+    <p>“We found that two students could see the same seat as available and both try to book it. Checking availability on the page helped the user, but both requests could still arrive together. I added a database rule that allowed just one booking for a given seat and slot.”</p>
+  </div>
+  <div class="rm-phase-card">
+    <span class="rm-label">40–60 seconds</span>
+    <h3>Give the evidence and a limitation</h3>
+    <p>“I sent two requests for B4 at the same time. One succeeded, the other got a conflict response and I found one reservation in the database. B4 was still available for the next slot. We tested fixed slots, so overlapping custom times would need a different check.”</p>
+  </div>
+</section>
+<section class="rm-overview" id="follow-ups">
+  <h2>What if the interviewer challenges your design?</h2>
+  <p><strong>Why not just disable the button?</strong> That stops a second click on one screen. Two different students still have their own buttons. The database sees both writes.</p>
+  <p><strong>What would change for custom times?</strong> Try 10:00–11:00 and 10:30–11:30. Their start times differ, yet they overlap. I would check for a time overlap for that seat and make sure competing writes cannot both pass the check.</p>
+  <p><strong>What did you learn?</strong> I needed a test for a booking that should succeed as well as the one that should fail. A rule that allows just one booking per seat forever also passes the first test.</p>
+</section>
+<section class="rm-overview" id="analyst">
+  <h2>A shorter answer for a data analyst interview</h2>
+  <p>“The placement team wanted to know what share of registered students attended a workshop. I joined the check-in file to the registration list. All 45 scans matched registrations, but three were repeats. Counting distinct students gave 42 out of 60, or 70%. I kept the scan count beside the attendance figure so the organiser could reconcile both reports.”</p>
+  <p>Ask a partner to challenge one number using the <a href="/resume/project-description-examples#analysis">worked attendance example</a>. Use the <a href="/static/resumate-project-worksheet.pdf" download>free project worksheet (PDF)</a> to prepare your own answer. For another calculation, try the <a href="/roadmap/data-analyst/interview-questions">data analyst interview questions</a>. For a question about a setback, use the <a href="/interview/star-method">STAR method</a>.</p>
+</section>
+{% endblock %}
