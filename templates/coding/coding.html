@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=4">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=5">
 {% endblock %}
 
 {% block content %}
@@ -270,7 +270,7 @@
                     {% set lang_lbl = lang_labels.get(lang_key, lang_key|title) %}
                     {% set rt_val = (t.runtime_ms|round(0)|int) if t.runtime_ms is defined and t.runtime_ms is not none else 0 %}
                     {% set row_date = t.date_label if t.date_label is defined and t.date_label else '' %}
-                    <tr class="lc-subs-row" tabindex="0" aria-expanded="false" aria-controls="lcSubDetail-{{ loop.index0 }}" data-status="{{ st }}" data-lang="{{ lang_key }}" data-detail-id="lcSubDetail-{{ loop.index0 }}" onclick="toggleSubDetail(this)" onkeydown="handleSubRowKey(event, this)">
+                    <tr class="lc-subs-row" tabindex="0" aria-expanded="false" aria-controls="lcSubDetail-{{ loop.index0 }}" data-status="{{ st }}" data-mode="{{ (t.mode or 'submit')|lower }}" data-lang="{{ lang_key }}" data-detail-id="lcSubDetail-{{ loop.index0 }}" onclick="toggleSubDetail(this)" onkeydown="handleSubRowKey(event, this)">
                       <td class="lc-subs-num">{{ total_rows - loop.index0 }}</td>
                       <td>
                         <span class="{{ st_cls }}">{{ st }}</span>
@@ -288,14 +288,16 @@
                     </tr>
                     <tr class="lc-subs-detail-row" id="lcSubDetail-{{ loop.index0 }}" hidden>
                       <td colspan="6">
-                        <div class="lc-subs-detail-head">
-                          <span>{{ (t.mode or 'submit')|upper }}{% if t.failure_reason %} · {{ t.failure_reason }}{% endif %}</span>
-                          {% if t.code_preview %}
-                          <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="event.stopPropagation(); loadTimelineCode(this)" data-code="{{ t.code_preview|e }}">Load into Editor</button>
-                          {% endif %}
+                        <div class="lc-subs-detail-inner">
+                          <div class="lc-subs-detail-head">
+                            <span>{{ (t.mode or 'submit')|upper }}{% if t.failure_reason %} · {{ t.failure_reason }}{% endif %}</span>
+                            {% if t.code_preview %}
+                            <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="event.stopPropagation(); loadTimelineCode(this)" data-code="{{ t.code_preview|e }}">Load into Editor</button>
+                            {% endif %}
+                          </div>
+                          {% if t.explanation %}<p class="lc-muted" style="margin:0 0 8px;"><strong>Notes:</strong> {{ t.explanation }}</p>{% endif %}
+                          {% if t.code_preview %}<pre class="lc-ex-pre" style="margin:0;">{{ t.code_preview }}</pre>{% else %}<span class="lc-muted">{% if request.session.get('user_email') %}No code snapshot saved for this attempt.{% else %}No code snapshot saved for guest attempts — sign in to save code history.{% endif %}</span>{% endif %}
                         </div>
-                        {% if t.explanation %}<p class="lc-muted" style="margin:0 0 8px;">{{ t.explanation }}</p>{% endif %}
-                        {% if t.code_preview %}<pre class="lc-ex-pre" style="margin:0;">{{ t.code_preview }}</pre>{% else %}<span class="lc-muted">{% if request.session.get('user_email') %}No code snapshot saved for this attempt.{% else %}No code snapshot saved for guest attempts — sign in to save code history.{% endif %}</span>{% endif %}
                       </td>
                     </tr>
                     {% endfor %}
@@ -789,7 +791,9 @@ function filterSubsTable() {
   const langVal = (document.getElementById("lcSubsLangFilter")?.value || "").toLowerCase();
   let visibleCount = 0;
   table.querySelectorAll("tbody tr.lc-subs-row").forEach((row) => {
-    const okStatus = !statusVal || (row.dataset.status || "").toLowerCase() === statusVal;
+    const rowStatus = (row.dataset.status || "").toLowerCase();
+    const rowMode = (row.dataset.mode || "submit").toLowerCase();
+    const okStatus = !statusVal || (statusVal === "ran" ? (rowStatus === "ran" || rowMode === "run") : rowStatus === statusVal);
     const okLang = !langVal || (row.dataset.lang || "").toLowerCase() === langVal;
     const visible = okStatus && okLang;
     row.style.display = visible ? "" : "none";
@@ -848,8 +852,9 @@ function renderAjaxTimeline(timeline) {
     const dateLabel = formatSubDate(tsVal) || t.date_label || "";
     const note = t.explanation || (t.mode === "run" ? "Run" : "");
     const detailId = `lcSubDetail-${idx}`;
+    const modeKey = String(t.mode || "submit").toLowerCase();
     return `
-      <tr class="lc-subs-row" tabindex="0" aria-expanded="false" aria-controls="${detailId}" data-status="${escHtml(st)}" data-lang="${escHtml(langKey)}" data-detail-id="${detailId}" onclick="toggleSubDetail(this)" onkeydown="handleSubRowKey(event, this)">
+      <tr class="lc-subs-row" tabindex="0" aria-expanded="false" aria-controls="${detailId}" data-status="${escHtml(st)}" data-mode="${escHtml(modeKey)}" data-lang="${escHtml(langKey)}" data-detail-id="${detailId}" onclick="toggleSubDetail(this)" onkeydown="handleSubRowKey(event, this)">
         <td class="lc-subs-num">${total - idx}</td>
         <td>
           <span class="${stCls}">${escHtml(st)}</span>
@@ -862,12 +867,14 @@ function renderAjaxTimeline(timeline) {
       </tr>
       <tr class="lc-subs-detail-row" id="${detailId}" hidden>
         <td colspan="6">
-          <div class="lc-subs-detail-head">
-            <span>${escHtml((t.mode || "submit").toUpperCase())}${t.failure_reason ? " · " + escHtml(t.failure_reason) : ""}</span>
-            ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" data-code="${escHtml(t.code_preview)}" onclick="event.stopPropagation(); loadTimelineCode(this)">Load into Editor</button>` : ""}
+          <div class="lc-subs-detail-inner">
+            <div class="lc-subs-detail-head">
+              <span>${escHtml((t.mode || "submit").toUpperCase())}${t.failure_reason ? " · " + escHtml(t.failure_reason) : ""}</span>
+              ${t.code_preview ? `<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" data-code="${escHtml(t.code_preview)}" onclick="event.stopPropagation(); loadTimelineCode(this)">Load into Editor</button>` : ""}
+            </div>
+            ${t.explanation ? `<p class="lc-muted" style="margin:0 0 8px;"><strong>Notes:</strong> ${escHtml(t.explanation)}</p>` : ""}
+            ${t.code_preview ? `<pre class="lc-ex-pre" style="margin:0;">${escHtml(t.code_preview)}</pre>` : `<span class="lc-muted">${LC_IS_SIGNED_IN ? "No code snapshot saved for this attempt." : "No code snapshot saved for guest attempts — sign in to save code history."}</span>`}
           </div>
-          ${t.explanation ? `<p class="lc-muted" style="margin:0 0 8px;">${escHtml(t.explanation)}</p>` : ""}
-          ${t.code_preview ? `<pre class="lc-ex-pre" style="margin:0;">${escHtml(t.code_preview)}</pre>` : `<span class="lc-muted">${LC_IS_SIGNED_IN ? "No code snapshot saved for this attempt." : "No code snapshot saved for guest attempts — sign in to save code history."}</span>`}
         </td>
       </tr>
     `;

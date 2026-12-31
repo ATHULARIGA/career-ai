@@ -382,13 +382,15 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
         assert rd["solved_count"] == 1
         assert rd["streak_days"] == 1
     run_count = sum(1 for t in rd["timeline"] if t.get("mode") == "run")
-    assert run_count == 5
+    assert run_count == 3
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
-    assert "/static/coding-workspace.css?v=4" in html
+    assert "/static/coding-workspace.css?v=5" in html
     assert 'id="lcStreakDays">1<' in html
     assert 'id="lcSubsTable"' in html
+    assert 'data-mode="run"' in html
+    assert 'lc-subs-detail-inner' in html
     assert "No code snapshot saved for guest attempts" in html
     assert "editorCodeInput" in html
 
@@ -398,6 +400,99 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert err_res["cases"][2]["hidden"] is True
     assert "ZeroDivisionError" in err_res["cases"][2]["actual"]
     assert err_res["cases"][2]["diff_index"] == -1
+
+
+def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path):
+    import re
+    from fastapi.testclient import TestClient
+    from core.app import init_all_tables
+    import main
+    import routers.coding as coding_router
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "senior_qa.db"))
+    init_all_tables()
+    monkeypatch.setenv("CODING_SANDBOX_PROVIDER", "local")
+    monkeypatch.setattr(coding_router, "CODING_ASYNC_JUDGE", False)
+
+    # BUG-A: Guest Run-only must NOT mark problem solved live or on reload.
+    p = coding_platform.get_problem("two-sum-indices")
+    sample_outs = [tc["expected"] for tc in p["sample_tests"]]
+    idx = {"n": 0}
+    monkeypatch.setattr(
+        coding_platform,
+        "run_code_once",
+        lambda code, inp, language="python": (True, sample_outs[(idx.__setitem__("n", idx["n"] + 1) or idx["n"] - 1) % len(sample_outs)], "", 5.0),
+    )
+    client = TestClient(main.app)
+    run_resp = client.post("/coding/api/run", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return '0 1'"})
+    assert run_resp.status_code == 200
+    assert run_resp.json()["solved_count"] == 0
+    html = client.get("/coding?problem=two-sum-indices").text
+    assert int(re.search(r'id="lcSolvedCount">(\d+)<', html).group(1)) == 0
+
+    # BUG-A (DB path): signed-in mode='run' Accepted must NOT mark problem solved.
+    coding_platform.save_submission(
+        problem_id="two-sum-indices", language="python", mode="run", status="Accepted",
+        passed=2, total=2, runtime_ms=5.0, user_email="runonly@example.test",
+    )
+    statuses = coding_platform.get_user_problem_statuses(user_email="runonly@example.test")
+    assert statuses.get("two-sum-indices") == "attempted"
+
+    # BUG-B: 10 submits + 5 runs + 1200-char code draft + 300-char custom input stays <= 4096 bytes.
+    big_code = "def solve(x):\n    # " + ("a" * 1160) + "\n    return '0 1'"
+    big_in = "1 " * 145
+    all_probs = coding_platform.get_all_problems()[:10]
+    for i, prob in enumerate(all_probs):
+        r = client.post("/coding/api/submit", data={"problem_id": prob["id"], "language": "python", "code": big_code if i == 9 else "def solve(x): return '0 1'"})
+        assert r.status_code == 200
+        ck = r.headers.get("set-cookie", "").split(";", 1)[0]
+        assert len(ck) <= 4096, f"submit#{i+1} cookie overflow: {len(ck)}"
+    for j in range(5):
+        r = client.post("/coding/api/run", data={"problem_id": all_probs[-1]["id"], "language": "python", "code": big_code, "custom_input": big_in})
+        assert r.status_code == 200
+        ck = r.headers.get("set-cookie", "").split(";", 1)[0]
+        assert len(ck) <= 4096, f"run#{j+1} cookie overflow: {len(ck)}"
+
+    # BUG-C: NaN / Infinity runtimes sanitize to 0.0 (not 30000.0).
+    for bad_rt in ('["NaN", 1.0, 2.0]', '["Infinity", 1.0, 2.0]', '["-Infinity", 1.0, 2.0]'):
+        ticket = coding_router._make_browser_submit_ticket(
+            type("R", (), {"session": {"user_email": ""}})(), "two-sum-indices", "python"
+        )
+        vr = client.post(
+            "/coding/api/submit-browser-verify",
+            data={
+                "problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return ''",
+                "ticket": ticket, "outputs_json": '["0 1","1 2","0 1"]', "errors_json": '["","",""]', "runtimes_json": bad_rt,
+            },
+        )
+        assert vr.status_code == 200
+        assert vr.json()["result"]["cases"][0]["time_ms"] == 0.0
+
+    # BUG-D: Hidden Wrong Answer failure_debug must NOT diff placeholder strings.
+    wrong_outs = [p["sample_tests"][0]["expected"], p["sample_tests"][1]["expected"], "WRONG_SECRET"]
+    idx["n"] = 0
+    monkeypatch.setattr(
+        coding_platform,
+        "run_code_once",
+        lambda code, inp, language="python": (True, wrong_outs[(idx.__setitem__("n", idx["n"] + 1) or idx["n"] - 1) % 3], "", 5.0),
+    )
+    wa_res = coding_platform.evaluate_submission(p, "def solve(x): return 'wrong'", language="python", mode="submit")
+    assert wa_res["cases"][2]["actual"] == "Hidden output"
+    assert wa_res["failure_debug"]["hidden"] is True
+    assert wa_res["failure_debug"]["mismatch_index"] == -1
+    assert wa_res["failure_debug"]["expected_ctx"] == {}
+    assert wa_res["failure_debug"]["actual_ctx"] == {}
+
+    # BUG-E: Corrupt session coding_attempts must never throw AttributeError.
+    fake_req = type("R", (), {"session": {"coding_attempts": [None, "corrupt", 42, {"mode": "run", "problem_id": "x"}]}})()
+    kept = coding_router._append_session_attempt(fake_req, {"mode": "submit", "problem_id": "y", "status": "Accepted"})
+    assert len(kept) == 2 and all(isinstance(a, dict) for a in kept)
+
+    # BUG-F: Idempotent submit retry returns consistent keys.
+    r1 = client.post("/coding/api/submit", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return '0 1'", "idem_key": "idem-qa-fix-1"})
+    r2 = client.post("/coding/api/submit", data={"problem_id": "two-sum-indices", "language": "python", "code": "def solve(x): return '0 1'", "idem_key": "idem-qa-fix-1"})
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert set(r1.json().keys()) == set(r2.json().keys())
 
 
 def test_problem_timeline_fields_xss_and_deep_insights_off(monkeypatch, tmp_path):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
@@ -41,14 +42,63 @@ _VANITY_RESERVED_PATHS = {
 }
 
 
+_SESSION_COOKIE_JSON_BUDGET = 2600
+
+
+def _session_json_size(session: dict) -> int:
+    try:
+        return len(json.dumps(dict(session), separators=(",", ":")).encode("utf-8"))
+    except Exception:
+        return 0
+
+
+def _trim_session_for_cookie_budget(
+    request: Request,
+    preserve_keys: set[str] | None = None,
+    budget: int = _SESSION_COOKIE_JSON_BUDGET,
+) -> None:
+    """Keep signed session cookies safely under the 4KB browser limit."""
+    keep = preserve_keys or set()
+    if _session_json_size(request.session) <= budget:
+        return
+    # 1) Drop oldest custom_input_* and code_* drafts first.
+    for prefix in ("custom_input_", "code_"):
+        keys = [k for k in list(request.session.keys()) if k.startswith(prefix) and k not in keep]
+        for k in keys:
+            request.session.pop(k, None)
+            if _session_json_size(request.session) <= budget:
+                return
+    # 2) Drop oldest run attempts from coding_attempts.
+    attempts = [a for a in list(request.session.get("coding_attempts") or []) if isinstance(a, dict)]
+    for idx in range(len(attempts) - 1, -1, -1):
+        if attempts[idx].get("mode") == "run":
+            attempts.pop(idx)
+            request.session["coding_attempts"] = attempts
+            if _session_json_size(request.session) <= budget:
+                return
+    # 3) Trim preserved draft keys if still over budget.
+    for k in list(keep):
+        if k in request.session:
+            request.session.pop(k, None)
+            if _session_json_size(request.session) <= budget:
+                return
+    # 4) Last resort: drop oldest coding_attempts entries.
+    while attempts and _session_json_size(request.session) > budget:
+        attempts.pop()
+        request.session["coding_attempts"] = attempts
+
+
 def _append_session_attempt(
     request: Request,
     entry: dict,
-    max_total: int = 15,
-    max_runs: int = 5,
+    max_total: int = 12,
+    max_runs: int = 3,
 ) -> list:
-    """Prepend a session attempt while keeping run entries from evicting submits."""
-    attempts = [entry, *list(request.session.get("coding_attempts", []))]
+    """Prepend a compact session attempt while keeping run entries from evicting submits."""
+    compact_entry = {k: v for k, v in entry.items() if k != "title"}
+    raw_existing = request.session.get("coding_attempts", [])
+    existing = [a for a in (raw_existing if isinstance(raw_existing, list) else []) if isinstance(a, dict)]
+    attempts = [compact_entry, *[{k: v for k, v in a.items() if k != "title"} for a in existing]]
     kept: list = []
     run_count = 0
     for att in attempts:
@@ -67,7 +117,8 @@ def _append_session_attempt(
                 over -= 1
         kept = kept[:max_total]
     request.session["coding_attempts"] = kept
-    return kept
+    _trim_session_for_cookie_budget(request)
+    return list(request.session.get("coding_attempts", []))
 
 
 def _timeline_for_response(user_email: str, problem_id: str, session_attempts: list) -> list:
@@ -94,17 +145,21 @@ def _store_session_coding_draft(
     prefix: str = "code",
 ) -> None:
     """Persist short drafts in session without exceeding 4KB browser cookie limits."""
+    keep_keys: set[str] = set()
     code_key = f"{prefix}_{problem_id}_{language}"
     if len(code or "") <= 1200:
         request.session[code_key] = code or ""
+        keep_keys.add(code_key)
     else:
         request.session.pop(code_key, None)
     if prefix == "code":
         input_key = f"custom_input_{problem_id}"
         if len(custom_input or "") <= 300:
             request.session[input_key] = custom_input or ""
+            keep_keys.add(input_key)
         else:
             request.session.pop(input_key, None)
+    _trim_session_for_cookie_budget(request, preserve_keys=keep_keys)
 
 
 @router.get("/coding/run", response_class=RedirectResponse)
@@ -536,11 +591,18 @@ def coding_api_submit(
         return JSONResponse({"ok": False, "error": "Timed interview mode allows only one submit attempt.", "timed_state": timed_state}, status_code=400)
 
     if cached := fetch_idempotent_response(idem_key):
+        user_email = request.session.get("user_email", "")
+        attempts = request.session.get("coding_attempts", [])
+        statuses = get_user_problem_statuses(user_email=user_email, session_attempts=attempts)
         return JSONResponse({
             "ok": True,
             "result": cached,
             "editorial": editorial_bundle(selected, cached, code, language=language),
+            "followups": coding_followup_questions(selected, code, language=language),
             "timed_state": timed_state,
+            "solved_count": sum(1 for v in statuses.values() if v == "solved"),
+            "streak_days": _streak_days_for_response(user_email, attempts),
+            "timeline": _timeline_for_response(user_email, selected["id"], attempts),
         })
 
     request.session[f"lang_{selected['id']}"] = language
@@ -673,7 +735,8 @@ def coding_api_submit_browser_verify(
         err_raw = str(raw_errors[idx] if idx < len(raw_errors) else "").strip()
         out_raw = str(raw_outputs[idx] if idx < len(raw_outputs) else "").strip()
         try:
-            elapsed = max(0.0, min(30000.0, float(raw_runtimes[idx] if idx < len(raw_runtimes) else 0.0)))
+            raw_rt = float(raw_runtimes[idx] if idx < len(raw_runtimes) else 0.0)
+            elapsed = max(0.0, min(30000.0, raw_rt)) if math.isfinite(raw_rt) else 0.0
         except (ValueError, TypeError):
             elapsed = 0.0
         total_time += elapsed

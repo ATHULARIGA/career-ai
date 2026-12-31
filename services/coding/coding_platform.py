@@ -906,7 +906,8 @@ def get_user_problem_statuses(
         pid = str(att.get("problem_id") or "").strip()
         if not pid:
             continue
-        is_accepted = str(att.get("status") or "").strip() == "Accepted"
+        mode = str(att.get("mode") or "submit").strip().lower()
+        is_accepted = mode == "submit" and str(att.get("status") or "").strip() == "Accepted"
         if is_accepted:
             statuses[pid] = "solved"
         elif pid not in statuses:
@@ -921,14 +922,15 @@ def get_user_problem_statuses(
         cur = conn.cursor()
         db.execute(
             cur,
-            "SELECT problem_id, status FROM coding_submissions WHERE user_email=?",
+            "SELECT problem_id, status, mode FROM coding_submissions WHERE user_email=?",
             (email,),
         )
-        for pid_raw, sub_status in cur.fetchall() or []:
+        for pid_raw, sub_status, sub_mode in cur.fetchall() or []:
             pid = str(pid_raw or "").strip()
             if not pid:
                 continue
-            if str(sub_status or "").strip() == "Accepted":
+            mode = str(sub_mode or "submit").strip().lower()
+            if mode == "submit" and str(sub_status or "").strip() == "Accepted":
                 statuses[pid] = "solved"
             elif pid not in statuses:
                 statuses[pid] = "attempted"
@@ -1580,10 +1582,11 @@ def build_failure_debug(result: dict[str, Any]) -> dict[str, Any]:
     if not fails:
         return {}
     case = fails[0]
+    is_hidden = bool(case.get("hidden"))
     expected = str(case.get("expected", ""))
     actual = str(case.get("actual", ""))
-    diff_idx = int(case.get("diff_index") if case.get("diff_index") is not None else -1)
-    if diff_idx < 0:
+    diff_idx = -1 if is_hidden else int(case.get("diff_index") if case.get("diff_index") is not None else -1)
+    if not is_hidden and diff_idx < 0:
         diff_idx = first_diff_index(expected, actual)
     hint = "Check parsing and output formatting."
     reason = str(payload.get("failure_reason") or "")
@@ -1597,10 +1600,10 @@ def build_failure_debug(result: dict[str, Any]) -> dict[str, Any]:
         hint = "Validate edge cases and off-by-one boundaries."
     return {
         "case_index": int(case.get("index") or 1),
-        "hidden": bool(case.get("hidden")),
+        "hidden": is_hidden,
         "mismatch_index": int(diff_idx),
-        "expected_ctx": _slice_with_cursor(expected, diff_idx),
-        "actual_ctx": _slice_with_cursor(actual, diff_idx),
+        "expected_ctx": {} if is_hidden else _slice_with_cursor(expected, diff_idx),
+        "actual_ctx": {} if is_hidden else _slice_with_cursor(actual, diff_idx),
         "input_preview": str(case.get("input", ""))[:200],
         "hint": hint,
     }

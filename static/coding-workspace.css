@@ -194,6 +194,7 @@
 .lc-subs-wrap {
   width: 100%;
   overflow-x: auto;
+  container-type: inline-size;
   border: 1px solid var(--ui-border, #e2e8f0);
   border-radius: 10px;
 }
@@ -387,9 +388,23 @@
 }
 
 .lc-subs-detail-row td {
-  padding: 12px;
+  padding: 0;
   background: var(--ui-surface-subtle, #faf8f4);
   border-bottom: 1px solid var(--ui-border, #e7e2d9);
+}
+
+.lc-subs-detail-inner {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+}
+
+.lc-subs-detail-inner pre {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .theme-dark .lc-subs-detail-row td {
