@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=14">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=15">
 {% endblock %}
 
 {% block content %}
@@ -152,7 +152,7 @@
         </div>
 
         <div class="lc-left-body">
-          <div id="lc-desc-tab" class="lc-tab-panel active">
+          <div id="lc-desc-tab" role="tabpanel" class="lc-tab-panel active">
             <div class="lc-title-row">
               <h1>{{ problem.title }}</h1>
             </div>
@@ -196,7 +196,7 @@
             </p>
           </div>
 
-          <div id="lc-editorial-tab" class="lc-tab-panel">
+          <div id="lc-editorial-tab" role="tabpanel" class="lc-tab-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
               <strong style="font-size:0.95rem;">AI Code Review &amp; Optimal Approach</strong>
               {% if request.session.get("user_email") %}
@@ -248,7 +248,7 @@
             </div>
           </div>
 
-          <div id="lc-subs-tab" class="lc-tab-panel">
+          <div id="lc-subs-tab" role="tabpanel" class="lc-tab-panel">
             <div id="lcSubsTimeline" class="cp-timeline">
               {% if not request.session.get('user_email') %}
               <div class="lc-subs-guest">
@@ -450,7 +450,7 @@
 
           <div class="lc-console-body" id="lcConsoleBody">
             <!-- Testcase Tab -->
-            <div id="lc-testcase-tab" class="lc-tab-panel {% if not show_result_tab %}active{% endif %}">
+            <div id="lc-testcase-tab" role="tabpanel" class="lc-tab-panel {% if not show_result_tab %}active{% endif %}">
               {% if problem.sample_tests %}
               <div class="lc-case-pills">
                 {% for t in problem.sample_tests %}
@@ -478,7 +478,7 @@
             </div>
 
             <!-- Test Result Tab -->
-            <div id="lc-result-tab" aria-live="polite" class="lc-tab-panel {% if show_result_tab %}active{% endif %}">
+            <div id="lc-result-tab" role="tabpanel" aria-live="polite" class="lc-tab-panel {% if show_result_tab %}active{% endif %}">
               {% if judge_job and (judge_job.status == "queued" or judge_job.status == "running") %}
               <div class="lc-case cp-queue-panel" data-job-id="{{ judge_job.job_id }}" data-problem-id="{{ selected_problem_id }}" data-language="{{ language }}">
                 <p><strong>Judge Queue</strong> · <span id="jobStatusText">{{ judge_job.status }}</span></p>
@@ -544,7 +544,7 @@
             </div>
 
             <!-- Custom Input & Notes Tab -->
-            <div id="lc-notes-tab" class="lc-tab-panel">
+            <div id="lc-notes-tab" role="tabpanel" class="lc-tab-panel">
               <div class="lc-notes-grid">
                 <div>
                   <label class="lc-io-label" for="custom_input" style="display:block;">Custom Input (Run only)</label>
