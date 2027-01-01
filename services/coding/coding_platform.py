@@ -2554,26 +2554,25 @@ def plagiarism_alerts(limit: int = 20) -> list[dict[str, Any]]:
 
 
 def _runner_script_python(user_code: str) -> str:
-    prefix = "" if "from __future__ import annotations" in (user_code or "") else "from __future__ import annotations\n"
-    return f"""{prefix}{user_code}
-
-if __name__ == "__main__":
-    import sys
-    data = sys.stdin.read()
-    _solve = globals().get("solve")
-    if callable(_solve):
-        result = _solve(data)
-    elif "Solution" in globals() and hasattr(globals()["Solution"], "twoSum"):
-        _lines = [x.strip() for x in data.strip().splitlines() if x.strip()]
-        _nums = [int(v) for v in _lines[0].split()] if _lines else []
-        _target = int(_lines[1]) if len(_lines) > 1 else 0
-        _ans = globals()["Solution"]().twoSum(_nums, _target)
-        result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
-    else:
-        raise TypeError("Define solve(input_data) or Solution.twoSum(nums, target).")
-    if result is None:
-        result = ""
-    sys.stdout.write(str(result))
+    return f"""import __future__, sys
+_user_code = {user_code!r}
+_ns = {{"__name__": "__main__"}}
+exec(compile(_user_code, "<solution>", "exec", flags=__future__.annotations.compiler_flag), _ns)
+data = sys.stdin.read()
+_solve = _ns.get("solve")
+if callable(_solve):
+    result = _solve(data)
+elif "Solution" in _ns and hasattr(_ns["Solution"], "twoSum"):
+    _lines = [x.strip() for x in data.strip().splitlines() if x.strip()]
+    _nums = [int(v) for v in _lines[0].split()] if _lines else []
+    _target = int(_lines[1]) if len(_lines) > 1 else 0
+    _ans = _ns["Solution"]().twoSum(_nums, _target)
+    result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+else:
+    raise TypeError("Define solve(input_data) or Solution.twoSum(nums, target).")
+if result is None:
+    result = ""
+sys.stdout.write(str(result))
 """
 
 

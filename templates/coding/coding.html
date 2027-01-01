@@ -530,14 +530,15 @@
                 <button type="button" class="lc-case-pill" id="lcAddCustomCaseBtn" onclick="showSampleCase('custom', this)" title="Run with custom input">+ Custom</button>
               </div>
               {% for t in problem.sample_tests %}
+              {% set tc_meta = (problem.examples[loop.index0] if (problem.examples and loop.index0 < problem.examples|length) else None) %}
               <div class="lc-sample-pane" data-sample-idx="{{ loop.index0 }}" style="{% if not loop.first %}display:none;{% endif %}">
                 <div class="lc-io-box">
                   <div class="lc-io-label">Input</div>
-                  <pre class="lc-ex-pre">{{ t.input }}</pre>
+                  <pre class="lc-ex-pre">{{ tc_meta.display_input if (tc_meta and tc_meta.display_input) else t.input }}</pre>
                 </div>
                 <div class="lc-io-box">
                   <div class="lc-io-label">Expected Output</div>
-                  <pre class="lc-ex-pre">{{ t.expected }}</pre>
+                  <pre class="lc-ex-pre">{{ tc_meta.display_output if (tc_meta and tc_meta.display_output) else t.expected }}</pre>
                 </div>
               </div>
               {% endfor %}
