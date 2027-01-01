@@ -152,6 +152,7 @@
 .lc-page button.lc-pill-btn:disabled { opacity:0.48; cursor:not-allowed }
 .lc-desc-body { display:flex; flex-direction:column; gap:12px }
 .lc-desc { font-size:14px; line-height:1.68; color:var(--ink); overflow-wrap:anywhere; margin:0 }
+.lc-desc-list { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; font-size:14px; line-height:1.62; color:var(--ink) }
 .lc-prose-code {
   display:inline; padding:1.5px 5px; border-radius:4px;
   font:0.86em/1.4 var(--mono); color:var(--ink);

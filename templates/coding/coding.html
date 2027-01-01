@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=19">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=20">
 {% endblock %}
 
 {% block content %}
@@ -173,7 +173,16 @@
 
             <div class="lc-desc-body">
               {% for para in (problem.description or '').split('\n\n') %}
-              {% if para.strip() %}<p class="lc-desc">{{ para.strip() | lc_prose }}</p>{% endif %}
+              {% set p_lines = para.strip().splitlines() %}
+              {% set ns_b = namespace(all_bullets=(p_lines | length > 0)) %}
+              {% for ln in p_lines %}{% if not ln.strip().startswith('- ') %}{% set ns_b.all_bullets = false %}{% endif %}{% endfor %}
+              {% if ns_b.all_bullets %}
+              <ul class="lc-desc-list">
+                {% for ln in p_lines %}<li>{{ ln.strip()[2:] | lc_prose }}</li>{% endfor %}
+              </ul>
+              {% elif para.strip() %}
+              <p class="lc-desc">{{ para.strip() | lc_prose }}</p>
+              {% endif %}
               {% endfor %}
             </div>
 
@@ -210,7 +219,7 @@
                 {% if '<' in c or '>' in c or '=' in c or '^' in c or '[' in c %}
                 <li><code class="lc-constraint-chip">{{ c | replace('10^9', '10⁹') | replace('10^6', '10⁶') | replace('10^5', '10⁵') | replace('10^4', '10⁴') | replace('10^3', '10³') | replace('10^2', '10²') | replace('n^2', 'n²') }}</code></li>
                 {% else %}
-                <li class="lc-constraint-plain">{{ c }}</li>
+                <li class="lc-constraint-plain">{{ c | lc_prose }}</li>
                 {% endif %}
                 {% endfor %}
               </ul>

@@ -462,7 +462,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert any(t.get("mode") == "submit" and t.get("status") == "Accepted" for t in rd["timeline"])
 
     html = client.get("/coding?problem=two-sum-indices").text
-    assert "/static/coding-workspace.css?v=19" in html
+    assert "/static/coding-workspace.css?v=20" in html
     assert 'id="lcStreakDays">1<' in html
     assert 'id="lcSubsTable"' in html
     assert 'data-mode="run"' in html
@@ -743,3 +743,22 @@ def test_problem_timeline_fields_xss_and_deep_insights_off(monkeypatch, tmp_path
     assert "onerror=alert(2)>" not in tbody
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in tbody
     assert ">20</td>" in tbody and ">1</td>" in tbody
+
+
+def test_top20_signature_specs_parity():
+    from pathlib import Path
+
+    sandbox_js = Path("static/js/browser-sandbox.js").read_text(encoding="utf-8")
+    for fn_name, _kind in coding_platform._SIGNATURE_SPECS:
+        assert f'"{fn_name}"' in sandbox_js, f"Missing {fn_name} in browser-sandbox.js"
+
+    for p in coding_platform.DEFAULT_PROBLEMS[:20]:
+        for c in p.get("constraints") or []:
+            if any(ch in c for ch in "<>=^["):
+                assert "`" not in c, f"Raw backtick in code-chip constraint for {p['id']}: {c!r}"
+        java_st = (p.get("starter_codes") or {}).get("java", "")
+        _, java_runner = coding_platform._runner_script_java(java_st)
+        assert "Solution.solve(" not in java_runner, f"Java runner missing adapter for {p['id']}"
+        cpp_st = (p.get("starter_codes") or {}).get("cpp", "")
+        cpp_runner = coding_platform._runner_script_cpp(cpp_st)
+        assert "std::string out = solve(" not in cpp_runner, f"C++ runner missing adapter for {p['id']}"

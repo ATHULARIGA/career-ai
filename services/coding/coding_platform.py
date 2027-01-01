@@ -36,7 +36,7 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 87.1,
         "tags": ["Math", "Simulation"],
-        "constraints": ["`1 <= n <= 10^4`"],
+        "constraints": ["1 <= n <= 10^4"],
         "examples": [
             {
                 "input": "5",
@@ -2998,26 +2998,72 @@ try {{
 """
 
 
+def _match_signature_spec(user_code: str) -> Optional[tuple[str, str]]:
+    src = user_code or ""
+    if "solve(" in src:
+        return None
+    for fn_name, kind in _SIGNATURE_SPECS:
+        if f"{fn_name}(" in src:
+            return fn_name, kind
+    return None
+
+
 def _runner_script_java(user_code: str) -> tuple[str, str]:
-    if "twoSum(" in user_code and "solve(" not in user_code:
-        runner = """
+    matched = _match_signature_spec(user_code)
+    if matched:
+        fn_name, kind = matched
+        helpers = """
+  static int[] parseInts(String line) {
+    if (line == null || line.trim().isEmpty()) return new int[0];
+    String[] parts = line.trim().split("\\\\s+");
+    int[] arr = new int[parts.length];
+    for (int i = 0; i < parts.length; i++) arr[i] = Integer.parseInt(parts[i]);
+    return arr;
+  }
+  static String joinInts(int[] arr) {
+    if (arr == null || arr.length == 0) return "";
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < arr.length; i++) {
+      if (i > 0) sb.append(" ");
+      sb.append(arr[i]);
+    }
+    return sb.toString();
+  }
+"""
+        bodies = {
+            "int_arr_int_to_int_arr": f"int[] a = parseInts(l0); int b = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); System.out.print(joinInts(new Solution().{fn_name}(a, b)));",
+            "int_to_str_lines": f"int n = Integer.parseInt((l0 == null ? \"0\" : l0.trim())); java.util.List<String> ans = new Solution().{fn_name}(n); System.out.print(ans == null ? \"\" : String.join(\"\\n\", ans));",
+            "str_to_bool": f"System.out.print(new Solution().{fn_name}(all.trim()) ? \"true\" : \"false\");",
+            "int_arr_int_to_int": f"int[] a = parseInts(l0); int b = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); System.out.print(new Solution().{fn_name}(a, b));",
+            "two_int_arr_to_int_arr": f"int[] a = parseInts(l0); int[] b = parseInts(l1); System.out.print(joinInts(new Solution().{fn_name}(a, b)));",
+            "two_str_to_bool": f"System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()) ? \"true\" : \"false\");",
+            "str_to_str": f"String out = new Solution().{fn_name}(all.trim()); System.out.print(out == null ? \"\" : out);",
+            "str_to_int": f"System.out.print(new Solution().{fn_name}(all.trim()));",
+            "int_to_int": f"int n = Integer.parseInt((l0 == null ? \"0\" : l0.trim())); System.out.print(new Solution().{fn_name}(n));",
+            "three_int_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a[0], a[1], a[2]));",
+            "int_arr_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a));",
+            "int_arr_to_int_arr": f"int[] a = parseInts(l0); System.out.print(joinInts(new Solution().{fn_name}(a)));",
+            "str_arr_to_str": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); String out = new Solution().{fn_name}(w); System.out.print(out == null ? \"\" : out);",
+        }
+        body = bodies[kind]
+        runner = f"""
 import java.io.*;
 
-public class Main {
-  public static void main(String[] args) throws Exception {
+public class Main {{{helpers}
+  public static void main(String[] args) throws Exception {{
     BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-    String line0 = br.readLine();
-    String line1 = br.readLine();
-    String[] parts = (line0 == null ? "" : line0.trim()).split("\\\\s+");
-    int[] nums = new int[parts.length];
-    for (int i = 0; i < parts.length; i++) nums[i] = Integer.parseInt(parts[i]);
-    int target = Integer.parseInt((line1 == null ? "0" : line1.trim()));
-    int[] ans = new Solution().twoSum(nums, target);
-    if (ans != null && ans.length >= 2) {
-      System.out.print(ans[0] + " " + ans[1]);
-    }
-  }
-}
+    StringBuilder sb = new StringBuilder();
+    String line;
+    String l0 = null, l1 = null;
+    while ((line = br.readLine()) != null) {{
+      if (l0 == null) l0 = line;
+      else if (l1 == null) l1 = line;
+      sb.append(line).append("\\n");
+    }}
+    String all = sb.toString();
+    {body}
+  }}
+}}
 """
         return user_code, runner
     runner = """
@@ -3043,29 +3089,64 @@ public class Main {
 
 
 def _runner_script_cpp(user_code: str) -> str:
-    if "twoSum(" in user_code and "solve(" not in user_code:
+    matched = _match_signature_spec(user_code)
+    if matched:
+        fn_name, kind = matched
+        bodies = {
+            "int_arr_int_to_int_arr": f"auto a = _parse_ints(l0); int b = l1.empty() ? 0 : std::stoi(l1); std::cout << _join_ints(Solution().{fn_name}(a, b));",
+            "int_to_str_lines": f"int n = l0.empty() ? 0 : std::stoi(l0); auto ans = Solution().{fn_name}(n); for (size_t i = 0; i < ans.size(); ++i) {{ if (i) std::cout << \"\\n\"; std::cout << ans[i]; }}",
+            "str_to_bool": f"std::cout << (Solution().{fn_name}(_trim(all)) ? \"true\" : \"false\");",
+            "int_arr_int_to_int": f"auto a = _parse_ints(l0); int b = l1.empty() ? 0 : std::stoi(l1); std::cout << Solution().{fn_name}(a, b);",
+            "two_int_arr_to_int_arr": f"auto a = _parse_ints(l0); auto b = _parse_ints(l1); std::cout << _join_ints(Solution().{fn_name}(a, b));",
+            "two_str_to_bool": f"std::cout << (Solution().{fn_name}(_trim(l0), _trim(l1)) ? \"true\" : \"false\");",
+            "str_to_str": f"std::cout << Solution().{fn_name}(_trim(all));",
+            "str_to_int": f"std::cout << Solution().{fn_name}(_trim(all));",
+            "int_to_int": f"int n = l0.empty() ? 0 : std::stoi(l0); std::cout << Solution().{fn_name}(n);",
+            "three_int_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a[0], a[1], a[2]);",
+            "int_arr_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a);",
+            "int_arr_to_int_arr": f"auto a = _parse_ints(l0); std::cout << _join_ints(Solution().{fn_name}(a));",
+            "str_arr_to_str": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); std::cout << Solution().{fn_name}(w);",
+        }
+        body = bodies[kind]
         return f"""#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
 {user_code}
 
+static std::string _trim(const std::string& s) {{
+    size_t a = s.find_first_not_of(" \\t\\r\\n");
+    if (a == std::string::npos) return "";
+    size_t b = s.find_last_not_of(" \\t\\r\\n");
+    return s.substr(a, b - a + 1);
+}}
+static std::vector<int> _parse_ints(const std::string& s) {{
+    std::istringstream iss(s);
+    std::vector<int> v;
+    int x = 0;
+    while (iss >> x) v.push_back(x);
+    return v;
+}}
+static std::string _join_ints(const std::vector<int>& v) {{
+    std::string out;
+    for (size_t i = 0; i < v.size(); ++i) {{
+        if (i) out += " ";
+        out += std::to_string(v[i]);
+    }}
+    return out;
+}}
+
 int main() {{
     std::ios::sync_with_stdio(false);
     std::cin.tie(nullptr);
-    std::string line0, line1;
-    std::getline(std::cin, line0);
-    std::getline(std::cin, line1);
-    std::istringstream iss(line0);
-    std::vector<int> nums;
-    int x = 0;
-    while (iss >> x) nums.push_back(x);
-    int target = line1.empty() ? 0 : std::stoi(line1);
-    std::vector<int> ans = Solution().twoSum(nums, target);
-    for (size_t i = 0; i < ans.size(); ++i) {{
-        if (i) std::cout << " ";
-        std::cout << ans[i];
+    std::string l0, l1, line, all;
+    bool has0 = false, has1 = false;
+    while (std::getline(std::cin, line)) {{
+        if (!has0) {{ l0 = line; has0 = true; }}
+        else if (!has1) {{ l1 = line; has1 = true; }}
+        all += line + "\\n";
     }}
+    {body}
     return 0;
 }}
 """
