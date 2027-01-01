@@ -848,3 +848,43 @@ def test_get_all_problems_ttl_cache_and_invalidation(monkeypatch):
     coding_platform.invalidate_custom_problems_cache()
     coding_platform.get_all_problems()
     assert calls["count"] == 2
+
+
+def test_coding_api_csrf_origin_rate_limit_and_ticket_replay(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from core.app import init_all_tables
+    import main
+    import routers.coding as coding_router
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "sec_qa.db"))
+    init_all_tables()
+    client = TestClient(main.app)
+
+    # 1. Cross-origin POSTs must be rejected with 403
+    for path in ("/coding/api/run", "/coding/api/submit", "/coding/api/submit-browser-verify"):
+        r = client.post(
+            path,
+            data={"problem_id": "two-sum-indices", "language": "python", "code": "pass"},
+            headers={"Origin": "https://evil.example"},
+        )
+        assert r.status_code == 403, f"{path} allowed cross-origin POST: {r.status_code}"
+
+    # 2. Same-origin POST proceeds to auth check (401 when guest)
+    r_same = client.post(
+        "/coding/api/run",
+        data={"problem_id": "two-sum-indices", "language": "python", "code": "pass"},
+        headers={"Origin": "http://testserver"},
+    )
+    assert r_same.status_code == 401
+
+    # 3. Rate limit returns 429 with Retry-After
+    monkeypatch.setattr(coding_router, "is_rate_limited", lambda *a, **kw: (True, 42))
+    req_fake = type("R", (), {"session": {"user_email": "rl@example.test"}, "headers": {}, "url": type("U", (), {"netloc": "testserver"})()})()
+    limited = coding_router._check_coding_rate_limit(req_fake, "coding_api_run", max_attempts=30)
+    assert limited is not None and limited.status_code == 429
+    assert limited.headers.get("Retry-After") == "42"
+
+    # 4. Browser verification ticket cannot be replayed
+    ticket = coding_router._make_browser_submit_ticket(req_fake, "two-sum-indices", "python")
+    assert coding_router._verify_browser_submit_ticket(req_fake, ticket, "two-sum-indices", "python") is True
+    assert coding_router._verify_browser_submit_ticket(req_fake, ticket, "two-sum-indices", "python") is False

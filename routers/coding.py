@@ -478,6 +478,36 @@ def coding_submit(
     return _coding_result_response(request, selected, language, code, result, explanation, timed_mode, timed_state)
 
 
+def _is_valid_same_origin(request: Request) -> bool:
+    from urllib.parse import urlparse
+
+    expected_host = (request.headers.get("host") or request.url.netloc or "").strip().lower()
+    if not expected_host:
+        return True
+    origin = (request.headers.get("origin") or "").strip()
+    if origin:
+        parsed = urlparse(origin)
+        return bool(parsed.netloc) and parsed.netloc.lower() == expected_host
+    referer = (request.headers.get("referer") or "").strip()
+    if referer:
+        parsed = urlparse(referer)
+        return bool(parsed.netloc) and parsed.netloc.lower() == expected_host
+    return True
+
+
+def _check_coding_rate_limit(request: Request, scope: str, max_attempts: int, window_sec: int = 60, block_sec: int = 120):
+    identity = (request.session.get("user_email") or "anon").strip().lower()
+    blocked, retry = is_rate_limited(request, scope, identity=identity, max_attempts=max_attempts, window_sec=window_sec, block_sec=block_sec)
+    if blocked:
+        return JSONResponse(
+            {"ok": False, "error": f"Too many requests. Please wait {retry}s and try again."},
+            status_code=429,
+            headers={"Retry-After": str(max(1, int(retry or 1)))},
+        )
+    record_auth_failure(request, scope, identity=identity, window_sec=window_sec)
+    return None
+
+
 @router.post("/coding/api/run", response_class=JSONResponse)
 def coding_api_run(
     request: Request,
@@ -488,6 +518,8 @@ def coding_api_run(
     explanation: str = Form(""),
     timed_mode: str = Form(""),
 ):
+    if not _is_valid_same_origin(request):
+        return JSONResponse({"ok": False, "error": "Cross-origin request denied."}, status_code=403)
     selected = get_problem(problem_id)
     if not _is_logged_in_for_submit(request):
         request.session["coding_after_login"] = f"/coding?problem={selected['id']}"
@@ -500,6 +532,8 @@ def coding_api_run(
             },
             status_code=401,
         )
+    if limited := _check_coding_rate_limit(request, "coding_api_run", max_attempts=30, window_sec=60, block_sec=120):
+        return limited
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code = (code or "")[:CODING_MAX_CODE_CHARS]
@@ -580,15 +614,16 @@ def _make_browser_submit_ticket(request: Request, problem_id: str, language: str
     })
 
 
+import threading as _threading
+_USED_BROWSER_TICKETS_LOCK = _threading.Lock()
+
+
 def _verify_browser_submit_ticket(request: Request, token: str, problem_id: str, language: str) -> bool:
     from itsdangerous import BadSignature, SignatureExpired
 
     if not token:
         return False
     now_ts = int(time.time())
-    for k, exp in list(_USED_BROWSER_TICKETS.items()):
-        if exp < now_ts:
-            _USED_BROWSER_TICKETS.pop(k, None)
     try:
         data = _browser_ticket_serializer().loads(token, max_age=300)
     except (BadSignature, SignatureExpired):
@@ -601,9 +636,15 @@ def _verify_browser_submit_ticket(request: Request, token: str, problem_id: str,
     ):
         return False
     jti = str(data.get("j") or "")
-    if not jti or jti in _USED_BROWSER_TICKETS:
+    if not jti:
         return False
-    _USED_BROWSER_TICKETS[jti] = now_ts + 310
+    with _USED_BROWSER_TICKETS_LOCK:
+        for k, exp in list(_USED_BROWSER_TICKETS.items()):
+            if exp < now_ts:
+                _USED_BROWSER_TICKETS.pop(k, None)
+        if jti in _USED_BROWSER_TICKETS:
+            return False
+        _USED_BROWSER_TICKETS[jti] = now_ts + 310
     return True
 
 
@@ -618,6 +659,8 @@ def coding_api_submit(
     timed_mode: str = Form(""),
     idem_key: str = Form(""),
 ):
+    if not _is_valid_same_origin(request):
+        return JSONResponse({"ok": False, "error": "Cross-origin request denied."}, status_code=403)
     selected = get_problem(problem_id)
     if not _is_logged_in_for_submit(request):
         return JSONResponse(
@@ -629,6 +672,8 @@ def coding_api_submit(
             },
             status_code=401,
         )
+    if limited := _check_coding_rate_limit(request, "coding_api_submit", max_attempts=15, window_sec=60, block_sec=120):
+        return limited
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     code = (code or "")[:CODING_MAX_CODE_CHARS]
@@ -748,6 +793,8 @@ def coding_api_submit_browser_verify(
         normalize_runtime_error,
     )
 
+    if not _is_valid_same_origin(request):
+        return JSONResponse({"ok": False, "error": "Cross-origin request denied."}, status_code=403)
     if os.getenv("CODING_BROWSER_SUBMIT_FALLBACK", "1") == "0":
         return JSONResponse({"ok": False, "error": "Browser submit fallback is disabled."}, status_code=403)
 
@@ -762,6 +809,8 @@ def coding_api_submit_browser_verify(
             },
             status_code=401,
         )
+    if limited := _check_coding_rate_limit(request, "coding_api_submit_verify", max_attempts=15, window_sec=60, block_sec=120):
+        return limited
     if language not in ("python", "javascript"):
         return JSONResponse({"ok": False, "error": "Unsupported language for browser fallback."}, status_code=400)
 
