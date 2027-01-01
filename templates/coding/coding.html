@@ -48,11 +48,12 @@
         </select>
       </div>
       <div class="lc-progress">
-        <span><strong id="lcSolvedCount">{{ solved_count }}</strong> / {{ problems|length }} solved</span>
-        <span><strong id="lcStreakDays">{{ daily_goal.streak_days if daily_goal else 0 }}</strong> day streak</span>
         {% if timed_state.enabled %}
         <span id="timedStatus" class="lc-kpi-pill">{{ "Expired" if timed_state.expired else "Live" }} · {{ timed_state.duration_min }}m</span>
         <span id="timedCountdown" class="lc-kpi-pill" data-remaining="{{ timed_state.remaining_sec }}">--:--</span>
+        {% else %}
+        <span><strong id="lcSolvedCount">{{ solved_count }}</strong> / {{ problems|length }} solved</span>
+        <span><strong id="lcStreakDays">{{ daily_goal.streak_days if daily_goal else 0 }}</strong> day streak</span>
         {% endif %}
       </div>
 
@@ -73,7 +74,7 @@
           <option value="45" {% if timed_mode == "45" %}selected{% endif %}>45m Round</option>
         </select>
         {% if timed_state.enabled %}
-        <button type="submit" formaction="/coding/timed/reset" formmethod="post" class="btn-secondary" style="padding:6px 10px; font-size:0.82rem;">Reset Timer</button>
+        <button type="submit" formaction="/coding/timed/reset" formmethod="post" class="btn-secondary" style="padding:6px 10px; font-size:0.82rem;">Reset</button>
         {% endif %}
         <div class="lc-layout-wrap">
           <button type="button" id="lcLayoutBtn" class="lc-back-link" style="cursor:pointer;" onclick="toggleLayoutMenu()" title="Switch Workspace Layout">
@@ -1533,6 +1534,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const pid = problemSelect ? problemSelect.value : "{{ selected_problem_id }}";
     window.location.href = "/coding?problem=" + encodeURIComponent(pid) + "&language=" + encodeURIComponent(languageSelect.value);
   });
+
+  const timedModeSelect = document.getElementById("timed_mode");
+  if (timedModeSelect && form) {
+    timedModeSelect.addEventListener("change", function () {
+      syncCodeFromEditor();
+      form.action = "/coding/timed/set";
+      form.method = "post";
+      form.submit();
+    });
+  }
 
   runBtn.addEventListener("click", function () { submitTo("/coding/run", runBtn); });
   if (hintBtn) hintBtn.addEventListener("click", function () { submitTo("/coding/hint", hintBtn); });

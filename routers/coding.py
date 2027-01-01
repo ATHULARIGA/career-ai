@@ -945,6 +945,23 @@ def coding_judge_status(request: Request, job_id: str):
     return JSONResponse(payload)
 
 
+@router.post("/coding/timed/set")
+def coding_timed_set(
+    request: Request,
+    problem_id: str = Form(...),
+    timed_mode: str = Form("off"),
+    language: str = Form("python"),
+):
+    selected = get_problem(problem_id)
+    if language not in SUPPORTED_LANGUAGES:
+        language = "python"
+    _apply_timed_mode_selection(request, selected["id"], timed_mode)
+    return RedirectResponse(
+        f"/coding?problem={selected['id']}&language={language}",
+        status_code=303,
+    )
+
+
 @router.post("/coding/timed/reset")
 def coding_timed_reset(request: Request, problem_id: str = Form(...)):
     selected = get_problem(problem_id)
