@@ -468,7 +468,10 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     assert 'data-mode="run"' in html
     assert 'lc-subs-detail-inner' in html
     assert "Load into Editor" in html
-    assert "editorCodeInput" in html
+    from pathlib import Path
+    workspace_js = Path("static/js/coding-workspace.js").read_text(encoding="utf-8")
+    assert "editorCodeInput" in workspace_js
+    assert "/static/js/coding-workspace.js?v=1" in html
 
     # Hidden test runtime error should still show diagnostic error text (not masked).
     monkeypatch.setattr(coding_platform, "run_code_once", lambda code, inp, language="python": (False, "", "ZeroDivisionError: division by zero", 5.0))
@@ -661,10 +664,12 @@ def test_senior_qa_bug_fixes_cookie_budget_and_edge_cases(monkeypatch, tmp_path)
 
     # Final bugfix checks: Run clears idem_key, Pyodide Run fallback refreshes timeline,
     # and /?auth=signup uses declarative tracking (no inline CSP-violating script).
-    assert 'fd.delete("idem_key")' in html
-    fallback_idx = html.find("if (localResult)")
+    from pathlib import Path
+    workspace_js = Path("static/js/coding-workspace.js").read_text(encoding="utf-8")
+    assert 'fd.delete("idem_key")' in workspace_js
+    fallback_idx = workspace_js.find("if (localResult)")
     assert fallback_idx != -1
-    fallback_block = html[fallback_idx:fallback_idx + 750]
+    fallback_block = workspace_js[fallback_idx:fallback_idx + 750]
     assert "renderAjaxTimeline(data.timeline)" in fallback_block
     signup_home = client.get("/?auth=signup").text
     assert 'data-resumate-track-once="signup-password"' in signup_home
@@ -815,3 +820,31 @@ def test_python_batch_runner_edge_cases_and_fallback(monkeypatch):
     )
     assert called == [len(problem["sample_tests"])]
     assert res["status"] == "Accepted"
+
+
+def test_get_all_problems_ttl_cache_and_invalidation(monkeypatch):
+    calls = {"count": 0}
+
+    class _FakeCur:
+        def fetchall(self):
+            return []
+
+    class _FakeConn:
+        def cursor(self):
+            return _FakeCur()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(coding_platform, "_conn", lambda: (calls.__setitem__("count", calls["count"] + 1) or _FakeConn()))
+    monkeypatch.setattr(coding_platform.db, "execute", lambda cur, sql, params=(): None)
+
+    coding_platform.invalidate_custom_problems_cache()
+    first = coding_platform.get_all_problems()
+    second = coding_platform.get_all_problems()
+    assert len(first) == len(second) == len(coding_platform.DEFAULT_PROBLEMS)
+    assert calls["count"] == 1
+
+    coding_platform.invalidate_custom_problems_cache()
+    coding_platform.get_all_problems()
+    assert calls["count"] == 2

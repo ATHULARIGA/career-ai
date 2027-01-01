@@ -1014,8 +1014,26 @@ def _init_coding_tables_with_conn(conn) -> None:
     conn.commit()
 
 
-def get_all_problems(query: str = "", difficulty: str = "") -> list[dict[str, Any]]:
-    problems = list(DEFAULT_PROBLEMS)
+import threading
+
+_CUSTOM_PROBLEMS_CACHE_TTL_SEC = 120.0
+_custom_problems_cache_lock = threading.Lock()
+_custom_problems_cache: Optional[tuple[float, list[dict[str, Any]]]] = None
+
+
+def invalidate_custom_problems_cache() -> None:
+    global _custom_problems_cache
+    with _custom_problems_cache_lock:
+        _custom_problems_cache = None
+
+
+def _load_custom_problem_rows() -> list[dict[str, Any]]:
+    global _custom_problems_cache
+    now = time.monotonic()
+    with _custom_problems_cache_lock:
+        cached = _custom_problems_cache
+        if cached is not None and (now - cached[0]) < _CUSTOM_PROBLEMS_CACHE_TTL_SEC:
+            return list(cached[1])
     conn = _conn()
     cur = conn.cursor()
     db.execute(cur, 
@@ -1027,9 +1045,9 @@ def get_all_problems(query: str = "", difficulty: str = "") -> list[dict[str, An
     )
     rows = cur.fetchall()
     conn.close()
-
+    parsed: list[dict[str, Any]] = []
     for r in rows:
-        problems.append(
+        parsed.append(
             {
                 "id": r[0],
                 "title": r[1],
@@ -1050,6 +1068,14 @@ def get_all_problems(query: str = "", difficulty: str = "") -> list[dict[str, An
                 "custom": True,
             }
         )
+    with _custom_problems_cache_lock:
+        _custom_problems_cache = (time.monotonic(), parsed)
+    return list(parsed)
+
+
+def get_all_problems(query: str = "", difficulty: str = "") -> list[dict[str, Any]]:
+    problems = list(DEFAULT_PROBLEMS)
+    problems.extend(_load_custom_problem_rows())
 
     q = (query or "").strip().lower()
     d = (difficulty or "").strip().lower()
@@ -1144,6 +1170,7 @@ def add_custom_problem(
     )
     conn.commit()
     conn.close()
+    invalidate_custom_problems_cache()
     save_problem_version(problem_id)
     return problem_id
 
@@ -1195,6 +1222,7 @@ def update_custom_problem(
     conn.commit()
     conn.close()
     if changed:
+        invalidate_custom_problems_cache()
         save_problem_version(problem_id)
     return changed
 
@@ -1208,6 +1236,8 @@ def delete_custom_problem(problem_id: str) -> bool:
     changed = cur.rowcount > 0
     conn.commit()
     conn.close()
+    if changed:
+        invalidate_custom_problems_cache()
     return changed
 
 
