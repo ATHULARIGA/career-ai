@@ -38,7 +38,7 @@
             'importScripts', 'indexedDB', 'caches', 'navigator',
             String(code || '') + '\\n;if (typeof solve === "function") return solve;' +
             'const _NL = String.fromCharCode(10), _SP = String.fromCharCode(32);' +
-            'const _specs = [["twoSum","int_arr_int_to_int_arr"],["fizzBuzz","int_to_str_lines"],["isValid","str_to_bool"],["reverseString","str_to_str"],["isPalindrome","str_to_bool"],["maxOfThree","three_int_to_int"],["sumArray","int_arr_to_int"],["countVowels","str_to_int"],["factorial","int_to_int"],["fib","int_to_int"],["search","int_arr_int_to_int"],["mergeTwoSorted","two_int_arr_to_int_arr"],["moveZeroes","int_arr_to_int_arr"],["isAnagram","two_str_to_bool"],["firstUniqChar","str_to_int"],["longestCommonPrefix","str_arr_to_str"],["productExceptSelf","int_arr_to_int_arr"],["majorityElement","int_arr_to_int"],["maxSubArray","int_arr_to_int"],["climbStairs","int_to_int"]];' +
+            'const _specs = [["twoSum","int_arr_int_to_int_arr"],["fizzBuzz","int_to_str_lines"],["isValid","str_to_bool"],["reverseString","str_to_str"],["isPalindrome","str_to_bool"],["maxOfThree","three_int_to_int"],["sumArray","int_arr_to_int"],["countVowels","str_to_int"],["factorial","int_to_int"],["fib","int_to_int"],["search","int_arr_int_to_int"],["mergeTwoSorted","two_int_arr_to_int_arr"],["moveZeroes","int_arr_to_int_arr"],["isAnagram","two_str_to_bool"],["firstUniqChar","str_to_int"],["longestCommonPrefix","str_arr_to_str"],["productExceptSelf","int_arr_to_int_arr"],["majorityElement","int_arr_to_int"],["maxSubArray","int_arr_to_int"],["climbStairs","int_to_int"],["coinChange","int_arr_int_to_int"],["lengthOfLongestSubstring","str_to_int"],["findKthLargest","int_arr_int_to_int"],["containsDuplicate","int_arr_to_bool"],["topKFrequent","int_arr_int_to_int_arr"],["longestConsecutive","int_arr_to_int"],["subarraySum","int_arr_int_to_int"],["twoSumSorted","int_arr_int_to_int_arr"],["missingNumber","int_arr_to_int"],["sortColors","int_arr_to_int_arr"],["rotateArray","int_arr_int_to_int_arr"],["nextPermutation","int_arr_to_int_arr"]];' +
             'for (let _i=0;_i<_specs.length;_i++){ const _nm=_specs[_i][0], _kd=_specs[_i][1]; let _f=null; try { _f = eval("typeof " + _nm + " === \\x27function\\x27 ? " + _nm + " : null"); } catch(_){} if (!_f) continue;' +
             'return function(d){ const ls=String(d||"").split(_NL).map(function(s){return s.trim();}).filter(Boolean);' +
             'if (_kd==="int_arr_int_to_int_arr"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; const b=ls[1]!==undefined?Number(ls[1]):0; const r=_f(a,b); return Array.isArray(r)?r.join(_SP):r; }' +
@@ -53,6 +53,7 @@
             'if (_kd==="int_arr_to_int"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; return String(_f(a)); }' +
             'if (_kd==="int_arr_to_int_arr"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; const r=_f(a); return Array.isArray(r)?r.join(_SP):r; }' +
             'if (_kd==="str_arr_to_str"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean):[]; return String(_f(a)); }' +
+            'if (_kd==="int_arr_to_bool"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; return _f(a)?"true":"false"; }' +
             '}; }' +
             'throw new TypeError("Define solve(inputData) or a matching Solution function.");'
           );
@@ -194,6 +195,18 @@ try:
             ("majorityElement", "int_arr_to_int"),
             ("maxSubArray", "int_arr_to_int"),
             ("climbStairs", "int_to_int"),
+            ("coinChange", "int_arr_int_to_int"),
+            ("lengthOfLongestSubstring", "str_to_int"),
+            ("findKthLargest", "int_arr_int_to_int"),
+            ("containsDuplicate", "int_arr_to_bool"),
+            ("topKFrequent", "int_arr_int_to_int_arr"),
+            ("longestConsecutive", "int_arr_to_int"),
+            ("subarraySum", "int_arr_int_to_int"),
+            ("twoSumSorted", "int_arr_int_to_int_arr"),
+            ("missingNumber", "int_arr_to_int"),
+            ("sortColors", "int_arr_to_int_arr"),
+            ("rotateArray", "int_arr_int_to_int_arr"),
+            ("nextPermutation", "int_arr_to_int_arr"),
         ]
         _matched = False
         for _fn_name, _kind in _specs:
@@ -236,6 +249,9 @@ try:
                     _val = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
                 elif _kind == "str_arr_to_str":
                     _val = str(_fn(_ls[0].split() if _ls else []))
+                elif _kind == "int_arr_to_bool":
+                    _a = [int(v) for v in _ls[0].split()] if _ls else []
+                    _val = "true" if _fn(_a) else "false"
                 _matched = True
                 break
         if not _matched:

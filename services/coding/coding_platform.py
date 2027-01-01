@@ -642,10 +642,28 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 52.4,
         "tags": ["DP"],
-        "constraints": ["Line1 coins, line2 amount"],
-        "examples": [{"input": "1 2 5\n11", "output": "3"}],
-        "description": "Return fewest number of coins needed to make amount, else -1.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= coins.length <= 12", "0 <= amount <= 10^4"],
+        "examples": [
+            {
+                "input": "1 2 5\n11",
+                "output": "3",
+                "display_input": "coins = [1,2,5], amount = 11",
+                "display_output": "3",
+                "explanation": "`11 = 5 + 5 + 1`, using `3` coins in total.",
+            },
+        ],
+        "description": (
+            "You are given an integer array `coins` representing coins of different denominations "
+            "and an integer `amount` representing a total amount of money.\n\n"
+            "Return the **fewest number of coins** needed to make up that amount. "
+            "If that amount cannot be made up by any combination, return `-1`."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def coinChange(self, coins: list[int], amount: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number[]} coins\n * @param {number} amount\n * @return {number}\n */\nvar coinChange = function(coins, amount) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public int coinChange(int[] coins, int amount) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int coinChange(vector<int>& coins, int amount) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "1 2 5\n11", "expected": "3"}],
         "hidden_tests": [{"input": "2\n3", "expected": "-1"}],
     },
@@ -655,10 +673,26 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 49.6,
         "tags": ["Sliding Window", "String"],
-        "constraints": ["0 <= len(s) <= 10^5"],
-        "examples": [{"input": "abcabcbb", "output": "3"}],
-        "description": "Return length of longest substring without repeated characters.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["0 <= s.length <= 10^5"],
+        "examples": [
+            {
+                "input": "abcabcbb",
+                "output": "3",
+                "display_input": 's = "abcabcbb"',
+                "display_output": "3",
+                "explanation": "The longest substring without repeating characters is `\"abc\"`, with length `3`.",
+            },
+        ],
+        "description": (
+            "Given a string `s`, find the length of the **longest substring** "
+            "without *repeating characters*."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def lengthOfLongestSubstring(self, s: str) -> int:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar lengthOfLongestSubstring = function(s) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public int lengthOfLongestSubstring(String s) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int lengthOfLongestSubstring(string s) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "abcabcbb", "expected": "3"}],
         "hidden_tests": [{"input": "bbbbb", "expected": "1"}],
     },
@@ -681,10 +715,26 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 63.7,
         "tags": ["Heap", "Array"],
-        "constraints": ["Line1 nums, line2 k"],
-        "examples": [{"input": "3 2 1 5 6 4\n2", "output": "5"}],
-        "description": "Return kth largest element in array.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= k <= nums.length <= 10^5"],
+        "examples": [
+            {
+                "input": "3 2 1 5 6 4\n2",
+                "output": "5",
+                "display_input": "nums = [3,2,1,5,6,4], k = 2",
+                "display_output": "5",
+                "explanation": "Sorting descending gives `[6,5,4,3,2,1]`, so the 2nd largest element is `5`.",
+            },
+        ],
+        "description": (
+            "Given an integer array `nums` and an integer `k`, return the `k`-th **largest element** in the array.\n\n"
+            "Note that it is the `k`-th largest element in *sorted order*, not the `k`-th distinct element."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def findKthLargest(self, nums: list[int], k: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @param {number} k\n * @return {number}\n */\nvar findKthLargest = function(nums, k) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public int findKthLargest(int[] nums, int k) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int findKthLargest(vector<int>& nums, int k) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "3 2 1 5 6 4\n2", "expected": "5"}],
         "hidden_tests": [{"input": "3 2 3 1 2 4 5 5 6\n4", "expected": "4"}],
     },
@@ -2847,6 +2897,18 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("majorityElement", "int_arr_to_int"),
     ("maxSubArray", "int_arr_to_int"),
     ("climbStairs", "int_to_int"),
+    ("coinChange", "int_arr_int_to_int"),
+    ("lengthOfLongestSubstring", "str_to_int"),
+    ("findKthLargest", "int_arr_int_to_int"),
+    ("containsDuplicate", "int_arr_to_bool"),
+    ("topKFrequent", "int_arr_int_to_int_arr"),
+    ("longestConsecutive", "int_arr_to_int"),
+    ("subarraySum", "int_arr_int_to_int"),
+    ("twoSumSorted", "int_arr_int_to_int_arr"),
+    ("missingNumber", "int_arr_to_int"),
+    ("sortColors", "int_arr_to_int_arr"),
+    ("rotateArray", "int_arr_int_to_int_arr"),
+    ("nextPermutation", "int_arr_to_int_arr"),
 ]
 
 
@@ -2908,6 +2970,9 @@ else:
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
                 _ans = _fn(_nums)
                 result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+            elif _kind == "int_arr_to_bool":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                result = "true" if _fn(_nums) else "false"
             elif _kind == "str_arr_to_str":
                 _words = _lines[0].split() if _lines else []
                 result = str(_fn(_words))
@@ -2976,6 +3041,9 @@ try {{
         const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
         const _ans = _fn(_nums);
         out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
+      }} else if (_kind === "int_arr_to_bool") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        out = _fn(_nums) ? "true" : "false";
       }} else if (_kind === "str_arr_to_str") {{
         const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
         out = String(_fn(_words));
@@ -3043,6 +3111,7 @@ def _runner_script_java(user_code: str) -> tuple[str, str]:
             "three_int_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a[0], a[1], a[2]));",
             "int_arr_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a));",
             "int_arr_to_int_arr": f"int[] a = parseInts(l0); System.out.print(joinInts(new Solution().{fn_name}(a)));",
+            "int_arr_to_bool": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a) ? \"true\" : \"false\");",
             "str_arr_to_str": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); String out = new Solution().{fn_name}(w); System.out.print(out == null ? \"\" : out);",
         }
         body = bodies[kind]
@@ -3105,6 +3174,7 @@ def _runner_script_cpp(user_code: str) -> str:
             "three_int_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a[0], a[1], a[2]);",
             "int_arr_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a);",
             "int_arr_to_int_arr": f"auto a = _parse_ints(l0); std::cout << _join_ints(Solution().{fn_name}(a));",
+            "int_arr_to_bool": f"auto a = _parse_ints(l0); std::cout << (Solution().{fn_name}(a) ? \"true\" : \"false\");",
             "str_arr_to_str": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); std::cout << Solution().{fn_name}(w);",
         }
         body = bodies[kind]

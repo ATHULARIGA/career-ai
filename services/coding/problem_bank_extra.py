@@ -1260,3 +1260,146 @@ EXTRA_PROBLEMS: list[dict[str, Any]] = [
         ["1 <= length <= 100000", "Lowercase English letters and round parentheses only, with at least one letter."],
     ),
 ]
+
+
+def _starters(py: str, js: str, java: str, cpp: str) -> dict[str, str]:
+    return {"python": py, "javascript": js, "java": java, "cpp": cpp}
+
+
+_LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
+    "contains-duplicate": {
+        "constraints": ["1 <= nums.length <= 10^5"],
+        "description": "Given an integer array `nums`, return `true` if any value appears **at least twice** in the array, and return `false` if every element is *distinct*.",
+        "examples": [
+            {"input": "1 2 3 1", "output": "true", "display_input": "nums = [1,2,3,1]", "display_output": "true", "explanation": "The element `1` occurs at indices `0` and `3`."},
+            {"input": "1 2 3 4", "output": "false", "display_input": "nums = [1,2,3,4]", "display_output": "false", "explanation": "All elements are distinct."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def containsDuplicate(self, nums: list[int]) -> bool:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {boolean}\n */\nvar containsDuplicate = function(nums) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public boolean containsDuplicate(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool containsDuplicate(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "top-k-frequent-elements": {
+        "constraints": ["1 <= nums.length <= 10^5", "1 <= k <= number of unique elements in nums."],
+        "description": "Given an integer array `nums` and an integer `k`, return the `k` **most frequent** elements sorted descending by frequency (ties ascending).",
+        "examples": [
+            {"input": "1 1 1 2 2 3\n2", "output": "1 2", "display_input": "nums = [1,1,1,2,2,3], k = 2", "display_output": "[1,2]", "explanation": "`1` appears `3` times and `2` appears `2` times."},
+            {"input": "1\n1", "output": "1", "display_input": "nums = [1], k = 1", "display_output": "[1]", "explanation": "Only `1` exists in the array."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def topKFrequent(self, nums: list[int], k: int) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} nums\n * @param {number} k\n * @return {number[]}\n */\nvar topKFrequent = function(nums, k) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int[] topKFrequent(int[] nums, int k) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> topKFrequent(vector<int>& nums, int k) {\n        \n    }\n};\n",
+        ),
+    },
+    "longest-consecutive-sequence": {
+        "constraints": ["0 <= nums.length <= 10^5"],
+        "follow_up": "Can you solve this in `O(n)` time?",
+        "description": "Given an unsorted array of integers `nums`, return the length of the **longest consecutive elements sequence**.\n\nYou must write an algorithm that runs in `O(n)` time.",
+        "examples": [
+            {"input": "100 4 200 1 3 2", "output": "4", "display_input": "nums = [100,4,200,1,3,2]", "display_output": "4", "explanation": "The longest consecutive sequence is `[1, 2, 3, 4]`, length `4`."},
+            {"input": "0 3 7 2 5 8 4 6 0 1", "output": "9", "display_input": "nums = [0,3,7,2,5,8,4,6,0,1]", "display_output": "9", "explanation": "The sequence `0..8` has length `9`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def longestConsecutive(self, nums: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar longestConsecutive = function(nums) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int longestConsecutive(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int longestConsecutive(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "subarray-sum-equals-k": {
+        "constraints": ["1 <= nums.length <= 2 * 10^4"],
+        "description": "Given an array of integers `nums` and an integer `k`, return the total number of *continuous subarrays* whose sum equals `k`.",
+        "examples": [
+            {"input": "1 1 1\n2", "output": "2", "display_input": "nums = [1,1,1], k = 2", "display_output": "2", "explanation": "Both `[1,1]` at indices `0..1` and `1..2` sum to `2`."},
+            {"input": "1 2 3\n3", "output": "2", "display_input": "nums = [1,2,3], k = 3", "display_output": "2", "explanation": "Both `[1,2]` and `[3]` sum to `3`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def subarraySum(self, nums: list[int], k: int) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @param {number} k\n * @return {number}\n */\nvar subarraySum = function(nums, k) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int subarraySum(int[] nums, int k) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int subarraySum(vector<int>& nums, int k) {\n        \n    }\n};\n",
+        ),
+    },
+    "two-sum-ii-sorted": {
+        "constraints": ["2 <= numbers.length <= 3 * 10^4", "numbers is sorted in non-decreasing order."],
+        "description": "Given a **1-indexed** array of integers `numbers` sorted in non-decreasing order, find two numbers that add up to `target`.\n\nReturn their **1-based** indices `[index1, index2]`.",
+        "examples": [
+            {"input": "2 7 11 15\n9", "output": "1 2", "display_input": "numbers = [2,7,11,15], target = 9", "display_output": "[1,2]", "explanation": "`2 + 7 = 9`, so return 1-based indices `[1, 2]`."},
+            {"input": "2 3 4\n6", "output": "1 3", "display_input": "numbers = [2,3,4], target = 6", "display_output": "[1,3]", "explanation": "`2 + 4 = 6`, so return 1-based indices `[1, 3]`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def twoSumSorted(self, numbers: list[int], target: int) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} numbers\n * @param {number} target\n * @return {number[]}\n */\nvar twoSumSorted = function(numbers, target) {\n    \n};\n",
+            "class Solution {\n    public int[] twoSumSorted(int[] numbers, int target) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> twoSumSorted(vector<int>& numbers, int target) {\n        \n    }\n};\n",
+        ),
+    },
+    "missing-number": {
+        "constraints": ["1 <= nums.length <= 10^4", "All numbers in nums are unique."],
+        "follow_up": "Could you implement this with `O(1)` extra space and `O(n)` time?",
+        "description": "Given an array `nums` containing `n` distinct numbers in the range `[0, n]`, return the **only number** in the range that is *missing* from the array.",
+        "examples": [
+            {"input": "3 0 1", "output": "2", "display_input": "nums = [3,0,1]", "display_output": "2", "explanation": "`2` is missing from the range `[0, 3]`."},
+            {"input": "0 1", "output": "2", "display_input": "nums = [0,1]", "display_output": "2", "explanation": "`2` is missing from the range `[0, 2]`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def missingNumber(self, nums: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar missingNumber = function(nums) {\n    \n};\n",
+            "class Solution {\n    public int missingNumber(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int missingNumber(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "sort-colors": {
+        "constraints": ["1 <= nums.length <= 300", "Each element is 0, 1, or 2."],
+        "follow_up": "Can you solve this in one pass with `O(1)` extra space?",
+        "description": "Given an array `nums` containing only `0`, `1`, and `2`, sort them in **non-decreasing order** and return the sorted array.",
+        "examples": [
+            {"input": "2 0 2 1 1 0", "output": "0 0 1 1 2 2", "display_input": "nums = [2,0,2,1,1,0]", "display_output": "[0,0,1,1,2,2]", "explanation": "Grouping all `0`s, then `1`s, then `2`s yields `[0,0,1,1,2,2]`."},
+            {"input": "2 0 1", "output": "0 1 2", "display_input": "nums = [2,0,1]", "display_output": "[0,1,2]", "explanation": "Sorted order is `[0,1,2]`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def sortColors(self, nums: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number[]}\n */\nvar sortColors = function(nums) {\n    \n};\n",
+            "class Solution {\n    public int[] sortColors(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> sortColors(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "rotate-array": {
+        "constraints": ["1 <= nums.length <= 10^5", "0 <= k <= 10^5"],
+        "follow_up": "Can you solve it in `O(1)` extra space using three reversals?",
+        "description": "Given an integer array `nums`, rotate the array to the **right** by `k` steps (where `k` is non-negative), and return the rotated array.",
+        "examples": [
+            {"input": "1 2 3 4 5 6 7\n3", "output": "5 6 7 1 2 3 4", "display_input": "nums = [1,2,3,4,5,6,7], k = 3", "display_output": "[5,6,7,1,2,3,4]", "explanation": "Rotating right by `3` steps moves `[5,6,7]` to the front."},
+            {"input": "-1 -100 3 99\n2", "output": "3 99 -1 -100", "display_input": "nums = [-1,-100,3,99], k = 2", "display_output": "[3,99,-1,-100]", "explanation": "Rotating right by `2` steps moves `[3,99]` to the front."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def rotateArray(self, nums: list[int], k: int) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} nums\n * @param {number} k\n * @return {number[]}\n */\nvar rotateArray = function(nums, k) {\n    \n};\n",
+            "class Solution {\n    public int[] rotateArray(int[] nums, int k) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> rotateArray(vector<int>& nums, int k) {\n        \n    }\n};\n",
+        ),
+    },
+    "next-permutation": {
+        "constraints": ["1 <= nums.length <= 100", "0 <= nums[i] <= 100"],
+        "description": "Given an integer array `nums`, return its **next lexicographically greater permutation**.\n\nIf such an arrangement is not possible, return the *lowest possible order* (sorted ascending).",
+        "examples": [
+            {"input": "1 2 3", "output": "1 3 2", "display_input": "nums = [1,2,3]", "display_output": "[1,3,2]", "explanation": "The next lexicographical permutation after `[1,2,3]` is `[1,3,2]`."},
+            {"input": "3 2 1", "output": "1 2 3", "display_input": "nums = [3,2,1]", "display_output": "[1,2,3]", "explanation": "No greater permutation exists, so wrap to `[1,2,3]`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def nextPermutation(self, nums: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number[]}\n */\nvar nextPermutation = function(nums) {\n    \n};\n",
+            "class Solution {\n    public int[] nextPermutation(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> nextPermutation(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+}
+
+for _entry in EXTRA_PROBLEMS:
+    _ovr = _LEETCODE_OVERRIDES.get(_entry["id"])
+    if _ovr:
+        _entry.update(_ovr)
