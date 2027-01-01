@@ -702,10 +702,26 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 57.2,
         "tags": ["Hash Map", "String"],
-        "constraints": ["Input words space-separated; output groups separated by |"],
-        "examples": [{"input": "eat tea tan ate nat bat", "output": "ate eat tea|nat tan|bat"}],
-        "description": "Group anagrams. Output each group sorted, groups sorted by first word, joined by '|'.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= strs.length <= 10^4", "Each word contains lowercase English letters."],
+        "examples": [
+            {
+                "input": "eat tea tan ate nat bat",
+                "output": "ate eat tea|nat tan|bat",
+                "display_input": 'strs = ["eat","tea","tan","ate","nat","bat"]',
+                "display_output": '[["ate","eat","tea"],["nat","tan"],["bat"]]',
+                "explanation": "Words with identical letter counts are grouped together, sorted internally and by first word.",
+            },
+        ],
+        "description": (
+            "Given an array of strings `strs`, group the *anagrams* together.\n\n"
+            "Return the list of anagram groups (each group sorted, groups sorted by their first word)."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        \n",
+            "javascript": "/**\n * @param {string[]} strs\n * @return {string[][]}\n */\nvar groupAnagrams = function(strs) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "eat tea tan ate nat bat", "expected": "ate eat tea|nat tan|bat"}],
         "hidden_tests": [{"input": "ab ba abc", "expected": "ab ba|abc"}],
     },
@@ -744,10 +760,27 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Hard",
         "acceptance_rate": 41.3,
         "tags": ["Design", "Hash Map"],
-        "constraints": ["Input format simplified for operations"],
-        "examples": [{"input": "2\nput 1 1\nput 2 2\nget 1\nput 3 3\nget 2", "output": "1 -1"}],
-        "description": "Line1 capacity. Next lines ops: put k v / get k. Return get outputs space-separated.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= capacity <= 3000", "0 <= key, value <= 10^4"],
+        "description": (
+            "Design a data structure that follows the constraints of a **Least Recently Used (LRU) cache**.\n\n"
+            "Implement the `LRUCache` class with `get(key)` (returns the value or `-1`) and `put(key, value)` "
+            "(inserts/updates and evicts the least recently used key when capacity is exceeded), both in `O(1)` average time."
+        ),
+        "examples": [
+            {
+                "input": "2\nput 1 1\nput 2 2\nget 1\nput 3 3\nget 2",
+                "output": "1 -1",
+                "display_input": 'capacity = 2, ops = [put(1,1), put(2,2), get(1), put(3,3), get(2)]',
+                "display_output": "[1, -1]",
+                "explanation": "`get(1)` returns `1` and marks key `1` recently used; `put(3,3)` evicts key `2`, so `get(2)` returns `-1`.",
+            },
+        ],
+        "starter_codes": {
+            "python": "class LRUCache:\n    def __init__(self, capacity: int):\n        \n\n    def get(self, key: int) -> int:\n        \n\n    def put(self, key: int, value: int) -> None:\n        \n",
+            "javascript": "/**\n * @param {number} capacity\n */\nvar LRUCache = function(capacity) {\n    \n};\n\nLRUCache.prototype.get = function(key) {\n    \n};\n\nLRUCache.prototype.put = function(key, value) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass LRUCache {\n    public LRUCache(int capacity) {\n        \n    }\n    public int get(int key) {\n        return -1;\n    }\n    public void put(int key, int value) {\n        \n    }\n}\n",
+            "cpp": "#include <list>\n#include <unordered_map>\nusing namespace std;\n\nclass LRUCache {\npublic:\n    LRUCache(int capacity) {\n        \n    }\n    int get(int key) {\n        return -1;\n    }\n    void put(int key, int value) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "2\nput 1 1\nput 2 2\nget 1\nput 3 3\nget 2", "expected": "1 -1"}],
         "hidden_tests": [{"input": "1\nput 1 1\nput 2 2\nget 1\nget 2", "expected": "-1 2"}],
     },
@@ -2909,80 +2942,155 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("sortColors", "int_arr_to_int_arr"),
     ("rotateArray", "int_arr_int_to_int_arr"),
     ("nextPermutation", "int_arr_to_int_arr"),
+    ("groupAnagrams", "str_arr_to_str_groups"),
+    ("findDuplicates", "int_arr_to_int_arr_or_none"),
+    ("LRUCache", "lru_cache_ops"),
+    ("maxArea", "int_arr_to_int"),
+    ("trap", "int_arr_to_int"),
+    ("maxProfit", "int_arr_to_int"),
+    ("maxProfitMulti", "int_arr_to_int"),
+    ("dailyTemperatures", "int_arr_to_int_arr"),
+    ("searchRotated", "int_arr_int_to_int"),
+    ("findMin", "int_arr_to_int"),
+    ("maxSlidingWindow", "int_arr_int_to_int_arr"),
+    ("largestRectangleArea", "int_arr_to_int"),
 ]
 
 
-def _runner_script_python(user_code: str) -> str:
-    specs_literal = repr(_SIGNATURE_SPECS)
-    return f"""import __future__, sys
-_user_code = {user_code!r}
-_ns = {{"__name__": "__main__"}}
-exec(compile(_user_code, "<solution>", "exec", flags=__future__.annotations.compiler_flag), _ns)
-data = sys.stdin.read()
-_solve = _ns.get("solve")
-if callable(_solve):
-    result = _solve(data)
-else:
-    _sol_cls = _ns.get("Solution")
-    _matched = False
+_PY_DISPATCH_HELPER = """
+def _rm_dispatch(_ns, data):
+    _solve = _ns.get("solve")
+    if callable(_solve):
+        return _solve(data)
     _lines = [x.strip() for x in data.strip().splitlines() if x.strip()]
-    for _fn_name, _kind in {specs_literal}:
+    _lru_cls = _ns.get("LRUCache")
+    if _lru_cls is not None and _lines and _lines[0].lstrip("-").isdigit() and any(l.startswith(("put ", "get ")) for l in _lines[1:]):
+        _cache = _lru_cls(int(_lines[0]))
+        _outs = []
+        for _ln in _lines[1:]:
+            _parts = _ln.split()
+            if _parts[0] == "put" and len(_parts) >= 3:
+                _cache.put(int(_parts[1]), int(_parts[2]))
+            elif _parts[0] == "get" and len(_parts) >= 2:
+                _outs.append(str(_cache.get(int(_parts[1]))))
+        return " ".join(_outs)
+    _sol_cls = _ns.get("Solution")
+    for _fn_name, _kind in _RM_SPECS:
+        if _kind == "lru_cache_ops":
+            continue
         if _sol_cls is not None and hasattr(_sol_cls, _fn_name):
             _fn = getattr(_sol_cls(), _fn_name)
             if _kind == "int_arr_int_to_int_arr":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
                 _target = int(_lines[1]) if len(_lines) > 1 else 0
                 _ans = _fn(_nums, _target)
-                result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+                return " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
             elif _kind == "int_to_str_lines":
                 _n = int(_lines[0]) if _lines else 0
                 _ans = _fn(_n)
-                result = "\\n".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+                return "\\n".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
             elif _kind == "str_to_bool":
-                _ans = _fn(data.strip())
-                result = "true" if _ans else "false"
+                return "true" if _fn(data.strip()) else "false"
             elif _kind == "int_arr_int_to_int":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
                 _target = int(_lines[1]) if len(_lines) > 1 else 0
-                result = str(_fn(_nums, _target))
+                return str(_fn(_nums, _target))
             elif _kind == "two_int_arr_to_int_arr":
                 _a = [int(v) for v in _lines[0].split()] if _lines else []
                 _b = [int(v) for v in _lines[1].split()] if len(_lines) > 1 else []
                 _ans = _fn(_a, _b)
-                result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+                return " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
             elif _kind == "two_str_to_bool":
                 _s = _lines[0] if _lines else ""
                 _t = _lines[1] if len(_lines) > 1 else ""
-                result = "true" if _fn(_s, _t) else "false"
-            elif _kind == "str_to_str":
-                result = str(_fn(data.strip()))
-            elif _kind == "str_to_int":
-                result = str(_fn(data.strip()))
+                return "true" if _fn(_s, _t) else "false"
+            elif _kind == "str_to_str" or _kind == "str_to_int":
+                return str(_fn(data.strip()))
             elif _kind == "int_to_int":
-                result = str(_fn(int(_lines[0]) if _lines else 0))
+                return str(_fn(int(_lines[0]) if _lines else 0))
             elif _kind == "three_int_to_int":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else [0, 0, 0]
-                result = str(_fn(_nums[0], _nums[1], _nums[2]))
+                return str(_fn(_nums[0], _nums[1], _nums[2]))
             elif _kind == "int_arr_to_int":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
-                result = str(_fn(_nums))
+                return str(_fn(_nums))
             elif _kind == "int_arr_to_int_arr":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
                 _ans = _fn(_nums)
-                result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+                return " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+            elif _kind == "int_arr_to_int_arr_or_none":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                _ans = _fn(_nums)
+                if not _ans:
+                    return "none"
+                return " ".join(str(x) for x in sorted(_ans))
             elif _kind == "int_arr_to_bool":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
-                result = "true" if _fn(_nums) else "false"
+                return "true" if _fn(_nums) else "false"
             elif _kind == "str_arr_to_str":
                 _words = _lines[0].split() if _lines else []
-                result = str(_fn(_words))
-            _matched = True
-            break
-    if not _matched:
-        raise TypeError("Define solve(input_data) or a matching Solution method.")
-if result is None:
-    result = ""
-sys.stdout.write(str(result))
+                return str(_fn(_words))
+            elif _kind == "str_arr_to_str_groups":
+                _words = _lines[0].split() if _lines else []
+                _groups = [sorted(list(g)) for g in (_fn(_words) or [])]
+                _groups.sort(key=lambda g: (-len(g), g[0] if g else ""))
+                return "|".join(" ".join(g) for g in _groups)
+    raise TypeError("Define solve(input_data) or a matching Solution method.")
+"""
+
+
+def _runner_script_python(user_code: str) -> str:
+    specs_literal = repr(_SIGNATURE_SPECS)
+    return f"""import __future__, sys
+_RM_SPECS = {specs_literal}
+{_PY_DISPATCH_HELPER}
+_user_code = {user_code!r}
+_ns = {{"__name__": "__main__"}}
+exec(compile(_user_code, "<solution>", "exec", flags=__future__.annotations.compiler_flag), _ns)
+result = _rm_dispatch(_ns, sys.stdin.read())
+sys.stdout.write("" if result is None else str(result))
+"""
+
+
+def _runner_script_python_batch(user_code: str, inputs: list[str]) -> str:
+    import json
+
+    specs_literal = repr(_SIGNATURE_SPECS)
+    inputs_literal = json.dumps(inputs)
+    return f"""import __future__, io, json, sys, time, traceback
+_RM_SPECS = {specs_literal}
+{_PY_DISPATCH_HELPER}
+_user_code = {user_code!r}
+_inputs = {inputs_literal}
+_orig_stdout = sys.stdout
+_out = []
+try:
+    _ns = {{"__name__": "__main__"}}
+    sys.stdout = io.StringIO()
+    exec(compile(_user_code, "<solution>", "exec", flags=__future__.annotations.compiler_flag), _ns)
+    sys.stdout = _orig_stdout
+    for _inp in _inputs:
+        _t0 = time.perf_counter()
+        _buf = io.StringIO()
+        try:
+            sys.stdout = _buf
+            _val = _rm_dispatch(_ns, _inp)
+            _out.append({{"ok": True, "out": "" if _val is None else str(_val), "err": "", "ms": round((time.perf_counter() - _t0) * 1000.0, 2)}})
+        except Exception as _exc:
+            _tb = traceback.extract_tb(_exc.__traceback__)
+            _loc = f" (line {{_tb[-1].lineno}})" if _tb and _tb[-1].filename == "<solution>" else ""
+            _out.append({{"ok": False, "out": "", "err": f"{{type(_exc).__name__}}: {{_exc}}{{_loc}}", "ms": round((time.perf_counter() - _t0) * 1000.0, 2)}})
+        finally:
+            sys.stdout = _orig_stdout
+except SyntaxError as _exc:
+    sys.stdout = _orig_stdout
+    _msg = f"SyntaxError: {{_exc.msg}} (line {{_exc.lineno}})"
+    _out = [{{"ok": False, "out": "", "err": _msg, "ms": 0.0}} for _ in _inputs]
+except Exception as _exc:
+    sys.stdout = _orig_stdout
+    _msg = f"{{type(_exc).__name__}}: {{_exc}}"
+    _out = [{{"ok": False, "out": "", "err": _msg, "ms": 0.0}} for _ in _inputs]
+_orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
 """
 
 
@@ -2999,6 +3107,16 @@ try {{
   let out;
   if (typeof solve === "function") {{
     out = solve(data);
+  }} else if (typeof LRUCache === "function") {{
+    const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+    const _cache = new LRUCache(_lines[0] ? Number(_lines[0]) : 0);
+    const _outs = [];
+    for (let _k = 1; _k < _lines.length; _k++) {{
+      const _ps = _lines[_k].split(/\\s+/);
+      if (_ps[0] === "put" && _ps.length >= 3) _cache.put(Number(_ps[1]), Number(_ps[2]));
+      else if (_ps[0] === "get" && _ps.length >= 2) _outs.push(String(_cache.get(Number(_ps[1]))));
+    }}
+    out = _outs.join(" ");
   }} else {{
     let matched = false;
     const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
@@ -3044,6 +3162,16 @@ try {{
       }} else if (_kind === "int_arr_to_bool") {{
         const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
         out = _fn(_nums) ? "true" : "false";
+      }} else if (_kind === "int_arr_to_int_arr_or_none") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        const _ans = _fn(_nums);
+        out = (!Array.isArray(_ans) || !_ans.length) ? "none" : _ans.slice().sort((a, b) => a - b).join(" ");
+      }} else if (_kind === "str_arr_to_str_groups") {{
+        const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
+        const _groups = (_fn(_words) || []).map((g) => g.slice().sort()).sort((a, b) => (b.length - a.length) || String(a[0] || "").localeCompare(String(b[0] || "")));
+        out = _groups.map((g) => g.join(" ")).join("|");
+      }} else if (_kind === "lru_cache_ops") {{
+        continue;
       }} else if (_kind === "str_arr_to_str") {{
         const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
         out = String(_fn(_words));
@@ -3070,7 +3198,11 @@ def _match_signature_spec(user_code: str) -> Optional[tuple[str, str]]:
     src = user_code or ""
     if "solve(" in src:
         return None
+    if "class LRUCache" in src:
+        return "LRUCache", "lru_cache_ops"
     for fn_name, kind in _SIGNATURE_SPECS:
+        if kind == "lru_cache_ops":
+            continue
         if f"{fn_name}(" in src:
             return fn_name, kind
     return None
@@ -3112,6 +3244,9 @@ def _runner_script_java(user_code: str) -> tuple[str, str]:
             "int_arr_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a));",
             "int_arr_to_int_arr": f"int[] a = parseInts(l0); System.out.print(joinInts(new Solution().{fn_name}(a)));",
             "int_arr_to_bool": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a) ? \"true\" : \"false\");",
+            "int_arr_to_int_arr_or_none": f"int[] a = parseInts(l0); int[] r = new Solution().{fn_name}(a); if (r == null || r.length == 0) System.out.print(\"none\"); else {{ java.util.Arrays.sort(r); System.out.print(joinInts(r)); }}",
+            "str_arr_to_str_groups": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); java.util.List<java.util.List<String>> gs = new Solution().{fn_name}(w); java.util.List<java.util.List<String>> norm = new java.util.ArrayList<>(); if (gs != null) for (java.util.List<String> g : gs) {{ java.util.List<String> c = new java.util.ArrayList<>(g); java.util.Collections.sort(c); norm.add(c); }} norm.sort((x, y) -> x.size() != y.size() ? y.size() - x.size() : (x.isEmpty() ? \"\" : x.get(0)).compareTo(y.isEmpty() ? \"\" : y.get(0))); java.util.List<String> out = new java.util.ArrayList<>(); for (java.util.List<String> g : norm) out.add(String.join(\" \", g)); System.out.print(String.join(\"|\", out));",
+            "lru_cache_ops": "String[] ls = all.trim().split(\"\\\\n+\"); LRUCache cache = new LRUCache(Integer.parseInt(ls[0].trim())); java.util.List<String> outs = new java.util.ArrayList<>(); for (int i = 1; i < ls.length; i++) { String[] ps = ls[i].trim().split(\"\\\\s+\"); if (ps[0].equals(\"put\") && ps.length >= 3) cache.put(Integer.parseInt(ps[1]), Integer.parseInt(ps[2])); else if (ps[0].equals(\"get\") && ps.length >= 2) outs.add(String.valueOf(cache.get(Integer.parseInt(ps[1])))); } System.out.print(String.join(\" \", outs));",
             "str_arr_to_str": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); String out = new Solution().{fn_name}(w); System.out.print(out == null ? \"\" : out);",
         }
         body = bodies[kind]
@@ -3175,10 +3310,14 @@ def _runner_script_cpp(user_code: str) -> str:
             "int_arr_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a);",
             "int_arr_to_int_arr": f"auto a = _parse_ints(l0); std::cout << _join_ints(Solution().{fn_name}(a));",
             "int_arr_to_bool": f"auto a = _parse_ints(l0); std::cout << (Solution().{fn_name}(a) ? \"true\" : \"false\");",
+            "int_arr_to_int_arr_or_none": f"auto a = _parse_ints(l0); auto r = Solution().{fn_name}(a); if (r.empty()) std::cout << \"none\"; else {{ std::sort(r.begin(), r.end()); std::cout << _join_ints(r); }}",
+            "str_arr_to_str_groups": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); auto gs = Solution().{fn_name}(w); for (auto& g : gs) std::sort(g.begin(), g.end()); std::sort(gs.begin(), gs.end(), [](const auto& a, const auto& b){{ return a.size() != b.size() ? a.size() > b.size() : (a.empty()?\"\":a[0]) < (b.empty()?\"\":b[0]); }}); for (size_t i=0;i<gs.size();++i){{ if(i) std::cout<<\"|\"; for(size_t j=0;j<gs[i].size();++j){{ if(j) std::cout<<\" \"; std::cout<<gs[i][j]; }} }}",
+            "lru_cache_ops": "int cap = l0.empty() ? 0 : std::stoi(l0); LRUCache cache(cap); std::istringstream _all(all); std::string _ln; std::getline(_all, _ln); bool _first = true; while (std::getline(_all, _ln)) { std::istringstream _ps(_ln); std::string op; if (!(_ps >> op)) continue; if (op == \"put\") { int k=0, v=0; _ps >> k >> v; cache.put(k, v); } else if (op == \"get\") { int k=0; _ps >> k; if (!_first) std::cout << \" \"; _first = false; std::cout << cache.get(k); } }",
             "str_arr_to_str": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); std::cout << Solution().{fn_name}(w);",
         }
         body = bodies[kind]
-        return f"""#include <iostream>
+        return f"""#include <algorithm>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -3281,6 +3420,65 @@ def run_code_once(
     return ok, stdout, normalize_runtime_error(stderr), elapsed
 
 
+def run_python_batch(
+    code: str,
+    inputs: list[str],
+    timeout_sec: float = 4.0,
+) -> Optional[list[tuple[bool, str, str, float]]]:
+    """Run multiple Python test cases in a single sandbox call. Returns None to fall back."""
+    from services.coding.sandbox import run_sandboxed
+
+    wrapped = _runner_script_python_batch(code, inputs)
+    ok, stdout, stderr, elapsed = run_sandboxed(
+        user_code=code,
+        wrapped_code=wrapped,
+        input_data="",
+        language="python",
+        timeout_sec=timeout_sec,
+        java_pair=None,
+    )
+    if not ok and is_sandbox_unavailable(stderr):
+        return [(False, "", normalize_runtime_error(stderr), elapsed)]
+    marker = "__RM_BATCH__:"
+    if marker in (stdout or ""):
+        raw = stdout.rsplit(marker, 1)[1].strip()
+        try:
+            items = json.loads(raw)
+            if isinstance(items, list) and len(items) == len(inputs):
+                return [
+                    (
+                        bool(it.get("ok")),
+                        str(it.get("out") or ""),
+                        normalize_runtime_error(str(it.get("err") or "")),
+                        float(it.get("ms") or 0.0),
+                    )
+                    for it in items
+                ]
+        except Exception:
+            pass
+    return None
+
+
+def _run_cases_parallel(
+    code: str,
+    tests: list[dict[str, Any]],
+    language: str,
+) -> list[tuple[bool, str, str, float]]:
+    if len(tests) <= 1:
+        return [run_code_once(code, case["input"], language=language) for case in tests]
+    first_res = run_code_once(code, tests[0]["input"], language=language)
+    if (not first_res[0]) and is_sandbox_unavailable(first_res[2]):
+        return [first_res]
+
+    def _exec_one(case_item: dict[str, Any]) -> tuple[bool, str, str, float]:
+        return run_code_once(code, case_item["input"], language=language)
+
+    return [first_res] + list(_get_eval_pool().map(_exec_one, tests[1:]))
+
+
+_ORIG_RUN_CODE_ONCE = run_code_once
+
+
 def evaluate_submission(
     problem: dict[str, Any],
     code: str,
@@ -3331,18 +3529,11 @@ def evaluate_submission(
     wall_start = time.perf_counter()
     sample_count = len(problem.get("sample_tests", []))
 
-    if len(tests) > 1:
-        first_res = run_code_once(code, tests[0]["input"], language=language)
-        if (not first_res[0]) and is_sandbox_unavailable(first_res[2]):
-            outcomes = [first_res]
-        else:
-            def _exec_one(case_item: dict[str, Any]) -> tuple[bool, str, str, float]:
-                return run_code_once(code, case_item["input"], language=language)
-
-            rest = tests[1:]
-            outcomes = [first_res] + list(_get_eval_pool().map(_exec_one, rest))
+    if language == "python" and len(tests) > 1 and run_code_once is _ORIG_RUN_CODE_ONCE:
+        batched = run_python_batch(code, [c["input"] for c in tests], timeout_sec=max(4.0, 1.5 * len(tests)))
+        outcomes = batched if batched is not None else _run_cases_parallel(code, tests, language)
     else:
-        outcomes = [run_code_once(code, case["input"], language=language) for case in tests]
+        outcomes = _run_cases_parallel(code, tests, language)
 
     total_time = (time.perf_counter() - wall_start) * 1000.0
 

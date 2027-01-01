@@ -752,7 +752,7 @@ def test_top20_signature_specs_parity():
     for fn_name, _kind in coding_platform._SIGNATURE_SPECS:
         assert f'"{fn_name}"' in sandbox_js, f"Missing {fn_name} in browser-sandbox.js"
 
-    for p in coding_platform.DEFAULT_PROBLEMS[:35]:
+    for p in coding_platform.DEFAULT_PROBLEMS:
         java_st = (p.get("starter_codes") or {}).get("java", "")
         if "solve(" in java_st:
             continue

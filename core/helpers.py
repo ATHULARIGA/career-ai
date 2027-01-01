@@ -818,6 +818,7 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
         "timed_state": timed_state,
         "timed_mode": str(timed_state.get("duration_min") or "") if timed_state.get("enabled") else "",
         "user_plan": current_user_plan(request),
+        "signature_specs": list(getattr(__import__("services.coding.coding_platform", fromlist=["_SIGNATURE_SPECS"]), "_SIGNATURE_SPECS", [])),
     }
     payload.update(extra)
     return payload

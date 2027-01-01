@@ -1685,5 +1685,6 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
-<script src="/static/js/browser-sandbox.js?v=7" defer></script>
+<script nonce="{{ request.state.csp_nonce if request.state.csp_nonce is defined else '' }}">window.__LC_SIG_SPECS__ = {{ (signature_specs or []) | tojson }};</script>
+<script src="/static/js/browser-sandbox.js?v=8" defer></script>
 {% endblock %}

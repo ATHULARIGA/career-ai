@@ -1397,6 +1397,149 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> nextPermutation(vector<int>& nums) {\n        \n    }\n};\n",
         ),
     },
+    "find-all-duplicates": {
+        "constraints": ["1 <= nums.length <= 10^5", "1 <= nums[i] <= nums.length"],
+        "follow_up": "Can you solve this in `O(n)` time and `O(1)` extra space?",
+        "description": "Given an integer array `nums` where each integer appears **once** or **twice**, return an array of all the integers that appear *twice* in **ascending order**.",
+        "examples": [
+            {"input": "4 3 2 7 8 2 3 1", "output": "2 3", "display_input": "nums = [4,3,2,7,8,2,3,1]", "display_output": "[2,3]", "explanation": "`2` and `3` each appear twice."},
+            {"input": "1 1 2", "output": "1", "display_input": "nums = [1,1,2]", "display_output": "[1]", "explanation": "Only `1` appears twice."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def findDuplicates(self, nums: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number[]}\n */\nvar findDuplicates = function(nums) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int[] findDuplicates(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> findDuplicates(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "container-with-most-water": {
+        "constraints": ["2 <= height.length <= 10^5", "0 <= height[i] <= 10^4"],
+        "description": "Given an integer array `height` of length `n`, find two lines that together with the x-axis form a container holding the **most water**.\n\nReturn the *maximum amount of water* a container can store.",
+        "examples": [
+            {"input": "1 8 6 2 5 4 8 3 7", "output": "49", "display_input": "height = [1,8,6,2,5,4,8,3,7]", "display_output": "49", "explanation": "Lines at indices `1` and `8` (`min(8, 7) × 7 = 49`) hold the most water."},
+            {"input": "1 1", "output": "1", "display_input": "height = [1,1]", "display_output": "1", "explanation": "The single pair gives area `1 × 1 = 1`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxArea(self, height: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} height\n * @return {number}\n */\nvar maxArea = function(height) {\n    \n};\n",
+            "class Solution {\n    public int maxArea(int[] height) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxArea(vector<int>& height) {\n        \n    }\n};\n",
+        ),
+    },
+    "trapping-rain-water": {
+        "constraints": ["1 <= height.length <= 2 * 10^4", "0 <= height[i] <= 10^5"],
+        "description": "Given `n` non-negative integers representing an elevation map where the width of each bar is `1`, compute how much **water it can trap** after raining.",
+        "examples": [
+            {"input": "0 1 0 2 1 0 1 3 2 1 2 1", "output": "6", "display_input": "height = [0,1,0,2,1,0,1,3,2,1,2,1]", "display_output": "6", "explanation": "A total of `6` units of rainwater are trapped between the bars."},
+            {"input": "4 2 0 3 2 5", "output": "9", "display_input": "height = [4,2,0,3,2,5]", "display_output": "9", "explanation": "Water trapped above bars `1..4` sums to `9`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def trap(self, height: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} height\n * @return {number}\n */\nvar trap = function(height) {\n    \n};\n",
+            "class Solution {\n    public int trap(int[] height) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int trap(vector<int>& height) {\n        \n    }\n};\n",
+        ),
+    },
+    "best-time-buy-sell-stock": {
+        "constraints": ["1 <= prices.length <= 10^5", "0 <= prices[i] <= 10^4"],
+        "description": "You are given an array `prices` where `prices[i]` is the price of a stock on day `i`.\n\nChoose **one day** to buy and a **different future day** to sell. Return the *maximum profit* (or `0` if none is possible).",
+        "examples": [
+            {"input": "7 1 5 3 6 4", "output": "5", "display_input": "prices = [7,1,5,3,6,4]", "display_output": "5", "explanation": "Buy on day `2` (`price = 1`) and sell on day `5` (`price = 6`), profit `6 - 1 = 5`."},
+            {"input": "7 6 4 3 1", "output": "0", "display_input": "prices = [7,6,4,3,1]", "display_output": "0", "explanation": "Prices strictly decrease, so max profit is `0`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxProfit(self, prices: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} prices\n * @return {number}\n */\nvar maxProfit = function(prices) {\n    \n};\n",
+            "class Solution {\n    public int maxProfit(int[] prices) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxProfit(vector<int>& prices) {\n        \n    }\n};\n",
+        ),
+    },
+    "best-time-buy-sell-stock-ii": {
+        "constraints": ["1 <= prices.length <= 3 * 10^4", "0 <= prices[i] <= 10^4"],
+        "description": "You are given an integer array `prices` where `prices[i]` is the price on day `i`.\n\nYou may complete **multiple transactions** (holding at most one share at a time). Return the *maximum total profit*.",
+        "examples": [
+            {"input": "7 1 5 3 6 4", "output": "7", "display_input": "prices = [7,1,5,3,6,4]", "display_output": "7", "explanation": "Buy at `1`, sell at `5` (`+4`), then buy at `3`, sell at `6` (`+3`) for `7`."},
+            {"input": "1 2 3 4 5", "output": "4", "display_input": "prices = [1,2,3,4,5]", "display_output": "4", "explanation": "Buy at `1` and sell at `5` for profit `4`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxProfitMulti(self, prices: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} prices\n * @return {number}\n */\nvar maxProfitMulti = function(prices) {\n    \n};\n",
+            "class Solution {\n    public int maxProfitMulti(int[] prices) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxProfitMulti(vector<int>& prices) {\n        \n    }\n};\n",
+        ),
+    },
+    "daily-temperatures": {
+        "constraints": ["1 <= temperatures.length <= 10^5", "30 <= temperatures[i] <= 100"],
+        "description": "Given an array of integers `temperatures` representing daily temperatures, return an array `answer` such that `answer[i]` is the number of days to wait for a **warmer temperature** (or `0` if none exists).",
+        "examples": [
+            {"input": "73 74 75 71 69 72 76 73", "output": "1 1 4 2 1 1 0 0", "display_input": "temperatures = [73,74,75,71,69,72,76,73]", "display_output": "[1,1,4,2,1,1,0,0]", "explanation": "Use a monotonic decreasing stack of indices for `O(n)` time."},
+            {"input": "30 40 50 60", "output": "1 1 1 0", "display_input": "temperatures = [30,40,50,60]", "display_output": "[1,1,1,0]", "explanation": "Each day except the last warms up the very next day."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def dailyTemperatures(self, temperatures: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} temperatures\n * @return {number[]}\n */\nvar dailyTemperatures = function(temperatures) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int[] dailyTemperatures(int[] temperatures) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> dailyTemperatures(vector<int>& temperatures) {\n        \n    }\n};\n",
+        ),
+    },
+    "search-rotated-sorted-array": {
+        "constraints": ["1 <= nums.length <= 5000", "All values in nums are unique."],
+        "follow_up": "Can you achieve `O(log n)` runtime complexity?",
+        "description": "Given a **rotated sorted array** `nums` of distinct integers and an integer `target`, return the *index of `target`* if it exists, or `-1` otherwise.",
+        "examples": [
+            {"input": "4 5 6 7 0 1 2\n0", "output": "4", "display_input": "nums = [4,5,6,7,0,1,2], target = 0", "display_output": "4", "explanation": "`0` is located at index `4`."},
+            {"input": "4 5 6 7 0 1 2\n3", "output": "-1", "display_input": "nums = [4,5,6,7,0,1,2], target = 3", "display_output": "-1", "explanation": "`3` does not exist in `nums`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def searchRotated(self, nums: list[int], target: int) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number}\n */\nvar searchRotated = function(nums, target) {\n    \n};\n",
+            "class Solution {\n    public int searchRotated(int[] nums, int target) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int searchRotated(vector<int>& nums, int target) {\n        \n    }\n};\n",
+        ),
+    },
+    "find-min-rotated-sorted": {
+        "constraints": ["1 <= nums.length <= 5000", "All values in nums are unique."],
+        "follow_up": "Can you solve this in `O(log n)` time?",
+        "description": "Suppose a sorted array `nums` of unique elements is rotated between `1` and `n` times.\n\nReturn the **minimum element** in `nums`.",
+        "examples": [
+            {"input": "3 4 5 1 2", "output": "1", "display_input": "nums = [3,4,5,1,2]", "display_output": "1", "explanation": "The minimum value is `1`."},
+            {"input": "4 5 6 7 0 1 2", "output": "0", "display_input": "nums = [4,5,6,7,0,1,2]", "display_output": "0", "explanation": "The minimum value is `0`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def findMin(self, nums: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar findMin = function(nums) {\n    \n};\n",
+            "class Solution {\n    public int findMin(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int findMin(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "sliding-window-maximum": {
+        "constraints": ["1 <= k <= nums.length <= 10^5"],
+        "description": "Given an integer array `nums` and a sliding window of size `k` moving left to right, return the **max value in each window**.",
+        "examples": [
+            {"input": "1 3 -1 -3 5 3 6 7\n3", "output": "3 3 5 5 6 7", "display_input": "nums = [1,3,-1,-3,5,3,6,7], k = 3", "display_output": "[3,3,5,5,6,7]", "explanation": "Window maxima across the `6` positions are `[3,3,5,5,6,7]`."},
+            {"input": "1\n1", "output": "1", "display_input": "nums = [1], k = 1", "display_output": "[1]", "explanation": "Only one window exists containing `1`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} nums\n * @param {number} k\n * @return {number[]}\n */\nvar maxSlidingWindow = function(nums, k) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int[] maxSlidingWindow(int[] nums, int k) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> maxSlidingWindow(vector<int>& nums, int k) {\n        \n    }\n};\n",
+        ),
+    },
+    "largest-rectangle-histogram": {
+        "constraints": ["1 <= heights.length <= 10^5", "0 <= heights[i] <= 10^4"],
+        "description": "Given an array of integers `heights` representing histogram bar heights (each bar has width `1`), return the area of the **largest rectangle** in the histogram.",
+        "examples": [
+            {"input": "2 1 5 6 2 3", "output": "10", "display_input": "heights = [2,1,5,6,2,3]", "display_output": "10", "explanation": "Bars `5` and `6` form a `2 × 5 = 10` rectangle."},
+            {"input": "2 4", "output": "4", "display_input": "heights = [2,4]", "display_output": "4", "explanation": "The bar of height `4` gives area `4`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def largestRectangleArea(self, heights: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} heights\n * @return {number}\n */\nvar largestRectangleArea = function(heights) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int largestRectangleArea(int[] heights) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int largestRectangleArea(vector<int>& heights) {\n        \n    }\n};\n",
+        ),
+    },
 }
 
 for _entry in EXTRA_PROBLEMS:
