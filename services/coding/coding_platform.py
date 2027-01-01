@@ -36,21 +36,35 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 87.1,
         "tags": ["Math", "Simulation"],
-        "constraints": ["1 <= n <= 10^5"],
+        "constraints": ["`1 <= n <= 10^4`"],
         "examples": [
-            {"input": "5", "output": "1\\n2\\nFizz\\n4\\nBuzz"},
-            {"input": "3", "output": "1\\n2\\nFizz"},
+            {
+                "input": "5",
+                "output": "1\n2\nFizz\n4\nBuzz",
+                "display_input": "n = 5",
+                "display_output": '["1","2","Fizz","4","Buzz"]',
+                "explanation": "Multiples of `3` become `Fizz` and multiples of `5` become `Buzz`.",
+            },
+            {
+                "input": "3",
+                "output": "1\n2\nFizz",
+                "display_input": "n = 3",
+                "display_output": '["1","2","Fizz"]',
+                "explanation": "Only `3` is divisible by `3`, so the output is `[\"1\",\"2\",\"Fizz\"]`.",
+            },
         ],
         "description": (
-            "Given an integer n in input, print numbers 1..n. "
-            "For multiples of 3 print Fizz, for 5 print Buzz, for both print FizzBuzz. "
-            "Return lines joined by newline."
+            "Given an integer `n`, return a string array `answer` (**1-indexed**) where:\n\n"
+            "- `answer[i] == \"FizzBuzz\"` if `i` is divisible by `3` and `5`.\n"
+            "- `answer[i] == \"Fizz\"` if `i` is divisible by `3`.\n"
+            "- `answer[i] == \"Buzz\"` if `i` is divisible by `5`.\n"
+            "- `answer[i] == i` (as a string) if none of the above conditions are true."
         ),
         "starter_codes": {
-            "python": "def solve(input_data: str) -> str:\n    n = int(input_data.strip())\n    # Write your solution here\n    return \"\"\n",
-            "javascript": "function solve(inputData) {\n  const n = parseInt(inputData.trim(), 10);\n  // Write your solution here\n  return \"\";\n}\n",
-            "java": "import java.util.*;\n\npublic class Solution {\n  public static String solve(String inputData) {\n    int n = Integer.parseInt(inputData.trim());\n    // Write your solution here\n    return \"\";\n  }\n}\n",
-            "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstring solve(const string& inputData) {\n    // Write your solution here\n    return \"\";\n}\n",
+            "python": "class Solution:\n    def fizzBuzz(self, n: int) -> list[str]:\n        \n",
+            "javascript": "/**\n * @param {number} n\n * @return {string[]}\n */\nvar fizzBuzz = function(n) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public List<String> fizzBuzz(int n) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<string> fizzBuzz(int n) {\n        \n    }\n};\n",
         },
         "sample_tests": [
             {"input": "5", "expected": "1\n2\nFizz\n4\nBuzz"},
@@ -123,15 +137,32 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "tags": ["Stack", "String"],
         "constraints": ["1 <= len(s) <= 10^5", "s contains only ()[]{}"],
         "examples": [
-            {"input": "()[]{}", "output": "true"},
-            {"input": "(]", "output": "false"},
+            {
+                "input": "()[]{}",
+                "output": "true",
+                "display_input": 's = "()[]{}"',
+                "display_output": "true",
+                "explanation": "Every opening bracket is closed in the exact matching order.",
+            },
+            {
+                "input": "(]",
+                "output": "false",
+                "display_input": 's = "(]"',
+                "display_output": "false",
+                "explanation": "The `(` bracket is mismatched with `]`.",
+            },
         ],
-        "description": "Input is a single string of brackets. Return 'true' if valid and balanced, else 'false'.",
+        "description": (
+            "Given a string `s` containing just the characters `'('`, `')'`, `'{'`, `'}'`, `'['` and `']'`, "
+            "determine if the input string is *valid*.\n\n"
+            "An input string is valid if open brackets are closed by the **same type** of brackets "
+            "and in the **correct order**, and every close bracket has a corresponding open bracket."
+        ),
         "starter_codes": {
-            "python": "def solve(input_data: str) -> str:\n    s = input_data.strip()\n    # Write your solution here\n    return \"\"\n",
-            "javascript": "function solve(inputData) {\n  const s = inputData.trim();\n  // Write your solution here\n  return \"\";\n}\n",
-            "java": "import java.util.*;\n\npublic class Solution {\n  public static String solve(String inputData) {\n    String s = inputData.trim();\n    // Write your solution here\n    return \"\";\n  }\n}\n",
-            "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstring solve(const string& inputData) {\n    string s = inputData;\n    // Write your solution here\n    return \"\";\n}\n",
+            "python": "class Solution:\n    def isValid(self, s: str) -> bool:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @return {boolean}\n */\nvar isValid = function(s) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public boolean isValid(String s) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isValid(string s) {\n        \n    }\n};\n",
         },
         "sample_tests": [
             {"input": "()[]{}", "expected": "true"},
@@ -239,10 +270,28 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 71.5,
         "tags": ["Binary Search", "Array"],
-        "constraints": ["Sorted array"],
-        "examples": [{"input": "1 3 5 7 9\n7", "output": "3"}],
-        "description": "Line1 sorted nums, line2 target. Return index or -1.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= nums.length <= 10^4", "nums is sorted in ascending order."],
+        "follow_up": "Can you solve this in `O(log n)` runtime complexity?",
+        "examples": [
+            {
+                "input": "1 3 5 7 9\n7",
+                "output": "3",
+                "display_input": "nums = [1,3,5,7,9], target = 7",
+                "display_output": "3",
+                "explanation": "`7` exists in `nums` and its 0-based index is `3`.",
+            },
+        ],
+        "description": (
+            "Given an array of integers `nums` which is sorted in **ascending order**, and an integer `target`, "
+            "write a function to search `target` in `nums`.\n\n"
+            "If `target` exists, return its index. Otherwise, return `-1`."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def search(self, nums: list[int], target: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number}\n */\nvar search = function(nums, target) {\n    \n};\n",
+            "java": "class Solution {\n    public int search(int[] nums, int target) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int search(vector<int>& nums, int target) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "1 3 5 7 9\n7", "expected": "3"}],
         "hidden_tests": [{"input": "1 2 4 8\n3", "expected": "-1"}],
     },
@@ -252,10 +301,26 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 68.8,
         "tags": ["Array", "Two Pointers"],
-        "constraints": ["Input has two lines of sorted integers"],
-        "examples": [{"input": "1 3 5\n2 4 6", "output": "1 2 3 4 5 6"}],
-        "description": "Merge two sorted arrays and return sorted merged list space-separated.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["Both `list1` and `list2` are sorted in non-decreasing order."],
+        "examples": [
+            {
+                "input": "1 3 5\n2 4 6",
+                "output": "1 2 3 4 5 6",
+                "display_input": "list1 = [1,3,5], list2 = [2,4,6]",
+                "display_output": "[1,2,3,4,5,6]",
+                "explanation": "Merging both sorted arrays in order produces `[1,2,3,4,5,6]`.",
+            },
+        ],
+        "description": (
+            "You are given two integer arrays `list1` and `list2`, each sorted in **non-decreasing order**.\n\n"
+            "Merge them into a single sorted array and return the result."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def mergeTwoSorted(self, list1: list[int], list2: list[int]) -> list[int]:\n        \n",
+            "javascript": "/**\n * @param {number[]} list1\n * @param {number[]} list2\n * @return {number[]}\n */\nvar mergeTwoSorted = function(list1, list2) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public int[] mergeTwoSorted(int[] list1, int[] list2) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> mergeTwoSorted(vector<int>& list1, vector<int>& list2) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "1 3 5\n2 4 6", "expected": "1 2 3 4 5 6"}],
         "hidden_tests": [{"input": "1 2 2\n2 2 3", "expected": "1 2 2 2 2 3"}],
     },
@@ -278,10 +343,27 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 80.2,
         "tags": ["Hash Map", "String"],
-        "constraints": ["lowercase english letters"],
-        "examples": [{"input": "anagram\nnagaram", "output": "true"}],
-        "description": "Two lines s and t. Return true if anagrams else false.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= s.length, t.length <= 5 * 10^4", "s and t consist of lowercase English letters."],
+        "examples": [
+            {
+                "input": "anagram\nnagaram",
+                "output": "true",
+                "display_input": 's = "anagram", t = "nagaram"',
+                "display_output": "true",
+                "explanation": "Both strings contain the exact same character frequencies.",
+            },
+        ],
+        "description": (
+            "Given two strings `s` and `t`, return `true` if `t` is an *anagram* of `s`, "
+            "and `false` otherwise.\n\n"
+            "An anagram uses all the original letters **exactly once**."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def isAnagram(self, s: str, t: str) -> bool:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @param {string} t\n * @return {boolean}\n */\nvar isAnagram = function(s, t) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public boolean isAnagram(String s, String t) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "anagram\nnagaram", "expected": "true"}],
         "hidden_tests": [{"input": "rat\ncar", "expected": "false"}],
     },
@@ -2553,7 +2635,18 @@ def plagiarism_alerts(limit: int = 20) -> list[dict[str, Any]]:
     return alerts
 
 
+_SIGNATURE_SPECS: list[tuple[str, str]] = [
+    ("twoSum", "int_arr_int_to_int_arr"),
+    ("fizzBuzz", "int_to_str_lines"),
+    ("isValid", "str_to_bool"),
+    ("search", "int_arr_int_to_int"),
+    ("mergeTwoSorted", "two_int_arr_to_int_arr"),
+    ("isAnagram", "two_str_to_bool"),
+]
+
+
 def _runner_script_python(user_code: str) -> str:
+    specs_literal = repr(_SIGNATURE_SPECS)
     return f"""import __future__, sys
 _user_code = {user_code!r}
 _ns = {{"__name__": "__main__"}}
@@ -2562,14 +2655,42 @@ data = sys.stdin.read()
 _solve = _ns.get("solve")
 if callable(_solve):
     result = _solve(data)
-elif "Solution" in _ns and hasattr(_ns["Solution"], "twoSum"):
-    _lines = [x.strip() for x in data.strip().splitlines() if x.strip()]
-    _nums = [int(v) for v in _lines[0].split()] if _lines else []
-    _target = int(_lines[1]) if len(_lines) > 1 else 0
-    _ans = _ns["Solution"]().twoSum(_nums, _target)
-    result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
 else:
-    raise TypeError("Define solve(input_data) or Solution.twoSum(nums, target).")
+    _sol_cls = _ns.get("Solution")
+    _matched = False
+    _lines = [x.strip() for x in data.strip().splitlines() if x.strip()]
+    for _fn_name, _kind in {specs_literal}:
+        if _sol_cls is not None and hasattr(_sol_cls, _fn_name):
+            _fn = getattr(_sol_cls(), _fn_name)
+            if _kind == "int_arr_int_to_int_arr":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                _target = int(_lines[1]) if len(_lines) > 1 else 0
+                _ans = _fn(_nums, _target)
+                result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+            elif _kind == "int_to_str_lines":
+                _n = int(_lines[0]) if _lines else 0
+                _ans = _fn(_n)
+                result = "\\n".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+            elif _kind == "str_to_bool":
+                _ans = _fn(data.strip())
+                result = "true" if _ans else "false"
+            elif _kind == "int_arr_int_to_int":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                _target = int(_lines[1]) if len(_lines) > 1 else 0
+                result = str(_fn(_nums, _target))
+            elif _kind == "two_int_arr_to_int_arr":
+                _a = [int(v) for v in _lines[0].split()] if _lines else []
+                _b = [int(v) for v in _lines[1].split()] if len(_lines) > 1 else []
+                _ans = _fn(_a, _b)
+                result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+            elif _kind == "two_str_to_bool":
+                _s = _lines[0] if _lines else ""
+                _t = _lines[1] if len(_lines) > 1 else ""
+                result = "true" if _fn(_s, _t) else "false"
+            _matched = True
+            break
+    if not _matched:
+        raise TypeError("Define solve(input_data) or a matching Solution method.")
 if result is None:
     result = ""
 sys.stdout.write(str(result))
@@ -2577,22 +2698,51 @@ sys.stdout.write(str(result))
 
 
 def _runner_script_js(user_code: str) -> str:
+    import json
+
+    specs_json = json.dumps(_SIGNATURE_SPECS)
     return f"""{user_code}
 
 const fs = require("fs");
 const data = fs.readFileSync(0, "utf8");
+const _SPECS = {specs_json};
 try {{
   let out;
   if (typeof solve === "function") {{
     out = solve(data);
-  }} else if (typeof twoSum === "function") {{
-    const _lines = data.trim().split(/\\n+/).map((s) => s.trim()).filter(Boolean);
-    const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
-    const _target = _lines[1] !== undefined ? Number(_lines[1]) : 0;
-    const _ans = twoSum(_nums, _target);
-    out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
   }} else {{
-    throw new TypeError("Define solve(inputData) or twoSum(nums, target).");
+    let matched = false;
+    const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+    for (const [_name, _kind] of _SPECS) {{
+      let _fn = null;
+      try {{ _fn = eval("typeof " + _name + " === 'function' ? " + _name + " : null"); }} catch (_) {{}}
+      if (!_fn) continue;
+      if (_kind === "int_arr_int_to_int_arr") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        const _target = _lines[1] !== undefined ? Number(_lines[1]) : 0;
+        const _ans = _fn(_nums, _target);
+        out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
+      }} else if (_kind === "int_to_str_lines") {{
+        const _ans = _fn(_lines[0] ? Number(_lines[0]) : 0);
+        out = Array.isArray(_ans) ? _ans.join("\\n") : _ans;
+      }} else if (_kind === "str_to_bool") {{
+        out = _fn(String(data || "").trim()) ? "true" : "false";
+      }} else if (_kind === "int_arr_int_to_int") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        const _target = _lines[1] !== undefined ? Number(_lines[1]) : 0;
+        out = String(_fn(_nums, _target));
+      }} else if (_kind === "two_int_arr_to_int_arr") {{
+        const _a = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        const _b = _lines[1] ? _lines[1].split(/\\s+/).map(Number) : [];
+        const _ans = _fn(_a, _b);
+        out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
+      }} else if (_kind === "two_str_to_bool") {{
+        out = _fn(_lines[0] || "", _lines[1] || "") ? "true" : "false";
+      }}
+      matched = true;
+      break;
+    }}
+    if (!matched) throw new TypeError("Define solve(inputData) or a matching Solution function.");
   }}
   Promise.resolve(out)
     .then((val) => process.stdout.write(String(val ?? "")))
