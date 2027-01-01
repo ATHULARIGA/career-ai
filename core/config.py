@@ -196,9 +196,18 @@ def _lc_prose(value) -> str:
     from markupsafe import Markup, escape
 
     escaped = str(escape(str(value or "")))
-    escaped = re.sub(r"`([^`]+)`", r'<code class="lc-prose-code">\1</code>', escaped)
+    code_spans: list[str] = []
+
+    def _stash_code(match):
+        idx = len(code_spans)
+        code_spans.append(f'<code class="lc-prose-code">{match.group(1)}</code>')
+        return f"\x00LCCODE{idx}\x00"
+
+    escaped = re.sub(r"`([^`]+)`", _stash_code, escaped)
     escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
     escaped = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", escaped)
+    for idx, html in enumerate(code_spans):
+        escaped = escaped.replace(f"\x00LCCODE{idx}\x00", html)
     return Markup(escaped)
 
 

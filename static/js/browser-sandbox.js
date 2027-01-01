@@ -36,7 +36,7 @@
           const fn = new Function(
             'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource',
             'importScripts', 'indexedDB', 'caches', 'navigator',
-            String(code || '') + '\\n;if (typeof solve === "function") return solve; if (typeof twoSum === "function") return function(d){ const ls=String(d||"").trim().split(/\\n+/).map(s=>s.trim()).filter(Boolean); const nums=ls[0]?ls[0].split(/\\s+/).map(Number):[]; const target=ls[1]!==undefined?Number(ls[1]):0; const ans=twoSum(nums,target); return Array.isArray(ans)?ans.join(" "):ans; }; throw new TypeError("Define a solve(input) or twoSum(nums, target) function.");'
+            String(code || '') + '\\n;if (typeof solve === "function") return solve; if (typeof twoSum === "function") return function(d){ const ls=String(d||"").split(String.fromCharCode(10)).map(function(s){return s.trim();}).filter(Boolean); const nums=ls[0]?ls[0].split(String.fromCharCode(32)).filter(Boolean).map(Number):[]; const target=ls[1]!==undefined?Number(ls[1]):0; const ans=twoSum(nums,target); return Array.isArray(ans)?ans.join(" "):ans; }; throw new TypeError("Define a solve(input) or twoSum(nums, target) function.");'
           );
           const solveFn = fn(
             undefined, undefined, undefined, undefined,

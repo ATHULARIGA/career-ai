@@ -2554,7 +2554,8 @@ def plagiarism_alerts(limit: int = 20) -> list[dict[str, Any]]:
 
 
 def _runner_script_python(user_code: str) -> str:
-    return f"""{user_code}
+    prefix = "" if "from __future__ import annotations" in (user_code or "") else "from __future__ import annotations\n"
+    return f"""{prefix}{user_code}
 
 if __name__ == "__main__":
     import sys
