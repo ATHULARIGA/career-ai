@@ -956,6 +956,10 @@ def coding_timed_set(
     if language not in SUPPORTED_LANGUAGES:
         language = "python"
     _apply_timed_mode_selection(request, selected["id"], timed_mode)
+    _trim_session_for_cookie_budget(
+        request,
+        preserve_keys={f"code_{selected['id']}_{language}"},
+    )
     return RedirectResponse(
         f"/coding?problem={selected['id']}&language={language}",
         status_code=303,
