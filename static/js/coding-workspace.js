@@ -840,7 +840,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let nextCode = starters[nextLang] || "";
     try {
       const savedNext = localStorage.getItem(draftKey);
-      if (savedNext && savedNext.trim()) nextCode = savedNext;
+      if (savedNext !== null) nextCode = savedNext;
     } catch (e) {}
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     suppressNextSave = true;

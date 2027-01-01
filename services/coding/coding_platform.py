@@ -1035,16 +1035,18 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
         if cached is not None and (now - cached[0]) < _CUSTOM_PROBLEMS_CACHE_TTL_SEC:
             return list(cached[1])
     conn = _conn()
-    cur = conn.cursor()
-    db.execute(cur, 
-        """
-        SELECT id,title,difficulty,description,tags_json,constraints_json,examples_json,
-               sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp
-        FROM coding_problems ORDER BY created_ts DESC
-        """
-    )
-    rows = cur.fetchall()
-    conn.close()
+    try:
+        cur = conn.cursor()
+        db.execute(cur,
+            """
+            SELECT id,title,difficulty,description,tags_json,constraints_json,examples_json,
+                   sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp
+            FROM coding_problems ORDER BY created_ts DESC
+            """
+        )
+        rows = cur.fetchall()
+    finally:
+        conn.close()
     parsed: list[dict[str, Any]] = []
     for r in rows:
         parsed.append(
