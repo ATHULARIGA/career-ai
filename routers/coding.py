@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -614,8 +615,7 @@ def _make_browser_submit_ticket(request: Request, problem_id: str, language: str
     })
 
 
-import threading as _threading
-_USED_BROWSER_TICKETS_LOCK = _threading.Lock()
+_USED_BROWSER_TICKETS_LOCK = threading.Lock()
 
 
 def _verify_browser_submit_ticket(request: Request, token: str, problem_id: str, language: str) -> bool:

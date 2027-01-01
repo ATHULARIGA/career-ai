@@ -641,7 +641,15 @@ document.addEventListener("DOMContentLoaded", function () {
           openAuthModal();
           return;
         }
-        alert(data.error || "Execution failed.");
+        const errMsg = data.error || "Execution failed.";
+        const resTabBtn = document.querySelector('.lc-tab-btn[data-tab="lc-result-tab"]');
+        const resPanel = document.getElementById("lc-result-tab");
+        if (resTabBtn) resTabBtn.click();
+        if (resPanel) {
+          resPanel.innerHTML = `<div class="lc-err-box">${escHtml(errMsg)}</div>`;
+        } else {
+          alert(errMsg);
+        }
         return;
       }
       if (data.judge_job && data.judge_job.job_id) {

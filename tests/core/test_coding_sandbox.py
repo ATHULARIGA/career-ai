@@ -471,7 +471,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     from pathlib import Path
     workspace_js = Path("static/js/coding-workspace.js").read_text(encoding="utf-8")
     assert "editorCodeInput" in workspace_js
-    assert "/static/js/coding-workspace.js?v=2" in html
+    assert "/static/js/coding-workspace.js?v=3" in html
 
     # Hidden test runtime error should still show diagnostic error text (not masked).
     monkeypatch.setattr(coding_platform, "run_code_once", lambda code, inp, language="python": (False, "", "ZeroDivisionError: division by zero", 5.0))
