@@ -709,12 +709,12 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
                 "output": "ate eat tea|nat tan|bat",
                 "display_input": 'strs = ["eat","tea","tan","ate","nat","bat"]',
                 "display_output": '[["ate","eat","tea"],["nat","tan"],["bat"]]',
-                "explanation": "Words with identical letter counts are grouped together, sorted internally and by first word.",
+                "explanation": "Words with identical letter counts are grouped together, sorted internally, then groups are ordered by descending size and first word.",
             },
         ],
         "description": (
             "Given an array of strings `strs`, group the *anagrams* together.\n\n"
-            "Return the list of anagram groups (each group sorted, groups sorted by their first word)."
+            "Return the list of anagram groups (each group sorted alphabetically, groups sorted by descending size, then first word)."
         ),
         "starter_codes": {
             "python": "class Solution:\n    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:\n        \n",

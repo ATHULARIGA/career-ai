@@ -764,3 +764,54 @@ def test_top20_signature_specs_parity():
         cpp_st = (p.get("starter_codes") or {}).get("cpp", "")
         cpp_runner = coding_platform._runner_script_cpp(cpp_st)
         assert "std::string out = solve(" not in cpp_runner, f"C++ runner missing adapter for {p['id']}"
+
+
+def test_python_batch_runner_edge_cases_and_fallback(monkeypatch):
+    import json
+    import subprocess
+    import sys
+
+    def _run_local(code, inputs):
+        script = coding_platform._runner_script_python_batch(code, inputs)
+        proc = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=5)
+        assert proc.returncode == 0, proc.stderr
+        raw = proc.stdout.rsplit("__RM_BATCH__:", 1)[1].strip()
+        return json.loads(raw), proc.stdout
+
+    # 1. Partial runtime error: case 1 fails, case 2 still passes
+    items, _ = _run_local(
+        "class Solution:\n    def maxProfit(self, prices):\n        return 1 / 0 if len(prices) == 1 else max(prices) - min(prices)\n",
+        ["5", "7 1 5 3 6 4"],
+    )
+    assert items[0]["ok"] is False and "ZeroDivisionError" in items[0]["err"]
+    assert items[1]["ok"] is True and items[1]["out"] == "6"
+
+    # 2. SyntaxError propagates cleanly to all cases
+    items, _ = _run_local("class Solution:\n    def maxProfit(self, prices):\n        return (\n", ["1 2", "3 4"])
+    assert all((not it["ok"]) and "SyntaxError" in it["err"] for it in items)
+
+    # 3. User print() containing __RM_BATCH__: cannot corrupt batch framing
+    items, raw_out = _run_local(
+        "class Solution:\n    def maxProfit(self, prices):\n        print('__RM_BATCH__:[]')\n        return 42\n",
+        ["1 2", "3 4"],
+    )
+    assert raw_out.count("__RM_BATCH__:") == 1
+    assert all(it["ok"] and it["out"] == "42" for it in items)
+
+    # 4. evaluate_submission falls back to _run_cases_parallel when run_python_batch returns None
+    problem = next(p for p in coding_platform.DEFAULT_PROBLEMS if p["id"] == "best-time-buy-sell-stock")
+    monkeypatch.setattr(coding_platform, "run_python_batch", lambda *a, **kw: None)
+    called = []
+
+    def _fake_parallel(code, tests, language):
+        called.append(len(tests))
+        return [(True, c["expected"], "", 1.0) for c in tests]
+
+    monkeypatch.setattr(coding_platform, "_run_cases_parallel", _fake_parallel)
+    res = coding_platform.evaluate_submission(
+        problem,
+        "class Solution:\n    def maxProfit(self, prices): return 0\n",
+        "python",
+    )
+    assert called == [len(problem["sample_tests"])]
+    assert res["status"] == "Accepted"

@@ -737,6 +737,12 @@ def _light_contest_snapshot(problems: list) -> dict[str, Any]:
     }
 
 
+def _get_signature_specs() -> list:
+    from services.coding.coding_platform import _SIGNATURE_SPECS
+
+    return list(_SIGNATURE_SPECS)
+
+
 def coding_context_payload(request: Request, problem_id: str, **extra):
     attempts = request.session.get("coding_attempts", [])
     problems = _safe_call(get_all_problems, list(DEFAULT_PROBLEMS))
@@ -818,7 +824,7 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
         "timed_state": timed_state,
         "timed_mode": str(timed_state.get("duration_min") or "") if timed_state.get("enabled") else "",
         "user_plan": current_user_plan(request),
-        "signature_specs": list(getattr(__import__("services.coding.coding_platform", fromlist=["_SIGNATURE_SPECS"]), "_SIGNATURE_SPECS", [])),
+        "signature_specs": _get_signature_specs(),
     }
     payload.update(extra)
     return payload

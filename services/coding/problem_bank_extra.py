@@ -1400,7 +1400,7 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     "find-all-duplicates": {
         "constraints": ["1 <= nums.length <= 10^5", "1 <= nums[i] <= nums.length"],
         "follow_up": "Can you solve this in `O(n)` time and `O(1)` extra space?",
-        "description": "Given an integer array `nums` where each integer appears **once** or **twice**, return an array of all the integers that appear *twice* in **ascending order**.",
+        "description": "Given an integer array `nums` where each integer appears **once** or **twice**, return an array of all the integers that appear *twice* in **ascending order** (empty array `[]` displays as `none`).",
         "examples": [
             {"input": "4 3 2 7 8 2 3 1", "output": "2 3", "display_input": "nums = [4,3,2,7,8,2,3,1]", "display_output": "[2,3]", "explanation": "`2` and `3` each appear twice."},
             {"input": "1 1 2", "output": "1", "display_input": "nums = [1,1,2]", "display_output": "[1]", "explanation": "Only `1` appears twice."},
