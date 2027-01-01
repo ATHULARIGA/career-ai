@@ -148,7 +148,8 @@
   border-radius:999px; border:0; background:var(--inset); color:var(--muted);
   font-size:12px; font-weight:500; cursor:pointer; transition:background 0.12s ease, color 0.12s ease;
 }
-.lc-page button.lc-pill-btn:hover { background:var(--control); color:var(--ink) }
+.lc-page button.lc-pill-btn:not(:disabled):hover { background:var(--control); color:var(--ink) }
+.lc-page button.lc-pill-btn:disabled { opacity:0.48; cursor:not-allowed }
 .lc-desc-body { display:flex; flex-direction:column; gap:12px }
 .lc-desc { font-size:14px; line-height:1.68; color:var(--ink); overflow-wrap:anywhere; margin:0 }
 .lc-page a.cp-problem-link { display:inline-block; color:var(--accent); margin-top:10px; font-weight:650; font-size:13px }
