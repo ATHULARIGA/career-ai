@@ -3233,6 +3233,18 @@ int main() {{
 """
 
 
+_SHARED_EVAL_POOL = None
+
+
+def _get_eval_pool():
+    global _SHARED_EVAL_POOL
+    if _SHARED_EVAL_POOL is None:
+        from concurrent.futures import ThreadPoolExecutor
+
+        _SHARED_EVAL_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="coding-eval")
+    return _SHARED_EVAL_POOL
+
+
 def run_code_once(
     code: str,
     input_data: str,
@@ -3313,7 +3325,7 @@ def evaluate_submission(
 
     case_results = []
     passed = 0
-    total_time = 0.0
+    wall_start = time.perf_counter()
     sample_count = len(problem.get("sample_tests", []))
 
     if len(tests) > 1:
@@ -3321,19 +3333,17 @@ def evaluate_submission(
         if (not first_res[0]) and is_sandbox_unavailable(first_res[2]):
             outcomes = [first_res]
         else:
-            from concurrent.futures import ThreadPoolExecutor
-
             def _exec_one(case_item: dict[str, Any]) -> tuple[bool, str, str, float]:
                 return run_code_once(code, case_item["input"], language=language)
 
             rest = tests[1:]
-            with ThreadPoolExecutor(max_workers=min(len(rest), 4)) as pool:
-                outcomes = [first_res] + list(pool.map(_exec_one, rest))
+            outcomes = [first_res] + list(_get_eval_pool().map(_exec_one, rest))
     else:
         outcomes = [run_code_once(code, case["input"], language=language) for case in tests]
 
+    total_time = (time.perf_counter() - wall_start) * 1000.0
+
     for i, (case, (ok, out, err, elapsed)) in enumerate(zip(tests, outcomes), start=1):
-        total_time += elapsed
         expected = str(case["expected"]).strip()
         actual = str(out).strip()
         is_pass = ok and actual == expected
