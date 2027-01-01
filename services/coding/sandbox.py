@@ -17,10 +17,25 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from typing import Any
 
 import requests
+
+_ORIG_REQUESTS_POST = requests.post
+_THREAD_LOCAL = threading.local()
+
+
+def _http_post(*args: Any, **kwargs: Any) -> requests.Response:
+    """Use thread-local keep-alive Session in prod; respect monkeypatched requests.post in tests."""
+    if requests.post is not _ORIG_REQUESTS_POST:
+        return requests.post(*args, **kwargs)
+    sess = getattr(_THREAD_LOCAL, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        _THREAD_LOCAL.session = sess
+    return sess.post(*args, **kwargs)
 
 logger = logging.getLogger(__name__)
 _RETRYABLE_HTTP_STATUS = {429, 500, 502, 503, 504}
@@ -199,7 +214,7 @@ def _execute_wandbox(wrapped_code: str, input_data: str, language: str, timeout_
     if language == "cpp":
         payload["options"] = "warning,gnu++17"
     try:
-        resp = requests.post(url, json=payload, timeout=max(6.0, timeout_sec + 5.0))
+        resp = _http_post(url, json=payload, timeout=max(6.0, timeout_sec + 5.0))
         resp.raise_for_status()
         data = resp.json()
         elapsed = (time.time() - start) * 1000.0
@@ -235,7 +250,7 @@ def _execute_piston(wrapped_code: str, input_data: str, language: str, timeout_s
         "run_timeout": int(max(1000, timeout_sec * 1000)),
     }
     try:
-        resp = requests.post(url, json=payload, timeout=max(5.0, timeout_sec + 4.0))
+        resp = _http_post(url, json=payload, timeout=max(5.0, timeout_sec + 4.0))
         resp.raise_for_status()
         data = resp.json()
         run_obj = data.get("run") or {}
@@ -280,18 +295,18 @@ def _execute_judge0(wrapped_code: str, input_data: str, language: str, timeout_s
         "cpu_time_limit": max(1.0, timeout_sec),
     }
     try:
-        max_retries = max(0, min(3, int(os.getenv("CODING_JUDGE0_RETRIES", "2") or 2)))
+        max_retries = max(0, min(3, int(os.getenv("CODING_JUDGE0_RETRIES", "1") or 1)))
     except ValueError:
-        max_retries = 2
+        max_retries = 1
 
     last_exc: Exception | None = None
     for attempt in range(max_retries + 1):
         try:
-            resp = requests.post(
+            resp = _http_post(
                 f"{base_url}/submissions?base64_encoded=false&wait=true",
                 json=payload,
                 headers=headers,
-                timeout=max(6.0, timeout_sec + 5.0),
+                timeout=max(5.0, timeout_sec + 4.0),
             )
             resp.raise_for_status()
             data = resp.json()
@@ -307,7 +322,7 @@ def _execute_judge0(wrapped_code: str, input_data: str, language: str, timeout_s
             if attempt < max_retries and _is_retryable_exc(exc):
                 logger.warning("judge0 attempt %d failed (%s); retrying", attempt + 1, exc)
                 if not os.getenv("PYTEST_CURRENT_TEST"):
-                    time.sleep(0.35 * (attempt + 1))
+                    time.sleep(0.2 * (attempt + 1))
                 continue
             break
 

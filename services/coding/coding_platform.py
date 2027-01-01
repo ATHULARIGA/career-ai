@@ -3316,8 +3316,23 @@ def evaluate_submission(
     total_time = 0.0
     sample_count = len(problem.get("sample_tests", []))
 
-    for i, case in enumerate(tests, start=1):
-        ok, out, err, elapsed = run_code_once(code, case["input"], language=language)
+    if len(tests) > 1:
+        first_res = run_code_once(code, tests[0]["input"], language=language)
+        if (not first_res[0]) and is_sandbox_unavailable(first_res[2]):
+            outcomes = [first_res]
+        else:
+            from concurrent.futures import ThreadPoolExecutor
+
+            def _exec_one(case_item: dict[str, Any]) -> tuple[bool, str, str, float]:
+                return run_code_once(code, case_item["input"], language=language)
+
+            rest = tests[1:]
+            with ThreadPoolExecutor(max_workers=min(len(rest), 4)) as pool:
+                outcomes = [first_res] + list(pool.map(_exec_one, rest))
+    else:
+        outcomes = [run_code_once(code, case["input"], language=language) for case in tests]
+
+    for i, (case, (ok, out, err, elapsed)) in enumerate(zip(tests, outcomes), start=1):
         total_time += elapsed
         expected = str(case["expected"]).strip()
         actual = str(out).strip()
