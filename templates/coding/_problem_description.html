@@ -1,0 +1,14 @@
+{% for paragraph in (problem.description or '').split('\n\n') %}
+  {% set lines = paragraph.strip().splitlines() %}
+  {% set group = namespace(bullets=lines | length > 0) %}
+  {% for line in lines %}
+    {% if not line.strip().startswith('- ') %}{% set group.bullets = false %}{% endif %}
+  {% endfor %}
+  {% if group.bullets %}
+    <ul class="lc-desc-list">
+      {% for line in lines %}<li>{{ line.strip()[2:] | lc_prose }}</li>{% endfor %}
+    </ul>
+  {% elif paragraph.strip() %}
+    <p class="lc-desc">{{ paragraph.strip() | lc_prose }}</p>
+  {% endif %}
+{% endfor %}

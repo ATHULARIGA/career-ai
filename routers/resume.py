@@ -1054,6 +1054,11 @@ def fresher_summary_guide(request: Request):
     return templates.TemplateResponse(request=request, name="fresher_summary.html", context={"request": request})
 
 
+@router.api_route("/resume/sql-project", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def sql_project_guide(request: Request):
+    return templates.TemplateResponse(request=request, name="sql_project.html", context={"request": request})
+
+
 @router.api_route("/resume/for-freshers", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def fresher_resume_guide(request: Request):
     return templates.TemplateResponse(request=request, name="resume_freshers.html", context={"request": request})

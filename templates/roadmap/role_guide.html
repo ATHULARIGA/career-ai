@@ -53,6 +53,13 @@
   <section class="rm-overview">
     <h2>Which skills belong on your resume?</h2>
     <p>{{ guide.skills }}</p>
+    {% if track.slug == 'data-analyst' %}
+    <p>Need a dataset? Download the <a href="/resume/sql-project" class="rm-link">bookstore SQL project</a> and check whether two payment attempts count as one order.</p>
+    {% elif track.slug == 'python-developer' %}
+    <p>For a first application, use the <a href="/resume/for-freshers#template" class="rm-link">editable resume template</a>. Put the endpoint and the test that proves it works under the same project heading.</p>
+    {% elif track.slug == 'devops-engineer' %}
+    <p>Follow the <a href="/roadmap/devops-engineer" class="rm-link">24-week DevOps study plan</a> and keep a log of the image versions you deployed and restored.</p>
+    {% endif %}
   </section>
   {% else %}
   <section class="rm-overview">

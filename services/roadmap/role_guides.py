@@ -12,8 +12,8 @@ ROLE_GUIDES = {
             "I expect two orders. I would reject the changed quantity for A and keep the original order intact. B has a separate key space. I would verify the quantities and owners in the database because a count of two alone could hide an overwrite.",
         ),
         "role": "Python Developer",
-        "resume_title": "Python Developer Resume Examples – FastAPI Project",
-        "resume": "Compare two before-and-after resume bullets and a sample FastAPI project entry. Show how you tested checkout retries with pytest and prevented duplicate orders.",
+        "resume_title": "Python Developer Resume Examples for Freshers",
+        "resume": "See two Python resume bullet rewrites, a sample FastAPI project and a free Word template. Explain how you used pytest to catch duplicate orders.",
         "focus": "For a first Python role, include one project, the libraries you used and a test someone can repeat. For example, show how a FastAPI checkout handles a retry without creating a second order.",
         "examples": [
             (

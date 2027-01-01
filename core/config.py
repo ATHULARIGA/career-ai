@@ -22,6 +22,13 @@ def _env_bool(key: str, default: str = "false") -> bool:
     return (os.getenv(key) or default).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _public_base_url() -> str:
+    return (os.getenv("PUBLIC_BASE_URL") or "").strip().rstrip("/") or "https://resumate.quest"
+
+
+PUBLIC_BASE_URL = _public_base_url()
+
+
 @dataclass(frozen=True)
 class Settings:
     """Centralized, typed environment configuration for ResuMate."""
@@ -59,8 +66,13 @@ class Settings:
         app_env = (os.getenv("APP_ENV") or ("production" if os.getenv("VERCEL") else "development")).strip().lower()
         is_prod = app_env == "production" or bool(os.getenv("VERCEL"))
         default_host_list = ["localhost", "127.0.0.1", "testserver", "*.vercel.app", "*.onrender.com", "*.replit.app"]
-        for env_key in ("PUBLIC_BASE_URL", "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
-            raw_val = (os.getenv(env_key) or "").strip()
+        for host_url in (
+            _public_base_url(),
+            os.getenv("VERCEL_URL"),
+            os.getenv("VERCEL_BRANCH_URL"),
+            os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
+        ):
+            raw_val = (host_url or "").strip()
             if not raw_val:
                 continue
             parsed_host = (urlparse(raw_val if "://" in raw_val else f"https://{raw_val}").netloc or "").split(":")[0].lower()
@@ -157,7 +169,6 @@ template_dirs = [
     os.path.join(BASE_DIR, "templates", "pages"),
 ]
 templates = Jinja2Templates(directory=template_dirs)
-PUBLIC_BASE_URL = (os.getenv("PUBLIC_BASE_URL") or "https://career-ai-psi-dun.vercel.app").rstrip("/")
 templates.env.globals["PUBLIC_BASE_URL"] = PUBLIC_BASE_URL
 templates.env.globals["google_site_verification"] = os.getenv("GOOGLE_SITE_VERIFICATION", "")
 templates.env.globals["google_analytics_id"] = (os.getenv("GOOGLE_ANALYTICS_ID") or "").strip()

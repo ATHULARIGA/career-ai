@@ -1,0 +1,86 @@
+{% extends "first_job_guide.html" %}
+{% set heading = "A SQL project for your data analyst resume" %}
+{% set crumb = "SQL project" %}
+{% set search_title = "SQL Project for a Data Analyst Resume – Free CSV" %}
+{% set summary = "Why do 120 payment attempts add up to 114 orders? Download a practice CSV, run three SQLite queries and turn your findings into a resume bullet." %}
+{% set tool_name = "Resume review" %}
+{% set tool_path = "/resume" %}
+{% set intro = "A campus bookstore counted 120 sales. Its order report shows 114. Find the six extra rows, explain the difference to the store manager and check the result in Excel." %}
+{% set next_step = "Does the project match your target role?" %}
+{% set instructions = "Compare your resume with a job posting. If the role asks for data validation, point to a specific check you ran and be ready to explain when it could fail." %}
+{% set action = "Check my resume" %}
+{% set related_path = "/interview/for-freshers" %}
+{% set related_title = "Practice the interview questions" %}
+{% set csv_path = "/static/bookstore.csv" %}
+{% block extra_schema %}
+{{ super() }}
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "@id": (self.canonical() | trim) ~ "#dataset",
+  "name": "Campus bookstore payment attempts",
+  "description": "A synthetic dataset of 120 payment attempts for 114 bookstore orders over four weeks. Each row records the attempt ID, order ID, week, local time, category and payment status.",
+  "creator": guide_author,
+  "url": (self.canonical() | trim) ~ "#dataset",
+  "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": PUBLIC_BASE_URL ~ csv_path}
+} | tojson }}
+</script>
+{% endblock %}
+{% block lesson %}
+<section class="rm-overview" id="dataset">
+  <h2>Download the bookstore dataset</h2>
+  <p><a href="{{ csv_path }}" download>Download the free CSV with 120 payment attempts</a>. The records are fictional. Each row represents an attempt. An order can appear more than once, and each order belongs to one category.</p>
+  <p>Import the file into an empty SQLite database as <code>payments</code>. Use the first row as column names. If you use the SQLite command line, open it in the download folder and run these two commands on separate lines.</p>
+  <pre class="rm-query" tabindex="0" role="region" aria-label="Import the practice CSV"><code>.mode csv
+.import bookstore.csv payments</code></pre>
+</section>
+<section class="rm-overview">
+  <h2>1. Count attempts, orders and paid orders</h2>
+  <p>What would happen to the sales total if a student tried a second time after a failed payment?</p>
+  <pre class="rm-query" tabindex="0" role="region" aria-label="Compare attempts with orders"><code>SELECT
+  COUNT(*) AS attempts,
+  COUNT(DISTINCT order_id)
+    AS orders,
+  COUNT(DISTINCT CASE
+    WHEN status = 'paid'
+    THEN order_id END)
+    AS paid_orders
+FROM payments;</code></pre>
+  <p>You should get 120 attempts, 114 distinct orders and 114 paid orders. The last two counts match here because every order eventually succeeded. A failed order with no retry would break that tie.</p>
+</section>
+<section class="rm-overview">
+  <h2>2. Find the six orders with retries</h2>
+  <pre class="rm-query" tabindex="0" role="region" aria-label="Find repeated order IDs"><code>SELECT
+  order_id,
+  COUNT(*) AS attempts,
+  SUM(CASE WHEN status = 'paid'
+      THEN 1 ELSE 0 END)
+    AS successes
+FROM payments
+GROUP BY order_id
+HAVING COUNT(*) &gt; 1
+ORDER BY order_id;</code></pre>
+  <p>Each of the six rows should show two attempts and one success. Check order 1031 in the CSV. The first payment failed at 15:39 on September 18. The second succeeded nine minutes later. Deleting the second row as a duplicate would erase the sale.</p>
+</section>
+<section class="rm-overview">
+  <h2>3. Check the weekly report in Excel</h2>
+  <pre class="rm-query" tabindex="0" role="region" aria-label="Calculate weekly paid orders"><code>SELECT week_start,
+  COUNT(DISTINCT order_id)
+    AS paid_orders
+FROM payments
+WHERE status = 'paid'
+GROUP BY week_start
+ORDER BY week_start;</code></pre>
+  <p>In Excel, make a pivot table from all 120 rows. Set the <code>status</code> filter in the pivot table to <code>paid</code>. Put <code>week_start</code> in the pivot table rows, <code>category</code> in columns and the count of <code>order_id</code> in values. Check the weekly totals of 26, 31, 28 and 29. The column totals should be 31 for fiction, 32 for stationery and 51 for textbooks.</p>
+  <p><strong>Try a harder case.</strong> In a copy of the file, change the failed attempt for 1031 to paid. Refresh the pivot table. It now counts 115 paid rows, while SQL still finds 114 distinct paid orders. The second query flags two successes. Investigate those payments before reporting revenue.</p>
+</section>
+<section class="rm-overview" id="resume-bullet">
+  <h2>How to describe the project on your resume</h2>
+  <div class="rm-phase-card">
+    <h3>Bookstore order reconciliation</h3>
+    <p>Reconciled 120 payment attempts with 114 paid orders in a simulated bookstore dataset using SQL. Traced six retries and verified weekly totals in an Excel pivot table.</p>
+  </div>
+  <p>Use that wording only if you completed both checks. Save your queries, the four weekly totals and a note about the duplicate payment test. Compare your write-up with the <a href="/resume/for-freshers">sample fresher resume</a> or try another <a href="/roadmap/data-analyst#portfolio-project">data analyst portfolio project</a>.</p>
+</section>
+{% endblock %}

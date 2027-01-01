@@ -634,7 +634,7 @@ body { overflow-x: clip }
 @media (max-width: 600px) {
   .rm-guide > section { margin-top: 30px }
   .rm-guide .rm-stats-grid { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
-  .rm-guide .rm-stats-grid div:nth-child(2) { grid-column: 1/-1; grid-row: 2 }
+  .rm-guide .rm-stats-grid div:first-child { grid-column: 1/-1 }
   .rm-guide .rm-stats-grid div:last-child { grid-column: 1/-1 }
   .rm-guide .rm-canvas-bar { justify-content: space-between }
   .rm-related { width: 100% }

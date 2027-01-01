@@ -172,18 +172,7 @@
             </div>
 
             <div class="lc-desc-body">
-              {% for para in (problem.description or '').split('\n\n') %}
-              {% set p_lines = para.strip().splitlines() %}
-              {% set ns_b = namespace(all_bullets=(p_lines | length > 0)) %}
-              {% for ln in p_lines %}{% if not ln.strip().startswith('- ') %}{% set ns_b.all_bullets = false %}{% endif %}{% endfor %}
-              {% if ns_b.all_bullets %}
-              <ul class="lc-desc-list">
-                {% for ln in p_lines %}<li>{{ ln.strip()[2:] | lc_prose }}</li>{% endfor %}
-              </ul>
-              {% elif para.strip() %}
-              <p class="lc-desc">{{ para.strip() | lc_prose }}</p>
-              {% endif %}
-              {% endfor %}
+              {% include "_problem_description.html" %}
             </div>
 
             {% set display_examples = (problem.examples if problem.examples else problem.sample_tests) %}

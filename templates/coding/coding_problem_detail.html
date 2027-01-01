@@ -48,7 +48,7 @@
     </header>
     <section class="practice-panel" aria-labelledby="problem-statement">
       <h2 id="problem-statement">Problem statement</h2>
-      <p>{{ problem.description }}</p>
+      {% include "_problem_description.html" %}
       {% if problem.examples %}
       {% for example in problem.examples %}
       <h3>Example {{ loop.index }}</h3>
@@ -56,14 +56,14 @@
         <div>Input<pre>{{ example.input | replace('\\n', '\n') }}</pre></div>
         <div>Expected output<pre>{{ example.output | replace('\\n', '\n') }}</pre></div>
       </div>
-      {% if example.explanation %}<p>{{ example.explanation }}</p>{% endif %}
+      {% if example.explanation %}<p>{{ example.explanation | lc_prose }}</p>{% endif %}
       {% endfor %}
       {% endif %}
       {% set constraints = problem.constraints | reject('equalto', 'Standard competitive constraints apply') | list %}
       {% if constraints %}
       <h2>Constraints</h2>
       <ul>
-        {% for constraint in constraints %}<li><code>{{ constraint }}</code></li>{% endfor %}
+        {% for constraint in constraints %}<li>{% if "`" in constraint %}{{ constraint | lc_prose }}{% else %}<code>{{ constraint }}</code>{% endif %}</li>{% endfor %}
       </ul>
       {% endif %}
     </section>

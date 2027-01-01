@@ -48,11 +48,11 @@
 }
 </script>
 
-<link rel="stylesheet" href="/static/roadmaps.css?v=4">
+<link rel="stylesheet" href="/static/roadmaps.css?v=5">
 {% endblock %}
 
 {% block content %}
-{% from "_roadmap_ui.html" import icon, legend, view_switch, map_controls %}
+{% from "_roadmap_ui.html" import icon, path_skills, legend, view_switch, map_controls %}
 <article class="roadmaps rm-guide">
   <nav class="rm-breadcrumb" aria-label="Breadcrumb">
     <a href="/">Home</a> {{ icon('next', 14) }}
@@ -68,8 +68,7 @@
   </header>
   <dl class="rm-stats-grid">
     <div><dt>Learning time</dt><dd>{{ track.est_time | lower }}</dd></div>
-    <div><dt>Average salary</dt><dd>{{ track.avg_salary }}</dd></div>
-    <div><dt>Hiring demand</dt><dd>{{ track.demand_level }}</dd></div>
+    {{ path_skills(track) }}
     {% if track.project %}
     <div><dt>Portfolio project</dt><dd><a class="rm-link" href="#portfolio-project">{{ track.project.title }} ↓</a></dd></div>
     {% endif %}
@@ -89,6 +88,9 @@
   <section class="rm-overview">
     <h2>What employers look for</h2>
     <p>{{ track.overview }}</p>
+    {% if track.reference %}
+    <p>Further reading · <a class="rm-link" href="{{ track.reference[1] }}">{{ track.reference[0] }}</a></p>
+    {% endif %}
   </section>
 
   <section class="rm-phases">

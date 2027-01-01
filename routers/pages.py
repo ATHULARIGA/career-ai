@@ -140,6 +140,7 @@ def sitemap_xml():
         ("/resume", "weekly", "0.9"),
         ("/resume/demo", "weekly", "0.9"),
         ("/resume/for-freshers", "monthly", "0.8"),
+        ("/resume/sql-project", "monthly", "0.8"),
         ("/interview/for-freshers", "monthly", "0.8"),
         ("/resume/ats-resume-format", "monthly", "0.8"),
         ("/resume/tailor-resume-to-job-description", "monthly", "0.8"),
@@ -371,7 +372,8 @@ def llms_full_txt():
 - [Pricing]({base}/pricing): Free and premium plans.
 
 ## First job guides
-- [ATS resume for freshers]({base}/resume/for-freshers) — Compare project bullets with a job description.
+- [ATS resume for freshers]({base}/resume/for-freshers) — Download a one-page Word template and compare project bullets with a job description.
+- [SQL project for a data analyst resume]({base}/resume/sql-project) — Reconcile a synthetic bookstore CSV with three SQLite queries and an Excel pivot table.
 - [Mock interview for freshers]({base}/interview/for-freshers) — Practice five questions with sample answers and follow-ups.
 
 ## Application and interview guides

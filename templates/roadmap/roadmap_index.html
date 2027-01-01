@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-{% from "_roadmap_ui.html" import icon %}
+{% from "_roadmap_ui.html" import icon, path_skills %}
 {% set is_signed_in = request.session.get('user_email') or request.session.get('user_id') or request.session.get('admin') %}
 <section class="roadmaps rm-library">
   <header class="rm-heading">
@@ -63,8 +63,7 @@
         {% for tool in ns.tools[:4] %}<span>{{ tool }}</span>{% endfor %}
       </div>
       <dl class="rm-stats-grid">
-        <div><dt>Average salary</dt><dd>{{ track.avg_salary }}</dd></div>
-        <div><dt>Hiring demand</dt><dd>{{ track.demand_level }}</dd></div>
+        {{ path_skills(track) }}
       </dl>
       {% if track.project %}
       <a class="rm-project-link" href="/roadmap/{{ track.slug }}#portfolio-project">

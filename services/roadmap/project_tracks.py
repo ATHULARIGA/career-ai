@@ -29,8 +29,6 @@ def _track(slug, role, area, duration, tagline, overview, project, lessons, ques
         "tagline": tagline,
         "overview": overview,
         "est_time": duration,
-        "avg_salary": "Varies by location",
-        "demand_level": "Varies by market",
         "phases": phases,
         "faqs": [{"q": q, "a": a} for q, a in questions],
         "mindmap_root": {"name": role, "children": branches},
