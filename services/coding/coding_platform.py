@@ -3234,14 +3234,17 @@ int main() {{
 
 
 _SHARED_EVAL_POOL = None
+_SHARED_EVAL_POOL_LOCK = __import__("threading").Lock()
 
 
 def _get_eval_pool():
     global _SHARED_EVAL_POOL
     if _SHARED_EVAL_POOL is None:
-        from concurrent.futures import ThreadPoolExecutor
+        with _SHARED_EVAL_POOL_LOCK:
+            if _SHARED_EVAL_POOL is None:
+                from concurrent.futures import ThreadPoolExecutor
 
-        _SHARED_EVAL_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="coding-eval")
+                _SHARED_EVAL_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="coding-eval")
     return _SHARED_EVAL_POOL
 
 
