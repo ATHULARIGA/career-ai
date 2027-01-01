@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/coding-practice.css?v=1">
-<link rel="stylesheet" href="/static/coding-workspace.css?v=18">
+<link rel="stylesheet" href="/static/coding-workspace.css?v=19">
 {% endblock %}
 
 {% block content %}
@@ -173,28 +173,28 @@
 
             <div class="lc-desc-body">
               {% for para in (problem.description or '').split('\n\n') %}
-              {% if para.strip() %}<p class="lc-desc">{{ para.strip() }}</p>{% endif %}
+              {% if para.strip() %}<p class="lc-desc">{{ para.strip() | lc_prose }}</p>{% endif %}
               {% endfor %}
             </div>
 
-            {% if problem.sample_tests %}
-            {% for t in problem.sample_tests %}
-            {% set ex_meta = (problem.examples[loop.index0] if (problem.examples and loop.index0 < problem.examples|length) else None) %}
+            {% set display_examples = (problem.examples if problem.examples else problem.sample_tests) %}
+            {% if display_examples %}
+            {% for ex in display_examples %}
             <section class="lc-ex-block">
               <h2>Example {{ loop.index }}:</h2>
               <div class="lc-ex-stack">
                 <div class="lc-ex-row">
                   <span class="lc-ex-label">Input:</span>
-                  <pre class="lc-inline-chip">{{ t.input }}</pre>
+                  <pre class="lc-inline-chip">{{ ex.display_input if ex.display_input else ex.input }}</pre>
                 </div>
                 <div class="lc-ex-row">
                   <span class="lc-ex-label">Output:</span>
-                  <pre class="lc-inline-chip">{{ t.expected }}</pre>
+                  <pre class="lc-inline-chip">{{ ex.display_output if ex.display_output else (ex.output if ex.output is defined else ex.expected) }}</pre>
                 </div>
-                {% if ex_meta and ex_meta.explanation %}
+                {% if ex.explanation %}
                 <div class="lc-ex-row lc-ex-row-col">
                   <span class="lc-ex-label">Explanation:</span>
-                  <p class="lc-ex-expl">{{ ex_meta.explanation }}</p>
+                  <p class="lc-ex-expl">{{ ex.explanation | lc_prose }}</p>
                 </div>
                 {% endif %}
               </div>
@@ -218,7 +218,7 @@
             {% endif %}
 
             {% if problem.follow_up %}
-            <p class="lc-followup"><strong>Follow-up:</strong> {{ problem.follow_up | replace('O(n^2)', 'O(n²)') }}</p>
+            <p class="lc-followup"><strong>Follow-up:</strong> {{ problem.follow_up | replace('O(n^2)', 'O(n²)') | lc_prose }}</p>
             {% endif %}
 
             <hr class="lc-desc-hr">
@@ -1675,5 +1675,5 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
-<script src="/static/js/browser-sandbox.js?v=2" defer></script>
+<script src="/static/js/browser-sandbox.js?v=3" defer></script>
 {% endblock %}

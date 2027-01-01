@@ -72,31 +72,40 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
             "-10^9 <= target <= 10^9",
             "Only one valid answer exists.",
         ],
-        "follow_up": "Can you come up with an algorithm that is less than O(n^2) time complexity?",
         "examples": [
             {
                 "input": "2 7 11 15\n9",
                 "output": "0 1",
-                "explanation": "Because nums[0] + nums[1] == 2 + 7 == 9, return the indices 0 1.",
+                "display_input": "nums = [2,7,11,15], target = 9",
+                "display_output": "[0,1]",
+                "explanation": "The sum of `nums[0]` and `nums[1]` is `2 + 7 = 9`, which equals the target. Therefore, the indices `[0, 1]` are returned.",
             },
             {
                 "input": "3 2 4\n6",
                 "output": "1 2",
-                "explanation": "Because nums[1] + nums[2] == 2 + 4 == 6, return the indices 1 2.",
+                "display_input": "nums = [3,2,4], target = 6",
+                "display_output": "[1,2]",
+                "explanation": "The sum of `nums[1]` and `nums[2]` is `2 + 4 = 6`, which equals the target. Therefore, the indices `[1, 2]` are returned.",
+            },
+            {
+                "input": "3 3\n6",
+                "output": "0 1",
+                "display_input": "nums = [3,3], target = 6",
+                "display_output": "[0,1]",
+                "explanation": "The sum of `nums[0]` and `nums[1]` is `3 + 3 = 6`, which equals the target. Therefore, the indices `[0, 1]` are returned.",
             },
         ],
+        "follow_up": "Can you come up with an algorithm that is less than `O(n²)` time complexity?",
         "description": (
-            "Given an array of integers nums and an integer target, return the 0-based indices of the two numbers "
-            "such that they add up to target.\n\n"
-            "You may assume that each input has exactly one valid answer, and you may not use the same element twice.\n\n"
-            "Input format: the first line contains space-separated integers for nums, and the second line contains target. "
-            "Return the pair as 'i j'."
+            "You are given an array of integers `nums` and an integer `target`, return *indices of the two numbers such that they add up to `target`*.\n\n"
+            "You may assume that each input would have **exactly one solution**, and you may not use the *same* element twice.\n\n"
+            "You can return the answer in any order."
         ),
         "starter_codes": {
-            "python": "def solve(input_data: str) -> str:\n    lines = [x.strip() for x in input_data.strip().splitlines() if x.strip()]\n    nums = list(map(int, lines[0].split()))\n    target = int(lines[1])\n    # Write your solution here\n    return \"\"\n",
-            "javascript": "function solve(inputData) {\n  const lines = inputData.trim().split(/\\n+/).map(s => s.trim()).filter(Boolean);\n  const nums = lines[0].split(/\\s+/).map(Number);\n  const target = Number(lines[1]);\n  // Write your solution here\n  return \"\";\n}\n",
-            "java": "import java.util.*;\n\npublic class Solution {\n  public static String solve(String inputData) {\n    String[] lines = inputData.trim().split(\"\\\\n+\");\n    String[] parts = lines[0].trim().split(\"\\\\s+\");\n    int[] nums = new int[parts.length];\n    for (int i = 0; i < parts.length; i++) nums[i] = Integer.parseInt(parts[i]);\n    int target = Integer.parseInt(lines[1].trim());\n    // Write your solution here\n    return \"\";\n  }\n}\n",
-            "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nstring solve(const string& inputData) {\n    // Write your solution here\n    return \"\";\n}\n",
+            "python": "class Solution:\n    def twoSum(self, nums: list[int], target: int) -> list[int]:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nvar twoSum = function(nums, target) {\n    \n};\n",
+            "java": "import java.util.*;\n\nclass Solution {\n    public int[] twoSum(int[] nums, int target) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        \n    }\n};\n",
         },
         "sample_tests": [
             {"input": "2 7 11 15\n9", "expected": "0 1"},
@@ -2550,7 +2559,17 @@ def _runner_script_python(user_code: str) -> str:
 if __name__ == "__main__":
     import sys
     data = sys.stdin.read()
-    result = solve(data)
+    _solve = globals().get("solve")
+    if callable(_solve):
+        result = _solve(data)
+    elif "Solution" in globals() and hasattr(globals()["Solution"], "twoSum"):
+        _lines = [x.strip() for x in data.strip().splitlines() if x.strip()]
+        _nums = [int(v) for v in _lines[0].split()] if _lines else []
+        _target = int(_lines[1]) if len(_lines) > 1 else 0
+        _ans = globals()["Solution"]().twoSum(_nums, _target)
+        result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+    else:
+        raise TypeError("Define solve(input_data) or Solution.twoSum(nums, target).")
     if result is None:
         result = ""
     sys.stdout.write(str(result))
@@ -2563,7 +2582,18 @@ def _runner_script_js(user_code: str) -> str:
 const fs = require("fs");
 const data = fs.readFileSync(0, "utf8");
 try {{
-  const out = solve(data);
+  let out;
+  if (typeof solve === "function") {{
+    out = solve(data);
+  }} else if (typeof twoSum === "function") {{
+    const _lines = data.trim().split(/\\n+/).map((s) => s.trim()).filter(Boolean);
+    const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+    const _target = _lines[1] !== undefined ? Number(_lines[1]) : 0;
+    const _ans = twoSum(_nums, _target);
+    out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
+  }} else {{
+    throw new TypeError("Define solve(inputData) or twoSum(nums, target).");
+  }}
   Promise.resolve(out)
     .then((val) => process.stdout.write(String(val ?? "")))
     .catch((err) => {{
@@ -2578,6 +2608,27 @@ try {{
 
 
 def _runner_script_java(user_code: str) -> tuple[str, str]:
+    if "twoSum(" in user_code and "solve(" not in user_code:
+        runner = """
+import java.io.*;
+
+public class Main {
+  public static void main(String[] args) throws Exception {
+    BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+    String line0 = br.readLine();
+    String line1 = br.readLine();
+    String[] parts = (line0 == null ? "" : line0.trim()).split("\\\\s+");
+    int[] nums = new int[parts.length];
+    for (int i = 0; i < parts.length; i++) nums[i] = Integer.parseInt(parts[i]);
+    int target = Integer.parseInt((line1 == null ? "0" : line1.trim()));
+    int[] ans = new Solution().twoSum(nums, target);
+    if (ans != null && ans.length >= 2) {
+      System.out.print(ans[0] + " " + ans[1]);
+    }
+  }
+}
+"""
+        return user_code, runner
     runner = """
 import java.io.*;
 
@@ -2601,6 +2652,32 @@ public class Main {
 
 
 def _runner_script_cpp(user_code: str) -> str:
+    if "twoSum(" in user_code and "solve(" not in user_code:
+        return f"""#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+{user_code}
+
+int main() {{
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    std::string line0, line1;
+    std::getline(std::cin, line0);
+    std::getline(std::cin, line1);
+    std::istringstream iss(line0);
+    std::vector<int> nums;
+    int x = 0;
+    while (iss >> x) nums.push_back(x);
+    int target = line1.empty() ? 0 : std::stoi(line1);
+    std::vector<int> ans = Solution().twoSum(nums, target);
+    for (size_t i = 0; i < ans.size(); ++i) {{
+        if (i) std::cout << " ";
+        std::cout << ans[i];
+    }}
+    return 0;
+}}
+"""
     return f"""{user_code}
 
 int main() {{

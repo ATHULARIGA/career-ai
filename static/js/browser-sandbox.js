@@ -36,7 +36,7 @@
           const fn = new Function(
             'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource',
             'importScripts', 'indexedDB', 'caches', 'navigator',
-            String(code || '') + '\\n;if (typeof solve !== "function") { throw new TypeError("Define a solve(input) function."); } return solve;'
+            String(code || '') + '\\n;if (typeof solve === "function") return solve; if (typeof twoSum === "function") return function(d){ const ls=String(d||"").trim().split(/\\n+/).map(s=>s.trim()).filter(Boolean); const nums=ls[0]?ls[0].split(/\\s+/).map(Number):[]; const target=ls[1]!==undefined?Number(ls[1]):0; const ans=twoSum(nums,target); return Array.isArray(ans)?ans.join(" "):ans; }; throw new TypeError("Define a solve(input) or twoSum(nums, target) function.");'
           );
           const solveFn = fn(
             undefined, undefined, undefined, undefined,
@@ -150,9 +150,16 @@ try:
     _ns = {"__name__": "__main__"}
     exec(compile(__rm_code__, "<solution>", "exec"), _ns)
     _solve = _ns.get("solve")
-    if not callable(_solve):
-        raise TypeError("Define a solve(input_data) function.")
-    _val = _solve(__rm_input__)
+    if callable(_solve):
+        _val = _solve(__rm_input__)
+    elif "Solution" in _ns and hasattr(_ns["Solution"], "twoSum"):
+        _ls = [x.strip() for x in __rm_input__.strip().splitlines() if x.strip()]
+        _nums = [int(v) for v in _ls[0].split()] if _ls else []
+        _target = int(_ls[1]) if len(_ls) > 1 else 0
+        _ans = _ns["Solution"]().twoSum(_nums, _target)
+        _val = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+    else:
+        raise TypeError("Define solve(input_data) or Solution.twoSum(nums, target).")
     _res["ok"] = True
     _res["output"] = "" if _val is None else str(_val)
 except SyntaxError as _exc:

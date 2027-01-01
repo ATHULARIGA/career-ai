@@ -190,5 +190,18 @@ def _format_ts_utc(value) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
 
+def _lc_prose(value) -> str:
+    """Safely render lightweight inline code/emphasis markers in problem descriptions."""
+    import re
+    from markupsafe import Markup, escape
+
+    escaped = str(escape(str(value or "")))
+    escaped = re.sub(r"`([^`]+)`", r'<code class="lc-prose-code">\1</code>', escaped)
+    escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
+    escaped = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", escaped)
+    return Markup(escaped)
+
+
 templates.env.filters["format_ts"] = _format_ts
 templates.env.filters["format_ts_utc"] = _format_ts_utc
+templates.env.filters["lc_prose"] = _lc_prose
