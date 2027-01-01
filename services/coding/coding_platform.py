@@ -67,17 +67,30 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "acceptance_rate": 74.6,
         "tags": ["Array", "Hash Map"],
         "constraints": [
-            "2 <= n <= 10^5",
+            "2 <= nums.length <= 10^5",
             "-10^9 <= nums[i] <= 10^9",
-            "Exactly one valid answer",
+            "-10^9 <= target <= 10^9",
+            "Only one valid answer exists.",
         ],
+        "follow_up": "Can you come up with an algorithm that is less than O(n^2) time complexity?",
         "examples": [
-            {"input": "2 7 11 15\\n9", "output": "0 1"},
-            {"input": "3 2 4\\n6", "output": "1 2"},
+            {
+                "input": "2 7 11 15\n9",
+                "output": "0 1",
+                "explanation": "Because nums[0] + nums[1] == 2 + 7 == 9, return the indices 0 1.",
+            },
+            {
+                "input": "3 2 4\n6",
+                "output": "1 2",
+                "explanation": "Because nums[1] + nums[2] == 2 + 4 == 6, return the indices 1 2.",
+            },
         ],
         "description": (
-            "Input format: first line has integers array space-separated, second line has target. "
-            "Return index pair i,j (0-based) as 'i j' where nums[i] + nums[j] = target."
+            "Given an array of integers nums and an integer target, return the 0-based indices of the two numbers "
+            "such that they add up to target.\n\n"
+            "You may assume that each input has exactly one valid answer, and you may not use the same element twice.\n\n"
+            "Input format: the first line contains space-separated integers for nums, and the second line contains target. "
+            "Return the pair as 'i j'."
         ),
         "starter_codes": {
             "python": "def solve(input_data: str) -> str:\n    lines = [x.strip() for x in input_data.strip().splitlines() if x.strip()]\n    nums = list(map(int, lines[0].split()))\n    target = int(lines[1])\n    # Write your solution here\n    return \"\"\n",
