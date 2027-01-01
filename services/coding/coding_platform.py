@@ -179,10 +179,26 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 89.4,
         "tags": ["String", "Two Pointers"],
-        "constraints": ["1 <= len(s) <= 10^5"],
-        "examples": [{"input": "career", "output": "reerac"}],
-        "description": "Input is one line string s. Return s reversed.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= s.length <= 10^5"],
+        "examples": [
+            {
+                "input": "hello",
+                "output": "olleh",
+                "display_input": 's = "hello"',
+                "display_output": '"olleh"',
+                "explanation": "Reversing every character in `\"hello\"` gives `\"olleh\"`.",
+            },
+        ],
+        "description": (
+            "Write a function that reverses a string `s` and returns the reversed string.\n\n"
+            "Try solving it in `O(n)` time with two pointers."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def reverseString(self, s: str) -> str:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @return {string}\n */\nvar reverseString = function(s) {\n    \n};\n",
+            "java": "class Solution {\n    public String reverseString(String s) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string reverseString(string s) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "hello", "expected": "olleh"}],
         "hidden_tests": [{"input": "abcd", "expected": "dcba"}],
     },
@@ -192,10 +208,26 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 84.2,
         "tags": ["String"],
-        "constraints": ["1 <= len(s) <= 10^5"],
-        "examples": [{"input": "madam", "output": "true"}],
-        "description": "Input is one string s. Return true if palindrome else false.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= s.length <= 10^5"],
+        "examples": [
+            {
+                "input": "level",
+                "output": "true",
+                "display_input": 's = "level"',
+                "display_output": "true",
+                "explanation": "`\"level\"` reads the same forwards and backwards.",
+            },
+        ],
+        "description": (
+            "Given a string `s`, return `true` if it is a *palindrome*, or `false` otherwise.\n\n"
+            "A palindrome reads identically from left to right and from right to left."
+        ),
+        "starter_codes": {
+            "python": "class Solution:\n    def isPalindrome(self, s: str) -> bool:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @return {boolean}\n */\nvar isPalindrome = function(s) {\n    \n};\n",
+            "java": "class Solution {\n    public boolean isPalindrome(String s) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isPalindrome(string s) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "level", "expected": "true"}],
         "hidden_tests": [{"input": "hello", "expected": "false"}],
     },
@@ -205,10 +237,23 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 92.1,
         "tags": ["Math"],
-        "constraints": ["-10^9 <= a,b,c <= 10^9"],
-        "examples": [{"input": "2 9 5", "output": "9"}],
-        "description": "Input has three integers a b c. Return the maximum value.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["-10^9 <= a, b, c <= 10^9"],
+        "examples": [
+            {
+                "input": "2 9 5",
+                "output": "9",
+                "display_input": "a = 2, b = 9, c = 5",
+                "display_output": "9",
+                "explanation": "Among `2`, `9`, and `5`, the largest value is `9`.",
+            },
+        ],
+        "description": "Given three integers `a`, `b`, and `c`, return the **maximum** value among them.",
+        "starter_codes": {
+            "python": "class Solution:\n    def maxOfThree(self, a: int, b: int, c: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number} a\n * @param {number} b\n * @param {number} c\n * @return {number}\n */\nvar maxOfThree = function(a, b, c) {\n    \n};\n",
+            "java": "class Solution {\n    public int maxOfThree(int a, int b, int c) {\n        \n    }\n}\n",
+            "cpp": "class Solution {\npublic:\n    int maxOfThree(int a, int b, int c) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "2 9 5", "expected": "9"}],
         "hidden_tests": [{"input": "-1 -4 -3", "expected": "-1"}],
     },
@@ -218,10 +263,23 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 90.7,
         "tags": ["Array"],
-        "constraints": ["1 <= n <= 10^5"],
-        "examples": [{"input": "1 2 3 4", "output": "10"}],
-        "description": "Input is space-separated integers. Return total sum.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= nums.length <= 10^5"],
+        "examples": [
+            {
+                "input": "1 2 3 4",
+                "output": "10",
+                "display_input": "nums = [1,2,3,4]",
+                "display_output": "10",
+                "explanation": "`1 + 2 + 3 + 4 = 10`.",
+            },
+        ],
+        "description": "Given an integer array `nums`, return the **total sum** of all elements in `nums`.",
+        "starter_codes": {
+            "python": "class Solution:\n    def sumArray(self, nums: list[int]) -> int:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar sumArray = function(nums) {\n    \n};\n",
+            "java": "class Solution {\n    public int sumArray(int[] nums) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int sumArray(vector<int>& nums) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "1 2 3 4", "expected": "10"}],
         "hidden_tests": [{"input": "5 5 5", "expected": "15"}],
     },
@@ -231,10 +289,23 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 83.5,
         "tags": ["String"],
-        "constraints": ["1 <= len(s) <= 10^5"],
-        "examples": [{"input": "education", "output": "5"}],
-        "description": "Input is one line string. Return number of vowels (a,e,i,o,u).",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= s.length <= 10^5"],
+        "examples": [
+            {
+                "input": "hello",
+                "output": "2",
+                "display_input": 's = "hello"',
+                "display_output": "2",
+                "explanation": "The vowels in `\"hello\"` are `e` and `o`.",
+            },
+        ],
+        "description": "Given a string `s`, return the count of vowels (`a`, `e`, `i`, `o`, `u`) in `s`.",
+        "starter_codes": {
+            "python": "class Solution:\n    def countVowels(self, s: str) -> int:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar countVowels = function(s) {\n    \n};\n",
+            "java": "class Solution {\n    public int countVowels(String s) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int countVowels(string s) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "hello", "expected": "2"}],
         "hidden_tests": [{"input": "rhythm", "expected": "0"}],
     },
@@ -245,9 +316,22 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "acceptance_rate": 79.8,
         "tags": ["Math", "Recursion"],
         "constraints": ["0 <= n <= 12"],
-        "examples": [{"input": "5", "output": "120"}],
-        "description": "Input integer n. Return n! as integer string.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "examples": [
+            {
+                "input": "5",
+                "output": "120",
+                "display_input": "n = 5",
+                "display_output": "120",
+                "explanation": "`5! = 5 × 4 × 3 × 2 × 1 = 120`.",
+            },
+        ],
+        "description": "Given a non-negative integer `n`, return the factorial `n!`.\n\nBy convention, `0! = 1`.",
+        "starter_codes": {
+            "python": "class Solution:\n    def factorial(self, n: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar factorial = function(n) {\n    \n};\n",
+            "java": "class Solution {\n    public int factorial(int n) {\n        \n    }\n}\n",
+            "cpp": "class Solution {\npublic:\n    int factorial(int n) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "5", "expected": "120"}],
         "hidden_tests": [{"input": "0", "expected": "1"}],
     },
@@ -258,9 +342,22 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "acceptance_rate": 74.9,
         "tags": ["DP", "Math"],
         "constraints": ["0 <= n <= 40"],
-        "examples": [{"input": "7", "output": "13"}],
-        "description": "Input n. Return nth Fibonacci with F(0)=0, F(1)=1.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "examples": [
+            {
+                "input": "7",
+                "output": "13",
+                "display_input": "n = 7",
+                "display_output": "13",
+                "explanation": "The Fibonacci sequence starts `0, 1, 1, 2, 3, 5, 8, 13`.",
+            },
+        ],
+        "description": "The **Fibonacci numbers** form a sequence such that `F(0) = 0`, `F(1) = 1`, and `F(n) = F(n - 1) + F(n - 2)` for `n > 1`.\n\nGiven `n`, calculate `F(n)`.",
+        "starter_codes": {
+            "python": "class Solution:\n    def fib(self, n: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar fib = function(n) {\n    \n};\n",
+            "java": "class Solution {\n    public int fib(int n) {\n        \n    }\n}\n",
+            "cpp": "class Solution {\npublic:\n    int fib(int n) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "7", "expected": "13"}],
         "hidden_tests": [{"input": "10", "expected": "55"}],
     },
@@ -330,10 +427,23 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 72.9,
         "tags": ["Array", "Two Pointers"],
-        "constraints": ["1 <= n <= 10^5"],
-        "examples": [{"input": "0 1 0 3 12", "output": "1 3 12 0 0"}],
-        "description": "Move all zeroes to end preserving non-zero order.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= nums.length <= 10^5"],
+        "examples": [
+            {
+                "input": "0 1 0 3 12",
+                "output": "1 3 12 0 0",
+                "display_input": "nums = [0,1,0,3,12]",
+                "display_output": "[1,3,12,0,0]",
+                "explanation": "All non-zero values stay in order `[1, 3, 12]` followed by the zeroes.",
+            },
+        ],
+        "description": "Given an integer array `nums`, move all `0`'s to the end while maintaining the *relative order* of the non-zero elements, and return the resulting array.",
+        "starter_codes": {
+            "python": "class Solution:\n    def moveZeroes(self, nums: list[int]) -> list[int]:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @return {number[]}\n */\nvar moveZeroes = function(nums) {\n    \n};\n",
+            "java": "class Solution {\n    public int[] moveZeroes(int[] nums) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> moveZeroes(vector<int>& nums) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "0 1 0 3 12", "expected": "1 3 12 0 0"}],
         "hidden_tests": [{"input": "0 0 1", "expected": "1 0 0"}],
     },
@@ -373,10 +483,23 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 66.1,
         "tags": ["Hash Map", "String"],
-        "constraints": ["1 <= len(s) <= 10^5"],
-        "examples": [{"input": "leetcode", "output": "0"}],
-        "description": "Return index of first non-repeating char, else -1.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= s.length <= 10^5"],
+        "examples": [
+            {
+                "input": "leetcode",
+                "output": "0",
+                "display_input": 's = "leetcode"',
+                "display_output": "0",
+                "explanation": "The character `'l'` at index `0` is the first character that never repeats.",
+            },
+        ],
+        "description": "Given a string `s`, find the *first non-repeating character* in it and return its 0-based index.\n\nIf it does not exist, return `-1`.",
+        "starter_codes": {
+            "python": "class Solution:\n    def firstUniqChar(self, s: str) -> int:\n        \n",
+            "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar firstUniqChar = function(s) {\n    \n};\n",
+            "java": "class Solution {\n    public int firstUniqChar(String s) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int firstUniqChar(string s) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "leetcode", "expected": "0"}],
         "hidden_tests": [{"input": "aabb", "expected": "-1"}],
     },
@@ -386,10 +509,23 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 64.9,
         "tags": ["String"],
-        "constraints": ["Input: words space-separated in one line"],
-        "examples": [{"input": "flower flow flight", "output": "fl"}],
-        "description": "Return longest common prefix among given words.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= strs.length <= 200", "strs[i] consists of lowercase English letters."],
+        "examples": [
+            {
+                "input": "flower flow flight",
+                "output": "fl",
+                "display_input": 'strs = ["flower","flow","flight"]',
+                "display_output": '"fl"',
+                "explanation": "All three strings share the prefix `\"fl\"`.",
+            },
+        ],
+        "description": "Write a function to find the *longest common prefix* string amongst an array of strings `strs`.\n\nIf there is no common prefix, return an empty string `\"\"`.",
+        "starter_codes": {
+            "python": "class Solution:\n    def longestCommonPrefix(self, strs: list[str]) -> str:\n        \n",
+            "javascript": "/**\n * @param {string[]} strs\n * @return {string}\n */\nvar longestCommonPrefix = function(strs) {\n    \n};\n",
+            "java": "class Solution {\n    public String longestCommonPrefix(String[] strs) {\n        \n    }\n}\n",
+            "cpp": "#include <string>\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    string longestCommonPrefix(vector<string>& strs) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "flower flow flight", "expected": "fl"}],
         "hidden_tests": [{"input": "dog racecar car", "expected": ""}],
     },
@@ -399,10 +535,24 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 58.7,
         "tags": ["Array", "Prefix"],
-        "constraints": ["No division"],
-        "examples": [{"input": "1 2 3 4", "output": "24 12 8 6"}],
-        "description": "Return array where each index has product of all other elements.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["2 <= nums.length <= 10^5", "You must not use the division operation."],
+        "follow_up": "Can you solve this in `O(n)` time and `O(1)` extra space (excluding the output array)?",
+        "examples": [
+            {
+                "input": "1 2 3 4",
+                "output": "24 12 8 6",
+                "display_input": "nums = [1,2,3,4]",
+                "display_output": "[24,12,8,6]",
+                "explanation": "Each output slot holds the product of all elements except the one at that index.",
+            },
+        ],
+        "description": "Given an integer array `nums`, return an array `answer` such that `answer[i]` is equal to the product of all the elements of `nums` except `nums[i]`.\n\nWrite an algorithm that runs in `O(n)` time and **without using the division operation**.",
+        "starter_codes": {
+            "python": "class Solution:\n    def productExceptSelf(self, nums: list[int]) -> list[int]:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @return {number[]}\n */\nvar productExceptSelf = function(nums) {\n    \n};\n",
+            "java": "class Solution {\n    public int[] productExceptSelf(int[] nums) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> productExceptSelf(vector<int>& nums) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "1 2 3 4", "expected": "24 12 8 6"}],
         "hidden_tests": [{"input": "-1 1 0 -3 3", "expected": "0 0 9 0 0"}],
     },
@@ -412,10 +562,24 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Easy",
         "acceptance_rate": 77.6,
         "tags": ["Array", "Voting"],
-        "constraints": ["Majority always exists"],
-        "examples": [{"input": "3 2 3", "output": "3"}],
-        "description": "Return element appearing more than n/2 times.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["The majority element always exists in the array."],
+        "follow_up": "Can you solve this in `O(n)` time and `O(1)` space?",
+        "examples": [
+            {
+                "input": "3 2 3",
+                "output": "3",
+                "display_input": "nums = [3,2,3]",
+                "display_output": "3",
+                "explanation": "`3` appears `2` times, which is more than `⌊3 / 2⌋ = 1`.",
+            },
+        ],
+        "description": "Given an array `nums` of size `n`, return the *majority element*.\n\nThe majority element is the element that appears more than `⌊n / 2⌋` times.",
+        "starter_codes": {
+            "python": "class Solution:\n    def majorityElement(self, nums: list[int]) -> int:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar majorityElement = function(nums) {\n    \n};\n",
+            "java": "class Solution {\n    public int majorityElement(int[] nums) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int majorityElement(vector<int>& nums) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "3 2 3", "expected": "3"}],
         "hidden_tests": [{"input": "2 2 1 1 1 2 2", "expected": "2"}],
     },
@@ -425,10 +589,24 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "difficulty": "Medium",
         "acceptance_rate": 61.8,
         "tags": ["Array", "DP"],
-        "constraints": ["1 <= n <= 10^5"],
-        "examples": [{"input": "-2 1 -3 4 -1 2 1 -5 4", "output": "6"}],
-        "description": "Return maximum sum of contiguous subarray.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "constraints": ["1 <= nums.length <= 10^5"],
+        "follow_up": "Can you solve it using an `O(n)` single-pass approach?",
+        "examples": [
+            {
+                "input": "-2 1 -3 4 -1 2 1 -5 4",
+                "output": "6",
+                "display_input": "nums = [-2,1,-3,4,-1,2,1,-5,4]",
+                "display_output": "6",
+                "explanation": "The subarray `[4,-1,2,1]` has the largest sum `6`.",
+            },
+        ],
+        "description": "Given an integer array `nums`, find the *contiguous subarray* with the **largest sum**, and return its sum.",
+        "starter_codes": {
+            "python": "class Solution:\n    def maxSubArray(self, nums: list[int]) -> int:\n        \n",
+            "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar maxSubArray = function(nums) {\n    \n};\n",
+            "java": "class Solution {\n    public int maxSubArray(int[] nums) {\n        \n    }\n}\n",
+            "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxSubArray(vector<int>& nums) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "-2 1 -3 4 -1 2 1 -5 4", "expected": "6"}],
         "hidden_tests": [{"input": "1", "expected": "1"}],
     },
@@ -439,9 +617,22 @@ DEFAULT_PROBLEMS: list[dict[str, Any]] = [
         "acceptance_rate": 73.1,
         "tags": ["DP"],
         "constraints": ["1 <= n <= 45"],
-        "examples": [{"input": "3", "output": "3"}],
-        "description": "You can climb 1 or 2 steps. Return number of ways to reach n.",
-        "starter_codes": dict(GENERIC_STARTERS),
+        "examples": [
+            {
+                "input": "3",
+                "output": "3",
+                "display_input": "n = 3",
+                "display_output": "3",
+                "explanation": "There are three ways to climb to the top: `1+1+1`, `1+2`, and `2+1`.",
+            },
+        ],
+        "description": "You are climbing a staircase. It takes `n` steps to reach the top.\n\nEach time you can either climb `1` or `2` steps. In how many *distinct ways* can you climb to the top?",
+        "starter_codes": {
+            "python": "class Solution:\n    def climbStairs(self, n: int) -> int:\n        \n",
+            "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar climbStairs = function(n) {\n    \n};\n",
+            "java": "class Solution {\n    public int climbStairs(int n) {\n        \n    }\n}\n",
+            "cpp": "class Solution {\npublic:\n    int climbStairs(int n) {\n        \n    }\n};\n",
+        },
         "sample_tests": [{"input": "3", "expected": "3"}],
         "hidden_tests": [{"input": "5", "expected": "8"}],
     },
@@ -2639,9 +2830,23 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("twoSum", "int_arr_int_to_int_arr"),
     ("fizzBuzz", "int_to_str_lines"),
     ("isValid", "str_to_bool"),
+    ("reverseString", "str_to_str"),
+    ("isPalindrome", "str_to_bool"),
+    ("maxOfThree", "three_int_to_int"),
+    ("sumArray", "int_arr_to_int"),
+    ("countVowels", "str_to_int"),
+    ("factorial", "int_to_int"),
+    ("fib", "int_to_int"),
     ("search", "int_arr_int_to_int"),
     ("mergeTwoSorted", "two_int_arr_to_int_arr"),
+    ("moveZeroes", "int_arr_to_int_arr"),
     ("isAnagram", "two_str_to_bool"),
+    ("firstUniqChar", "str_to_int"),
+    ("longestCommonPrefix", "str_arr_to_str"),
+    ("productExceptSelf", "int_arr_to_int_arr"),
+    ("majorityElement", "int_arr_to_int"),
+    ("maxSubArray", "int_arr_to_int"),
+    ("climbStairs", "int_to_int"),
 ]
 
 
@@ -2687,6 +2892,25 @@ else:
                 _s = _lines[0] if _lines else ""
                 _t = _lines[1] if len(_lines) > 1 else ""
                 result = "true" if _fn(_s, _t) else "false"
+            elif _kind == "str_to_str":
+                result = str(_fn(data.strip()))
+            elif _kind == "str_to_int":
+                result = str(_fn(data.strip()))
+            elif _kind == "int_to_int":
+                result = str(_fn(int(_lines[0]) if _lines else 0))
+            elif _kind == "three_int_to_int":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else [0, 0, 0]
+                result = str(_fn(_nums[0], _nums[1], _nums[2]))
+            elif _kind == "int_arr_to_int":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                result = str(_fn(_nums))
+            elif _kind == "int_arr_to_int_arr":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                _ans = _fn(_nums)
+                result = " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
+            elif _kind == "str_arr_to_str":
+                _words = _lines[0].split() if _lines else []
+                result = str(_fn(_words))
             _matched = True
             break
     if not _matched:
@@ -2738,6 +2962,23 @@ try {{
         out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
       }} else if (_kind === "two_str_to_bool") {{
         out = _fn(_lines[0] || "", _lines[1] || "") ? "true" : "false";
+      }} else if (_kind === "str_to_str" || _kind === "str_to_int") {{
+        out = String(_fn(String(data || "").trim()));
+      }} else if (_kind === "int_to_int") {{
+        out = String(_fn(_lines[0] ? Number(_lines[0]) : 0));
+      }} else if (_kind === "three_int_to_int") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [0, 0, 0];
+        out = String(_fn(_nums[0], _nums[1], _nums[2]));
+      }} else if (_kind === "int_arr_to_int") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        out = String(_fn(_nums));
+      }} else if (_kind === "int_arr_to_int_arr") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        const _ans = _fn(_nums);
+        out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
+      }} else if (_kind === "str_arr_to_str") {{
+        const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
+        out = String(_fn(_words));
       }}
       matched = true;
       break;
