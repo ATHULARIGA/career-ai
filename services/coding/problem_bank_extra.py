@@ -2693,6 +2693,751 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
                     "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int numIslands(string grid) {\n        \n    }\n};\n"
             }
     },
+    'max-area-of-island': {
+            "description": "Given a 2D binary `grid` of `1`s (land) and `0`s (water), return the **maximum area of an island** (or `0` if none).",
+            "examples": [
+                    {
+                            "input": "0 0 1 0 0\n0 1 1 1 0\n0 0 1 0 0",
+                            "output": "5",
+                            "display_input": "0 0 1 0 0\n0 1 1 1 0\n0 0 1 0 0",
+                            "display_output": "5"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def maxAreaOfIsland(self, grid: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar maxAreaOfIsland = function(grid) {\n    \n};\n",
+                    "java": "class Solution {\n    public int maxAreaOfIsland(String grid) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxAreaOfIsland(string grid) {\n        \n    }\n};\n"
+            }
+    },
+    'rotting-oranges': {
+            "description": "Given a `grid` of empty (`0`), fresh (`1`), and rotten (`2`) oranges, return the **minimum minutes** until no fresh orange remains (or `-1`).",
+            "examples": [
+                    {
+                            "input": "2 1 1\n1 1 0\n0 1 1",
+                            "output": "4",
+                            "display_input": "2 1 1\n1 1 0\n0 1 1",
+                            "display_output": "4"
+                    },
+                    {
+                            "input": "2 1 1\n0 1 1\n1 0 1",
+                            "output": "-1",
+                            "display_input": "2 1 1\n0 1 1\n1 0 1",
+                            "display_output": "-1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def orangesRotting(self, grid: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar orangesRotting = function(grid) {\n    \n};\n",
+                    "java": "class Solution {\n    public int orangesRotting(String grid) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int orangesRotting(string grid) {\n        \n    }\n};\n"
+            }
+    },
+    'course-schedule': {
+            "description": "Given `numCourses` on line 1 and prerequisite pairs `a b` on following lines, return `true` if you can **finish all courses**.",
+            "examples": [
+                    {
+                            "input": "2\n1 0",
+                            "output": "true",
+                            "display_input": "2\n1 0",
+                            "display_output": "true"
+                    },
+                    {
+                            "input": "2\n1 0\n0 1",
+                            "output": "false",
+                            "display_input": "2\n1 0\n0 1",
+                            "display_output": "false"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def canFinish(self, data: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar canFinish = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean canFinish(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool canFinish(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'course-schedule-ii': {
+            "description": "Given `numCourses` on line 1 and prerequisite pairs `a b` on following lines, return a valid **course ordering** space-separated.",
+            "examples": [
+                    {
+                            "input": "2\n1 0",
+                            "output": "0 1",
+                            "display_input": "2\n1 0",
+                            "display_output": "0 1"
+                    },
+                    {
+                            "input": "4\n1 0\n2 0\n3 1\n3 2",
+                            "output": "0 1 2 3",
+                            "display_input": "4\n1 0\n2 0\n3 1\n3 2",
+                            "display_output": "0 1 2 3"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def findOrder(self, data: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar findOrder = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public String findOrder(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string findOrder(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'network-delay-time': {
+            "description": "Given `n k` on line 1 and directed weighted edges `u v w` on following lines, return the **time for all nodes to receive the signal** (or `-1`).",
+            "examples": [
+                    {
+                            "input": "4 2\n2 1 1\n2 3 1\n3 4 1",
+                            "output": "2",
+                            "display_input": "4 2\n2 1 1\n2 3 1\n3 4 1",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "2 1\n1 2 1",
+                            "output": "1",
+                            "display_input": "2 1\n1 2 1",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def networkDelayTime(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar networkDelayTime = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int networkDelayTime(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int networkDelayTime(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'word-ladder-length': {
+            "description": "Given `beginWord` on line 1, `endWord` on line 2, and space-separated `wordList` on line 3, return the **shortest transformation sequence length**.",
+            "examples": [
+                    {
+                            "input": "hit\ncog\nhot dot dog lot log cog",
+                            "output": "5",
+                            "display_input": "hit\ncog\nhot dot dog lot log cog",
+                            "display_output": "5"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def ladderLength(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar ladderLength = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int ladderLength(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int ladderLength(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'surrounded-regions': {
+            "description": "Given an `m × n` board of `X` and `O`, **capture all regions** of `O` completely surrounded by `X` and output the resulting board.",
+            "examples": [
+                    {
+                            "input": "X X X X\nX O O X\nX X O X\nX O X X",
+                            "output": "X X X X\nX X X X\nX X X X\nX O X X",
+                            "display_input": "X X X X\nX O O X\nX X O X\nX O X X",
+                            "display_output": "X X X X\nX X X X\nX X X X\nX O X X"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def solveRegions(self, board: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} board\n * @return {string}\n */\nvar solveRegions = function(board) {\n    \n};\n",
+                    "java": "class Solution {\n    public String solveRegions(String board) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string solveRegions(string board) {\n        \n    }\n};\n"
+            }
+    },
+    'number-of-connected-components': {
+            "description": "Given `n` on line 1 and undirected edges `u v` on following lines, return the **number of connected components**.",
+            "examples": [
+                    {
+                            "input": "5\n0 1\n1 2\n3 4",
+                            "output": "2",
+                            "display_input": "5\n0 1\n1 2\n3 4",
+                            "display_output": "2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def countComponents(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar countComponents = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int countComponents(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int countComponents(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'graph-valid-tree': {
+            "description": "Given `n` on line 1 and undirected edges `u v` on following lines, return `true` if the edges form a **valid tree**.",
+            "examples": [
+                    {
+                            "input": "5\n0 1\n0 2\n0 3\n1 4",
+                            "output": "true",
+                            "display_input": "5\n0 1\n0 2\n0 3\n1 4",
+                            "display_output": "true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def validTree(self, data: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar validTree = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean validTree(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool validTree(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'pacific-atlantic-water-flow': {
+            "description": "Given an `m × n` matrix `heights`, return the **count of cells** from which rainwater can flow to both the Pacific and Atlantic oceans.",
+            "examples": [
+                    {
+                            "input": "1 2 2 3 5\n3 2 3 4 4\n2 4 5 3 1\n6 7 1 4 5\n5 1 1 2 4",
+                            "output": "7",
+                            "display_input": "1 2 2 3 5\n3 2 3 4 4\n2 4 5 3 1\n6 7 1 4 5\n5 1 1 2 4",
+                            "display_output": "7"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def pacificAtlanticCount(self, heights: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} heights\n * @return {number}\n */\nvar pacificAtlanticCount = function(heights) {\n    \n};\n",
+                    "java": "class Solution {\n    public int pacificAtlanticCount(String heights) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int pacificAtlanticCount(string heights) {\n        \n    }\n};\n"
+            }
+    },
+    'shortest-path-binary-matrix': {
+            "description": "Given an `n × n` binary `grid`, return the length of the **shortest 8-directional clear path** from top-left to bottom-right (or `-1`).",
+            "examples": [
+                    {
+                            "input": "0 1\n1 0",
+                            "output": "2",
+                            "display_input": "0 1\n1 0",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "0 0 0\n1 1 0\n1 1 0",
+                            "output": "4",
+                            "display_input": "0 0 0\n1 1 0\n1 1 0",
+                            "display_output": "4"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def shortestPathBinaryMatrix(self, grid: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar shortestPathBinaryMatrix = function(grid) {\n    \n};\n",
+                    "java": "class Solution {\n    public int shortestPathBinaryMatrix(String grid) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int shortestPathBinaryMatrix(string grid) {\n        \n    }\n};\n"
+            }
+    },
+    'house-robber': {
+            "description": "Given an array `nums` of money in each house along a street, return the **maximum amount you can rob** without robbing two adjacent houses.",
+            "examples": [
+                    {
+                            "input": "1 2 3 1",
+                            "output": "4",
+                            "display_input": "1 2 3 1",
+                            "display_output": "4"
+                    },
+                    {
+                            "input": "2 7 9 3 1",
+                            "output": "12",
+                            "display_input": "2 7 9 3 1",
+                            "display_output": "12"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def rob(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar rob = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int rob(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int rob(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'house-robber-ii': {
+            "description": "Given an array `nums` of money in houses arranged in a **circle**, return the **maximum amount you can rob** without robbing adjacent houses.",
+            "examples": [
+                    {
+                            "input": "2 3 2",
+                            "output": "3",
+                            "display_input": "2 3 2",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "1 2 3 1",
+                            "output": "4",
+                            "display_input": "1 2 3 1",
+                            "display_output": "4"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def robCircle(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar robCircle = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int robCircle(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int robCircle(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'longest-palindromic-substring': {
+            "description": "Given a string `s`, return the **length of the longest palindromic substring** in `s`.",
+            "examples": [
+                    {
+                            "input": "babad",
+                            "output": "3",
+                            "display_input": "babad",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "cbbd",
+                            "output": "2",
+                            "display_input": "cbbd",
+                            "display_output": "2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def longestPalindromeLen(self, s: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar longestPalindromeLen = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public int longestPalindromeLen(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int longestPalindromeLen(string s) {\n        \n    }\n};\n"
+            }
+    },
+    'palindromic-substrings-count': {
+            "description": "Given a string `s`, return the **total number of palindromic substrings** in `s`.",
+            "examples": [
+                    {
+                            "input": "abc",
+                            "output": "3",
+                            "display_input": "abc",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "aaa",
+                            "output": "6",
+                            "display_input": "aaa",
+                            "display_output": "6"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def countSubstrings(self, s: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar countSubstrings = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public int countSubstrings(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int countSubstrings(string s) {\n        \n    }\n};\n"
+            }
+    },
+    'decode-ways': {
+            "description": "Given a digit string `s` where `1`-`26` map to `A`-`Z`, return the **number of ways to decode** `s`.",
+            "examples": [
+                    {
+                            "input": "12",
+                            "output": "2",
+                            "display_input": "12",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "226",
+                            "output": "3",
+                            "display_input": "226",
+                            "display_output": "3"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def numDecodings(self, s: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar numDecodings = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public int numDecodings(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int numDecodings(string s) {\n        \n    }\n};\n"
+            }
+    },
+    'max-product-subarray': {
+            "description": "Given an integer array `nums`, find the contiguous subarray with the **largest product** and return that product.",
+            "examples": [
+                    {
+                            "input": "2 3 -2 4",
+                            "output": "6",
+                            "display_input": "2 3 -2 4",
+                            "display_output": "6"
+                    },
+                    {
+                            "input": "-2 0 -1",
+                            "output": "0",
+                            "display_input": "-2 0 -1",
+                            "display_output": "0"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def maxProduct(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar maxProduct = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int maxProduct(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxProduct(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'word-break': {
+            "description": "Given a string `s` on line 1 and space-separated `wordDict` on line 2, return `true` if `s` can be segmented into dictionary words.",
+            "examples": [
+                    {
+                            "input": "leetcode\nleet code",
+                            "output": "true",
+                            "display_input": "leetcode\nleet code",
+                            "display_output": "true"
+                    },
+                    {
+                            "input": "catsandog\ncats dog sand and cat",
+                            "output": "false",
+                            "display_input": "catsandog\ncats dog sand and cat",
+                            "display_output": "false"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def wordBreak(self, data: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar wordBreak = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean wordBreak(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool wordBreak(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'longest-increasing-subsequence': {
+            "description": "Given an integer array `nums`, return the length of the **longest strictly increasing subsequence**.",
+            "examples": [
+                    {
+                            "input": "10 9 2 5 3 7 101 18",
+                            "output": "4",
+                            "display_input": "10 9 2 5 3 7 101 18",
+                            "display_output": "4"
+                    },
+                    {
+                            "input": "0 1 0 3 2 3",
+                            "output": "4",
+                            "display_input": "0 1 0 3 2 3",
+                            "display_output": "4"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def lengthOfLIS(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar lengthOfLIS = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int lengthOfLIS(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int lengthOfLIS(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'partition-equal-subset-sum': {
+            "description": "Given an integer array `nums`, return `true` if it can be partitioned into **two subsets with equal sum**.",
+            "examples": [
+                    {
+                            "input": "1 5 11 5",
+                            "output": "true",
+                            "display_input": "1 5 11 5",
+                            "display_output": "true"
+                    },
+                    {
+                            "input": "1 2 3 5",
+                            "output": "false",
+                            "display_input": "1 2 3 5",
+                            "display_output": "false"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def canPartition(self, nums: list[int]) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {boolean}\n */\nvar canPartition = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean canPartition(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool canPartition(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'unique-paths': {
+            "description": "Given grid dimensions `m n`, return the number of **unique paths** from top-left to bottom-right moving only right or down.",
+            "examples": [
+                    {
+                            "input": "3 7",
+                            "output": "28",
+                            "display_input": "3 7",
+                            "display_output": "28"
+                    },
+                    {
+                            "input": "3 2",
+                            "output": "3",
+                            "display_input": "3 2",
+                            "display_output": "3"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def uniquePaths(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar uniquePaths = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int uniquePaths(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int uniquePaths(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'min-path-sum': {
+            "description": "Given a grid of non-negative integers, find a path from top-left to bottom-right (right/down only) that **minimizes the sum**.",
+            "examples": [
+                    {
+                            "input": "1 3 1\n1 5 1\n4 2 1",
+                            "output": "7",
+                            "display_input": "1 3 1\n1 5 1\n4 2 1",
+                            "display_output": "7"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def minPathSum(self, grid: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar minPathSum = function(grid) {\n    \n};\n",
+                    "java": "class Solution {\n    public int minPathSum(String grid) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int minPathSum(string grid) {\n        \n    }\n};\n"
+            }
+    },
+    'longest-common-subsequence': {
+            "description": "Given two strings `text1` and `text2`, return the length of their **longest common subsequence**.",
+            "examples": [
+                    {
+                            "input": "abcde\nace",
+                            "output": "3",
+                            "display_input": "abcde\nace",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "abc\ndef",
+                            "output": "0",
+                            "display_input": "abc\ndef",
+                            "display_output": "0"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def longestCommonSubsequence(self, text1: str, text2: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} text1\n * @param {string} text2\n * @return {number}\n */\nvar longestCommonSubsequence = function(text1, text2) {\n    \n};\n",
+                    "java": "class Solution {\n    public int longestCommonSubsequence(String text1, String text2) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int longestCommonSubsequence(string text1, string text2) {\n        \n    }\n};\n"
+            }
+    },
+    'edit-distance': {
+            "description": "Given two strings `word1` and `word2`, return the **minimum number of operations** (insert, delete, replace) to convert `word1` to `word2`.",
+            "examples": [
+                    {
+                            "input": "horse\nros",
+                            "output": "3",
+                            "display_input": "horse\nros",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "intention\nexecution",
+                            "output": "5",
+                            "display_input": "intention\nexecution",
+                            "display_output": "5"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} word1\n * @param {string} word2\n * @return {number}\n */\nvar minDistance = function(word1, word2) {\n    \n};\n",
+                    "java": "class Solution {\n    public int minDistance(String word1, String word2) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int minDistance(string word1, string word2) {\n        \n    }\n};\n"
+            }
+    },
+    'coin-change-ii': {
+            "description": "Given `amount` on line 1 and space-separated `coins` on line 2, return the **number of combinations** that make up `amount`.",
+            "examples": [
+                    {
+                            "input": "5\n1 2 5",
+                            "output": "4",
+                            "display_input": "5\n1 2 5",
+                            "display_output": "4"
+                    },
+                    {
+                            "input": "3\n2",
+                            "output": "0",
+                            "display_input": "3\n2",
+                            "display_output": "0"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def changeWays(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar changeWays = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int changeWays(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int changeWays(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'target-sum-ways': {
+            "description": "Given `nums` on line 1 and `target` on line 2, return the **number of ways** to assign `+`/`-` signs so the sum equals `target`.",
+            "examples": [
+                    {
+                            "input": "1 1 1 1 1\n3",
+                            "output": "5",
+                            "display_input": "1 1 1 1 1\n3",
+                            "display_output": "5"
+                    },
+                    {
+                            "input": "1\n1",
+                            "output": "1",
+                            "display_input": "1\n1",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def findTargetSumWays(self, nums: list[int], target: int) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number}\n */\nvar findTargetSumWays = function(nums, target) {\n    \n};\n",
+                    "java": "class Solution {\n    public int findTargetSumWays(int[] nums, int target) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int findTargetSumWays(vector<int>& nums, int target) {\n        \n    }\n};\n"
+            }
+    },
+    'interleaving-string': {
+            "description": "Given `s1`, `s2`, and `s3` on lines 1–3, return `true` if `s3` is formed by an **interleaving** of `s1` and `s2`.",
+            "examples": [
+                    {
+                            "input": "aabcc\ndbbca\naadbbcbcac",
+                            "output": "true",
+                            "display_input": "aabcc\ndbbca\naadbbcbcac",
+                            "display_output": "true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def isInterleave(self, data: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar isInterleave = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean isInterleave(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isInterleave(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'distinct-subsequences': {
+            "description": "Given two strings `s` and `t`, return the **number of distinct subsequences** of `s` that equal `t`.",
+            "examples": [
+                    {
+                            "input": "rabbbit\nrabbit",
+                            "output": "3",
+                            "display_input": "rabbbit\nrabbit",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "babgbag\nbag",
+                            "output": "5",
+                            "display_input": "babgbag\nbag",
+                            "display_output": "5"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @param {string} t\n * @return {number}\n */\nvar numDistinct = function(s, t) {\n    \n};\n",
+                    "java": "class Solution {\n    public int numDistinct(String s, String t) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int numDistinct(string s, string t) {\n        \n    }\n};\n"
+            }
+    },
+    'single-number': {
+            "description": "Given a non-empty array `nums` where every element appears twice except one, find and return that **single element**.",
+            "examples": [
+                    {
+                            "input": "2 2 1",
+                            "output": "1",
+                            "display_input": "2 2 1",
+                            "display_output": "1"
+                    },
+                    {
+                            "input": "4 1 2 1 2",
+                            "output": "4",
+                            "display_input": "4 1 2 1 2",
+                            "display_output": "4"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def singleNumber(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar singleNumber = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int singleNumber(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int singleNumber(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'number-of-1-bits': {
+            "description": "Given a non-negative integer `n`, return the **number of set bits** (`1`s) in its binary representation.",
+            "examples": [
+                    {
+                            "input": "11",
+                            "output": "3",
+                            "display_input": "11",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "128",
+                            "output": "1",
+                            "display_input": "128",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def hammingWeight(self, n: int) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar hammingWeight = function(n) {\n    \n};\n",
+                    "java": "class Solution {\n    public int hammingWeight(int n) {\n        \n    }\n}\n",
+                    "cpp": "class Solution {\npublic:\n    int hammingWeight(int n) {\n        \n    }\n};\n"
+            }
+    },
+    'counting-bits': {
+            "description": "Given an integer `n`, return an array `ans` of length `n + 1` where `ans[i]` is the **number of `1` bits** in `i`.",
+            "examples": [
+                    {
+                            "input": "2",
+                            "output": "0 1 1",
+                            "display_input": "2",
+                            "display_output": "0 1 1"
+                    },
+                    {
+                            "input": "5",
+                            "output": "0 1 1 2 1 2",
+                            "display_input": "5",
+                            "display_output": "0 1 1 2 1 2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def countBits(self, n: int) -> list[int]:\n        \n",
+                    "javascript": "/**\n * @param {number} n\n * @return {number[]}\n */\nvar countBits = function(n) {\n    \n};\n",
+                    "java": "class Solution {\n    public int[] countBits(int n) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> countBits(int n) {\n        \n    }\n};\n"
+            }
+    },
+    'reverse-bits': {
+            "description": "Reverse the bits of a given **32-bit unsigned integer** `n` and return the resulting integer.",
+            "examples": [
+                    {
+                            "input": "43261596",
+                            "output": "964176192",
+                            "display_input": "43261596",
+                            "display_output": "964176192"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def reverseBits(self, n: int) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar reverseBits = function(n) {\n    \n};\n",
+                    "java": "class Solution {\n    public int reverseBits(int n) {\n        \n    }\n}\n",
+                    "cpp": "class Solution {\npublic:\n    int reverseBits(int n) {\n        \n    }\n};\n"
+            }
+    },
+    'spiral-matrix': {
+            "description": "Given an `m × n` integer `matrix` (space-separated rows), return all elements in **spiral order** space-separated.",
+            "examples": [
+                    {
+                            "input": "1 2 3\n4 5 6\n7 8 9",
+                            "output": "1 2 3 6 9 8 7 4 5",
+                            "display_input": "1 2 3\n4 5 6\n7 8 9",
+                            "display_output": "1 2 3 6 9 8 7 4 5"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def spiralOrder(self, matrix: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} matrix\n * @return {string}\n */\nvar spiralOrder = function(matrix) {\n    \n};\n",
+                    "java": "class Solution {\n    public String spiralOrder(String matrix) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string spiralOrder(string matrix) {\n        \n    }\n};\n"
+            }
+    },
+    'minimum-add-to-make-parentheses-valid': {
+            "description": "Given a parentheses string `s`, return the **minimum number of parentheses** to add to make `s` valid.",
+            "examples": [
+                    {
+                            "input": "())",
+                            "output": "1",
+                            "display_input": "())",
+                            "display_output": "1"
+                    },
+                    {
+                            "input": ")((",
+                            "output": "3",
+                            "display_input": ")((",
+                            "display_output": "3"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def minAddToMakeValid(self, s: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar minAddToMakeValid = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public int minAddToMakeValid(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int minAddToMakeValid(string s) {\n        \n    }\n};\n"
+            }
+    },
+    'minimum-remove-to-make-valid-parentheses': {
+            "description": "Given a string `s` of `(`, `)`, and lowercase letters, remove the **minimum number of parentheses** to make `s` valid.",
+            "examples": [
+                    {
+                            "input": "a)b(c)d",
+                            "output": "ab(c)d",
+                            "display_input": "a)b(c)d",
+                            "display_output": "ab(c)d"
+                    },
+                    {
+                            "input": "(a(b)c",
+                            "output": "a(b)c",
+                            "display_input": "(a(b)c",
+                            "display_output": "a(b)c"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def minRemoveToMakeValid(self, s: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {string}\n */\nvar minRemoveToMakeValid = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public String minRemoveToMakeValid(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string minRemoveToMakeValid(string s) {\n        \n    }\n};\n"
+            }
+    },
 }
 
 for _entry in EXTRA_PROBLEMS:
