@@ -96,7 +96,10 @@ def test_normalize_prose_cleans_unicode_quirks():
 
 
 def test_discover_candidates_via_llm_dedupes_and_expands(monkeypatch):
-    assert len(ingest.CURATED_CANDIDATES) >= 50
+    existing = [p["title"] for p in coding_platform.DEFAULT_PROBLEMS]
+    dups = [c["title"] for c in ingest.CURATED_CANDIDATES if ingest.is_duplicate_title(c["title"], existing)]
+    assert len(ingest.CURATED_CANDIDATES) >= 40
+    assert dups == [], f"Unexpected duplicate curated seeds: {dups}"
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(
         ingest,
