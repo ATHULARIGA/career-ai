@@ -73,7 +73,8 @@ WHERE status = 'paid'
 GROUP BY week_start
 ORDER BY week_start;</code></pre>
   <p>In Excel, make a pivot table from all 120 rows. Set the <code>status</code> filter in the pivot table to <code>paid</code>. Put <code>week_start</code> in the pivot table rows, <code>category</code> in columns and the count of <code>order_id</code> in values. Check the weekly totals of 26, 31, 28 and 29. The column totals should be 31 for fiction, 32 for stationery and 51 for textbooks.</p>
-  <p><strong>Try a harder case.</strong> In a copy of the file, change the failed attempt for 1031 to paid. Refresh the pivot table. It now counts 115 paid rows, while SQL still finds 114 distinct paid orders. The second query flags two successes. Investigate those payments before reporting revenue.</p>
+  <p><strong>Try a harder case.</strong> Save a copy as <code>revised.csv</code>. For order 1031, change only the failed attempt to <code>paid</code>. In Excel, use the revised data as the pivot table source and refresh it. You should see 115 paid rows.</p>
+  <p>Open a new, empty SQLite database in the same folder. Run <code>.mode csv</code> and then <code>.import revised.csv payments</code> on separate lines. Importing into the original table would append the rows. Rerun queries 1 and 2. You should still see 120 attempts and 114 distinct paid orders. Order 1031 now has two successes. Investigate those payments before reporting revenue.</p>
 </section>
 <section class="rm-overview" id="resume-bullet">
   <h2>How to describe the project on your resume</h2>

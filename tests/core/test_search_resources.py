@@ -35,6 +35,14 @@ def test_missing_public_origin_keeps_the_canonical_domain(monkeypatch):
     assert "custom.example.com" in Settings.from_env().trusted_hosts
 
 
+def import_payments(db, source):
+    db.execute("CREATE TABLE payments (attempt_id, order_id, week_start, attempt_time, category, status)")
+    db.executemany(
+        "INSERT INTO payments VALUES (:attempt_id, :order_id, :week_start, :attempt_time, :category, :status)",
+        csv.DictReader(source),
+    )
+
+
 def test_run_sql_lesson_against_its_download():
     client = TestClient(app, follow_redirects=False)
     guide = page(client, "/resume/sql-project")
@@ -54,17 +62,41 @@ def test_run_sql_lesson_against_its_download():
     instructions, counts, retries, weekly = [code.text for code in guide.select("pre.rm-query code")]
     assert f".import {link.split('/')[-1]} payments" in instructions
     with closing(sqlite3.connect(":memory:")) as db:
-        db.execute("CREATE TABLE payments (attempt_id, order_id, week_start, attempt_time, category, status)")
-        db.executemany("INSERT INTO payments VALUES (:attempt_id, :order_id, :week_start, :attempt_time, :category, :status)", rows)
+        import_payments(db, io.StringIO(response.text))
         assert db.execute(counts).fetchone() == (120, 114, 114)
         assert [n for _, n in db.execute(weekly)] == [26, 31, 28, 29]
         duplicates = db.execute(retries).fetchall()
         assert len(duplicates) == 6
         assert all((n, paid) == (2, 1) for _, n, paid in duplicates)
-        db.execute("UPDATE payments SET status='paid' WHERE order_id='1031' AND status='failed'")
-        assert db.execute("SELECT COUNT(*) FROM payments WHERE status='paid'").fetchone() == (115,)
-        assert ("1031", 2, 2) in db.execute(retries).fetchall()
-        assert db.execute(counts).fetchone() == (120, 114, 114)
+
+
+def test_sql_challenge_reimports_only_the_revised_csv(tmp_path):
+    client = TestClient(app)
+    guide = page(client, "/resume/sql-project")
+    lesson = guide.select_one("article")
+    text = lesson.get_text(" ", strip=True)
+    assert "pivot table source" in text
+    assert "new, empty SQLite database" in text
+    assert ".import revised.csv payments" in [code.text for code in lesson.select("p code")]
+    _, counts, retries, _ = [code.text for code in lesson.select("pre.rm-query code")]
+    original = client.get(lesson.select_one("#dataset a[download]")["href"]).text
+    rows = list(csv.DictReader(io.StringIO(original)))
+    failed, = [row for row in rows if row["order_id"] == "1031" and row["status"] == "failed"]
+    failed["status"] = "paid"
+    revised = tmp_path / "revised.csv"
+    with revised.open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+
+    with closing(sqlite3.connect(":memory:")) as first, closing(sqlite3.connect(":memory:")) as second:
+        import_payments(first, io.StringIO(original))
+        with revised.open(newline="") as file:
+            import_payments(second, file)
+        assert second.execute(counts).fetchone() == (120, 114, 114)
+        assert second.execute("SELECT COUNT(*) FROM payments WHERE status='paid'").fetchone() == (115,)
+        assert ("1031", 2, 2) in second.execute(retries).fetchall()
+        assert ("1031", 2, 1) in first.execute(retries).fetchall()
 
 
 def test_fresher_template_is_a_public_editable_word_document():

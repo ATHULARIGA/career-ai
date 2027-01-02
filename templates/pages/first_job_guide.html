@@ -3,13 +3,14 @@
 {% block meta_desc %}{{ summary }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="/static/roadmaps.css?v=3">
+<link rel="stylesheet" href="/static/roadmaps.css?v=6">
 <style>
   .first-job { max-width: 860px }
   .first-job .rm-heading { display: block }
   .first-job .rm-heading h1 { font-size: clamp(1.9rem, 4vw, 3rem) }
   .first-job .rm-phase-card p + p { margin-top: 12px }
   .first-job .rm-query { white-space: pre-wrap; overflow-wrap: anywhere }
+  .first-job :is(h2, section)[id] { scroll-margin-top: 110px }
   .first-job p a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
   .first-job .rm-phase-card strong { color: var(--ink) }
 </style>

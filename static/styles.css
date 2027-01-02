@@ -5468,6 +5468,24 @@ textarea:focus {
   }
 }
 
+/* Keep the full menu target visible beside the signed-out actions. */
+@media (max-width: 370px) {
+  .navbar {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .navbar .logo {
+    font-size: 1rem;
+  }
+  .navbar .nav-actions {
+    gap: 4px;
+  }
+  .navbar :is(.nav-pill-btn, .theme-toggle) {
+    padding-inline: 5px;
+    font-size: 0.75rem;
+  }
+}
+
 /* Hero Subnote & Skill Pills Row */
 .hero-subnote {
   margin-top: 14px;

@@ -290,7 +290,7 @@ def test_admin_batch3_layout_cache_bust_and_labels(monkeypatch, tmp_path):
 
     rep = client.get("/admin/reports?period=daily")
     assert rep.status_code == 200
-    assert "/static/styles.css?v=107" in rep.text
+    assert "/static/styles.css?v=108" in rep.text
     assert "/static/admin-navigation.css?v=24" in rep.text
     assert "adm-report-scroll" in rep.text
 
