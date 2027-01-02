@@ -1981,13 +1981,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'valid-sudoku-rows': {
             "description": "Determine whether a 9×9 Sudoku `board` (rows, columns, and 3×3 sub-boxes) is **valid** (ignoring `.` empty cells).",
             "examples": [
-                    {
-                            "input": "5 3 . . 7 . . . .\n6 . . 1 9 5 . . .\n. 9 8 . . . . 6 .\n8 . . . 6 . . . 3\n4 . . 8 . 3 . . 1\n7 . . . 2 . . . 6\n. 6 . . . . 2 8 .\n. . . 4 1 9 . . 5\n. . . . 8 . . 7 9",
-                            "output": "true",
-                            "display_input": "5 3 . . 7 . . . .\n6 . . 1 9 5 . . .\n. 9 8 . . . . 6 .\n8 . . . 6 . . . 3\n4 . . 8 . 3 . . 1\n7 . . . 2 . . . 6\n. 6 . . . . 2 8 .\n. . . 4 1 9 . . 5\n. . . . 8 . . 7 9",
-                            "display_output": "true"
-                    }
-            ],
+            {
+                    "input": "5 3 . . 7 . . . .\n6 . . 1 9 5 . . .\n. 9 8 . . . . 6 .\n8 . . . 6 . . . 3\n4 . . 8 . 3 . . 1\n7 . . . 2 . . . 6\n. 6 . . . . 2 8 .\n. . . 4 1 9 . . 5\n. . . . 8 . . 7 9",
+                    "output": "true",
+                    "display_input": "board = [\n  \"5 3 . . 7 . . . .\",\n  \"6 . . 1 9 5 . . .\",\n  \". 9 8 . . . . 6 .\",\n  \"8 . . . 6 . . . 3\",\n  \"4 . . 8 . 3 . . 1\",\n  \"7 . . . 2 . . . 6\",\n  \". 6 . . . . 2 8 .\",\n  \". . . 4 1 9 . . 5\",\n  \". . . . 8 . . 7 9\"\n]",
+                    "display_output": "true"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def isValidSudoku(self, board: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} board\n * @return {boolean}\n */\nvar isValidSudoku = function(board) {\n    \n};\n",
@@ -1998,13 +1998,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'encode-decode-strings': {
             "description": "Encode a newline-separated list of strings `strs` into a single length-prefixed string using `<length>#<word>` chunks.",
             "examples": [
-                    {
-                            "input": "lint\ncode\nlove\nyou",
-                            "output": "4#lint4#code4#love3#you",
-                            "display_input": "lint\ncode\nlove\nyou",
-                            "display_output": "4#lint4#code4#love3#you"
-                    }
-            ],
+            {
+                    "input": "lint\ncode\nlove\nyou",
+                    "output": "4#lint4#code4#love3#you",
+                    "display_input": "strs = [\n  \"lint\",\n  \"code\",\n  \"love\",\n  \"you\"\n]",
+                    "display_output": "\"4#lint4#code4#love3#you\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def encodeStrings(self, strs: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} strs\n * @return {string}\n */\nvar encodeStrings = function(strs) {\n    \n};\n",
@@ -2015,19 +2015,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'three-sum': {
             "description": "Given space-separated integers `nums`, return all unique triplets summing to `0` (one sorted triplet per line, or `none`).",
             "examples": [
-                    {
-                            "input": "-1 0 1 2 -1 -4",
-                            "output": "-1 -1 2\n-1 0 1",
-                            "display_input": "-1 0 1 2 -1 -4",
-                            "display_output": "-1 -1 2\n-1 0 1"
-                    },
-                    {
-                            "input": "0 1 1",
-                            "output": "none",
-                            "display_input": "0 1 1",
-                            "display_output": "none"
-                    }
-            ],
+            {
+                    "input": "-1 0 1 2 -1 -4",
+                    "output": "-1 -1 2\n-1 0 1",
+                    "display_input": "nums = \"-1 0 1 2 -1 -4\"",
+                    "display_output": "-1 -1 2\n-1 0 1"
+            },
+            {
+                    "input": "0 1 1",
+                    "output": "none",
+                    "display_input": "nums = \"0 1 1\"",
+                    "display_output": "\"none\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def threeSum(self, nums: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} nums\n * @return {string}\n */\nvar threeSum = function(nums) {\n    \n};\n",
@@ -2038,13 +2038,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'min-stack-ops': {
             "description": "Simulate a **Min Stack** supporting `push x`, `pop`, `top`, and `getMin` in `O(1)` time, returning query outputs comma-separated.",
             "examples": [
-                    {
-                            "input": "push -2\npush 0\npush -3\ngetMin\npop\ntop\ngetMin",
-                            "output": "-3,0,-2",
-                            "display_input": "push -2\npush 0\npush -3\ngetMin\npop\ntop\ngetMin",
-                            "display_output": "-3,0,-2"
-                    }
-            ],
+            {
+                    "input": "push -2\npush 0\npush -3\ngetMin\npop\ntop\ngetMin",
+                    "output": "-3,0,-2",
+                    "display_input": "ops = [\n  \"push -2\",\n  \"push 0\",\n  \"push -3\",\n  \"getMin\",\n  \"pop\",\n  \"top\",\n  \"getMin\"\n]",
+                    "display_output": "\"-3,0,-2\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def minStackOps(self, ops: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar minStackOps = function(ops) {\n    \n};\n",
@@ -2055,19 +2055,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'car-fleet': {
             "description": "Given target distance on line 1, car positions on line 2, and speeds on line 3, return the number of **car fleets** arriving at the destination.",
             "examples": [
-                    {
-                            "input": "12\n10 8 0 5 3\n2 4 1 1 3",
-                            "output": "3",
-                            "display_input": "12\n10 8 0 5 3\n2 4 1 1 3",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "10\n3\n3",
-                            "output": "1",
-                            "display_input": "10\n3\n3",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "12\n10 8 0 5 3\n2 4 1 1 3",
+                    "output": "3",
+                    "display_input": "data = [\n  \"12\",\n  \"10 8 0 5 3\",\n  \"2 4 1 1 3\"\n]",
+                    "display_output": "3"
+            },
+            {
+                    "input": "10\n3\n3",
+                    "output": "1",
+                    "display_input": "data = [\n  \"10\",\n  \"3\",\n  \"3\"\n]",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def carFleet(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar carFleet = function(data) {\n    \n};\n",
@@ -2078,13 +2078,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'search-2d-matrix': {
             "description": "Given `target` on line 1 and a row-sorted 2D matrix on the following lines, return `true` if `target` exists in the matrix.",
             "examples": [
-                    {
-                            "input": "3\n1 3 5 7\n10 11 16 20\n23 30 34 60",
-                            "output": "true",
-                            "display_input": "3\n1 3 5 7\n10 11 16 20\n23 30 34 60",
-                            "display_output": "true"
-                    }
-            ],
+            {
+                    "input": "3\n1 3 5 7\n10 11 16 20\n23 30 34 60",
+                    "output": "true",
+                    "display_input": "data = [\n  \"3\",\n  \"1 3 5 7\",\n  \"10 11 16 20\",\n  \"23 30 34 60\"\n]",
+                    "display_output": "true"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def searchMatrix(self, data: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar searchMatrix = function(data) {\n    \n};\n",
@@ -2095,13 +2095,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'time-based-kv-store': {
             "description": "Simulate a **Time Based Key-Value Store** supporting `set key value timestamp` and `get key timestamp`, returning `get` outputs comma-separated.",
             "examples": [
-                    {
-                            "input": "set foo bar 1\nget foo 1\nget foo 3\nset foo bar2 4\nget foo 4\nget foo 5",
-                            "output": "bar,bar,bar2,bar2",
-                            "display_input": "set foo bar 1\nget foo 1\nget foo 3\nset foo bar2 4\nget foo 4\nget foo 5",
-                            "display_output": "bar,bar,bar2,bar2"
-                    }
-            ],
+            {
+                    "input": "set foo bar 1\nget foo 1\nget foo 3\nset foo bar2 4\nget foo 4\nget foo 5",
+                    "output": "bar,bar,bar2,bar2",
+                    "display_input": "ops = [\n  \"set foo bar 1\",\n  \"get foo 1\",\n  \"get foo 3\",\n  \"set foo bar2 4\",\n  \"get foo 4\",\n  \"get foo 5\"\n]",
+                    "display_output": "\"bar,bar,bar2,bar2\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def timeMapOps(self, ops: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar timeMapOps = function(ops) {\n    \n};\n",
@@ -2112,13 +2112,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'merge-k-sorted-lists': {
             "description": "Given multiple sorted lists (one space-separated list per line), **merge all k lists** into one sorted space-separated line.",
             "examples": [
-                    {
-                            "input": "1 4 5\n1 3 4\n2 6",
-                            "output": "1 1 2 3 4 4 5 6",
-                            "display_input": "1 4 5\n1 3 4\n2 6",
-                            "display_output": "1 1 2 3 4 4 5 6"
-                    }
-            ],
+            {
+                    "input": "1 4 5\n1 3 4\n2 6",
+                    "output": "1 1 2 3 4 4 5 6",
+                    "display_input": "lists = [\n  \"1 4 5\",\n  \"1 3 4\",\n  \"2 6\"\n]",
+                    "display_output": "\"1 1 2 3 4 4 5 6\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def mergeKLists(self, lists: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} lists\n * @return {string}\n */\nvar mergeKLists = function(lists) {\n    \n};\n",
@@ -2129,19 +2129,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'lca-of-bst': {
             "description": "Given a level-order BST on line 1 and two node values `p q` on line 2, return the value of their **lowest common ancestor**.",
             "examples": [
-                    {
-                            "input": "6 2 8 0 4 7 9 null null 3 5\n2 8",
-                            "output": "6",
-                            "display_input": "6 2 8 0 4 7 9 null null 3 5\n2 8",
-                            "display_output": "6"
-                    },
-                    {
-                            "input": "6 2 8 0 4 7 9 null null 3 5\n2 4",
-                            "output": "2",
-                            "display_input": "6 2 8 0 4 7 9 null null 3 5\n2 4",
-                            "display_output": "2"
-                    }
-            ],
+            {
+                    "input": "6 2 8 0 4 7 9 null null 3 5\n2 8",
+                    "output": "6",
+                    "display_input": "data = [\n  \"6 2 8 0 4 7 9 null null 3 5\",\n  \"2 8\"\n]",
+                    "display_output": "6"
+            },
+            {
+                    "input": "6 2 8 0 4 7 9 null null 3 5\n2 4",
+                    "output": "2",
+                    "display_input": "data = [\n  \"6 2 8 0 4 7 9 null null 3 5\",\n  \"2 4\"\n]",
+                    "display_output": "2"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def lowestCommonAncestor(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar lowestCommonAncestor = function(data) {\n    \n};\n",
@@ -2152,19 +2152,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'kth-smallest-in-bst': {
             "description": "Given a level-order BST on line 1 and integer `k` on line 2, return the **`k`-th smallest** value (1-indexed).",
             "examples": [
-                    {
-                            "input": "3 1 4 null 2\n1",
-                            "output": "1",
-                            "display_input": "3 1 4 null 2\n1",
-                            "display_output": "1"
-                    },
-                    {
-                            "input": "5 3 6 2 4 null null 1\n3",
-                            "output": "3",
-                            "display_input": "5 3 6 2 4 null null 1\n3",
-                            "display_output": "3"
-                    }
-            ],
+            {
+                    "input": "3 1 4 null 2\n1",
+                    "output": "1",
+                    "display_input": "data = [\n  \"3 1 4 null 2\",\n  \"1\"\n]",
+                    "display_output": "1"
+            },
+            {
+                    "input": "5 3 6 2 4 null null 1\n3",
+                    "output": "3",
+                    "display_input": "data = [\n  \"5 3 6 2 4 null null 1\",\n  \"3\"\n]",
+                    "display_output": "3"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def kthSmallest(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar kthSmallest = function(data) {\n    \n};\n",
@@ -2175,13 +2175,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'construct-tree-preorder-inorder': {
             "description": "Given `preorder` traversal on line 1 and `inorder` traversal on line 2, reconstruct the binary tree and return its level-order values.",
             "examples": [
-                    {
-                            "input": "3 9 20 15 7\n9 3 15 20 7",
-                            "output": "3 9 20 null null 15 7",
-                            "display_input": "3 9 20 15 7\n9 3 15 20 7",
-                            "display_output": "3 9 20 null null 15 7"
-                    }
-            ],
+            {
+                    "input": "3 9 20 15 7\n9 3 15 20 7",
+                    "output": "3 9 20 null null 15 7",
+                    "display_input": "data = [\n  \"3 9 20 15 7\",\n  \"9 3 15 20 7\"\n]",
+                    "display_output": "\"3 9 20 null null 15 7\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def buildTree(self, data: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar buildTree = function(data) {\n    \n};\n",
@@ -2192,13 +2192,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'implement-trie-ops': {
             "description": "Simulate a **Trie (Prefix Tree)** supporting `insert`, `search`, and `startsWith`, returning boolean query outputs comma-separated.",
             "examples": [
-                    {
-                            "input": "insert apple\nsearch apple\nsearch app\nstartsWith app\ninsert app\nsearch app",
-                            "output": "true,false,true,true",
-                            "display_input": "insert apple\nsearch apple\nsearch app\nstartsWith app\ninsert app\nsearch app",
-                            "display_output": "true,false,true,true"
-                    }
-            ],
+            {
+                    "input": "insert apple\nsearch apple\nsearch app\nstartsWith app\ninsert app\nsearch app",
+                    "output": "true,false,true,true",
+                    "display_input": "ops = [\n  \"insert apple\",\n  \"search apple\",\n  \"search app\",\n  \"startsWith app\",\n  \"insert app\",\n  \"search app\"\n]",
+                    "display_output": "\"true,false,true,true\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def trieOps(self, ops: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar trieOps = function(ops) {\n    \n};\n",
@@ -2209,19 +2209,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'k-closest-points-origin': {
             "description": "Given integer `k` on line 1 and points `x y` on the following lines, return the **`k` closest points** to the origin.",
             "examples": [
-                    {
-                            "input": "1\n1 3\n-2 2",
-                            "output": "-2,2",
-                            "display_input": "1\n1 3\n-2 2",
-                            "display_output": "-2,2"
-                    },
-                    {
-                            "input": "2\n3 3\n5 -1\n-2 4",
-                            "output": "3,3\n-2,4",
-                            "display_input": "2\n3 3\n5 -1\n-2 4",
-                            "display_output": "3,3\n-2,4"
-                    }
-            ],
+            {
+                    "input": "1\n1 3\n-2 2",
+                    "output": "-2,2",
+                    "display_input": "data = [\n  \"1\",\n  \"1 3\",\n  \"-2 2\"\n]",
+                    "display_output": "\"-2,2\""
+            },
+            {
+                    "input": "2\n3 3\n5 -1\n-2 4",
+                    "output": "3,3\n-2,4",
+                    "display_input": "data = [\n  \"2\",\n  \"3 3\",\n  \"5 -1\",\n  \"-2 4\"\n]",
+                    "display_output": "3,3\n-2,4"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def kClosest(self, data: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar kClosest = function(data) {\n    \n};\n",
@@ -2232,19 +2232,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'task-scheduler': {
             "description": "Given space-separated CPU `tasks` on line 1 and cooldown `n` on line 2, return the **minimum intervals** needed to finish all tasks.",
             "examples": [
-                    {
-                            "input": "A A A B B B\n2",
-                            "output": "8",
-                            "display_input": "A A A B B B\n2",
-                            "display_output": "8"
-                    },
-                    {
-                            "input": "A C A B D B\n1",
-                            "output": "6",
-                            "display_input": "A C A B D B\n1",
-                            "display_output": "6"
-                    }
-            ],
+            {
+                    "input": "A A A B B B\n2",
+                    "output": "8",
+                    "display_input": "tasks = \"A A A B B B\", n = 2",
+                    "display_output": "8"
+            },
+            {
+                    "input": "A C A B D B\n1",
+                    "output": "6",
+                    "display_input": "tasks = \"A C A B D B\", n = 1",
+                    "display_output": "6"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def leastInterval(self, tasks: str, n: int) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} tasks\n * @param {number} n\n * @return {number}\n */\nvar leastInterval = function(tasks, n) {\n    \n};\n",
@@ -2255,13 +2255,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'find-median-data-stream': {
             "description": "Simulate a **Median Finder** supporting `addNum x` and `findMedian`, returning medians formatted to 1 decimal place comma-separated.",
             "examples": [
-                    {
-                            "input": "addNum 1\naddNum 2\nfindMedian\naddNum 3\nfindMedian",
-                            "output": "1.5,2.0",
-                            "display_input": "addNum 1\naddNum 2\nfindMedian\naddNum 3\nfindMedian",
-                            "display_output": "1.5,2.0"
-                    }
-            ],
+            {
+                    "input": "addNum 1\naddNum 2\nfindMedian\naddNum 3\nfindMedian",
+                    "output": "1.5,2.0",
+                    "display_input": "ops = [\n  \"addNum 1\",\n  \"addNum 2\",\n  \"findMedian\",\n  \"addNum 3\",\n  \"findMedian\"\n]",
+                    "display_output": "\"1.5,2.0\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def medianFinderOps(self, ops: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar medianFinderOps = function(ops) {\n    \n};\n",
@@ -2272,13 +2272,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'top-k-frequent-words': {
             "description": "Given space-separated words on line 1 and integer `k` on line 2, return the **`k` most frequent words** (ties broken lexicographically).",
             "examples": [
-                    {
-                            "input": "i love leetcode i love coding\n2",
-                            "output": "i love",
-                            "display_input": "i love leetcode i love coding\n2",
-                            "display_output": "i love"
-                    }
-            ],
+            {
+                    "input": "i love leetcode i love coding\n2",
+                    "output": "i love",
+                    "display_input": "data = [\n  \"i love leetcode i love coding\",\n  \"2\"\n]",
+                    "display_output": "\"i love\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def topKFrequentWords(self, data: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar topKFrequentWords = function(data) {\n    \n};\n",
@@ -2289,19 +2289,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'reorganize-string': {
             "description": "Given a string `s`, return `possible` if its characters can be rearranged so no two adjacent characters match, or `impossible` otherwise.",
             "examples": [
-                    {
-                            "input": "aab",
-                            "output": "possible",
-                            "display_input": "aab",
-                            "display_output": "possible"
-                    },
-                    {
-                            "input": "aaab",
-                            "output": "impossible",
-                            "display_input": "aaab",
-                            "display_output": "impossible"
-                    }
-            ],
+            {
+                    "input": "aab",
+                    "output": "possible",
+                    "display_input": "s = \"aab\"",
+                    "display_output": "\"possible\""
+            },
+            {
+                    "input": "aaab",
+                    "output": "impossible",
+                    "display_input": "s = \"aaab\"",
+                    "display_output": "\"impossible\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def reorganizeString(self, s: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {string}\n */\nvar reorganizeString = function(s) {\n    \n};\n",
@@ -2312,13 +2312,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'kth-largest-in-stream': {
             "description": "Given `k` on line 1, initial stream values on line 2, and added values on line 3, return the **`k`-th largest** value after each addition comma-separated.",
             "examples": [
-                    {
-                            "input": "3\n4 5 8 2\n3 5 10 9 4",
-                            "output": "4,5,5,8,8",
-                            "display_input": "3\n4 5 8 2\n3 5 10 9 4",
-                            "display_output": "4,5,5,8,8"
-                    }
-            ],
+            {
+                    "input": "3\n4 5 8 2\n3 5 10 9 4",
+                    "output": "4,5,5,8,8",
+                    "display_input": "data = [\n  \"3\",\n  \"4 5 8 2\",\n  \"3 5 10 9 4\"\n]",
+                    "display_output": "\"4,5,5,8,8\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def kthLargestStream(self, data: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar kthLargestStream = function(data) {\n    \n};\n",
@@ -2329,19 +2329,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'merge-intervals': {
             "description": "Given intervals `start end` (one per line), **merge all overlapping intervals** and output one merged interval per line.",
             "examples": [
-                    {
-                            "input": "1 3\n2 6\n8 10\n15 18",
-                            "output": "1 6\n8 10\n15 18",
-                            "display_input": "1 3\n2 6\n8 10\n15 18",
-                            "display_output": "1 6\n8 10\n15 18"
-                    },
-                    {
-                            "input": "1 4\n4 5",
-                            "output": "1 5",
-                            "display_input": "1 4\n4 5",
-                            "display_output": "1 5"
-                    }
-            ],
+            {
+                    "input": "1 3\n2 6\n8 10\n15 18",
+                    "output": "1 6\n8 10\n15 18",
+                    "display_input": "intervals = [\n  \"1 3\",\n  \"2 6\",\n  \"8 10\",\n  \"15 18\"\n]",
+                    "display_output": "1 6\n8 10\n15 18"
+            },
+            {
+                    "input": "1 4\n4 5",
+                    "output": "1 5",
+                    "display_input": "intervals = [\n  \"1 4\",\n  \"4 5\"\n]",
+                    "display_output": "\"1 5\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def mergeIntervals(self, intervals: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} intervals\n * @return {string}\n */\nvar mergeIntervals = function(intervals) {\n    \n};\n",
@@ -2352,13 +2352,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'insert-interval': {
             "description": "Given a new interval on line 1 and sorted non-overlapping intervals on following lines, **insert and merge** the interval.",
             "examples": [
-                    {
-                            "input": "2 5\n1 3\n6 9",
-                            "output": "1 5\n6 9",
-                            "display_input": "2 5\n1 3\n6 9",
-                            "display_output": "1 5\n6 9"
-                    }
-            ],
+            {
+                    "input": "2 5\n1 3\n6 9",
+                    "output": "1 5\n6 9",
+                    "display_input": "data = [\n  \"2 5\",\n  \"1 3\",\n  \"6 9\"\n]",
+                    "display_output": "1 5\n6 9"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def insertInterval(self, data: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar insertInterval = function(data) {\n    \n};\n",
@@ -2369,19 +2369,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'non-overlapping-intervals': {
             "description": "Given intervals `start end` (one per line), return the **minimum number of intervals** to remove so the rest do not overlap.",
             "examples": [
-                    {
-                            "input": "1 2\n2 3\n3 4\n1 3",
-                            "output": "1",
-                            "display_input": "1 2\n2 3\n3 4\n1 3",
-                            "display_output": "1"
-                    },
-                    {
-                            "input": "1 2\n1 2\n1 2",
-                            "output": "2",
-                            "display_input": "1 2\n1 2\n1 2",
-                            "display_output": "2"
-                    }
-            ],
+            {
+                    "input": "1 2\n2 3\n3 4\n1 3",
+                    "output": "1",
+                    "display_input": "intervals = [\n  \"1 2\",\n  \"2 3\",\n  \"3 4\",\n  \"1 3\"\n]",
+                    "display_output": "1"
+            },
+            {
+                    "input": "1 2\n1 2\n1 2",
+                    "output": "2",
+                    "display_input": "intervals = [\n  \"1 2\",\n  \"1 2\",\n  \"1 2\"\n]",
+                    "display_output": "2"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def eraseOverlapIntervals(self, intervals: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} intervals\n * @return {number}\n */\nvar eraseOverlapIntervals = function(intervals) {\n    \n};\n",
@@ -2392,19 +2392,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'meeting-rooms': {
             "description": "Given meeting intervals `start end` (one per line), return `true` if a person can attend **all meetings** without overlap.",
             "examples": [
-                    {
-                            "input": "0 30\n5 10\n15 20",
-                            "output": "false",
-                            "display_input": "0 30\n5 10\n15 20",
-                            "display_output": "false"
-                    },
-                    {
-                            "input": "7 10\n2 4",
-                            "output": "true",
-                            "display_input": "7 10\n2 4",
-                            "display_output": "true"
-                    }
-            ],
+            {
+                    "input": "0 30\n5 10\n15 20",
+                    "output": "false",
+                    "display_input": "intervals = [\n  \"0 30\",\n  \"5 10\",\n  \"15 20\"\n]",
+                    "display_output": "false"
+            },
+            {
+                    "input": "7 10\n2 4",
+                    "output": "true",
+                    "display_input": "intervals = [\n  \"7 10\",\n  \"2 4\"\n]",
+                    "display_output": "true"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def canAttendMeetings(self, intervals: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} intervals\n * @return {boolean}\n */\nvar canAttendMeetings = function(intervals) {\n    \n};\n",
@@ -2415,19 +2415,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'meeting-rooms-ii': {
             "description": "Given meeting intervals `start end` (one per line), return the **minimum number of conference rooms** required.",
             "examples": [
-                    {
-                            "input": "0 30\n5 10\n15 20",
-                            "output": "2",
-                            "display_input": "0 30\n5 10\n15 20",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "7 10\n2 4",
-                            "output": "1",
-                            "display_input": "7 10\n2 4",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "0 30\n5 10\n15 20",
+                    "output": "2",
+                    "display_input": "intervals = [\n  \"0 30\",\n  \"5 10\",\n  \"15 20\"\n]",
+                    "display_output": "2"
+            },
+            {
+                    "input": "7 10\n2 4",
+                    "output": "1",
+                    "display_input": "intervals = [\n  \"7 10\",\n  \"2 4\"\n]",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def minMeetingRooms(self, intervals: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} intervals\n * @return {number}\n */\nvar minMeetingRooms = function(intervals) {\n    \n};\n",
@@ -2438,19 +2438,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'jump-game': {
             "description": "Given an array `nums` where `nums[i]` is the maximum jump length from index `i`, return `true` if you can reach the **last index**.",
             "examples": [
-                    {
-                            "input": "2 3 1 1 4",
-                            "output": "true",
-                            "display_input": "2 3 1 1 4",
-                            "display_output": "true"
-                    },
-                    {
-                            "input": "3 2 1 0 4",
-                            "output": "false",
-                            "display_input": "3 2 1 0 4",
-                            "display_output": "false"
-                    }
-            ],
+            {
+                    "input": "2 3 1 1 4",
+                    "output": "true",
+                    "display_input": "nums = [2,3,1,1,4]",
+                    "display_output": "true"
+            },
+            {
+                    "input": "3 2 1 0 4",
+                    "output": "false",
+                    "display_input": "nums = [3,2,1,0,4]",
+                    "display_output": "false"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def canJump(self, nums: list[int]) -> bool:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {boolean}\n */\nvar canJump = function(nums) {\n    \n};\n",
@@ -2461,19 +2461,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'jump-game-ii': {
             "description": "Given an array `nums` of maximum jump lengths from each index, return the **minimum number of jumps** to reach the last index.",
             "examples": [
-                    {
-                            "input": "2 3 1 1 4",
-                            "output": "2",
-                            "display_input": "2 3 1 1 4",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "2 3 0 1 4",
-                            "output": "2",
-                            "display_input": "2 3 0 1 4",
-                            "display_output": "2"
-                    }
-            ],
+            {
+                    "input": "2 3 1 1 4",
+                    "output": "2",
+                    "display_input": "nums = [2,3,1,1,4]",
+                    "display_output": "2"
+            },
+            {
+                    "input": "2 3 0 1 4",
+                    "output": "2",
+                    "display_input": "nums = [2,3,0,1,4]",
+                    "display_output": "2"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def jumpMin(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar jumpMin = function(nums) {\n    \n};\n",
@@ -2484,19 +2484,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'gas-station': {
             "description": "Given `gas` on line 1 and `cost` on line 2, return the starting station index to complete the circular route (or `-1`).",
             "examples": [
-                    {
-                            "input": "1 2 3 4 5\n3 4 5 1 2",
-                            "output": "3",
-                            "display_input": "1 2 3 4 5\n3 4 5 1 2",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "2 3 4\n3 4 3",
-                            "output": "-1",
-                            "display_input": "2 3 4\n3 4 3",
-                            "display_output": "-1"
-                    }
-            ],
+            {
+                    "input": "1 2 3 4 5\n3 4 5 1 2",
+                    "output": "3",
+                    "display_input": "gas = [\n  \"1 2 3 4 5\",\n  \"3 4 5 1 2\"\n]",
+                    "display_output": "3"
+            },
+            {
+                    "input": "2 3 4\n3 4 3",
+                    "output": "-1",
+                    "display_input": "gas = [\n  \"2 3 4\",\n  \"3 4 3\"\n]",
+                    "display_output": "-1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def canCompleteCircuit(self, gas: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} gas\n * @return {number}\n */\nvar canCompleteCircuit = function(gas) {\n    \n};\n",
@@ -2507,19 +2507,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'subsets-count-and-list': {
             "description": "Given an integer array `nums` of unique elements, return the **total number of subsets** (the power set size).",
             "examples": [
-                    {
-                            "input": "1 2 3",
-                            "output": "8",
-                            "display_input": "1 2 3",
-                            "display_output": "8"
-                    },
-                    {
-                            "input": "0",
-                            "output": "2",
-                            "display_input": "0",
-                            "display_output": "2"
-                    }
-            ],
+            {
+                    "input": "1 2 3",
+                    "output": "8",
+                    "display_input": "nums = [1,2,3]",
+                    "display_output": "8"
+            },
+            {
+                    "input": "0",
+                    "output": "2",
+                    "display_input": "nums = [0]",
+                    "display_output": "2"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def subsetsCount(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar subsetsCount = function(nums) {\n    \n};\n",
@@ -2530,19 +2530,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'combination-sum': {
             "description": "Given distinct `candidates` on line 1 and `target` on line 2, return the **number of unique combinations** summing to `target`.",
             "examples": [
-                    {
-                            "input": "2 3 6 7\n7",
-                            "output": "2",
-                            "display_input": "2 3 6 7\n7",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "2 3 5\n8",
-                            "output": "3",
-                            "display_input": "2 3 5\n8",
-                            "display_output": "3"
-                    }
-            ],
+            {
+                    "input": "2 3 6 7\n7",
+                    "output": "2",
+                    "display_input": "candidates = [2,3,6,7], target = 7",
+                    "display_output": "2"
+            },
+            {
+                    "input": "2 3 5\n8",
+                    "output": "3",
+                    "display_input": "candidates = [2,3,5], target = 8",
+                    "display_output": "3"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def combinationSumCount(self, candidates: list[int], target: int) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} candidates\n * @param {number} target\n * @return {number}\n */\nvar combinationSumCount = function(candidates, target) {\n    \n};\n",
@@ -2553,13 +2553,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'permutations-count': {
             "description": "Given space-separated distinct integers `nums`, return **all permutations** (one space-separated permutation per line in lexicographic order).",
             "examples": [
-                    {
-                            "input": "1 2",
-                            "output": "1 2\n2 1",
-                            "display_input": "1 2",
-                            "display_output": "1 2\n2 1"
-                    }
-            ],
+            {
+                    "input": "1 2",
+                    "output": "1 2\n2 1",
+                    "display_input": "nums = \"1 2\"",
+                    "display_output": "1 2\n2 1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def permuteStr(self, nums: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} nums\n * @return {string}\n */\nvar permuteStr = function(nums) {\n    \n};\n",
@@ -2570,19 +2570,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'generate-parentheses': {
             "description": "Given `n` pairs of parentheses, generate **all well-formed parentheses combinations** (one per line).",
             "examples": [
-                    {
-                            "input": "2",
-                            "output": "(())\n()()",
-                            "display_input": "2",
-                            "display_output": "(())\n()()"
-                    },
-                    {
-                            "input": "1",
-                            "output": "()",
-                            "display_input": "1",
-                            "display_output": "()"
-                    }
-            ],
+            {
+                    "input": "2",
+                    "output": "(())\n()()",
+                    "display_input": "n = 2",
+                    "display_output": "[\"(())\",\"()()\"]"
+            },
+            {
+                    "input": "1",
+                    "output": "()",
+                    "display_input": "n = 1",
+                    "display_output": "[\"()\"]"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def generateParenthesis(self, n: int) -> list[str]:\n        \n",
                     "javascript": "/**\n * @param {number} n\n * @return {string[]}\n */\nvar generateParenthesis = function(n) {\n    \n};\n",
@@ -2593,13 +2593,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'word-search-grid': {
             "description": "Given `word` on line 1 and a character grid on the following lines, return `true` if `word` exists via adjacent cells without reusing a cell.",
             "examples": [
-                    {
-                            "input": "ABCCED\nA B C E\nS F C S\nA D E E",
-                            "output": "true",
-                            "display_input": "ABCCED\nA B C E\nS F C S\nA D E E",
-                            "display_output": "true"
-                    }
-            ],
+            {
+                    "input": "ABCCED\nA B C E\nS F C S\nA D E E",
+                    "output": "true",
+                    "display_input": "data = [\n  \"ABCCED\",\n  \"A B C E\",\n  \"S F C S\",\n  \"A D E E\"\n]",
+                    "display_output": "true"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def existWord(self, data: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar existWord = function(data) {\n    \n};\n",
@@ -2610,19 +2610,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'letter-combinations-phone': {
             "description": "Given a string of phone `digits` (`2`-`9`), return all **letter combinations** space-separated in lexicographic order.",
             "examples": [
-                    {
-                            "input": "23",
-                            "output": "ad ae af bd be bf cd ce cf",
-                            "display_input": "23",
-                            "display_output": "ad ae af bd be bf cd ce cf"
-                    },
-                    {
-                            "input": "",
-                            "output": "none",
-                            "display_input": "",
-                            "display_output": "none"
-                    }
-            ],
+            {
+                    "input": "23",
+                    "output": "ad ae af bd be bf cd ce cf",
+                    "display_input": "digits = \"23\"",
+                    "display_output": "\"ad ae af bd be bf cd ce cf\""
+            },
+            {
+                    "input": "",
+                    "output": "none",
+                    "display_input": "digits = \"\"",
+                    "display_output": "\"none\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def letterCombinations(self, digits: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} digits\n * @return {string}\n */\nvar letterCombinations = function(digits) {\n    \n};\n",
@@ -2633,19 +2633,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'palindrome-partitioning-count': {
             "description": "Given a string `s`, return the **number of ways** to partition `s` such that every substring is a palindrome.",
             "examples": [
-                    {
-                            "input": "aab",
-                            "output": "2",
-                            "display_input": "aab",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "a",
-                            "output": "1",
-                            "display_input": "a",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "aab",
+                    "output": "2",
+                    "display_input": "s = \"aab\"",
+                    "display_output": "2"
+            },
+            {
+                    "input": "a",
+                    "output": "1",
+                    "display_input": "s = \"a\"",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def partitionCount(self, s: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar partitionCount = function(s) {\n    \n};\n",
@@ -2656,19 +2656,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'n-queens-count': {
             "description": "Given an integer `n`, return the **number of distinct solutions** to the **`n`-queens** puzzle.",
             "examples": [
-                    {
-                            "input": "4",
-                            "output": "2",
-                            "display_input": "4",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "1",
-                            "output": "1",
-                            "display_input": "1",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "4",
+                    "output": "2",
+                    "display_input": "n = 4",
+                    "display_output": "2"
+            },
+            {
+                    "input": "1",
+                    "output": "1",
+                    "display_input": "n = 1",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def totalNQueens(self, n: int) -> int:\n        \n",
                     "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar totalNQueens = function(n) {\n    \n};\n",
@@ -2679,13 +2679,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'number-of-islands': {
             "description": "Given a 2D grid of `1`s (land) and `0`s (water), return the **number of islands** formed by horizontally/vertically adjacent land cells.",
             "examples": [
-                    {
-                            "input": "1 1 1 1 0\n1 1 0 1 0\n1 1 0 0 0\n0 0 0 0 0",
-                            "output": "1",
-                            "display_input": "1 1 1 1 0\n1 1 0 1 0\n1 1 0 0 0\n0 0 0 0 0",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "1 1 1 1 0\n1 1 0 1 0\n1 1 0 0 0\n0 0 0 0 0",
+                    "output": "1",
+                    "display_input": "grid = [\n  \"1 1 1 1 0\",\n  \"1 1 0 1 0\",\n  \"1 1 0 0 0\",\n  \"0 0 0 0 0\"\n]",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def numIslands(self, grid: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar numIslands = function(grid) {\n    \n};\n",
@@ -2696,13 +2696,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'max-area-of-island': {
             "description": "Given a 2D binary `grid` of `1`s (land) and `0`s (water), return the **maximum area of an island** (or `0` if none).",
             "examples": [
-                    {
-                            "input": "0 0 1 0 0\n0 1 1 1 0\n0 0 1 0 0",
-                            "output": "5",
-                            "display_input": "0 0 1 0 0\n0 1 1 1 0\n0 0 1 0 0",
-                            "display_output": "5"
-                    }
-            ],
+            {
+                    "input": "0 0 1 0 0\n0 1 1 1 0\n0 0 1 0 0",
+                    "output": "5",
+                    "display_input": "grid = [\n  \"0 0 1 0 0\",\n  \"0 1 1 1 0\",\n  \"0 0 1 0 0\"\n]",
+                    "display_output": "5"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def maxAreaOfIsland(self, grid: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar maxAreaOfIsland = function(grid) {\n    \n};\n",
@@ -2713,19 +2713,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'rotting-oranges': {
             "description": "Given a `grid` of empty (`0`), fresh (`1`), and rotten (`2`) oranges, return the **minimum minutes** until no fresh orange remains (or `-1`).",
             "examples": [
-                    {
-                            "input": "2 1 1\n1 1 0\n0 1 1",
-                            "output": "4",
-                            "display_input": "2 1 1\n1 1 0\n0 1 1",
-                            "display_output": "4"
-                    },
-                    {
-                            "input": "2 1 1\n0 1 1\n1 0 1",
-                            "output": "-1",
-                            "display_input": "2 1 1\n0 1 1\n1 0 1",
-                            "display_output": "-1"
-                    }
-            ],
+            {
+                    "input": "2 1 1\n1 1 0\n0 1 1",
+                    "output": "4",
+                    "display_input": "grid = [\n  \"2 1 1\",\n  \"1 1 0\",\n  \"0 1 1\"\n]",
+                    "display_output": "4"
+            },
+            {
+                    "input": "2 1 1\n0 1 1\n1 0 1",
+                    "output": "-1",
+                    "display_input": "grid = [\n  \"2 1 1\",\n  \"0 1 1\",\n  \"1 0 1\"\n]",
+                    "display_output": "-1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def orangesRotting(self, grid: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar orangesRotting = function(grid) {\n    \n};\n",
@@ -2736,19 +2736,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'course-schedule': {
             "description": "Given `numCourses` on line 1 and prerequisite pairs `a b` on following lines, return `true` if you can **finish all courses**.",
             "examples": [
-                    {
-                            "input": "2\n1 0",
-                            "output": "true",
-                            "display_input": "2\n1 0",
-                            "display_output": "true"
-                    },
-                    {
-                            "input": "2\n1 0\n0 1",
-                            "output": "false",
-                            "display_input": "2\n1 0\n0 1",
-                            "display_output": "false"
-                    }
-            ],
+            {
+                    "input": "2\n1 0",
+                    "output": "true",
+                    "display_input": "data = [\n  \"2\",\n  \"1 0\"\n]",
+                    "display_output": "true"
+            },
+            {
+                    "input": "2\n1 0\n0 1",
+                    "output": "false",
+                    "display_input": "data = [\n  \"2\",\n  \"1 0\",\n  \"0 1\"\n]",
+                    "display_output": "false"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def canFinish(self, data: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar canFinish = function(data) {\n    \n};\n",
@@ -2759,19 +2759,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'course-schedule-ii': {
             "description": "Given `numCourses` on line 1 and prerequisite pairs `a b` on following lines, return a valid **course ordering** space-separated.",
             "examples": [
-                    {
-                            "input": "2\n1 0",
-                            "output": "0 1",
-                            "display_input": "2\n1 0",
-                            "display_output": "0 1"
-                    },
-                    {
-                            "input": "4\n1 0\n2 0\n3 1\n3 2",
-                            "output": "0 1 2 3",
-                            "display_input": "4\n1 0\n2 0\n3 1\n3 2",
-                            "display_output": "0 1 2 3"
-                    }
-            ],
+            {
+                    "input": "2\n1 0",
+                    "output": "0 1",
+                    "display_input": "data = [\n  \"2\",\n  \"1 0\"\n]",
+                    "display_output": "\"0 1\""
+            },
+            {
+                    "input": "4\n1 0\n2 0\n3 1\n3 2",
+                    "output": "0 1 2 3",
+                    "display_input": "data = [\n  \"4\",\n  \"1 0\",\n  \"2 0\",\n  \"3 1\",\n  \"3 2\"\n]",
+                    "display_output": "\"0 1 2 3\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def findOrder(self, data: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar findOrder = function(data) {\n    \n};\n",
@@ -2782,19 +2782,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'network-delay-time': {
             "description": "Given `n k` on line 1 and directed weighted edges `u v w` on following lines, return the **time for all nodes to receive the signal** (or `-1`).",
             "examples": [
-                    {
-                            "input": "4 2\n2 1 1\n2 3 1\n3 4 1",
-                            "output": "2",
-                            "display_input": "4 2\n2 1 1\n2 3 1\n3 4 1",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "2 1\n1 2 1",
-                            "output": "1",
-                            "display_input": "2 1\n1 2 1",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "4 2\n2 1 1\n2 3 1\n3 4 1",
+                    "output": "2",
+                    "display_input": "data = [\n  \"4 2\",\n  \"2 1 1\",\n  \"2 3 1\",\n  \"3 4 1\"\n]",
+                    "display_output": "2"
+            },
+            {
+                    "input": "2 1\n1 2 1",
+                    "output": "1",
+                    "display_input": "data = [\n  \"2 1\",\n  \"1 2 1\"\n]",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def networkDelayTime(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar networkDelayTime = function(data) {\n    \n};\n",
@@ -2805,13 +2805,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'word-ladder-length': {
             "description": "Given `beginWord` on line 1, `endWord` on line 2, and space-separated `wordList` on line 3, return the **shortest transformation sequence length**.",
             "examples": [
-                    {
-                            "input": "hit\ncog\nhot dot dog lot log cog",
-                            "output": "5",
-                            "display_input": "hit\ncog\nhot dot dog lot log cog",
-                            "display_output": "5"
-                    }
-            ],
+            {
+                    "input": "hit\ncog\nhot dot dog lot log cog",
+                    "output": "5",
+                    "display_input": "data = [\n  \"hit\",\n  \"cog\",\n  \"hot dot dog lot log cog\"\n]",
+                    "display_output": "5"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def ladderLength(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar ladderLength = function(data) {\n    \n};\n",
@@ -2822,13 +2822,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'surrounded-regions': {
             "description": "Given an `m × n` board of `X` and `O`, **capture all regions** of `O` completely surrounded by `X` and output the resulting board.",
             "examples": [
-                    {
-                            "input": "X X X X\nX O O X\nX X O X\nX O X X",
-                            "output": "X X X X\nX X X X\nX X X X\nX O X X",
-                            "display_input": "X X X X\nX O O X\nX X O X\nX O X X",
-                            "display_output": "X X X X\nX X X X\nX X X X\nX O X X"
-                    }
-            ],
+            {
+                    "input": "X X X X\nX O O X\nX X O X\nX O X X",
+                    "output": "X X X X\nX X X X\nX X X X\nX O X X",
+                    "display_input": "board = [\n  \"X X X X\",\n  \"X O O X\",\n  \"X X O X\",\n  \"X O X X\"\n]",
+                    "display_output": "X X X X\nX X X X\nX X X X\nX O X X"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def solveRegions(self, board: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} board\n * @return {string}\n */\nvar solveRegions = function(board) {\n    \n};\n",
@@ -2839,13 +2839,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'number-of-connected-components': {
             "description": "Given `n` on line 1 and undirected edges `u v` on following lines, return the **number of connected components**.",
             "examples": [
-                    {
-                            "input": "5\n0 1\n1 2\n3 4",
-                            "output": "2",
-                            "display_input": "5\n0 1\n1 2\n3 4",
-                            "display_output": "2"
-                    }
-            ],
+            {
+                    "input": "5\n0 1\n1 2\n3 4",
+                    "output": "2",
+                    "display_input": "data = [\n  \"5\",\n  \"0 1\",\n  \"1 2\",\n  \"3 4\"\n]",
+                    "display_output": "2"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def countComponents(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar countComponents = function(data) {\n    \n};\n",
@@ -2856,13 +2856,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'graph-valid-tree': {
             "description": "Given `n` on line 1 and undirected edges `u v` on following lines, return `true` if the edges form a **valid tree**.",
             "examples": [
-                    {
-                            "input": "5\n0 1\n0 2\n0 3\n1 4",
-                            "output": "true",
-                            "display_input": "5\n0 1\n0 2\n0 3\n1 4",
-                            "display_output": "true"
-                    }
-            ],
+            {
+                    "input": "5\n0 1\n0 2\n0 3\n1 4",
+                    "output": "true",
+                    "display_input": "data = [\n  \"5\",\n  \"0 1\",\n  \"0 2\",\n  \"0 3\",\n  \"1 4\"\n]",
+                    "display_output": "true"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def validTree(self, data: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar validTree = function(data) {\n    \n};\n",
@@ -2873,13 +2873,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'pacific-atlantic-water-flow': {
             "description": "Given an `m × n` matrix `heights`, return the **count of cells** from which rainwater can flow to both the Pacific and Atlantic oceans.",
             "examples": [
-                    {
-                            "input": "1 2 2 3 5\n3 2 3 4 4\n2 4 5 3 1\n6 7 1 4 5\n5 1 1 2 4",
-                            "output": "7",
-                            "display_input": "1 2 2 3 5\n3 2 3 4 4\n2 4 5 3 1\n6 7 1 4 5\n5 1 1 2 4",
-                            "display_output": "7"
-                    }
-            ],
+            {
+                    "input": "1 2 2 3 5\n3 2 3 4 4\n2 4 5 3 1\n6 7 1 4 5\n5 1 1 2 4",
+                    "output": "7",
+                    "display_input": "heights = [\n  \"1 2 2 3 5\",\n  \"3 2 3 4 4\",\n  \"2 4 5 3 1\",\n  \"6 7 1 4 5\",\n  \"5 1 1 2 4\"\n]",
+                    "display_output": "7"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def pacificAtlanticCount(self, heights: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} heights\n * @return {number}\n */\nvar pacificAtlanticCount = function(heights) {\n    \n};\n",
@@ -2890,19 +2890,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'shortest-path-binary-matrix': {
             "description": "Given an `n × n` binary `grid`, return the length of the **shortest 8-directional clear path** from top-left to bottom-right (or `-1`).",
             "examples": [
-                    {
-                            "input": "0 1\n1 0",
-                            "output": "2",
-                            "display_input": "0 1\n1 0",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "0 0 0\n1 1 0\n1 1 0",
-                            "output": "4",
-                            "display_input": "0 0 0\n1 1 0\n1 1 0",
-                            "display_output": "4"
-                    }
-            ],
+            {
+                    "input": "0 1\n1 0",
+                    "output": "2",
+                    "display_input": "grid = [\n  \"0 1\",\n  \"1 0\"\n]",
+                    "display_output": "2"
+            },
+            {
+                    "input": "0 0 0\n1 1 0\n1 1 0",
+                    "output": "4",
+                    "display_input": "grid = [\n  \"0 0 0\",\n  \"1 1 0\",\n  \"1 1 0\"\n]",
+                    "display_output": "4"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def shortestPathBinaryMatrix(self, grid: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar shortestPathBinaryMatrix = function(grid) {\n    \n};\n",
@@ -2913,19 +2913,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'house-robber': {
             "description": "Given an array `nums` of money in each house along a street, return the **maximum amount you can rob** without robbing two adjacent houses.",
             "examples": [
-                    {
-                            "input": "1 2 3 1",
-                            "output": "4",
-                            "display_input": "1 2 3 1",
-                            "display_output": "4"
-                    },
-                    {
-                            "input": "2 7 9 3 1",
-                            "output": "12",
-                            "display_input": "2 7 9 3 1",
-                            "display_output": "12"
-                    }
-            ],
+            {
+                    "input": "1 2 3 1",
+                    "output": "4",
+                    "display_input": "nums = [1,2,3,1]",
+                    "display_output": "4"
+            },
+            {
+                    "input": "2 7 9 3 1",
+                    "output": "12",
+                    "display_input": "nums = [2,7,9,3,1]",
+                    "display_output": "12"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def rob(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar rob = function(nums) {\n    \n};\n",
@@ -2936,19 +2936,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'house-robber-ii': {
             "description": "Given an array `nums` of money in houses arranged in a **circle**, return the **maximum amount you can rob** without robbing adjacent houses.",
             "examples": [
-                    {
-                            "input": "2 3 2",
-                            "output": "3",
-                            "display_input": "2 3 2",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "1 2 3 1",
-                            "output": "4",
-                            "display_input": "1 2 3 1",
-                            "display_output": "4"
-                    }
-            ],
+            {
+                    "input": "2 3 2",
+                    "output": "3",
+                    "display_input": "nums = [2,3,2]",
+                    "display_output": "3"
+            },
+            {
+                    "input": "1 2 3 1",
+                    "output": "4",
+                    "display_input": "nums = [1,2,3,1]",
+                    "display_output": "4"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def robCircle(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar robCircle = function(nums) {\n    \n};\n",
@@ -2959,19 +2959,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'longest-palindromic-substring': {
             "description": "Given a string `s`, return the **length of the longest palindromic substring** in `s`.",
             "examples": [
-                    {
-                            "input": "babad",
-                            "output": "3",
-                            "display_input": "babad",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "cbbd",
-                            "output": "2",
-                            "display_input": "cbbd",
-                            "display_output": "2"
-                    }
-            ],
+            {
+                    "input": "babad",
+                    "output": "3",
+                    "display_input": "s = \"babad\"",
+                    "display_output": "3"
+            },
+            {
+                    "input": "cbbd",
+                    "output": "2",
+                    "display_input": "s = \"cbbd\"",
+                    "display_output": "2"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def longestPalindromeLen(self, s: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar longestPalindromeLen = function(s) {\n    \n};\n",
@@ -2982,19 +2982,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'palindromic-substrings-count': {
             "description": "Given a string `s`, return the **total number of palindromic substrings** in `s`.",
             "examples": [
-                    {
-                            "input": "abc",
-                            "output": "3",
-                            "display_input": "abc",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "aaa",
-                            "output": "6",
-                            "display_input": "aaa",
-                            "display_output": "6"
-                    }
-            ],
+            {
+                    "input": "abc",
+                    "output": "3",
+                    "display_input": "s = \"abc\"",
+                    "display_output": "3"
+            },
+            {
+                    "input": "aaa",
+                    "output": "6",
+                    "display_input": "s = \"aaa\"",
+                    "display_output": "6"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def countSubstrings(self, s: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar countSubstrings = function(s) {\n    \n};\n",
@@ -3005,19 +3005,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'decode-ways': {
             "description": "Given a digit string `s` where `1`-`26` map to `A`-`Z`, return the **number of ways to decode** `s`.",
             "examples": [
-                    {
-                            "input": "12",
-                            "output": "2",
-                            "display_input": "12",
-                            "display_output": "2"
-                    },
-                    {
-                            "input": "226",
-                            "output": "3",
-                            "display_input": "226",
-                            "display_output": "3"
-                    }
-            ],
+            {
+                    "input": "12",
+                    "output": "2",
+                    "display_input": "s = \"12\"",
+                    "display_output": "2"
+            },
+            {
+                    "input": "226",
+                    "output": "3",
+                    "display_input": "s = \"226\"",
+                    "display_output": "3"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def numDecodings(self, s: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar numDecodings = function(s) {\n    \n};\n",
@@ -3028,19 +3028,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'max-product-subarray': {
             "description": "Given an integer array `nums`, find the contiguous subarray with the **largest product** and return that product.",
             "examples": [
-                    {
-                            "input": "2 3 -2 4",
-                            "output": "6",
-                            "display_input": "2 3 -2 4",
-                            "display_output": "6"
-                    },
-                    {
-                            "input": "-2 0 -1",
-                            "output": "0",
-                            "display_input": "-2 0 -1",
-                            "display_output": "0"
-                    }
-            ],
+            {
+                    "input": "2 3 -2 4",
+                    "output": "6",
+                    "display_input": "nums = [2,3,-2,4]",
+                    "display_output": "6"
+            },
+            {
+                    "input": "-2 0 -1",
+                    "output": "0",
+                    "display_input": "nums = [-2,0,-1]",
+                    "display_output": "0"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def maxProduct(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar maxProduct = function(nums) {\n    \n};\n",
@@ -3051,19 +3051,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'word-break': {
             "description": "Given a string `s` on line 1 and space-separated `wordDict` on line 2, return `true` if `s` can be segmented into dictionary words.",
             "examples": [
-                    {
-                            "input": "leetcode\nleet code",
-                            "output": "true",
-                            "display_input": "leetcode\nleet code",
-                            "display_output": "true"
-                    },
-                    {
-                            "input": "catsandog\ncats dog sand and cat",
-                            "output": "false",
-                            "display_input": "catsandog\ncats dog sand and cat",
-                            "display_output": "false"
-                    }
-            ],
+            {
+                    "input": "leetcode\nleet code",
+                    "output": "true",
+                    "display_input": "data = [\n  \"leetcode\",\n  \"leet code\"\n]",
+                    "display_output": "true"
+            },
+            {
+                    "input": "catsandog\ncats dog sand and cat",
+                    "output": "false",
+                    "display_input": "data = [\n  \"catsandog\",\n  \"cats dog sand and cat\"\n]",
+                    "display_output": "false"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def wordBreak(self, data: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar wordBreak = function(data) {\n    \n};\n",
@@ -3074,19 +3074,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'longest-increasing-subsequence': {
             "description": "Given an integer array `nums`, return the length of the **longest strictly increasing subsequence**.",
             "examples": [
-                    {
-                            "input": "10 9 2 5 3 7 101 18",
-                            "output": "4",
-                            "display_input": "10 9 2 5 3 7 101 18",
-                            "display_output": "4"
-                    },
-                    {
-                            "input": "0 1 0 3 2 3",
-                            "output": "4",
-                            "display_input": "0 1 0 3 2 3",
-                            "display_output": "4"
-                    }
-            ],
+            {
+                    "input": "10 9 2 5 3 7 101 18",
+                    "output": "4",
+                    "display_input": "nums = [10,9,2,5,3,7,101,18]",
+                    "display_output": "4"
+            },
+            {
+                    "input": "0 1 0 3 2 3",
+                    "output": "4",
+                    "display_input": "nums = [0,1,0,3,2,3]",
+                    "display_output": "4"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def lengthOfLIS(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar lengthOfLIS = function(nums) {\n    \n};\n",
@@ -3097,19 +3097,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'partition-equal-subset-sum': {
             "description": "Given an integer array `nums`, return `true` if it can be partitioned into **two subsets with equal sum**.",
             "examples": [
-                    {
-                            "input": "1 5 11 5",
-                            "output": "true",
-                            "display_input": "1 5 11 5",
-                            "display_output": "true"
-                    },
-                    {
-                            "input": "1 2 3 5",
-                            "output": "false",
-                            "display_input": "1 2 3 5",
-                            "display_output": "false"
-                    }
-            ],
+            {
+                    "input": "1 5 11 5",
+                    "output": "true",
+                    "display_input": "nums = [1,5,11,5]",
+                    "display_output": "true"
+            },
+            {
+                    "input": "1 2 3 5",
+                    "output": "false",
+                    "display_input": "nums = [1,2,3,5]",
+                    "display_output": "false"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def canPartition(self, nums: list[int]) -> bool:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {boolean}\n */\nvar canPartition = function(nums) {\n    \n};\n",
@@ -3120,19 +3120,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'unique-paths': {
             "description": "Given grid dimensions `m n`, return the number of **unique paths** from top-left to bottom-right moving only right or down.",
             "examples": [
-                    {
-                            "input": "3 7",
-                            "output": "28",
-                            "display_input": "3 7",
-                            "display_output": "28"
-                    },
-                    {
-                            "input": "3 2",
-                            "output": "3",
-                            "display_input": "3 2",
-                            "display_output": "3"
-                    }
-            ],
+            {
+                    "input": "3 7",
+                    "output": "28",
+                    "display_input": "data = \"3 7\"",
+                    "display_output": "28"
+            },
+            {
+                    "input": "3 2",
+                    "output": "3",
+                    "display_input": "data = \"3 2\"",
+                    "display_output": "3"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def uniquePaths(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar uniquePaths = function(data) {\n    \n};\n",
@@ -3143,13 +3143,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'min-path-sum': {
             "description": "Given a grid of non-negative integers, find a path from top-left to bottom-right (right/down only) that **minimizes the sum**.",
             "examples": [
-                    {
-                            "input": "1 3 1\n1 5 1\n4 2 1",
-                            "output": "7",
-                            "display_input": "1 3 1\n1 5 1\n4 2 1",
-                            "display_output": "7"
-                    }
-            ],
+            {
+                    "input": "1 3 1\n1 5 1\n4 2 1",
+                    "output": "7",
+                    "display_input": "grid = [\n  \"1 3 1\",\n  \"1 5 1\",\n  \"4 2 1\"\n]",
+                    "display_output": "7"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def minPathSum(self, grid: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar minPathSum = function(grid) {\n    \n};\n",
@@ -3160,19 +3160,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'longest-common-subsequence': {
             "description": "Given two strings `text1` and `text2`, return the length of their **longest common subsequence**.",
             "examples": [
-                    {
-                            "input": "abcde\nace",
-                            "output": "3",
-                            "display_input": "abcde\nace",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "abc\ndef",
-                            "output": "0",
-                            "display_input": "abc\ndef",
-                            "display_output": "0"
-                    }
-            ],
+            {
+                    "input": "abcde\nace",
+                    "output": "3",
+                    "display_input": "text1 = \"abcde\", text2 = \"ace\"",
+                    "display_output": "3"
+            },
+            {
+                    "input": "abc\ndef",
+                    "output": "0",
+                    "display_input": "text1 = \"abc\", text2 = \"def\"",
+                    "display_output": "0"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def longestCommonSubsequence(self, text1: str, text2: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} text1\n * @param {string} text2\n * @return {number}\n */\nvar longestCommonSubsequence = function(text1, text2) {\n    \n};\n",
@@ -3183,19 +3183,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'edit-distance': {
             "description": "Given two strings `word1` and `word2`, return the **minimum number of operations** (insert, delete, replace) to convert `word1` to `word2`.",
             "examples": [
-                    {
-                            "input": "horse\nros",
-                            "output": "3",
-                            "display_input": "horse\nros",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "intention\nexecution",
-                            "output": "5",
-                            "display_input": "intention\nexecution",
-                            "display_output": "5"
-                    }
-            ],
+            {
+                    "input": "horse\nros",
+                    "output": "3",
+                    "display_input": "word1 = \"horse\", word2 = \"ros\"",
+                    "display_output": "3"
+            },
+            {
+                    "input": "intention\nexecution",
+                    "output": "5",
+                    "display_input": "word1 = \"intention\", word2 = \"execution\"",
+                    "display_output": "5"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def minDistance(self, word1: str, word2: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} word1\n * @param {string} word2\n * @return {number}\n */\nvar minDistance = function(word1, word2) {\n    \n};\n",
@@ -3206,19 +3206,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'coin-change-ii': {
             "description": "Given `amount` on line 1 and space-separated `coins` on line 2, return the **number of combinations** that make up `amount`.",
             "examples": [
-                    {
-                            "input": "5\n1 2 5",
-                            "output": "4",
-                            "display_input": "5\n1 2 5",
-                            "display_output": "4"
-                    },
-                    {
-                            "input": "3\n2",
-                            "output": "0",
-                            "display_input": "3\n2",
-                            "display_output": "0"
-                    }
-            ],
+            {
+                    "input": "5\n1 2 5",
+                    "output": "4",
+                    "display_input": "data = [\n  \"5\",\n  \"1 2 5\"\n]",
+                    "display_output": "4"
+            },
+            {
+                    "input": "3\n2",
+                    "output": "0",
+                    "display_input": "data = [\n  \"3\",\n  \"2\"\n]",
+                    "display_output": "0"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def changeWays(self, data: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar changeWays = function(data) {\n    \n};\n",
@@ -3229,19 +3229,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'target-sum-ways': {
             "description": "Given `nums` on line 1 and `target` on line 2, return the **number of ways** to assign `+`/`-` signs so the sum equals `target`.",
             "examples": [
-                    {
-                            "input": "1 1 1 1 1\n3",
-                            "output": "5",
-                            "display_input": "1 1 1 1 1\n3",
-                            "display_output": "5"
-                    },
-                    {
-                            "input": "1\n1",
-                            "output": "1",
-                            "display_input": "1\n1",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "1 1 1 1 1\n3",
+                    "output": "5",
+                    "display_input": "nums = [1,1,1,1,1], target = 3",
+                    "display_output": "5"
+            },
+            {
+                    "input": "1\n1",
+                    "output": "1",
+                    "display_input": "nums = [1], target = 1",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def findTargetSumWays(self, nums: list[int], target: int) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number}\n */\nvar findTargetSumWays = function(nums, target) {\n    \n};\n",
@@ -3252,13 +3252,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'interleaving-string': {
             "description": "Given `s1`, `s2`, and `s3` on lines 1–3, return `true` if `s3` is formed by an **interleaving** of `s1` and `s2`.",
             "examples": [
-                    {
-                            "input": "aabcc\ndbbca\naadbbcbcac",
-                            "output": "true",
-                            "display_input": "aabcc\ndbbca\naadbbcbcac",
-                            "display_output": "true"
-                    }
-            ],
+            {
+                    "input": "aabcc\ndbbca\naadbbcbcac",
+                    "output": "true",
+                    "display_input": "data = [\n  \"aabcc\",\n  \"dbbca\",\n  \"aadbbcbcac\"\n]",
+                    "display_output": "true"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def isInterleave(self, data: str) -> bool:\n        \n",
                     "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar isInterleave = function(data) {\n    \n};\n",
@@ -3269,19 +3269,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'distinct-subsequences': {
             "description": "Given two strings `s` and `t`, return the **number of distinct subsequences** of `s` that equal `t`.",
             "examples": [
-                    {
-                            "input": "rabbbit\nrabbit",
-                            "output": "3",
-                            "display_input": "rabbbit\nrabbit",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "babgbag\nbag",
-                            "output": "5",
-                            "display_input": "babgbag\nbag",
-                            "display_output": "5"
-                    }
-            ],
+            {
+                    "input": "rabbbit\nrabbit",
+                    "output": "3",
+                    "display_input": "s = \"rabbbit\", t = \"rabbit\"",
+                    "display_output": "3"
+            },
+            {
+                    "input": "babgbag\nbag",
+                    "output": "5",
+                    "display_input": "s = \"babgbag\", t = \"bag\"",
+                    "display_output": "5"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @param {string} t\n * @return {number}\n */\nvar numDistinct = function(s, t) {\n    \n};\n",
@@ -3292,19 +3292,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'single-number': {
             "description": "Given a non-empty array `nums` where every element appears twice except one, find and return that **single element**.",
             "examples": [
-                    {
-                            "input": "2 2 1",
-                            "output": "1",
-                            "display_input": "2 2 1",
-                            "display_output": "1"
-                    },
-                    {
-                            "input": "4 1 2 1 2",
-                            "output": "4",
-                            "display_input": "4 1 2 1 2",
-                            "display_output": "4"
-                    }
-            ],
+            {
+                    "input": "2 2 1",
+                    "output": "1",
+                    "display_input": "nums = [2,2,1]",
+                    "display_output": "1"
+            },
+            {
+                    "input": "4 1 2 1 2",
+                    "output": "4",
+                    "display_input": "nums = [4,1,2,1,2]",
+                    "display_output": "4"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def singleNumber(self, nums: list[int]) -> int:\n        \n",
                     "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar singleNumber = function(nums) {\n    \n};\n",
@@ -3315,19 +3315,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'number-of-1-bits': {
             "description": "Given a non-negative integer `n`, return the **number of set bits** (`1`s) in its binary representation.",
             "examples": [
-                    {
-                            "input": "11",
-                            "output": "3",
-                            "display_input": "11",
-                            "display_output": "3"
-                    },
-                    {
-                            "input": "128",
-                            "output": "1",
-                            "display_input": "128",
-                            "display_output": "1"
-                    }
-            ],
+            {
+                    "input": "11",
+                    "output": "3",
+                    "display_input": "n = 11",
+                    "display_output": "3"
+            },
+            {
+                    "input": "128",
+                    "output": "1",
+                    "display_input": "n = 128",
+                    "display_output": "1"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def hammingWeight(self, n: int) -> int:\n        \n",
                     "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar hammingWeight = function(n) {\n    \n};\n",
@@ -3338,19 +3338,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'counting-bits': {
             "description": "Given an integer `n`, return an array `ans` of length `n + 1` where `ans[i]` is the **number of `1` bits** in `i`.",
             "examples": [
-                    {
-                            "input": "2",
-                            "output": "0 1 1",
-                            "display_input": "2",
-                            "display_output": "0 1 1"
-                    },
-                    {
-                            "input": "5",
-                            "output": "0 1 1 2 1 2",
-                            "display_input": "5",
-                            "display_output": "0 1 1 2 1 2"
-                    }
-            ],
+            {
+                    "input": "2",
+                    "output": "0 1 1",
+                    "display_input": "n = 2",
+                    "display_output": "[0,1,1]"
+            },
+            {
+                    "input": "5",
+                    "output": "0 1 1 2 1 2",
+                    "display_input": "n = 5",
+                    "display_output": "[0,1,1,2,1,2]"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def countBits(self, n: int) -> list[int]:\n        \n",
                     "javascript": "/**\n * @param {number} n\n * @return {number[]}\n */\nvar countBits = function(n) {\n    \n};\n",
@@ -3361,13 +3361,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'reverse-bits': {
             "description": "Reverse the bits of a given **32-bit unsigned integer** `n` and return the resulting integer.",
             "examples": [
-                    {
-                            "input": "43261596",
-                            "output": "964176192",
-                            "display_input": "43261596",
-                            "display_output": "964176192"
-                    }
-            ],
+            {
+                    "input": "43261596",
+                    "output": "964176192",
+                    "display_input": "n = 43261596",
+                    "display_output": "964176192"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def reverseBits(self, n: int) -> int:\n        \n",
                     "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar reverseBits = function(n) {\n    \n};\n",
@@ -3378,13 +3378,13 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'spiral-matrix': {
             "description": "Given an `m × n` integer `matrix` (space-separated rows), return all elements in **spiral order** space-separated.",
             "examples": [
-                    {
-                            "input": "1 2 3\n4 5 6\n7 8 9",
-                            "output": "1 2 3 6 9 8 7 4 5",
-                            "display_input": "1 2 3\n4 5 6\n7 8 9",
-                            "display_output": "1 2 3 6 9 8 7 4 5"
-                    }
-            ],
+            {
+                    "input": "1 2 3\n4 5 6\n7 8 9",
+                    "output": "1 2 3 6 9 8 7 4 5",
+                    "display_input": "matrix = [\n  \"1 2 3\",\n  \"4 5 6\",\n  \"7 8 9\"\n]",
+                    "display_output": "\"1 2 3 6 9 8 7 4 5\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def spiralOrder(self, matrix: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} matrix\n * @return {string}\n */\nvar spiralOrder = function(matrix) {\n    \n};\n",
@@ -3395,19 +3395,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'minimum-add-to-make-parentheses-valid': {
             "description": "Given a parentheses string `s`, return the **minimum number of parentheses** to add to make `s` valid.",
             "examples": [
-                    {
-                            "input": "())",
-                            "output": "1",
-                            "display_input": "())",
-                            "display_output": "1"
-                    },
-                    {
-                            "input": ")((",
-                            "output": "3",
-                            "display_input": ")((",
-                            "display_output": "3"
-                    }
-            ],
+            {
+                    "input": "())",
+                    "output": "1",
+                    "display_input": "s = \"())\"",
+                    "display_output": "1"
+            },
+            {
+                    "input": ")((",
+                    "output": "3",
+                    "display_input": "s = \")((\"",
+                    "display_output": "3"
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def minAddToMakeValid(self, s: str) -> int:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar minAddToMakeValid = function(s) {\n    \n};\n",
@@ -3418,19 +3418,19 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
     'minimum-remove-to-make-valid-parentheses': {
             "description": "Given a string `s` of `(`, `)`, and lowercase letters, remove the **minimum number of parentheses** to make `s` valid.",
             "examples": [
-                    {
-                            "input": "a)b(c)d",
-                            "output": "ab(c)d",
-                            "display_input": "a)b(c)d",
-                            "display_output": "ab(c)d"
-                    },
-                    {
-                            "input": "(a(b)c",
-                            "output": "a(b)c",
-                            "display_input": "(a(b)c",
-                            "display_output": "a(b)c"
-                    }
-            ],
+            {
+                    "input": "a)b(c)d",
+                    "output": "ab(c)d",
+                    "display_input": "s = \"a)b(c)d\"",
+                    "display_output": "\"ab(c)d\""
+            },
+            {
+                    "input": "(a(b)c",
+                    "output": "a(b)c",
+                    "display_input": "s = \"(a(b)c\"",
+                    "display_output": "\"a(b)c\""
+            }
+    ],
             "starter_codes": {
                     "python": "class Solution:\n    def minRemoveToMakeValid(self, s: str) -> str:\n        \n",
                     "javascript": "/**\n * @param {string} s\n * @return {string}\n */\nvar minRemoveToMakeValid = function(s) {\n    \n};\n",
