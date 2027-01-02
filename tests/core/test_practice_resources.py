@@ -44,6 +44,19 @@ def test_python_examples_match_the_problem_and_stay_in_the_closed_walkthrough(sl
         assert result == case.get("output", case.get("expected")), slug
 
 
+@pytest.mark.parametrize("slug,example,expected", [
+    ("two-sum-indices", "3 3\n6", "0 1"),
+    ("valid-parentheses", "([])", "true"),
+    ("valid-parentheses", "([)]", "false"),
+    ("subarray-sum-equals-k", "3 -1\n2", "1"),
+    ("course-schedule-ii", "4\n1 0\n3 2", "0 1 2 3"),
+])
+def test_walkthrough_edge_cases(slug, example, expected):
+    namespace = {}
+    exec(compile(PYTHON_SOLUTIONS[slug], slug, "exec"), namespace)
+    assert namespace["solve"](example) == expected
+
+
 def test_no_solution_claim_without_a_visible_example():
     page = BeautifulSoup(TestClient(app).get("/coding/problems/fizzbuzz").text, "html.parser")
     assert page.select_one("#approach")

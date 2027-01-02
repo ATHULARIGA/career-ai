@@ -21,18 +21,15 @@ TRACKS_DATA = {
             ],
             "problems": ["two-sum-indices", "longest-consecutive-sequence", "lru-cache-ops", "coin-change-min"],
         },
-        "h1_title": "Python Developer Roadmap 2026",
+        "h1_title": "Python Developer Roadmap for Beginners",
         "seo_title": "Python Developer Roadmap – 4 to 6 Month Plan | ResuMate",
         "meta_desc": "Build a FastAPI order service as you learn Python, SQL and async programming. Test duplicate orders and rehearse interview questions about retries.",
-        "tagline": "Master modern Python 3.12+, high-performance async APIs, database optimization, and cloud-native backend architectures.",
-        "avg_salary": "₹12,00,000 – ₹26,00,000 / yr",
+        "tagline": "Learn Python, SQL and FastAPI by building a checkout service that can handle a retry without creating a second order.",
         "est_time": "4 – 6 Months",
-        "demand_level": "Very High",
-        "overview": (
-            "Python remains one of the most in-demand backend and data languages in 2026. "
-            "Modern engineering teams look beyond syntax: hiring managers test your depth in async programming (asyncio), "
-            "Pydantic v2 data validation, modern microservices with FastAPI and Django, database pooling with SQLAlchemy 2.0, "
-            "and production containerization."
+        "overview": "Watch what happens when a checkout request times out after the database commits. Can your API return the same order to the same customer on a retry? Explain how you protect the database write and keep slow I/O from blocking other requests.",
+        "reference": (
+            "Python’s guide to running blocking I/O in a thread",
+            "https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread",
         ),
         "phases": [
             {
@@ -162,16 +159,16 @@ TRACKS_DATA = {
         ],
         "faqs": [
             {
-                "q": "How long does it take to become a job-ready Python Developer in 2026?",
-                "a": "With 15–20 hours per week of focused study and building real projects, most learners reach job readiness within 4 to 6 months."
+                "q": "How long should I spend learning Python for a backend role?",
+                "a": "Use four to six months as a planning estimate. Move on when you can write an endpoint, reproduce a failing request in a test and explain what the database stored."
             },
             {
                 "q": "Should I learn FastAPI or Django first?",
                 "a": "Learn FastAPI first if you are building modern REST APIs or AI application backends. Learn Django if you want to understand full-stack monolithic architectures and built-in ORM tooling."
             },
             {
-                "q": "What is the most common reason candidates fail Python technical interviews?",
-                "a": "Failing to explain database query optimization (e.g. N+1 queries in ORMs), lack of unit testing, and treating Python as single-threaded without understanding asyncio or multiprocessing."
+                "q": "How can I practise explaining a slow API in an interview?",
+                "a": "Load ten orders, then a hundred. Log how many queries each request makes. If one extra query runs per order, show how you would fetch the related data together and check the query count again."
             }
         ],
         "mindmap_root": {
@@ -216,17 +213,15 @@ TRACKS_DATA = {
             ],
             "problems": ["longest-common-prefix", "implement-trie-ops", "longest-palindromic-substring", "valid-parentheses"],
         },
-        "h1_title": "React & Frontend Engineer Roadmap 2026",
+        "h1_title": "React Frontend Developer Roadmap",
         "seo_title": "React Developer Roadmap – TypeScript to Testing | ResuMate",
         "meta_desc": "Follow a 4 to 5 month frontend plan. Build an autocomplete component in React and TypeScript, test keyboard controls and fix out-of-order results.",
         "tagline": "Start with HTML, CSS and JavaScript, then learn React state and TypeScript. Build an accessible search box and test keyboard navigation and delayed results.",
-        "avg_salary": "₹10,00,000 – ₹24,00,000 / yr",
         "est_time": "4 – 5 Months",
-        "demand_level": "Extremely High",
-        "overview": (
-            "Frontend engineering in 2026 has matured dramatically. Modern teams demand strong TypeScript proficiency, "
-            "deep understanding of React Server Components (RSC), Next.js App Router, optimistic UI updates, "
-            "and strict Core Web Vitals compliance (INP, LCP, CLS)."
+        "overview": "Type “ca” and then “cat” into a search box. If the first response arrives last, the results should still match “cat”. Explain how you ignore stale data, preserve keyboard focus and distinguish an empty result from a failed request.",
+        "reference": (
+            "React’s example of fetching data with Effects",
+            "https://react.dev/reference/react/useEffect#fetching-data-with-effects",
         ),
         "phases": [
             {
@@ -318,8 +313,8 @@ TRACKS_DATA = {
         ],
         "faqs": [
             {
-                "q": "Is React still the dominant frontend library in 2026?",
-                "a": "Yes. React and Next.js continue to power the vast majority of modern enterprise web apps and have the highest volume of open job requisitions globally."
+                "q": "Should I learn JavaScript before React?",
+                "a": "Start with JavaScript events, arrays and promises. Build a search box that filters a list. Rebuild it in React, then add a network request and test what happens when the response arrives late."
             },
             {
                 "q": "Do frontend engineers need to know backend concepts?",
@@ -368,17 +363,15 @@ TRACKS_DATA = {
             ],
             "problems": ["sliding-window-maximum", "find-median-data-stream", "top-k-frequent-elements", "subarray-sum-equals-k"],
         },
-        "h1_title": "Data Scientist Roadmap 2026",
+        "h1_title": "Data Scientist Roadmap for Beginners",
         "seo_title": "Data Scientist Roadmap – Python, ML and Forecasting | ResuMate",
         "meta_desc": "Compare a sales forecast with a simple baseline. Follow a 5 to 7 month plan covering statistics, Python, machine learning and data leakage checks.",
-        "tagline": "Turn messy enterprise data into high-accuracy predictive models, statistical insights, and business value.",
-        "avg_salary": "₹14,00,000 – ₹30,00,000 / yr",
+        "tagline": "Use Python and SQL to forecast sales. Compare your model against last week’s sales and check for data leakage.",
         "est_time": "5 – 7 Months",
-        "demand_level": "High",
-        "overview": (
-            "Data Science in 2026 bridges classical statistics, predictive machine learning, and modern Generative AI. "
-            "Companies expect candidates to conduct rigorous A/B experimentation, extract complex features with SQL and Python, "
-            "train gradient boosted trees and neural networks, and deploy models into production services."
+        "overview": "Explain what you could have known on the day of a forecast. A feature built with tomorrow’s sales can make a model look accurate in testing and fail in use. Set aside the latest dates and compare errors against a simple forecast on those same days.",
+        "reference": (
+            "scikit-learn’s guide to time series cross-validation",
+            "https://scikit-learn.org/stable/modules/cross_validation.html#cross-validation-of-time-series-data",
         ),
         "phases": [
             {
@@ -457,7 +450,7 @@ TRACKS_DATA = {
                         "name": "Embeddings & Vector Search",
                         "desc": "Semantic search, text embeddings, cosine similarity, and Retrieval-Augmented Generation (RAG).",
                         "tools": ["SentenceTransformers", "pgvector", "LangChain"],
-                        "interview_tip": "Explain how RAG grounds language models with private company data to eliminate hallucinations."
+                        "interview_tip": "Give an example of a wrong answer caused by retrieving an outdated document. Explain how you would catch it in an evaluation."
                     }
                 ]
             }
@@ -510,28 +503,26 @@ TRACKS_DATA = {
             "checks": [
                 "Record the working image version and a successful response before the exercise. Save a timestamp for the first failed readiness check.",
                 "Confirm the failed version receives no new traffic. Check the deployment events to identify which readiness condition prevented the rollout.",
-                "Restore the previous image, verify its version in a response and record the recovery interval. Report any failed user requests separately from rollout time.",
+                "Restore the previous image. Verify a response from a replacement pod using both its ID and its version. A successful reply from a pod that never restarted does not prove the rollback finished.",
             ],
             "problems": ["task-scheduler", "course-schedule", "network-delay-time", "course-schedule-ii"],
         },
-        "h1_title": "DevOps & Cloud Engineer Roadmap 2026",
+        "h1_title": "DevOps Engineer Roadmap for Beginners",
         "seo_title": "DevOps Engineer Roadmap – 5 to 6 Month Study Plan | ResuMate",
         "meta_desc": "Learn Linux, Docker, CI/CD and Kubernetes in order. Practice recovering from a failed deployment, verify the rollback and measure recovery time.",
-        "tagline": "Automate infrastructure, build zero-downtime deployment pipelines, and ensure 99.99% system reliability.",
-        "avg_salary": "₹14,00,000 – ₹32,00,000 / yr",
+        "tagline": "Follow a 24-week plan from Linux and Docker to Kubernetes. Finish with a rollback drill you can demonstrate in an interview.",
         "est_time": "5 – 6 Months",
-        "demand_level": "Extremely High",
-        "overview": (
-            "DevOps and Platform Engineering in 2026 focus on GitOps automation, container orchestration with Kubernetes, "
-            "declarative Infrastructure as Code (Terraform), and robust observability. Top companies test your ability to debug "
-            "distributed systems, automate secure deployment pipelines, and optimize cloud infrastructure costs."
+        "overview": "When a deployment stalls, can you identify the failing check and show which version is still serving users? In your project log, distinguish the time spent restoring a release from the time customers experienced errors.",
+        "reference": (
+            "Kubernetes guide to rolling back a Deployment",
+            "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
         ),
         "phases": [
             {
                 "num": 1,
                 "title": "Linux Systems & Networking Fundamentals",
                 "badge": "Phase 1 · Foundation",
-                "summary": "Mastering the operating system environment where all cloud workloads live.",
+                "summary": "Weeks 1–4. Run a small HTTP service locally. Change its port and use the process list, listening sockets and logs to explain why a request fails.",
                 "skills": [
                     {
                         "name": "Linux Administration & Bash",
@@ -551,7 +542,7 @@ TRACKS_DATA = {
                 "num": 2,
                 "title": "Containers & Kubernetes Orchestration",
                 "badge": "Phase 2 · Containers",
-                "summary": "Packaging and orchestrating applications reliably across cloud clusters.",
+                "summary": "Weeks 5–10. Package the service in Docker, deploy it to a local Kubernetes cluster and return the image version in a response. Test a failing readiness check.",
                 "skills": [
                     {
                         "name": "Docker & Container Security",
@@ -571,7 +562,7 @@ TRACKS_DATA = {
                 "num": 3,
                 "title": "Infrastructure as Code (IaC) & Cloud",
                 "badge": "Phase 3 · Cloud Automation",
-                "summary": "Managing cloud infrastructure reproducibly with declarative code.",
+                "summary": "Weeks 11–16. Describe a test environment in Terraform. Review the plan with a teammate, change one variable and identify which resources would change before applying anything.",
                 "skills": [
                     {
                         "name": "Terraform & OpenTofu",
@@ -591,7 +582,7 @@ TRACKS_DATA = {
                 "num": 4,
                 "title": "CI/CD Automation & Observability",
                 "badge": "Phase 4 · SRE & Pipelines",
-                "summary": "Delivering software with confidence and monitoring production health in real time.",
+                "summary": "Weeks 17–24. Add a CI check for the service, rehearse a failed rollout locally and record the time to verify the restored version. Keep your test output with the runbook.",
                 "skills": [
                     {
                         "name": "CI/CD Pipelines & GitOps",
@@ -610,12 +601,16 @@ TRACKS_DATA = {
         ],
         "faqs": [
             {
+                "q": "How do I measure a Kubernetes rollback in a portfolio project?",
+                "a": "Suppose readiness fails at 10:00:00, you begin the rollback at 10:00:20 and verify the restored version on a replacement pod at 10:00:50. That is 50 seconds from detection and 30 seconds from the rollback command. Check client logs separately for any failed requests."
+            },
+            {
                 "q": "Should I learn AWS or GCP first for DevOps?",
-                "a": "AWS has the highest global market share and job volume, making it the most versatile first cloud provider to learn. The principles (VPC, IAM, compute, storage) transfer easily to GCP or Azure."
+                "a": "Look at a few roles you plan to apply for. Pick one provider they use and learn how it handles identity, networks and logs. You can practise the rollback project locally without a paid cloud account."
             },
             {
                 "q": "Is Kubernetes required for junior or entry-level DevOps roles?",
-                "a": "Understanding Docker containers and Linux fundamentals is essential first. However, having hands-on familiarity with Kubernetes resources (Deployments, Services) immediately differentiates you from other applicants."
+                "a": "Check the job description. Start by running a container and reading its logs. For roles that mention Kubernetes, show how a Service routes requests while a Deployment replaces pods."
             }
         ],
         "mindmap_root": {

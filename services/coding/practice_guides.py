@@ -62,15 +62,15 @@ SEARCH_SNIPPETS = {
     ),
     "two-sum-indices": (
         "Two Sum in Python – O(n) Hash Map Solution",
-        "Find the indices that add up to 9 in [2, 7, 11, 15]. Trace each lookup, see why you check before inserting and test duplicate values.",
+        "Trace the O(n) Python solution for [2, 7, 11, 15] with target 9. See why [3, 3] breaks a common hash map implementation and how to fix it.",
     ),
     "course-schedule-ii": (
-        "Course Schedule II in Python – Heap and Topological Sort",
-        "Build a valid course order from prerequisite pairs. Trace the smallest available course first and see how a cycle makes the schedule impossible.",
+        "Course Schedule II – Python Topological Sort",
+        "Trace a four-course prerequisite graph in Python. Compare a queue with a min-heap for tie breaking and see how to detect a cycle.",
     ),
     "valid-parentheses": (
-        "Valid Parentheses in Python – Stack Solution and Dry Run",
-        "Why does ([)] fail even though every bracket has a partner? Trace the expected closing brackets on a stack and test nested and empty inputs.",
+        "Valid Parentheses – Python Stack Solution",
+        "Compare ([]) and ([)] one bracket at a time. Trace the Python stack, catch a closing bracket with no opener and check for unmatched openers.",
     ),
     "coin-change-min": (
         "Coin Change in Python – Minimum Coins with DP",
@@ -109,8 +109,8 @@ SEARCH_SNIPPETS = {
         "Trace the bit counts from 0 to 5. Reuse the result for a smaller number and account for the last bit instead of counting every bit again.",
     ),
     "subarray-sum-equals-k": (
-        "Subarray Sum Equals K in Python – Prefix Sum Example",
-        "Count subarrays with sum K using prefix sums and a hash map. Compare counting matches with finding the longest matching subarray, including negative numbers.",
+        "Subarray Sum Equals K – Python Prefix Sum Solution",
+        "Count overlapping subarrays in Python with prefix sums and a hash map. Try [3, -1] to see why a sliding window can miss a valid sum.",
     ),
     "house-robber": (
         "House Robber – Dynamic Programming in O(1) Space",
@@ -604,6 +604,8 @@ WALKTHROUGHS = {
     },
     "course-schedule-ii": {
         "method": "How do you return a course order instead of a yes or no?",
+        "variant": "Does Course Schedule II always need a heap?",
+        "answer": "No. If the interviewer accepts any valid order, a queue works in O(V + E) time. This exercise asks for the smallest available course at every step. Sorting the initial queue alone misses courses that become available later, such as 1 in this example.",
         "example": "With four courses and prerequisite pairs 1 0 and 3 2, the initial choices are 0 and 2. Taking 0 unlocks 1. A min-heap selects 1 before the waiting 2, so the required order is 0 1 2 3. A first-in, first-out queue could produce 0 2 1 3 and fail the tie rule.",
         "check": "Add both 1 0 and 0 1 to a three-course schedule. You can take 2 but neither remaining course becomes available. Return impossible if the final list is shorter than the course count.",
         "cost": "Each of V courses enters and leaves the heap once and each of E prerequisite edges is processed once. Time is O(E + V log V) and storage is O(V + E).",
@@ -636,7 +638,7 @@ WALKTHROUGHS = {
         "method": "Count repeated prefix sums with a frequency map",
         "variant": "How do you find the maximum size subarray with sum K?",
         "answer": "For length, store the earliest index of each prefix sum, starting with sum 0 at index −1. At index i, look up the running sum minus K and keep the largest distance to a matching index. For [1, −1, 2] and K = 2, there are two matches but the longest has length 3.",
-        "example": "For 1 1 1 and k = 2, begin with one empty prefix of sum 0. At running sum 1 there is no earlier −1. At sum 2 the empty prefix gives the first match. At sum 3 the prefix of sum 1 gives the second match. The two valid ranges overlap.",
+        "example": "For 1 1 1 and k = 2, begin with one empty prefix of sum 0. At running sum 1 there is no earlier −1. At sum 2 the empty prefix gives the first match. At sum 3 the prefix of sum 1 gives the second match. The two valid ranges overlap. Why avoid a sliding window? For [3, -1] and k = 2, shrinking as soon as the sum exceeds 2 discards the 3. The next value would have brought the sum back to 2.",
         "check": "For 0 0 and k = 0, look up the current sum before recording it. The first zero adds one match and the second adds two. A set would lose the repeated prefix and undercount the three ranges.",
         "cost": "Each position requires one lookup and one update. Expected time is O(n) with a hash map and space is O(n) when all prefix sums differ.",
     },
@@ -725,12 +727,16 @@ WALKTHROUGHS = {
         "technique": "Hash Map",
         "summary": "Find the original indices for a target of 9 in [2, 7, 11, 15]. Trace each hash map lookup and handle duplicate values without reusing an index.",
         "method": "Look up the missing value before saving an index",
+        "variant": "What goes wrong with [3, 3] and a target of 6?",
+        "answer": "If you store the first 3 before checking its complement, the lookup finds the index you just saved and returns [0, 0]. Look up 3 in the empty map first. After that miss, store index 0. The next 3 finds index 0 and the answer is [0, 1].",
         "check": "Try 4 1 5 with target 6. A sorted copy can find the pair but loses the original positions unless you carry indices with it. The expected indices are 1 and 2.",
-        "example": "For 2, 7, 11, 15 and target 9, store 2 at index 0. At index 1 the missing value is 9 − 7 = 2, so return 0 and 1. For 3, 3 and target 6 the second 3 finds the first one.",
+        "example": "For 2, 7, 11, 15 and target 9, store 2 at index 0. At index 1 the missing value is 9 − 7 = 2, so return 0 and 1. The values add up to 9, but the output is the pair of positions.",
         "cost": "A hash map gives O(n) expected time and O(n) extra space. A nested search uses constant space but can test every pair.",
     },
     "valid-parentheses": {
         "method": "Match each closer with the most recent opener",
+        "variant": "When can a counter replace the stack?",
+        "answer": "With only round parentheses, add one for each opener and subtract one for each closer. Reject a negative count immediately, even if the final count would be zero as in )(. With multiple bracket types, a single counter reads 1, 2, 1, 0 for both ([]) and ([)]. Only the nesting order distinguishes them.",
         "check": "For ([]), push ) then ]. The next two characters pop both in order. For ([], the square brackets match but a pending ) remains. Check that the stack is empty at the end.",
         "example": "For ([)] the stack expects ] after reading [. The next character is ), so reject immediately. Counting openers and closers alone would incorrectly accept this input.",
         "cost": "Each bracket enters or leaves the stack once, giving O(n) time. A string of openers needs O(n) space.",

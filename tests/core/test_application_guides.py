@@ -14,6 +14,7 @@ from main import app
 
 
 GUIDES = {
+    "/resume/sql-project": ("dataset", "1031", "Excel pivot table", "114 paid orders"),
     "/resume/project-description-examples": ("worksheet", "42", "70%", "84 seconds"),
     "/resume/summary-for-freshers": ("rewrite", "Technical support", "database constraint"),
     "/interview/how-to-explain-a-project": ("one-minute", "B4", "10:30", "70%"),

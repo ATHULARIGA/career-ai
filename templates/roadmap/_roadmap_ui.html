@@ -69,3 +69,8 @@
   {{ legend() }}
 </figure>
 {% endmacro %}
+
+{% macro path_skills(track) -%}
+<div><dt>Start with</dt><dd>{{ track.phases[0].skills[0].name }}</dd></div>
+<div><dt>Finish with</dt><dd>{{ track.phases[-1].skills[-1].name }}</dd></div>
+{%- endmacro %}
