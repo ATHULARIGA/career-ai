@@ -48,7 +48,7 @@
             'importScripts', 'indexedDB', 'caches', 'navigator',
             String(code || '') + '\\n;if (typeof solve === "function") return solve;' +
             'const _NL = String.fromCharCode(10), _SP = String.fromCharCode(32);' +
-            'const _specs = (typeof self !== "undefined" && Array.isArray(self.__LC_SIG_SPECS__) && self.__LC_SIG_SPECS__.length) ? self.__LC_SIG_SPECS__ : [["twoSum","int_arr_int_to_int_arr"],["fizzBuzz","int_to_str_lines"],["isValid","str_to_bool"],["reverseString","str_to_str"],["isPalindrome","str_to_bool"],["maxOfThree","three_int_to_int"],["sumArray","int_arr_to_int"],["countVowels","str_to_int"],["factorial","int_to_int"],["fib","int_to_int"],["search","int_arr_int_to_int"],["mergeTwoSorted","two_int_arr_to_int_arr"],["moveZeroes","int_arr_to_int_arr"],["isAnagram","two_str_to_bool"],["firstUniqChar","str_to_int"],["longestCommonPrefix","str_arr_to_str"],["productExceptSelf","int_arr_to_int_arr"],["majorityElement","int_arr_to_int"],["maxSubArray","int_arr_to_int"],["climbStairs","int_to_int"],["coinChange","int_arr_int_to_int"],["lengthOfLongestSubstring","str_to_int"],["findKthLargest","int_arr_int_to_int"],["containsDuplicate","int_arr_to_bool"],["topKFrequent","int_arr_int_to_int_arr"],["longestConsecutive","int_arr_to_int"],["subarraySum","int_arr_int_to_int"],["twoSumSorted","int_arr_int_to_int_arr"],["missingNumber","int_arr_to_int"],["sortColors","int_arr_to_int_arr"],["rotateArray","int_arr_int_to_int_arr"],["nextPermutation","int_arr_to_int_arr"],["groupAnagrams","str_arr_to_str_groups"],["findDuplicates","int_arr_to_int_arr_or_none"],["LRUCache","lru_cache_ops"],["maxArea","int_arr_to_int"],["trap","int_arr_to_int"],["maxProfit","int_arr_to_int"],["maxProfitMulti","int_arr_to_int"],["dailyTemperatures","int_arr_to_int_arr"],["searchRotated","int_arr_int_to_int"],["findMin","int_arr_to_int"],["maxSlidingWindow","int_arr_int_to_int_arr"],["largestRectangleArea","int_arr_to_int"]];' +
+            'const _specs = (typeof self !== "undefined" && Array.isArray(self.__LC_SIG_SPECS__) && self.__LC_SIG_SPECS__.length) ? self.__LC_SIG_SPECS__ : [["twoSum","int_arr_int_to_int_arr"],["fizzBuzz","int_to_str_lines"],["isValid","str_to_bool"],["reverseString","str_to_str"],["isPalindrome","str_to_bool"],["maxOfThree","three_int_to_int"],["sumArray","int_arr_to_int"],["countVowels","str_to_int"],["factorial","int_to_int"],["fib","int_to_int"],["search","int_arr_int_to_int"],["mergeTwoSorted","two_int_arr_to_int_arr"],["moveZeroes","int_arr_to_int_arr"],["isAnagram","two_str_to_bool"],["firstUniqChar","str_to_int"],["longestCommonPrefix","str_arr_to_str"],["productExceptSelf","int_arr_to_int_arr"],["majorityElement","int_arr_to_int"],["maxSubArray","int_arr_to_int"],["climbStairs","int_to_int"],["coinChange","int_arr_int_to_int"],["lengthOfLongestSubstring","str_to_int"],["findKthLargest","int_arr_int_to_int"],["containsDuplicate","int_arr_to_bool"],["topKFrequent","int_arr_int_to_int_arr"],["longestConsecutive","int_arr_to_int"],["subarraySum","int_arr_int_to_int"],["twoSumSorted","int_arr_int_to_int_arr"],["missingNumber","int_arr_to_int"],["sortColors","int_arr_to_int_arr"],["rotateArray","int_arr_int_to_int_arr"],["nextPermutation","int_arr_to_int_arr"],["groupAnagrams","str_arr_to_str_groups"],["findDuplicates","int_arr_to_int_arr_or_none"],["LRUCache","lru_cache_ops"],["maxArea","int_arr_to_int"],["trap","int_arr_to_int"],["maxProfit","int_arr_to_int"],["maxProfitMulti","int_arr_to_int"],["dailyTemperatures","int_arr_to_int_arr"],["searchRotated","int_arr_int_to_int"],["findMin","int_arr_to_int"],["maxSlidingWindow","int_arr_int_to_int_arr"],["largestRectangleArea","int_arr_to_int"],["maxTotalFruits","int_arr_to_int"],["asteroidCollision","int_arr_to_int_arr_preserve_or_none"],["findPeakElement","int_arr_to_int"],["findDuplicate","int_arr_to_int"],["reverseList","int_arr_to_int_arr"],["isPalindromeList","int_arr_to_bool"],["swapPairs","int_arr_to_int_arr"],["reorderList","int_arr_to_int_arr"],["minEatingSpeed","int_arr_int_to_int"],["shipWithinDays","int_arr_int_to_int"],["calculate","str_to_int"],["decodeString","str_to_str"]];' +
             'if (typeof LRUCache === "function") return function(d){ const ls=String(d||"").split(_NL).map(function(s){return s.trim();}).filter(Boolean); if (ls.length && Number.isInteger(Number(ls[0])) && ls.slice(1).some(function(l){return l.indexOf("put ")===0||l.indexOf("get ")===0;})) { const c=new LRUCache(Number(ls[0])); const outs=[]; for(let k=1;k<ls.length;k++){ const ps=ls[k].split(_SP).filter(Boolean); if(ps[0]==="put"&&ps.length>=3) c.put(Number(ps[1]),Number(ps[2])); else if(ps[0]==="get"&&ps.length>=2) outs.push(String(c.get(Number(ps[1])))); } return outs.join(_SP); } throw new TypeError("Invalid LRUCache input: first line must be integer capacity followed by put/get operations."); };' +
             'for (let _i=0;_i<_specs.length;_i++){ const _nm=_specs[_i][0], _kd=_specs[_i][1]; if(_kd==="lru_cache_ops") continue; let _f=null; try { _f = eval("typeof " + _nm + " === \\x27function\\x27 ? " + _nm + " : null"); } catch(_){} if (!_f) continue;' +
             'return function(d){ const ls=String(d||"").split(_NL).map(function(s){return s.trim();}).filter(Boolean);' +
@@ -66,6 +66,7 @@
             'if (_kd==="str_arr_to_str"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean):[]; return String(_f(a)); }' +
             'if (_kd==="int_arr_to_bool"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; return _f(a)?"true":"false"; }' +
             'if (_kd==="int_arr_to_int_arr_or_none"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; const r=_f(a); return (!Array.isArray(r)||!r.length)?"none":r.slice().sort(function(x,y){return x-y;}).join(_SP); }' +
+            'if (_kd==="int_arr_to_int_arr_preserve_or_none"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean).map(Number):[]; const r=_f(a); return (!Array.isArray(r)||!r.length)?"none":r.join(_SP); }' +
             'if (_kd==="str_arr_to_str_groups"){ const a=ls[0]?ls[0].split(_SP).filter(Boolean):[]; const gs=(_f(a)||[]).map(function(g){return g.slice().sort();}).sort(function(x,y){return (y.length-x.length)||String(x[0]||"").localeCompare(String(y[0]||""));}); return gs.map(function(g){return g.join(_SP);}).join("|"); }' +
             '}; }' +
             'throw new TypeError("Define solve(inputData) or a matching Solution function.");'
@@ -233,6 +234,18 @@ try:
             ("findMin", "int_arr_to_int"),
             ("maxSlidingWindow", "int_arr_int_to_int_arr"),
             ("largestRectangleArea", "int_arr_to_int"),
+            ("maxTotalFruits", "int_arr_to_int"),
+            ("asteroidCollision", "int_arr_to_int_arr_preserve_or_none"),
+            ("findPeakElement", "int_arr_to_int"),
+            ("findDuplicate", "int_arr_to_int"),
+            ("reverseList", "int_arr_to_int_arr"),
+            ("isPalindromeList", "int_arr_to_bool"),
+            ("swapPairs", "int_arr_to_int_arr"),
+            ("reorderList", "int_arr_to_int_arr"),
+            ("minEatingSpeed", "int_arr_int_to_int"),
+            ("shipWithinDays", "int_arr_int_to_int"),
+            ("calculate", "str_to_int"),
+            ("decodeString", "str_to_str"),
         ]
         if "LRUCache" in _ns and _ls and _ls[0].lstrip("-").isdigit() and any(l.startswith(("put ", "get ")) for l in _ls[1:]):
             _c = _ns["LRUCache"](int(_ls[0]))
@@ -294,6 +307,10 @@ try:
                     _a = [int(v) for v in _ls[0].split()] if _ls else []
                     _ans = _fn(_a)
                     _val = "none" if not _ans else " ".join(str(x) for x in sorted(_ans))
+                elif _kind == "int_arr_to_int_arr_preserve_or_none":
+                    _a = [int(v) for v in _ls[0].split()] if _ls else []
+                    _ans = _fn(_a)
+                    _val = "none" if not _ans else " ".join(str(x) for x in _ans)
                 elif _kind == "str_arr_to_str_groups":
                     _gs = [sorted(list(g)) for g in (_fn(_ls[0].split() if _ls else []) or [])]
                     _gs.sort(key=lambda g: (-len(g), g[0] if g else ""))

@@ -2986,6 +2986,18 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("findMin", "int_arr_to_int"),
     ("maxSlidingWindow", "int_arr_int_to_int_arr"),
     ("largestRectangleArea", "int_arr_to_int"),
+    ("maxTotalFruits", "int_arr_to_int"),
+    ("asteroidCollision", "int_arr_to_int_arr_preserve_or_none"),
+    ("findPeakElement", "int_arr_to_int"),
+    ("findDuplicate", "int_arr_to_int"),
+    ("reverseList", "int_arr_to_int_arr"),
+    ("isPalindromeList", "int_arr_to_bool"),
+    ("swapPairs", "int_arr_to_int_arr"),
+    ("reorderList", "int_arr_to_int_arr"),
+    ("minEatingSpeed", "int_arr_int_to_int"),
+    ("shipWithinDays", "int_arr_int_to_int"),
+    ("calculate", "str_to_int"),
+    ("decodeString", "str_to_str"),
 ]
 
 
@@ -3056,6 +3068,12 @@ def _rm_dispatch(_ns, data):
                 if not _ans:
                     return "none"
                 return " ".join(str(x) for x in sorted(_ans))
+            elif _kind == "int_arr_to_int_arr_preserve_or_none":
+                _nums = [int(v) for v in _lines[0].split()] if _lines else []
+                _ans = _fn(_nums)
+                if not _ans:
+                    return "none"
+                return " ".join(str(x) for x in _ans)
             elif _kind == "int_arr_to_bool":
                 _nums = [int(v) for v in _lines[0].split()] if _lines else []
                 return "true" if _fn(_nums) else "false"
@@ -3198,6 +3216,10 @@ try {{
         const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
         const _ans = _fn(_nums);
         out = (!Array.isArray(_ans) || !_ans.length) ? "none" : _ans.slice().sort((a, b) => a - b).join(" ");
+      }} else if (_kind === "int_arr_to_int_arr_preserve_or_none") {{
+        const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+        const _ans = _fn(_nums);
+        out = (!Array.isArray(_ans) || !_ans.length) ? "none" : _ans.join(" ");
       }} else if (_kind === "str_arr_to_str_groups") {{
         const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
         const _groups = (_fn(_words) || []).map((g) => g.slice().sort()).sort((a, b) => (b.length - a.length) || String(a[0] || "").localeCompare(String(b[0] || "")));
@@ -3277,6 +3299,7 @@ def _runner_script_java(user_code: str) -> tuple[str, str]:
             "int_arr_to_int_arr": f"int[] a = parseInts(l0); System.out.print(joinInts(new Solution().{fn_name}(a)));",
             "int_arr_to_bool": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a) ? \"true\" : \"false\");",
             "int_arr_to_int_arr_or_none": f"int[] a = parseInts(l0); int[] r = new Solution().{fn_name}(a); if (r == null || r.length == 0) System.out.print(\"none\"); else {{ java.util.Arrays.sort(r); System.out.print(joinInts(r)); }}",
+        "int_arr_to_int_arr_preserve_or_none": f"int[] a = parseInts(l0); int[] r = new Solution().{fn_name}(a); if (r == null || r.length == 0) System.out.print(\"none\"); else System.out.print(joinInts(r));",
             "str_arr_to_str_groups": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); java.util.List<java.util.List<String>> gs = new Solution().{fn_name}(w); java.util.List<java.util.List<String>> norm = new java.util.ArrayList<>(); if (gs != null) for (java.util.List<String> g : gs) {{ java.util.List<String> c = new java.util.ArrayList<>(g); java.util.Collections.sort(c); norm.add(c); }} norm.sort((x, y) -> x.size() != y.size() ? y.size() - x.size() : (x.isEmpty() ? \"\" : x.get(0)).compareTo(y.isEmpty() ? \"\" : y.get(0))); java.util.List<String> out = new java.util.ArrayList<>(); for (java.util.List<String> g : norm) out.add(String.join(\" \", g)); System.out.print(String.join(\"|\", out));",
             "lru_cache_ops": "String[] ls = all.trim().split(\"\\\\n+\"); LRUCache cache = new LRUCache(Integer.parseInt(ls[0].trim())); java.util.List<String> outs = new java.util.ArrayList<>(); for (int i = 1; i < ls.length; i++) { String[] ps = ls[i].trim().split(\"\\\\s+\"); if (ps[0].equals(\"put\") && ps.length >= 3) cache.put(Integer.parseInt(ps[1]), Integer.parseInt(ps[2])); else if (ps[0].equals(\"get\") && ps.length >= 2) outs.add(String.valueOf(cache.get(Integer.parseInt(ps[1])))); } System.out.print(String.join(\" \", outs));",
             "str_arr_to_str": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); String out = new Solution().{fn_name}(w); System.out.print(out == null ? \"\" : out);",
@@ -3343,6 +3366,7 @@ def _runner_script_cpp(user_code: str) -> str:
             "int_arr_to_int_arr": f"auto a = _parse_ints(l0); std::cout << _join_ints(Solution().{fn_name}(a));",
             "int_arr_to_bool": f"auto a = _parse_ints(l0); std::cout << (Solution().{fn_name}(a) ? \"true\" : \"false\");",
             "int_arr_to_int_arr_or_none": f"auto a = _parse_ints(l0); auto r = Solution().{fn_name}(a); if (r.empty()) std::cout << \"none\"; else {{ std::sort(r.begin(), r.end()); std::cout << _join_ints(r); }}",
+        "int_arr_to_int_arr_preserve_or_none": f"auto a = _parse_ints(l0); auto r = Solution().{fn_name}(a); if (r.empty()) std::cout << \"none\"; else std::cout << _join_ints(r);",
             "str_arr_to_str_groups": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); auto gs = Solution().{fn_name}(w); for (auto& g : gs) std::sort(g.begin(), g.end()); std::sort(gs.begin(), gs.end(), [](const auto& a, const auto& b){{ return a.size() != b.size() ? a.size() > b.size() : (a.empty()?\"\":a[0]) < (b.empty()?\"\":b[0]); }}); for (size_t i=0;i<gs.size();++i){{ if(i) std::cout<<\"|\"; for(size_t j=0;j<gs[i].size();++j){{ if(j) std::cout<<\" \"; std::cout<<gs[i][j]; }} }}",
             "lru_cache_ops": "int cap = l0.empty() ? 0 : std::stoi(l0); LRUCache cache(cap); std::istringstream _all(all); std::string _ln; std::getline(_all, _ln); bool _first = true; while (std::getline(_all, _ln)) { std::istringstream _ps(_ln); std::string op; if (!(_ps >> op)) continue; if (op == \"put\") { int k=0, v=0; _ps >> k >> v; cache.put(k, v); } else if (op == \"get\") { int k=0; _ps >> k; if (!_first) std::cout << \" \"; _first = false; std::cout << cache.get(k); } }",
             "str_arr_to_str": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); std::cout << Solution().{fn_name}(w);",
@@ -3556,6 +3580,10 @@ function _rmDispatch(data) {{
       const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
       const _ans = _fn(_nums);
       return (!Array.isArray(_ans) || !_ans.length) ? "none" : _ans.slice().sort((a, b) => a - b).join(" ");
+    }} else if (_kind === "int_arr_to_int_arr_preserve_or_none") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      const _ans = _fn(_nums);
+      return (!Array.isArray(_ans) || !_ans.length) ? "none" : _ans.join(" ");
     }} else if (_kind === "str_arr_to_str_groups") {{
       const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
       const _groups = (_fn(_words) || []).map((g) => g.slice().sort()).sort((a, b) => (b.length - a.length) || String(a[0] || "").localeCompare(String(b[0] || "")));
@@ -3607,6 +3635,7 @@ def _java_case_body(user_code: str) -> Optional[str]:
         "int_arr_to_int_arr": f"int[] a = parseInts(l0); System.out.print(joinInts(new Solution().{fn_name}(a)));",
         "int_arr_to_bool": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a) ? \"true\" : \"false\");",
         "int_arr_to_int_arr_or_none": f"int[] a = parseInts(l0); int[] r = new Solution().{fn_name}(a); if (r == null || r.length == 0) System.out.print(\"none\"); else {{ java.util.Arrays.sort(r); System.out.print(joinInts(r)); }}",
+        "int_arr_to_int_arr_preserve_or_none": f"int[] a = parseInts(l0); int[] r = new Solution().{fn_name}(a); if (r == null || r.length == 0) System.out.print(\"none\"); else System.out.print(joinInts(r));",
         "str_arr_to_str_groups": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); java.util.List<java.util.List<String>> gs = new Solution().{fn_name}(w); java.util.List<java.util.List<String>> norm = new java.util.ArrayList<>(); if (gs != null) for (java.util.List<String> g : gs) {{ java.util.List<String> c = new java.util.ArrayList<>(g); java.util.Collections.sort(c); norm.add(c); }} norm.sort((x, y) -> x.size() != y.size() ? y.size() - x.size() : (x.isEmpty() ? \"\" : x.get(0)).compareTo(y.isEmpty() ? \"\" : y.get(0))); java.util.List<String> out = new java.util.ArrayList<>(); for (java.util.List<String> g : norm) out.add(String.join(\" \", g)); System.out.print(String.join(\"|\", out));",
         "lru_cache_ops": "String[] ls = all.trim().split(\"\\\\n+\"); LRUCache cache = new LRUCache(Integer.parseInt(ls[0].trim())); java.util.List<String> outs = new java.util.ArrayList<>(); for (int i = 1; i < ls.length; i++) { String[] ps = ls[i].trim().split(\"\\\\s+\"); if (ps[0].equals(\"put\") && ps.length >= 3) cache.put(Integer.parseInt(ps[1]), Integer.parseInt(ps[2])); else if (ps[0].equals(\"get\") && ps.length >= 2) outs.add(String.valueOf(cache.get(Integer.parseInt(ps[1])))); } System.out.print(String.join(\" \", outs));",
         "str_arr_to_str": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); String out = new Solution().{fn_name}(w); System.out.print(out == null ? \"\" : out);",
@@ -3727,6 +3756,7 @@ def _cpp_case_body(user_code: str) -> Optional[str]:
         "int_arr_to_int_arr": f"auto a = _parse_ints(l0); std::cout << _join_ints(Solution().{fn_name}(a));",
         "int_arr_to_bool": f"auto a = _parse_ints(l0); std::cout << (Solution().{fn_name}(a) ? \"true\" : \"false\");",
         "int_arr_to_int_arr_or_none": f"auto a = _parse_ints(l0); auto r = Solution().{fn_name}(a); if (r.empty()) std::cout << \"none\"; else {{ std::sort(r.begin(), r.end()); std::cout << _join_ints(r); }}",
+        "int_arr_to_int_arr_preserve_or_none": f"auto a = _parse_ints(l0); auto r = Solution().{fn_name}(a); if (r.empty()) std::cout << \"none\"; else std::cout << _join_ints(r);",
         "str_arr_to_str_groups": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); auto gs = Solution().{fn_name}(w); for (auto& g : gs) std::sort(g.begin(), g.end()); std::sort(gs.begin(), gs.end(), [](const auto& a, const auto& b){{ return a.size() != b.size() ? a.size() > b.size() : (a.empty()?\"\":a[0]) < (b.empty()?\"\":b[0]); }}); for (size_t i=0;i<gs.size();++i){{ if(i) std::cout<<\"|\"; for(size_t j=0;j<gs[i].size();++j){{ if(j) std::cout<<\" \"; std::cout<<gs[i][j]; }} }}",
         "lru_cache_ops": "int cap = l0.empty() ? 0 : std::stoi(l0); LRUCache cache(cap); std::istringstream _all(all); std::string _ln; std::getline(_all, _ln); bool _first = true; while (std::getline(_all, _ln)) { std::istringstream _ps(_ln); std::string op; if (!(_ps >> op)) continue; if (op == \"put\") { int k=0, v=0; _ps >> k >> v; cache.put(k, v); } else if (op == \"get\") { int k=0; _ps >> k; if (!_first) std::cout << \" \"; _first = false; std::cout << cache.get(k); } }",
         "str_arr_to_str": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); std::cout << Solution().{fn_name}(w);",

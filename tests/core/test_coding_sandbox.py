@@ -471,7 +471,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     from pathlib import Path
     workspace_js = Path("static/js/coding-workspace.js").read_text(encoding="utf-8")
     assert "editorCodeInput" in workspace_js
-    assert "/static/js/coding-workspace.js?v=3" in html
+    assert "/static/js/coding-workspace.js?v=4" in html
 
     # Hidden test runtime error should still show diagnostic error text (not masked).
     monkeypatch.setattr(coding_platform, "run_code_once", lambda code, inp, language="python": (False, "", "ZeroDivisionError: division by zero", 5.0))
@@ -915,3 +915,25 @@ def test_p1_batch_parse_and_user_insights_cache(monkeypatch):
     assert ("a@example.test", "two-sum-indices") not in helpers._user_insights_cache
     assert ("b@example.test", "two-sum-indices") in helpers._user_insights_cache
     helpers._user_insights_cache.clear()
+
+
+def test_p2_spa_problem_api_endpoint(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from core.app import init_all_tables
+    import main
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "p2_spa.db"))
+    init_all_tables()
+    client = TestClient(main.app)
+
+    r = client.get("/coding/api/problem/asteroid-collision?language=javascript")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["ok"] is True
+    assert data["id"] == "asteroid-collision"
+    assert data["language"] == "javascript"
+    assert "hidden_tests" not in data
+    assert "asteroidCollision" in data["starters"]["javascript"]
+    assert "Asteroid Collision" in data["desc_html"]
+    assert "asteroids = [5,10,-5]" in data["testcase_html"]
+    assert data["prev_id"] and data["next_id"]

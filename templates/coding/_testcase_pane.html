@@ -1,0 +1,26 @@
+              {% if problem.sample_tests %}
+              <div class="lc-case-pills">
+                {% for t in problem.sample_tests %}
+                <button type="button" class="lc-case-pill {% if loop.first %}active{% endif %}" onclick="showSampleCase({{ loop.index0 }}, this)">Case {{ loop.index }}</button>
+                {% endfor %}
+                <button type="button" class="lc-case-pill" id="lcAddCustomCaseBtn" onclick="showSampleCase('custom', this)" title="Run with custom input">+ Custom</button>
+              </div>
+              {% for t in problem.sample_tests %}
+              {% set tc_meta = (problem.examples[loop.index0] if (problem.examples and loop.index0 < problem.examples|length) else None) %}
+              <div class="lc-sample-pane" data-sample-idx="{{ loop.index0 }}" style="{% if not loop.first %}display:none;{% endif %}">
+                <div class="lc-io-box">
+                  <div class="lc-io-label">Input</div>
+                  <pre class="lc-ex-pre">{{ tc_meta.display_input if (tc_meta and tc_meta.display_input) else t.input }}</pre>
+                </div>
+                <div class="lc-io-box">
+                  <div class="lc-io-label">Expected Output</div>
+                  <pre class="lc-ex-pre">{{ tc_meta.display_output if (tc_meta and tc_meta.display_output) else t.expected }}</pre>
+                </div>
+              </div>
+              {% endfor %}
+              <div class="lc-sample-pane" data-sample-idx="custom" style="display:none;">
+                <label for="lcInlineCustomInput" class="lc-io-label">Custom input for Run</label>
+                <textarea id="lcInlineCustomInput" aria-label="Custom test input" rows="3" class="lc-textarea" spellcheck="false" placeholder="Enter custom stdin...">{{ last_custom_input }}</textarea>
+              </div>
+              {% endif %}
+            

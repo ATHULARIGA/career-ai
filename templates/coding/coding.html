@@ -40,7 +40,7 @@
         </div>
         {% endif %}
         <select id="problem" name="problem" aria-label="Select Coding Problem" class="lc-select"
-                onchange="window.location.href='/coding?problem=' + encodeURIComponent(this.value) + '&language=' + encodeURIComponent(document.getElementById('language').value);">
+                onchange="if (window.loadProblemInPlace) { window.loadProblemInPlace(this.value); } else { window.location.href='/coding?problem=' + encodeURIComponent(this.value) + '&language=' + encodeURIComponent(document.getElementById('language').value); }">
           {% for p in problems %}
           <option value="{{ p.id }}" {% if p.id == selected_problem_id %}selected{% endif %}>
             {{ p.title }} · {{ p.difficulty }}
@@ -155,126 +155,7 @@
 
         <div class="lc-left-body">
           <div id="lc-desc-tab" role="tabpanel" class="lc-tab-panel active">
-            <div class="lc-title-row">
-              <h1>{{ problem.title }}</h1>
-            </div>
-            <div class="lc-badges lc-desc-pills">
-              <span class="lc-pill-diff {{ (problem.difficulty or 'medium')|lower }}">{{ problem.difficulty }}</span>
-              {% if problem.tags %}
-              <button type="button" class="lc-pill-btn" onclick="const d=document.getElementById('lcTopicsAccordion'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth', block:'nearest'}); }">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                Topics
-              </button>
-              {% endif %}
-              <button type="button" class="lc-pill-btn" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% else %}title="Get a hint"{% endif %} onclick="const h=document.getElementById('hintBtn'); if(h && !h.disabled){ h.click(); }">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
-                Hint
-              </button>
-            </div>
-
-            <div class="lc-desc-body">
-              {% for para in (problem.description or '').split('\n\n') %}
-              {% set p_lines = para.strip().splitlines() %}
-              {% set ns_b = namespace(all_bullets=(p_lines | length > 0)) %}
-              {% for ln in p_lines %}{% if not ln.strip().startswith('- ') %}{% set ns_b.all_bullets = false %}{% endif %}{% endfor %}
-              {% if ns_b.all_bullets %}
-              <ul class="lc-desc-list">
-                {% for ln in p_lines %}<li>{{ ln.strip()[2:] | lc_prose }}</li>{% endfor %}
-              </ul>
-              {% elif para.strip() %}
-              <p class="lc-desc">{{ para.strip() | lc_prose }}</p>
-              {% endif %}
-              {% endfor %}
-            </div>
-
-            {% set display_examples = (problem.examples if problem.examples else problem.sample_tests) %}
-            {% if display_examples %}
-            {% for ex in display_examples %}
-            <section class="lc-ex-block">
-              <h2>Example {{ loop.index }}:</h2>
-              <div class="lc-ex-stack">
-                <div class="lc-ex-row">
-                  <span class="lc-ex-label">Input:</span>
-                  <pre class="lc-inline-chip">{{ ex.display_input if ex.display_input else ex.input }}</pre>
-                </div>
-                <div class="lc-ex-row">
-                  <span class="lc-ex-label">Output:</span>
-                  <pre class="lc-inline-chip">{{ ex.display_output if ex.display_output else (ex.output if ex.output is defined else ex.expected) }}</pre>
-                </div>
-                {% if ex.explanation %}
-                <div class="lc-ex-row lc-ex-row-col">
-                  <span class="lc-ex-label">Explanation:</span>
-                  <p class="lc-ex-expl">{{ ex.explanation | lc_prose }}</p>
-                </div>
-                {% endif %}
-              </div>
-            </section>
-            {% endfor %}
-            {% endif %}
-
-            {% if problem.constraints %}
-            <section class="lc-constraints-block">
-              <h2>Constraints:</h2>
-              <ul class="lc-constraint-list">
-                {% for c in problem.constraints %}
-                {% if '<' in c or '>' in c or '=' in c or '^' in c or '[' in c %}
-                <li><code class="lc-constraint-chip">{{ c | replace('10^9', '10⁹') | replace('10^6', '10⁶') | replace('10^5', '10⁵') | replace('10^4', '10⁴') | replace('10^3', '10³') | replace('10^2', '10²') | replace('n^2', 'n²') }}</code></li>
-                {% else %}
-                <li class="lc-constraint-plain">{{ c | lc_prose }}</li>
-                {% endif %}
-                {% endfor %}
-              </ul>
-            </section>
-            {% endif %}
-
-            {% if problem.follow_up %}
-            <p class="lc-followup"><strong>Follow-up:</strong> {{ problem.follow_up | replace('O(n^2)', 'O(n²)') | lc_prose }}</p>
-            {% endif %}
-
-            <hr class="lc-desc-hr">
-
-            {% set hidden = problem.hidden_tests|length %}
-            <div class="lc-desc-stats">
-              {% if problem.acceptance_rate %}
-              <div>
-                <span class="lc-stat-label">Acceptance Rate</span>
-                <strong class="lc-stat-val">{{ "%.1f"|format(problem.acceptance_rate) }}%</strong>
-              </div>
-              {% endif %}
-              {% if problem.acceptance_rate and hidden %}
-              <span class="lc-stat-sep" aria-hidden="true"></span>
-              {% endif %}
-              {% if hidden %}
-              <div>
-                <span class="lc-stat-label">Hidden Tests</span>
-                <strong class="lc-stat-val">{{ hidden }}</strong>
-              </div>
-              {% endif %}
-            </div>
-
-            {% if problem.tags %}
-            <details class="lc-desc-acc" id="lcTopicsAccordion">
-              <summary>
-                <span class="lc-acc-title">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                  Topics
-                </span>
-              </summary>
-              <div class="lc-acc-body">
-                {% for t in problem.tags %}<span class="lc-tag">{{ t }}</span>{% endfor %}
-              </div>
-            </details>
-            {% endif %}
-
-            {% if not problem.custom %}
-            <a class="lc-desc-guide-row" href="/coding/problems/{{ problem.id }}" target="_blank" rel="noopener">
-              <span class="lc-acc-title">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                View {{ problem.title }} practice guide
-              </span>
-              <span aria-hidden="true">↗</span>
-            </a>
-            {% endif %}
+            {% include "coding/_desc_pane.html" %}
           </div>
 
           <div id="lc-editorial-tab" role="tabpanel" class="lc-tab-panel">
@@ -532,31 +413,7 @@
           <div class="lc-console-body" id="lcConsoleBody">
             <!-- Testcase Tab -->
             <div id="lc-testcase-tab" role="tabpanel" class="lc-tab-panel {% if not show_result_tab %}active{% endif %}">
-              {% if problem.sample_tests %}
-              <div class="lc-case-pills">
-                {% for t in problem.sample_tests %}
-                <button type="button" class="lc-case-pill {% if loop.first %}active{% endif %}" onclick="showSampleCase({{ loop.index0 }}, this)">Case {{ loop.index }}</button>
-                {% endfor %}
-                <button type="button" class="lc-case-pill" id="lcAddCustomCaseBtn" onclick="showSampleCase('custom', this)" title="Run with custom input">+ Custom</button>
-              </div>
-              {% for t in problem.sample_tests %}
-              {% set tc_meta = (problem.examples[loop.index0] if (problem.examples and loop.index0 < problem.examples|length) else None) %}
-              <div class="lc-sample-pane" data-sample-idx="{{ loop.index0 }}" style="{% if not loop.first %}display:none;{% endif %}">
-                <div class="lc-io-box">
-                  <div class="lc-io-label">Input</div>
-                  <pre class="lc-ex-pre">{{ tc_meta.display_input if (tc_meta and tc_meta.display_input) else t.input }}</pre>
-                </div>
-                <div class="lc-io-box">
-                  <div class="lc-io-label">Expected Output</div>
-                  <pre class="lc-ex-pre">{{ tc_meta.display_output if (tc_meta and tc_meta.display_output) else t.expected }}</pre>
-                </div>
-              </div>
-              {% endfor %}
-              <div class="lc-sample-pane" data-sample-idx="custom" style="display:none;">
-                <label for="lcInlineCustomInput" class="lc-io-label">Custom input for Run</label>
-                <textarea id="lcInlineCustomInput" aria-label="Custom test input" rows="3" class="lc-textarea" spellcheck="false" placeholder="Enter custom stdin...">{{ last_custom_input }}</textarea>
-              </div>
-              {% endif %}
+              {% include "coding/_testcase_pane.html" %}
             </div>
 
             <!-- Test Result Tab -->
@@ -718,6 +575,6 @@ window.__LC_SIG_SPECS__ = {{ (signature_specs or []) | tojson }};
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.0/ace.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.36.0/ext-language_tools.min.js" defer></script>
-<script src="/static/js/coding-workspace.js?v=3" defer></script>
-<script src="/static/js/browser-sandbox.js?v=10" defer></script>
+<script src="/static/js/coding-workspace.js?v=4" defer></script>
+<script src="/static/js/browser-sandbox.js?v=11" defer></script>
 {% endblock %}

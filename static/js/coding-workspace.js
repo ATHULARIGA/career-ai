@@ -8,7 +8,11 @@ function pickRandomProblem() {
   const cur = String(LC_BOOT.selectedProblemId || "");
   const pool = LC_PROBLEM_IDS.length > 1 ? LC_PROBLEM_IDS.filter((id) => id !== cur) : LC_PROBLEM_IDS;
   const nextId = pool[Math.floor(Math.random() * pool.length)];
-  window.location.href = "/coding?problem=" + encodeURIComponent(nextId) + "&language=" + encodeURIComponent(lang);
+  if (typeof window.loadProblemInPlace === "function") {
+    window.loadProblemInPlace(nextId);
+  } else {
+    window.location.href = "/coding?problem=" + encodeURIComponent(nextId) + "&language=" + encodeURIComponent(lang);
+  }
 }
 
 function toggleLayoutMenu() {
@@ -523,8 +527,8 @@ document.addEventListener("DOMContentLoaded", function () {
   };
   const timedLocked = !!LC_BOOT.timedLocked;
   const languageSelect = document.getElementById("language");
-  const starters = LC_BOOT.starters || {};
-  const sampleTests = Array.isArray(LC_BOOT.sampleTests) ? LC_BOOT.sampleTests : [];
+  let starters = LC_BOOT.starters || {};
+  let sampleTests = Array.isArray(LC_BOOT.sampleTests) ? LC_BOOT.sampleTests : [];
   const problemSelect = document.getElementById("problem");
   const countdownEl = document.getElementById("timedCountdown");
   const timedStatusEl = document.getElementById("timedStatus");
@@ -781,7 +785,7 @@ document.addEventListener("DOMContentLoaded", function () {
     form.submit();
   }
 
-  const currentProblemId = String(LC_BOOT.selectedProblemId || "");
+  let currentProblemId = String(LC_BOOT.selectedProblemId || "");
   let draftKey = "lc_draft_" + currentProblemId + "_" + (languageSelect.value || "python");
   let initialCode = codeField.value || "";
   try {
@@ -987,6 +991,112 @@ document.addEventListener("DOMContentLoaded", function () {
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   window.addEventListener("resize", function () { editor.resize(); });
+
+  let problemFetchSeq = 0;
+  window.loadProblemInPlace = async function (nextPid, opts) {
+    const pid = String(nextPid || "").trim();
+    const lang = (opts && opts.language) || languageSelect.value || "python";
+    const pushHistory = !(opts && opts.pushHistory === false);
+    if (!pid) return;
+    // Timed mode or active judge queue falls back to full SSR load
+    if (document.getElementById("timedCountdown") || document.querySelector(".cp-queue-panel")) {
+      window.location.href = "/coding?problem=" + encodeURIComponent(pid) + "&language=" + encodeURIComponent(lang);
+      return;
+    }
+    try { localStorage.setItem(draftKey, editor.getValue()); } catch (e) {}
+    const seq = ++problemFetchSeq;
+    try {
+      const resp = await fetch("/coding/api/problem/" + encodeURIComponent(pid) + "?language=" + encodeURIComponent(lang), {
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" },
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      if (seq !== problemFetchSeq) return;
+      if (!data || !data.ok) throw new Error("Invalid problem payload");
+
+      currentProblemId = data.id;
+      LC_BOOT.selectedProblemId = data.id;
+      starters = data.starters || {};
+      sampleTests = Array.isArray(data.sample_tests) ? data.sample_tests : [];
+      LC_BOOT.starters = starters;
+      LC_BOOT.sampleTests = sampleTests;
+      lcUseInlineCustom = false;
+
+      const descPane = document.getElementById("lc-desc-tab");
+      if (descPane && typeof data.desc_html === "string") descPane.innerHTML = data.desc_html;
+      const tcPane = document.getElementById("lc-testcase-tab");
+      if (tcPane && typeof data.testcase_html === "string") tcPane.innerHTML = data.testcase_html;
+      const descTabBtn = document.querySelector('.lc-tab-btn[data-tab="lc-desc-tab"]');
+      if (descTabBtn) descTabBtn.click();
+      const tcTabBtn = document.querySelector('.lc-tab-btn[data-tab="lc-testcase-tab"]');
+      if (tcTabBtn) tcTabBtn.click();
+      const resPane = document.getElementById("lc-result-tab");
+      if (resPane) resPane.innerHTML = '<p class="lc-muted" style="padding:12px;">Run your code to see results here.</p>';
+      const reviewBox = document.getElementById("lcAiReviewBox");
+      if (reviewBox) reviewBox.innerHTML = "";
+      const leftBody = document.querySelector(".lc-left-body");
+      if (leftBody) leftBody.scrollTop = 0;
+
+      const pidInput = form ? form.querySelector('input[name="problem_id"]') : null;
+      if (pidInput) pidInput.value = data.id;
+      if (problemSelect) problemSelect.value = data.id;
+      if (languageSelect && languageSelect.value !== lang) languageSelect.value = lang;
+
+      draftKey = "lc_draft_" + data.id + "_" + lang;
+      let nextCode = starters[lang] || "";
+      try {
+        const saved = localStorage.getItem(draftKey);
+        if (saved !== null) nextCode = saved;
+      } catch (e) {}
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      suppressNextSave = true;
+      editor.session.setMode(aceMode(lang));
+      editor.setValue(nextCode, -1);
+      suppressNextSave = false;
+      syncCodeFromEditor();
+      if (saveStatusEl) saveStatusEl.textContent = nextCode === (starters[lang] || "") ? "Default" : "Saved locally";
+
+      const prevLink = document.querySelector('.lc-problem-nav a[aria-label="Previous problem"]');
+      const nextLink = document.querySelector('.lc-problem-nav a[aria-label="Next problem"]');
+      if (prevLink && data.prev_id) prevLink.setAttribute("href", "/coding?problem=" + encodeURIComponent(data.prev_id) + "&language=" + encodeURIComponent(lang));
+      if (nextLink && data.next_id) nextLink.setAttribute("href", "/coding?problem=" + encodeURIComponent(data.next_id) + "&language=" + encodeURIComponent(lang));
+      document.title = data.title + " Coding Editor | ResuMate";
+
+      if (pushHistory) {
+        const nextUrl = "/coding?problem=" + encodeURIComponent(data.id) + "&language=" + encodeURIComponent(lang);
+        try { window.history.pushState({ problem: data.id, language: lang }, "", nextUrl); } catch (e) {}
+      }
+    } catch (err) {
+      if (seq !== problemFetchSeq) return;
+      window.location.href = "/coding?problem=" + encodeURIComponent(pid) + "&language=" + encodeURIComponent(lang);
+    }
+  };
+
+  document.querySelectorAll(".lc-problem-nav a[href*='/coding?problem=']").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      try {
+        const u = new URL(a.getAttribute("href"), window.location.origin);
+        const targetPid = u.searchParams.get("problem");
+        if (targetPid) {
+          e.preventDefault();
+          window.loadProblemInPlace(targetPid, { language: languageSelect.value || "python" });
+        }
+      } catch (err) {}
+    });
+  });
+
+  window.addEventListener("popstate", function () {
+    try {
+      const u = new URL(window.location.href);
+      const pid = u.searchParams.get("problem");
+      const lang = u.searchParams.get("language") || languageSelect.value || "python";
+      if (pid && pid !== currentProblemId) {
+        window.loadProblemInPlace(pid, { language: lang, pushHistory: false });
+      }
+    } catch (err) {}
+  });
 
   try {
     const savedLayout = localStorage.getItem("lc_workspace_layout");

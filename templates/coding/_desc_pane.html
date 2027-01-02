@@ -1,0 +1,121 @@
+            <div class="lc-title-row">
+              <h1>{{ problem.title }}</h1>
+            </div>
+            <div class="lc-badges lc-desc-pills">
+              <span class="lc-pill-diff {{ (problem.difficulty or 'medium')|lower }}">{{ problem.difficulty }}</span>
+              {% if problem.tags %}
+              <button type="button" class="lc-pill-btn" onclick="const d=document.getElementById('lcTopicsAccordion'); if(d){ d.open=true; d.scrollIntoView({behavior:'smooth', block:'nearest'}); }">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                Topics
+              </button>
+              {% endif %}
+              <button type="button" class="lc-pill-btn" {% if timed_state.enabled and not timed_state.expired %}disabled title="Disabled in timed mode"{% else %}title="Get a hint"{% endif %} onclick="const h=document.getElementById('hintBtn'); if(h && !h.disabled){ h.click(); }">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                Hint
+              </button>
+            </div>
+
+            <div class="lc-desc-body">
+              {% for para in (problem.description or '').split('\n\n') %}
+              {% set p_lines = para.strip().splitlines() %}
+              {% set ns_b = namespace(all_bullets=(p_lines | length > 0)) %}
+              {% for ln in p_lines %}{% if not ln.strip().startswith('- ') %}{% set ns_b.all_bullets = false %}{% endif %}{% endfor %}
+              {% if ns_b.all_bullets %}
+              <ul class="lc-desc-list">
+                {% for ln in p_lines %}<li>{{ ln.strip()[2:] | lc_prose }}</li>{% endfor %}
+              </ul>
+              {% elif para.strip() %}
+              <p class="lc-desc">{{ para.strip() | lc_prose }}</p>
+              {% endif %}
+              {% endfor %}
+            </div>
+
+            {% set display_examples = (problem.examples if problem.examples else problem.sample_tests) %}
+            {% if display_examples %}
+            {% for ex in display_examples %}
+            <section class="lc-ex-block">
+              <h2>Example {{ loop.index }}:</h2>
+              <div class="lc-ex-stack">
+                <div class="lc-ex-row">
+                  <span class="lc-ex-label">Input:</span>
+                  <pre class="lc-inline-chip">{{ ex.display_input if ex.display_input else ex.input }}</pre>
+                </div>
+                <div class="lc-ex-row">
+                  <span class="lc-ex-label">Output:</span>
+                  <pre class="lc-inline-chip">{{ ex.display_output if ex.display_output else (ex.output if ex.output is defined else ex.expected) }}</pre>
+                </div>
+                {% if ex.explanation %}
+                <div class="lc-ex-row lc-ex-row-col">
+                  <span class="lc-ex-label">Explanation:</span>
+                  <p class="lc-ex-expl">{{ ex.explanation | lc_prose }}</p>
+                </div>
+                {% endif %}
+              </div>
+            </section>
+            {% endfor %}
+            {% endif %}
+
+            {% if problem.constraints %}
+            <section class="lc-constraints-block">
+              <h2>Constraints:</h2>
+              <ul class="lc-constraint-list">
+                {% for c in problem.constraints %}
+                {% if '<' in c or '>' in c or '=' in c or '^' in c or '[' in c %}
+                <li><code class="lc-constraint-chip">{{ c | replace('10^9', '10⁹') | replace('10^6', '10⁶') | replace('10^5', '10⁵') | replace('10^4', '10⁴') | replace('10^3', '10³') | replace('10^2', '10²') | replace('n^2', 'n²') }}</code></li>
+                {% else %}
+                <li class="lc-constraint-plain">{{ c | lc_prose }}</li>
+                {% endif %}
+                {% endfor %}
+              </ul>
+            </section>
+            {% endif %}
+
+            {% if problem.follow_up %}
+            <p class="lc-followup"><strong>Follow-up:</strong> {{ problem.follow_up | replace('O(n^2)', 'O(n²)') | lc_prose }}</p>
+            {% endif %}
+
+            <hr class="lc-desc-hr">
+
+            {% set hidden = problem.hidden_tests|length %}
+            <div class="lc-desc-stats">
+              {% if problem.acceptance_rate %}
+              <div>
+                <span class="lc-stat-label">Acceptance Rate</span>
+                <strong class="lc-stat-val">{{ "%.1f"|format(problem.acceptance_rate) }}%</strong>
+              </div>
+              {% endif %}
+              {% if problem.acceptance_rate and hidden %}
+              <span class="lc-stat-sep" aria-hidden="true"></span>
+              {% endif %}
+              {% if hidden %}
+              <div>
+                <span class="lc-stat-label">Hidden Tests</span>
+                <strong class="lc-stat-val">{{ hidden }}</strong>
+              </div>
+              {% endif %}
+            </div>
+
+            {% if problem.tags %}
+            <details class="lc-desc-acc" id="lcTopicsAccordion">
+              <summary>
+                <span class="lc-acc-title">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                  Topics
+                </span>
+              </summary>
+              <div class="lc-acc-body">
+                {% for t in problem.tags %}<span class="lc-tag">{{ t }}</span>{% endfor %}
+              </div>
+            </details>
+            {% endif %}
+
+            {% if not problem.custom %}
+            <a class="lc-desc-guide-row" href="/coding/problems/{{ problem.id }}" target="_blank" rel="noopener">
+              <span class="lc-acc-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                View {{ problem.title }} practice guide
+              </span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            {% endif %}
+          

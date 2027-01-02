@@ -513,6 +513,49 @@ def _check_coding_rate_limit(request: Request, scope: str, max_attempts: int, wi
     return None
 
 
+@router.get("/coding/api/problem/{problem_id}", response_class=JSONResponse)
+def coding_api_problem(request: Request, problem_id: str, language: str = ""):
+    try:
+        problems = get_all_problems()
+    except Exception:
+        problems = list(DEFAULT_PROBLEMS)
+    selected = next((p for p in problems if p.get("id") == problem_id), None)
+    if not selected:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    cur_idx = next((i for i, p in enumerate(problems) if p.get("id") == selected["id"]), 0)
+    prev_id = problems[(cur_idx - 1) % len(problems)]["id"] if problems else selected["id"]
+    next_id = problems[(cur_idx + 1) % len(problems)]["id"] if problems else selected["id"]
+
+    lang = (language or request.session.get(f"lang_{selected['id']}") or "python").strip().lower()
+    if lang not in SUPPORTED_LANGUAGES:
+        lang = "python"
+    timed_state = _timed_mode_state(request, selected["id"])
+    last_custom_input = request.session.get(f"custom_input_{selected['id']}", "")
+
+    desc_html = templates.env.get_template("coding/_desc_pane.html").render(
+        problem=selected,
+        timed_state=timed_state,
+    )
+    testcase_html = templates.env.get_template("coding/_testcase_pane.html").render(
+        problem=selected,
+        last_custom_input=last_custom_input,
+    )
+    return JSONResponse({
+        "ok": True,
+        "id": selected["id"],
+        "title": selected["title"],
+        "difficulty": selected["difficulty"],
+        "prev_id": prev_id,
+        "next_id": next_id,
+        "language": lang,
+        "starters": selected.get("starter_codes") or {},
+        "sample_tests": list(selected.get("sample_tests") or []),
+        "desc_html": desc_html,
+        "testcase_html": testcase_html,
+        "custom_input": last_custom_input,
+    })
+
+
 @router.post("/coding/api/run", response_class=JSONResponse)
 def coding_api_run(
     request: Request,

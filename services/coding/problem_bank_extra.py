@@ -1540,6 +1540,178 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int largestRectangleArea(vector<int>& heights) {\n        \n    }\n};\n",
         ),
     },
+    "fruit-into-baskets": {
+        "constraints": ["1 <= fruits.length <= 10^5", "0 <= fruits[i] < fruits.length"],
+        "description": "Given an integer array `fruits` where `fruits[i]` is the type of fruit the `i`-th tree produces, return the **maximum number of fruits** you can pick in a contiguous subarray containing at most `2` distinct types.",
+        "examples": [
+            {"input": "1 2 1", "output": "3", "display_input": "fruits = [1,2,1]", "display_output": "3", "explanation": "We can pick from all `3` trees."},
+            {"input": "0 1 2 2", "output": "3", "display_input": "fruits = [0,1,2,2]", "display_output": "3", "explanation": "We can pick `[1,2,2]`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxTotalFruits(self, fruits: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} fruits\n * @return {number}\n */\nvar maxTotalFruits = function(fruits) {\n    \n};\n",
+            "class Solution {\n    public int maxTotalFruits(int[] fruits) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxTotalFruits(vector<int>& fruits) {\n        \n    }\n};\n",
+        ),
+    },
+    "asteroid-collision": {
+        "constraints": ["2 <= asteroids.length <= 10^4", "asteroids[i] != 0"],
+        "description": "Given an array `asteroids` representing asteroids in a row (positive moves right, negative moves left), simulate collisions where the smaller absolute value explodes and equal sizes both explode.\n\nReturn the surviving asteroids in order (empty array `[]` displays as `none`).",
+        "examples": [
+            {"input": "5 10 -5", "output": "5 10", "display_input": "asteroids = [5,10,-5]", "display_output": "[5,10]", "explanation": "`10` and `-5` collide resulting in `10`. `5` and `10` never collide."},
+            {"input": "8 -8", "output": "none", "display_input": "asteroids = [8,-8]", "display_output": "[]", "explanation": "Equal sizes destroy each other, displaying `none`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def asteroidCollision(self, asteroids: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} asteroids\n * @return {number[]}\n */\nvar asteroidCollision = function(asteroids) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int[] asteroidCollision(int[] asteroids) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> asteroidCollision(vector<int>& asteroids) {\n        \n    }\n};\n",
+        ),
+    },
+    "find-peak-element": {
+        "constraints": ["1 <= nums.length <= 1000", "nums[i] != nums[i + 1] for all valid i"],
+        "follow_up": "Can you solve this in `O(log n)` time?",
+        "description": "A **peak element** is an element strictly greater than its neighbors.\n\nGiven a 0-indexed integer array `nums`, find a peak element and return its *index*.",
+        "examples": [
+            {"input": "1 2 3 1", "output": "2", "display_input": "nums = [1,2,3,1]", "display_output": "2", "explanation": "`3` at index `2` is a peak element."},
+            {"input": "1 2 1 3 5 6 4", "output": "5", "display_input": "nums = [1,2,1,3,5,6,4]", "display_output": "5", "explanation": "`6` at index `5` is a peak element."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def findPeakElement(self, nums: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar findPeakElement = function(nums) {\n    \n};\n",
+            "class Solution {\n    public int findPeakElement(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int findPeakElement(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "find-duplicate-number": {
+        "constraints": ["1 <= nums.length <= 10^5", "1 <= nums[i] <= n"],
+        "follow_up": "Can you solve this using only `O(1)` extra space without modifying `nums`?",
+        "description": "Given an array `nums` containing `n + 1` integers where each integer is in the range `[1, n]` inclusive, there is only **one repeated number**.\n\nReturn that *repeated number*.",
+        "examples": [
+            {"input": "1 3 4 2 2", "output": "2", "display_input": "nums = [1,3,4,2,2]", "display_output": "2", "explanation": "`2` appears twice."},
+            {"input": "3 1 3 4 2", "output": "3", "display_input": "nums = [3,1,3,4,2]", "display_output": "3", "explanation": "`3` appears twice."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def findDuplicate(self, nums: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar findDuplicate = function(nums) {\n    \n};\n",
+            "class Solution {\n    public int findDuplicate(int[] nums) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int findDuplicate(vector<int>& nums) {\n        \n    }\n};\n",
+        ),
+    },
+    "reverse-linked-list": {
+        "constraints": ["0 <= list.length <= 5000"],
+        "follow_up": "A linked list can be reversed either iteratively or recursively. Could you implement both?",
+        "description": "Given the node values of a singly linked list in order as `values`, **reverse** the list and return the reversed values.",
+        "examples": [
+            {"input": "1 2 3 4 5", "output": "5 4 3 2 1", "display_input": "values = [1,2,3,4,5]", "display_output": "[5,4,3,2,1]", "explanation": "Reversing `[1,2,3,4,5]` yields `[5,4,3,2,1]`."},
+            {"input": "1 2", "output": "2 1", "display_input": "values = [1,2]", "display_output": "[2,1]", "explanation": "The two nodes swap order."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def reverseList(self, values: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} values\n * @return {number[]}\n */\nvar reverseList = function(values) {\n    \n};\n",
+            "class Solution {\n    public int[] reverseList(int[] values) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> reverseList(vector<int>& values) {\n        \n    }\n};\n",
+        ),
+    },
+    "palindrome-linked-list": {
+        "constraints": ["1 <= list.length <= 10^5"],
+        "follow_up": "Could you do it in `O(n)` time and `O(1)` space?",
+        "description": "Given the node values of a singly linked list as `values`, return `true` if it is a **palindrome**, or `false` otherwise.",
+        "examples": [
+            {"input": "1 2 2 1", "output": "true", "display_input": "values = [1,2,2,1]", "display_output": "true", "explanation": "The list reads the same forwards and backwards."},
+            {"input": "1 2", "output": "false", "display_input": "values = [1,2]", "display_output": "false", "explanation": "`[1,2]` is not a palindrome."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def isPalindromeList(self, values: list[int]) -> bool:\n        \n",
+            "/**\n * @param {number[]} values\n * @return {boolean}\n */\nvar isPalindromeList = function(values) {\n    \n};\n",
+            "class Solution {\n    public boolean isPalindromeList(int[] values) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isPalindromeList(vector<int>& values) {\n        \n    }\n};\n",
+        ),
+    },
+    "swap-nodes-in-pairs": {
+        "constraints": ["0 <= list.length <= 100"],
+        "description": "Given a list of node values `values`, **swap every two adjacent elements** and return the resulting list.",
+        "examples": [
+            {"input": "1 2 3 4", "output": "2 1 4 3", "display_input": "values = [1,2,3,4]", "display_output": "[2,1,4,3]", "explanation": "Pairs `(1,2)` and `(3,4)` are swapped."},
+            {"input": "1 2 3", "output": "2 1 3", "display_input": "values = [1,2,3]", "display_output": "[2,1,3]", "explanation": "The last node `3` stays in place."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def swapPairs(self, values: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} values\n * @return {number[]}\n */\nvar swapPairs = function(values) {\n    \n};\n",
+            "class Solution {\n    public int[] swapPairs(int[] values) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> swapPairs(vector<int>& values) {\n        \n    }\n};\n",
+        ),
+    },
+    "reorder-list": {
+        "constraints": ["1 <= list.length <= 5 * 10^4"],
+        "description": "Given a list `L0 → L1 → … → Ln-1 → Ln`, reorder it into **`L0 → Ln → L1 → Ln-1 → L2 → Ln-2 → …`** and return the reordered values.",
+        "examples": [
+            {"input": "1 2 3 4", "output": "1 4 2 3", "display_input": "values = [1,2,3,4]", "display_output": "[1,4,2,3]", "explanation": "Interleaves front and reversed back halves."},
+            {"input": "1 2 3 4 5", "output": "1 5 2 4 3", "display_input": "values = [1,2,3,4,5]", "display_output": "[1,5,2,4,3]", "explanation": "Middle element `3` ends up last."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def reorderList(self, values: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} values\n * @return {number[]}\n */\nvar reorderList = function(values) {\n    \n};\n",
+            "class Solution {\n    public int[] reorderList(int[] values) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> reorderList(vector<int>& values) {\n        \n    }\n};\n",
+        ),
+    },
+    "koko-eating-bananas": {
+        "constraints": ["1 <= piles.length <= 10^4", "piles.length <= h <= 10^9"],
+        "description": "Koko has `piles` of bananas and `h` hours to eat them all at speed `k` bananas/hour (at most one pile per hour).\n\nReturn the **minimum integer `k`** such that she finishes all piles within `h` hours.",
+        "examples": [
+            {"input": "3 6 7 11\n8", "output": "4", "display_input": "piles = [3,6,7,11], h = 8", "display_output": "4", "explanation": "At speed `4`, hours taken are `1 + 2 + 2 + 3 = 8`."},
+            {"input": "30 11 23 4 20\n5", "output": "30", "display_input": "piles = [30,11,23,4,20], h = 5", "display_output": "30", "explanation": "One pile must be eaten per hour, so speed must be `max(piles) = 30`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def minEatingSpeed(self, piles: list[int], h: int) -> int:\n        \n",
+            "/**\n * @param {number[]} piles\n * @param {number} h\n * @return {number}\n */\nvar minEatingSpeed = function(piles, h) {\n    \n};\n",
+            "class Solution {\n    public int minEatingSpeed(int[] piles, int h) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int minEatingSpeed(vector<int>& piles, int h) {\n        \n    }\n};\n",
+        ),
+    },
+    "ship-packages-within-d-days": {
+        "constraints": ["1 <= days <= weights.length <= 5 * 10^4"],
+        "description": "A conveyor belt has packages with `weights` that must be shipped in order within `days` days.\n\nReturn the **least weight capacity** of the ship to deliver all packages within `days` days.",
+        "examples": [
+            {"input": "1 2 3 4 5 6 7 8 9 10\n5", "output": "15", "display_input": "weights = [1,2,3,4,5,6,7,8,9,10], days = 5", "display_output": "15", "explanation": "Minimum capacity `15` splits cleanly into `5` daily shipments."},
+            {"input": "3 2 2 4 1 4\n3", "output": "6", "display_input": "weights = [3,2,2,4,1,4], days = 3", "display_output": "6", "explanation": "Shipments `[3,2]`, `[2,4]`, `[1,4]` fit in capacity `6`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def shipWithinDays(self, weights: list[int], days: int) -> int:\n        \n",
+            "/**\n * @param {number[]} weights\n * @param {number} days\n * @return {number}\n */\nvar shipWithinDays = function(weights, days) {\n    \n};\n",
+            "class Solution {\n    public int shipWithinDays(int[] weights, int days) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int shipWithinDays(vector<int>& weights, int days) {\n        \n    }\n};\n",
+        ),
+    },
+    "basic-calculator-ii": {
+        "constraints": ["1 <= s.length <= 3 * 10^5", "s consists of integers and operators (+, -, *, /) separated by spaces."],
+        "description": "Given a string `s` representing an arithmetic expression with non-negative integers, `+`, `-`, `*`, `/`, and spaces, evaluate it and return the integer result (**integer division truncates toward zero**).",
+        "examples": [
+            {"input": "3+2*2", "output": "7", "display_input": 's = "3+2*2"', "display_output": "7", "explanation": "Multiplication runs before addition: `3 + 4 = 7`."},
+            {"input": " 3/2 ", "output": "1", "display_input": 's = " 3/2 "', "display_output": "1", "explanation": "Integer division truncates `1.5` to `1`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def calculate(self, s: str) -> int:\n        \n",
+            "/**\n * @param {string} s\n * @return {number}\n */\nvar calculate = function(s) {\n    \n};\n",
+            "class Solution {\n    public int calculate(String s) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int calculate(string s) {\n        \n    }\n};\n",
+        ),
+    },
+    "decode-string": {
+        "constraints": ["1 <= s.length <= 30", "s consists of lowercase letters, digits, and square brackets."],
+        "description": "Given an encoded string `s` following the rule `k[encoded_string]` (where `encoded_string` repeats `k` times), return the **decoded string**.",
+        "examples": [
+            {"input": "3[a]2[bc]", "output": "aaabcbc", "display_input": 's = "3[a]2[bc]"', "display_output": '"aaabcbc"', "explanation": "`a` repeats `3` times and `bc` repeats `2` times."},
+            {"input": "3[a2[c]]", "output": "accaccacc", "display_input": 's = "3[a2[c]]"', "display_output": '"accaccacc"', "explanation": "Nested brackets decode from inside out."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def decodeString(self, s: str) -> str:\n        \n",
+            "/**\n * @param {string} s\n * @return {string}\n */\nvar decodeString = function(s) {\n    \n};\n",
+            "class Solution {\n    public String decodeString(String s) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string decodeString(string s) {\n        \n    }\n};\n",
+        ),
+    },
 }
 
 for _entry in EXTRA_PROBLEMS:
