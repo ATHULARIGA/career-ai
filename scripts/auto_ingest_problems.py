@@ -460,7 +460,8 @@ def main() -> int:
         existing_fns.update(db_fns)
         for miss in coding_platform.get_top_search_misses(limit=5):
             q_text = str(miss.get("query") or "").strip()
-            if q_text:
+            miss_count = int(miss.get("miss_count") or 0)
+            if q_text and miss_count >= 2:
                 demand_candidates.append(
                     {"title": q_text.title(), "difficulty": "Medium", "tags": ["User Demand"]}
                 )

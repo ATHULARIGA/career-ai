@@ -1283,6 +1283,8 @@ def get_pending_review_problems() -> list[dict[str, Any]]:
             """,
         )
         rows = cur.fetchall()
+    except Exception:
+        return []
     finally:
         conn.close()
     items: list[dict[str, Any]] = []
@@ -1355,20 +1357,18 @@ def record_search_miss(raw_query: str) -> bool:
     conn = _conn()
     try:
         cur = conn.cursor()
-        db.execute(cur, "SELECT miss_count FROM coding_search_misses WHERE query_norm=?", (query_norm,))
-        row = cur.fetchone()
-        if row:
-            db.execute(
-                cur,
-                "UPDATE coding_search_misses SET miss_count=?, last_seen_ts=?, query_sample=? WHERE query_norm=?",
-                (int(row[0] or 0) + 1, now_ts, query_sample, query_norm),
-            )
-        else:
-            db.execute(
-                cur,
-                "INSERT INTO coding_search_misses(query_norm, query_sample, miss_count, last_seen_ts) VALUES (?,?,?,?)",
-                (query_norm, query_sample, 1, now_ts),
-            )
+        db.execute(
+            cur,
+            """
+            INSERT INTO coding_search_misses(query_norm, query_sample, miss_count, last_seen_ts)
+            VALUES (?,?,?,?)
+            ON CONFLICT(query_norm) DO UPDATE SET
+                miss_count = coding_search_misses.miss_count + 1,
+                last_seen_ts = excluded.last_seen_ts,
+                query_sample = excluded.query_sample
+            """,
+            (query_norm, query_sample, 1, now_ts),
+        )
         conn.commit()
     except Exception:
         return False

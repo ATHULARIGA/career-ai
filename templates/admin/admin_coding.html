@@ -49,7 +49,7 @@
   <a href="/admin/coding" class="adm-link-underlined">Dismiss</a>
 </div>
 {% elif review_status == 'rejected' %}
-<div class="adm-alert-success-flex">
+<div class="adm-alert-error" role="status">
   <span><strong>Rejected:</strong> Pending draft rejected and kept hidden from users.</span>
   <a href="/admin/coding" class="adm-link-underlined">Dismiss</a>
 </div>
@@ -65,51 +65,62 @@
   </div>
   <div class="adm-coding-edit-list">
     {% for p in pending_problems %}
-    <details class="adm-coding-edit-item">
-      <summary>
-        <span>
+    <div class="adm-coding-edit-item">
+      <div class="adm-flex-space-between" style="gap:12px;flex-wrap:wrap;margin-bottom:8px">
+        <div>
           <strong class="adm-text-bold">{{ p.title }}</strong>
           {% if p.difficulty == 'Easy' %}<span class="badge-ok">Easy</span>
           {% elif p.difficulty == 'Medium' %}<span class="badge-pending">Medium</span>
           {% else %}<span class="badge-fail">Hard</span>{% endif %}
           <span class="adm-mono-subtle">{{ p.entry_fn }} · {{ p.io_shape }}{% if p.source_note %} · {{ p.source_note }}{% endif %}</span>
-        </span>
-        <span class="adm-flex-row-6">
+        </div>
+        <div class="adm-flex-row-6">
           <form method="post" action="/admin/coding-problem/{{ p.id }}/approve" style="display:inline">
-            <button type="submit" class="adm-btn adm-btn-primary-sm" onclick="event.stopPropagation();">Publish</button>
+            <button type="submit" class="adm-btn adm-btn-primary-sm">Publish</button>
           </form>
           <form method="post" action="/admin/coding-problem/{{ p.id }}/reject" style="display:inline">
-            <button type="submit" class="adm-btn adm-btn-danger" onclick="event.stopPropagation();">Reject</button>
+            <button type="submit" class="adm-btn adm-btn-danger">Reject</button>
           </form>
-        </span>
-      </summary>
-      <div class="adm-flex-col-8">
-        <div>
-          <span class="adm-form-label">Description</span>
-          <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{{ p.description }}</pre>
-        </div>
-        {% if p.constraints %}
-        <div>
-          <span class="adm-form-label">Constraints</span>
-          <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{{ p.constraints|join('\n') }}</pre>
-        </div>
-        {% endif %}
-        <div class="adm-mono-subtle">
-          {{ p.sample_tests|length }} sample test(s) · {{ p.hidden_tests|length }} hidden test(s)
-          {% if p.tags %} · Tags: {{ p.tags|join(', ') }}{% endif %}
-        </div>
-        <div class="adm-grid-2col-8">
-          <div>
-            <span class="adm-form-label">Python Starter</span>
-            <pre class="adm-input adm-textarea-code" style="white-space:pre-wrap;margin:0">{{ p.starter_codes.get('python', '') }}</pre>
-          </div>
-          <div>
-            <span class="adm-form-label">JavaScript Starter</span>
-            <pre class="adm-input adm-textarea-code" style="white-space:pre-wrap;margin:0">{{ p.starter_codes.get('javascript', '') }}</pre>
-          </div>
         </div>
       </div>
-    </details>
+      <details>
+        <summary style="cursor:pointer;font-size:0.86rem;color:var(--adm-text-muted);margin-bottom:8px">
+          Preview statement, sample tests &amp; starters ({{ p.sample_tests|length }} sample · {{ p.hidden_tests|length }} hidden)
+        </summary>
+        <div class="adm-flex-col-8">
+          <div>
+            <span class="adm-form-label">Description</span>
+            <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{{ p.description }}</pre>
+          </div>
+          {% if p.constraints %}
+          <div>
+            <span class="adm-form-label">Constraints</span>
+            <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{{ p.constraints|join('\n') }}</pre>
+          </div>
+          {% endif %}
+          {% if p.sample_tests %}
+          <div>
+            <span class="adm-form-label">Sample Tests</span>
+            <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{% for t in p.sample_tests %}#{{ loop.index }} input: {{ t.input }} -> expected: {{ t.expected }}{% if not loop.last %}{{ '\n' }}{% endif %}{% endfor %}</pre>
+          </div>
+          {% endif %}
+          <div class="adm-mono-subtle">
+            {{ p.sample_tests|length }} sample test(s) · {{ p.hidden_tests|length }} hidden test(s)
+            {% if p.tags %} · Tags: {{ p.tags|join(', ') }}{% endif %}
+          </div>
+          <div class="adm-grid-2col-8">
+            <div>
+              <span class="adm-form-label">Python Starter</span>
+              <pre class="adm-input adm-textarea-code" style="white-space:pre-wrap;margin:0">{{ p.starter_codes.get('python', '') }}</pre>
+            </div>
+            <div>
+              <span class="adm-form-label">JavaScript Starter</span>
+              <pre class="adm-input adm-textarea-code" style="white-space:pre-wrap;margin:0">{{ p.starter_codes.get('javascript', '') }}</pre>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
     {% endfor %}
   </div>
 </section>

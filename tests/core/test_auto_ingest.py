@@ -202,3 +202,47 @@ def test_search_miss_logging_and_pending_review_status(monkeypatch):
     assert coding_platform.set_custom_problem_status("custom-demo-pending", "published") is True
     assert coding_platform.get_pending_review_problems() == []
     conn.close()
+
+
+def test_admin_review_routes_and_search_miss_trigger(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    import routers.admin as admin_router
+    import routers.pages as pages_router
+
+    client = TestClient(main.app)
+
+    # Unauthenticated POSTs must return 303 (not 307) to /admin-login
+    r1 = client.post("/admin/coding-problem/custom-demo-1/approve", follow_redirects=False)
+    r2 = client.post("/admin/coding-problem/custom-demo-1/reject", follow_redirects=False)
+    assert r1.status_code == 303 and r1.headers["location"] == "/admin-login"
+    assert r2.status_code == 303 and r2.headers["location"] == "/admin-login"
+
+    # Authenticated admin approve / reject routes
+    import core.middleware as mw
+
+    calls = []
+    monkeypatch.setattr(mw, "is_admin_session", lambda req: True)
+    monkeypatch.setattr(admin_router, "is_admin_session", lambda req: True)
+    monkeypatch.setattr(admin_router, "log_audit", lambda *a, **k: None)
+    monkeypatch.setattr(
+        admin_router,
+        "set_custom_problem_status",
+        lambda pid, status: calls.append((pid, status)) or True,
+    )
+    ra = client.post("/admin/coding-problem/custom-demo-1/approve", follow_redirects=False)
+    rr = client.post("/admin/coding-problem/custom-demo-1/reject", follow_redirects=False)
+    assert ra.status_code == 303 and ra.headers["location"] == "/admin/coding?review=approved"
+    assert rr.status_code == 303 and rr.headers["location"] == "/admin/coding?review=rejected"
+    assert calls == [("custom-demo-1", "published"), ("custom-demo-1", "rejected")]
+
+    # Search miss logs only on unfiltered zero-result queries
+    missed = []
+    monkeypatch.setattr(pages_router, "record_search_miss", lambda q: missed.append(q) or True)
+    r_miss = client.get("/coding/problems?q=xyznonexistentproblem")
+    assert r_miss.status_code == 200
+    assert missed == ["xyznonexistentproblem"]
+    r_filtered = client.get("/coding/problems?q=xyznonexistentproblem&difficulty=Hard")
+    assert r_filtered.status_code == 200
+    assert missed == ["xyznonexistentproblem"]
