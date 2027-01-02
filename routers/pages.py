@@ -1196,6 +1196,18 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
             continue
         visible_ids.add(pid)
 
+    has_extra_filters = bool(
+        plan
+        or playlist_stage
+        or company
+        or tv
+        or (dv and dv != "all")
+        or (fv and fv != "all")
+        or (sv and sv != "all")
+    )
+    if request.method == "GET" and qv and not visible_ids and not has_extra_filters:
+        background_tasks.add_task(record_search_miss, q)
+
     return templates.TemplateResponse(
         request=request,
         name="coding_problems.html",
@@ -1321,6 +1333,9 @@ def admin_coding_page(request: Request):
             "active_admin_page": "coding",
             "import_status": (request.query_params.get("import") or "").strip(),
             "import_error": (request.query_params.get("error") or "").strip(),
+            "review_status": (request.query_params.get("review") or "").strip().lower(),
+            "pending_problems": get_pending_review_problems(),
+            "search_misses": get_top_search_misses(limit=15),
             "plagiarism_alerts": plagiarism_alerts(limit=24),
         },
     )

@@ -14,6 +14,13 @@
     <span class="adm-kpi-sub">Active in question bank</span>
   </div>
   <div class="adm-kpi-card">
+    <p class="adm-kpi-label">PENDING REVIEW</p>
+    <h3 class="adm-kpi-val {% if pending_problems and pending_problems|length > 0 %}adm-text-warning{% else %}adm-text-success{% endif %}">
+      {{ pending_problems|length if pending_problems else 0 }}
+    </h3>
+    <span class="adm-kpi-sub">Auto-ingested drafts</span>
+  </div>
+  <div class="adm-kpi-card">
     <p class="adm-kpi-label">DUPLICATE ALERTS</p>
     <h3 class="adm-kpi-val {% if plagiarism_alerts|length > 0 %}adm-text-warning{% else %}adm-text-success{% endif %}">
       {{ plagiarism_alerts|length }}
@@ -34,6 +41,107 @@
   <span><strong>Import Error:</strong> Import failed. Check the file format and try again.</span>
   <a href="/admin/coding" class="adm-link-underlined">Dismiss</a>
 </div>
+{% endif %}
+
+{% if review_status == 'approved' %}
+<div class="adm-alert-success-flex">
+  <span><strong>Published:</strong> Pending problem approved and added to the live question bank.</span>
+  <a href="/admin/coding" class="adm-link-underlined">Dismiss</a>
+</div>
+{% elif review_status == 'rejected' %}
+<div class="adm-alert-success-flex">
+  <span><strong>Rejected:</strong> Pending draft rejected and kept hidden from users.</span>
+  <a href="/admin/coding" class="adm-link-underlined">Dismiss</a>
+</div>
+{% endif %}
+
+{% if pending_problems %}
+<section class="adm-card" aria-label="Pending auto-ingested problem reviews">
+  <div class="adm-card-head">
+    <div>
+      <h2>Pending Review Queue ({{ pending_problems|length }})</h2>
+      <p>Verification-passed drafts awaiting 1-click publish or reject.</p>
+    </div>
+  </div>
+  <div class="adm-coding-edit-list">
+    {% for p in pending_problems %}
+    <details class="adm-coding-edit-item">
+      <summary>
+        <span>
+          <strong class="adm-text-bold">{{ p.title }}</strong>
+          {% if p.difficulty == 'Easy' %}<span class="badge-ok">Easy</span>
+          {% elif p.difficulty == 'Medium' %}<span class="badge-pending">Medium</span>
+          {% else %}<span class="badge-fail">Hard</span>{% endif %}
+          <span class="adm-mono-subtle">{{ p.entry_fn }} · {{ p.io_shape }}{% if p.source_note %} · {{ p.source_note }}{% endif %}</span>
+        </span>
+        <span class="adm-flex-row-6">
+          <form method="post" action="/admin/coding-problem/{{ p.id }}/approve" style="display:inline">
+            <button type="submit" class="adm-btn adm-btn-primary-sm" onclick="event.stopPropagation();">Publish</button>
+          </form>
+          <form method="post" action="/admin/coding-problem/{{ p.id }}/reject" style="display:inline">
+            <button type="submit" class="adm-btn adm-btn-danger" onclick="event.stopPropagation();">Reject</button>
+          </form>
+        </span>
+      </summary>
+      <div class="adm-flex-col-8">
+        <div>
+          <span class="adm-form-label">Description</span>
+          <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{{ p.description }}</pre>
+        </div>
+        {% if p.constraints %}
+        <div>
+          <span class="adm-form-label">Constraints</span>
+          <pre class="adm-input adm-textarea-mono" style="white-space:pre-wrap;margin:0">{{ p.constraints|join('\n') }}</pre>
+        </div>
+        {% endif %}
+        <div class="adm-mono-subtle">
+          {{ p.sample_tests|length }} sample test(s) · {{ p.hidden_tests|length }} hidden test(s)
+          {% if p.tags %} · Tags: {{ p.tags|join(', ') }}{% endif %}
+        </div>
+        <div class="adm-grid-2col-8">
+          <div>
+            <span class="adm-form-label">Python Starter</span>
+            <pre class="adm-input adm-textarea-code" style="white-space:pre-wrap;margin:0">{{ p.starter_codes.get('python', '') }}</pre>
+          </div>
+          <div>
+            <span class="adm-form-label">JavaScript Starter</span>
+            <pre class="adm-input adm-textarea-code" style="white-space:pre-wrap;margin:0">{{ p.starter_codes.get('javascript', '') }}</pre>
+          </div>
+        </div>
+      </div>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if search_misses %}
+<section class="adm-card" aria-label="Zero-result search queries">
+  <div class="adm-card-head">
+    <div>
+      <h2>Top Zero-Result Searches</h2>
+      <p>Missing problems users searched for — prioritized automatically by Auto-Ingest.</p>
+    </div>
+  </div>
+  <div class="adm-table-container">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Search Query</th>
+          <th>Miss Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in search_misses %}
+        <tr>
+          <td><strong class="adm-text-bold">{{ m.query }}</strong></td>
+          <td>{{ m.miss_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endif %}
 
 <!-- Problem Bank & Stats Grid -->

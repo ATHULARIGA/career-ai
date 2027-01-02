@@ -892,6 +892,18 @@ def _init_coding_tables_with_conn(conn) -> None:
     _ensure_column(conn, "coding_problems", "status", "status TEXT DEFAULT 'published'")
     _ensure_column(conn, "coding_problems", "source_note", "source_note TEXT")
 
+    db.execute(
+        cur,
+        """
+        CREATE TABLE IF NOT EXISTS coding_search_misses(
+            query_norm TEXT PRIMARY KEY,
+            query_sample TEXT,
+            miss_count INTEGER DEFAULT 1,
+            last_seen_ts INTEGER
+        )
+        """,
+    )
+
     db.execute(cur,
         f"""
         CREATE TABLE IF NOT EXISTS coding_submissions(
@@ -1253,6 +1265,143 @@ def delete_custom_problem(problem_id: str) -> bool:
     if changed:
         invalidate_custom_problems_cache()
     return changed
+
+
+def get_pending_review_problems() -> list[dict[str, Any]]:
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT id,title,difficulty,description,tags_json,constraints_json,examples_json,
+                   sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
+                   entry_fn,io_shape,status,source_note,created_ts
+            FROM coding_problems
+            WHERE LOWER(COALESCE(status, 'published')) = 'pending_review'
+            ORDER BY created_ts DESC
+            """,
+        )
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+    items: list[dict[str, Any]] = []
+    for r in rows:
+        items.append(
+            {
+                "id": r[0],
+                "title": r[1],
+                "difficulty": r[2] or "Medium",
+                "tags": _json_load(r[4], []),
+                "constraints": _json_load(r[5], []),
+                "examples": _json_load(r[6], []),
+                "description": r[3] or "",
+                "starter_codes": {
+                    "python": r[9] or "",
+                    "javascript": r[10] or "",
+                    "java": r[11] or "",
+                    "cpp": r[12] or "",
+                },
+                "sample_tests": _json_load(r[7], []),
+                "hidden_tests": _json_load(r[8], []),
+                "entry_fn": str(r[13] or "").strip(),
+                "io_shape": str(r[14] or "").strip(),
+                "status": str(r[15] or "pending_review").strip().lower(),
+                "source_note": str(r[16] or "").strip(),
+                "created_ts": int(r[17] or 0),
+                "custom": True,
+            }
+        )
+    return items
+
+
+def set_custom_problem_status(problem_id: str, new_status: str) -> bool:
+    allowed = {"published", "pending_review", "rejected"}
+    status_val = str(new_status or "").strip().lower()
+    if status_val not in allowed or not str(problem_id or "").startswith("custom-"):
+        return False
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            "UPDATE coding_problems SET status=? WHERE id=?",
+            (status_val, problem_id),
+        )
+        changed = cur.rowcount > 0
+        conn.commit()
+    finally:
+        conn.close()
+    if changed:
+        invalidate_custom_problems_cache()
+    return changed
+
+
+def _normalize_search_miss(raw_query: str) -> Optional[tuple[str, str]]:
+    sample = re.sub(r"\s+", " ", (raw_query or "").strip())
+    if len(sample) < 3 or len(sample) > 60:
+        return None
+    if not re.search(r"[a-zA-Z]{2,}", sample):
+        return None
+    return sample.lower(), sample
+
+
+def record_search_miss(raw_query: str) -> bool:
+    norm = _normalize_search_miss(raw_query)
+    if not norm:
+        return False
+    query_norm, query_sample = norm
+    now_ts = int(time.time())
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(cur, "SELECT miss_count FROM coding_search_misses WHERE query_norm=?", (query_norm,))
+        row = cur.fetchone()
+        if row:
+            db.execute(
+                cur,
+                "UPDATE coding_search_misses SET miss_count=?, last_seen_ts=?, query_sample=? WHERE query_norm=?",
+                (int(row[0] or 0) + 1, now_ts, query_sample, query_norm),
+            )
+        else:
+            db.execute(
+                cur,
+                "INSERT INTO coding_search_misses(query_norm, query_sample, miss_count, last_seen_ts) VALUES (?,?,?,?)",
+                (query_norm, query_sample, 1, now_ts),
+            )
+        conn.commit()
+    except Exception:
+        return False
+    finally:
+        conn.close()
+    return True
+
+
+def get_top_search_misses(limit: int = 10) -> list[dict[str, Any]]:
+    safe_limit = max(1, min(int(limit or 10), 100))
+    conn = _conn()
+    try:
+        cur = conn.cursor()
+        db.execute(
+            cur,
+            """
+            SELECT query_sample, miss_count, last_seen_ts
+            FROM coding_search_misses
+            ORDER BY miss_count DESC, last_seen_ts DESC
+            LIMIT ?
+            """,
+            (safe_limit,),
+        )
+        rows = cur.fetchall()
+    except Exception:
+        return []
+    finally:
+        conn.close()
+    return [
+        {"query": str(r[0] or ""), "miss_count": int(r[1] or 0), "last_seen_ts": int(r[2] or 0)}
+        for r in rows
+        if r and r[0]
+    ]
 
 
 def save_submission(
@@ -3688,10 +3837,15 @@ def _parse_batch_results(stdout: str, expected_count: int) -> Optional[list[tupl
     return None
 
 
-def _runner_script_js_batch(user_code: str, inputs: list[str]) -> str:
+def _runner_script_js_batch(
+    user_code: str,
+    inputs: list[str],
+    specs_override: Optional[list[tuple[str, str]]] = None,
+) -> str:
     import json
 
-    specs_json = json.dumps(get_effective_signature_specs())
+    specs = specs_override if specs_override is not None else get_effective_signature_specs()
+    specs_json = json.dumps(specs)
     inputs_json = json.dumps(inputs)
     return f"""const _RM_ORIG_WRITE = process.stdout.write.bind(process.stdout);
 const _RM_ORIG_LOG = console.log.bind(console);

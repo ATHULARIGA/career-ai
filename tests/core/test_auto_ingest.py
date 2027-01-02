@@ -86,3 +86,119 @@ def test_auto_ingest_dedupe_includes_pending_review(monkeypatch):
     titles, fns = ingest._load_all_db_titles_and_fns()
     assert "Rotate Image" in titles
     assert "rotateImageCustom" in fns
+
+
+def test_auto_ingest_verifies_js_reference_when_node_present():
+    import shutil
+
+    if not shutil.which("node"):
+        return
+    base = {
+        "title": "Demo Triple Sum",
+        "difficulty": "Easy",
+        "tags": ["Array"],
+        "description": "Given `nums`, return triple the sum.",
+        "constraints": ["1 <= nums.length <= 100"],
+        "entry_fn": "demoTripleSumUnique",
+        "io_shape": "int_arr_to_int",
+        "sample_tests": [{"input": "1 2 3", "expected": "18"}],
+        "hidden_tests": [{"input": "0", "expected": "0"}],
+        "starter_codes": {
+            "python": "class Solution:\n    def demoTripleSumUnique(self, nums: list[int]) -> int:\n        \n",
+            "javascript": "var demoTripleSumUnique = function(nums) {};",
+            "java": "class Solution { public int demoTripleSumUnique(int[] nums) { return 0; } }",
+            "cpp": "class Solution { public: int demoTripleSumUnique(vector<int>& nums) { return 0; } };",
+        },
+        "reference_python": "class Solution:\n    def demoTripleSumUnique(self, nums):\n        return sum(nums) * 3\n",
+        "reference_javascript": "var demoTripleSumUnique = function(nums) { return nums.reduce((a, b) => a + b, 0) * 3; };",
+    }
+    ok, msg = ingest.verify_generated_problem(base)
+    assert ok is True and "Python + JS" in msg
+
+    bad_js = dict(base, reference_javascript="var demoTripleSumUnique = function(nums) { return 0; };")
+    ok_bad, msg_bad = ingest.verify_generated_problem(bad_js)
+    assert ok_bad is False and "JS test" in msg_bad
+
+
+def test_search_miss_logging_and_pending_review_status(monkeypatch):
+    import sqlite3
+
+    conn = sqlite3.connect(":memory:")
+
+    class _NoCloseConn:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def cursor(self):
+            return self._inner.cursor()
+
+        def commit(self):
+            self._inner.commit()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(coding_platform, "_conn", lambda: _NoCloseConn(conn))
+    monkeypatch.setattr(coding_platform.db, "execute", lambda cur, sql, params=(): cur.execute(sql, params))
+    monkeypatch.setattr(
+        coding_platform.db,
+        "list_columns",
+        lambda c, tbl: [r[1] for r in c.execute(f"PRAGMA table_info({tbl})").fetchall()],
+    )
+    monkeypatch.setattr(
+        coding_platform.db,
+        "ensure_column",
+        lambda c, tbl, col, col_type: None
+        if col in [r[1] for r in c.execute(f"PRAGMA table_info({tbl})").fetchall()]
+        else c.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {col_type}"),
+    )
+
+    coding_platform._init_coding_tables_with_conn(conn)
+
+    assert coding_platform.record_search_miss("  ") is False
+    assert coding_platform.record_search_miss("12345") is False
+    assert coding_platform.record_search_miss("Alien   Dictionary") is True
+    assert coding_platform.record_search_miss("alien dictionary") is True
+    misses = coding_platform.get_top_search_misses(limit=5)
+    assert len(misses) == 1
+    assert misses[0]["query"].lower() == "alien dictionary"
+    assert misses[0]["miss_count"] == 2
+
+    # Insert a pending_review draft and verify approve/reject transitions
+    conn.execute(
+        """
+        INSERT INTO coding_problems(
+            id,title,difficulty,description,tags_json,constraints_json,examples_json,
+            sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
+            entry_fn,io_shape,status,source_note,created_ts
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        """,
+        (
+            "custom-demo-pending",
+            "Demo Pending",
+            "Medium",
+            "Desc",
+            '["Graph"]',
+            '["c1"]',
+            "[]",
+            '[{"input":"1","expected":"1"}]',
+            '[{"input":"2","expected":"2"}]',
+            "def f(): pass",
+            "function f() {}",
+            "class S {}",
+            "class S {};",
+            "demoPendingFn",
+            "int_to_int",
+            "pending_review",
+            "auto-ingest:Demo Pending",
+            1700000000,
+        ),
+    )
+    conn.commit()
+    pending = coding_platform.get_pending_review_problems()
+    assert len(pending) == 1 and pending[0]["id"] == "custom-demo-pending"
+    assert coding_platform.set_custom_problem_status("default-id", "published") is False
+    assert coding_platform.set_custom_problem_status("custom-demo-pending", "bogus") is False
+    assert coding_platform.set_custom_problem_status("custom-demo-pending", "published") is True
+    assert coding_platform.get_pending_review_problems() == []
+    conn.close()

@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -178,9 +179,15 @@ Return ONLY valid JSON with these exact keys:
     "java": "class Solution {{\\n    public ... <entry_fn>(...) {{\\n        \\n    }}\\n}}\\n",
     "cpp": "class Solution {{\\npublic:\\n    ... <entry_fn>(...) {{\\n        \\n    }}\\n}};\\n"
   }},
-  "reference_python": "complete working Python Solution class matching entry_fn and exact io_shape signature above"
+  "reference_python": "complete working Python Solution class matching entry_fn and exact io_shape signature above",
+  "reference_javascript": "complete working JavaScript function matching entry_fn and exact io_shape signature above"
 }}
-Ensure at least 2 sample_tests and 3 hidden_tests (including edge cases), and ensure reference_python passes ALL tests."""
+VERIFICATION RULES:
+- Include at least 2 sample_tests and 3 hidden_tests (including edge cases like 1x1 or empty/minimal inputs).
+- Before outputting JSON, mentally execute your reference_python line-by-line on EVERY sample_test and hidden_test (especially 2D matrices, index rotations, and in-place mutations) so every `expected` string matches actual stdout byte-for-byte.
+- For 2D matrix or multi-line input problems, prefer `io_shape: "str_to_str"` with space-separated rows joined by `\\n`.
+- Ensure starter_codes.python, starter_codes.javascript, starter_codes.java, and starter_codes.cpp ALL define the exact same `entry_fn` name.
+- Ensure reference_python AND reference_javascript pass ALL tests."""
 
 
 def _extract_json_obj(text: str) -> Optional[dict[str, Any]]:
@@ -345,6 +352,34 @@ _orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
             return False, f"Test #{idx} runtime error: {err}"
         if out.strip() != exp:
             return False, f"Test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
+
+    # Optional cross-check of reference_javascript when provided and node is available
+    ref_js = str(problem.get("reference_javascript") or "").strip()
+    node_bin = shutil.which("node")
+    if ref_js and node_bin:
+        js_inputs = [str(t.get("input", "")) for t in all_tests]
+        js_script = coding_platform._runner_script_js_batch(
+            ref_js,
+            js_inputs,
+            specs_override=[(entry_fn, io_shape)],
+        )
+        try:
+            js_proc = subprocess.run([node_bin, "-e", js_script], capture_output=True, text=True, timeout=timeout_sec)
+        except subprocess.TimeoutExpired:
+            return False, "JS reference solution timed out"
+        if js_proc.returncode != 0:
+            return False, f"JS reference script crashed: {js_proc.stderr.strip()[:200]}"
+        js_parsed = coding_platform._parse_batch_results(js_proc.stdout, len(all_tests))
+        if js_parsed is None:
+            return False, "JS malformed batch output"
+        for idx, (tc, (ok, out, err, _ms)) in enumerate(zip(all_tests, js_parsed), start=1):
+            exp = str(tc.get("expected", "")).strip()
+            if not ok:
+                return False, f"JS test #{idx} runtime error: {err}"
+            if out.strip() != exp:
+                return False, f"JS test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
+        return True, f"All {len(all_tests)} tests passed (Python + JS)"
+
     return True, f"All {len(all_tests)} tests passed"
 
 
@@ -418,14 +453,22 @@ def main() -> int:
 
     existing_titles = [p.get("title", "") for p in coding_platform.DEFAULT_PROBLEMS]
     existing_fns = {fn for fn, _ in coding_platform._SIGNATURE_SPECS}
+    demand_candidates: list[dict[str, Any]] = []
     try:
         db_titles, db_fns = _load_all_db_titles_and_fns()
         existing_titles.extend(db_titles)
         existing_fns.update(db_fns)
+        for miss in coding_platform.get_top_search_misses(limit=5):
+            q_text = str(miss.get("query") or "").strip()
+            if q_text:
+                demand_candidates.append(
+                    {"title": q_text.title(), "difficulty": "Medium", "tags": ["User Demand"]}
+                )
     except Exception:
         pass
 
-    picked = pick_missing_candidates(CURATED_CANDIDATES, existing_titles, limit=args.limit)
+    combined_candidates = demand_candidates + list(CURATED_CANDIDATES)
+    picked = pick_missing_candidates(combined_candidates, existing_titles, limit=args.limit)
     print(f"Selected {len(picked)} missing candidate(s): {[c['title'] for c in picked]}")
     if not picked:
         return 0
@@ -442,7 +485,7 @@ def main() -> int:
         obj = None
         reason = ""
         ok = False
-        for attempt in range(1, 3):
+        for attempt in range(1, 4):
             try:
                 raw = _call_free_llm(prompt)
             except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
@@ -459,7 +502,7 @@ def main() -> int:
             if ok:
                 break
             print(f"RETRY {cand['title']} (attempt {attempt}): {reason}")
-            prompt = base_prompt + f"\n\nPREVIOUS ATTEMPT FAILED: {reason}. Fix the issue and return the COMPLETE JSON including all 4 starter_codes and a working reference_python that passes every test."
+            prompt = base_prompt + f"\n\nPREVIOUS ATTEMPT FAILED: {reason}. Trace every test case step-by-step, fix the bug or wrong expected value, and return the COMPLETE JSON including all 4 starter_codes, reference_python, and reference_javascript."
         if not ok or not obj:
             print(f"REJECT {cand['title']}: {reason}")
             continue

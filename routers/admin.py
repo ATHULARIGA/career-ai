@@ -131,6 +131,24 @@ def admin_delete_coding_problem(problem_id: str, request: Request):
     return RedirectResponse("/admin/coding", status_code=303)
 
 
+@router.post("/admin/coding-problem/{problem_id}/approve")
+def admin_approve_coding_problem(problem_id: str, request: Request):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login")
+    changed = set_custom_problem_status(problem_id, "published")
+    log_audit("admin", "coding_problem_approved", f"id={problem_id},changed={changed}")
+    return RedirectResponse("/admin/coding?review=approved", status_code=303)
+
+
+@router.post("/admin/coding-problem/{problem_id}/reject")
+def admin_reject_coding_problem(problem_id: str, request: Request):
+    if not is_admin_session(request):
+        return RedirectResponse("/admin-login")
+    changed = set_custom_problem_status(problem_id, "rejected")
+    log_audit("admin", "coding_problem_rejected", f"id={problem_id},changed={changed}")
+    return RedirectResponse("/admin/coding?review=rejected", status_code=303)
+
+
 @router.get("/admin/coding/export")
 def admin_export_coding_problems(request: Request, format: str = "json"):
     if not is_admin_session(request):
