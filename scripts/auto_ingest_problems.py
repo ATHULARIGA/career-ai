@@ -135,9 +135,28 @@ def pick_missing_candidates(
 
 
 def _build_prompt(candidate: dict[str, Any], existing_fn_names: set[str]) -> str:
-    shapes = ", ".join(sorted(SUPPORTED_IO_SHAPES))
+    shape_guide = """EXACT io_shape -> Python signature & stdin mapping (MUST match exactly):
+- int_arr_to_int: def fn(self, nums: list[int]) -> int | stdin: "1 2 3"
+- int_arr_to_bool: def fn(self, nums: list[int]) -> bool | stdin: "1 2 3" (stdout: "true"/"false")
+- int_arr_to_int_arr: def fn(self, nums: list[int]) -> list[int] | stdin: "1 2 3" (stdout: "1 2 3")
+- int_arr_int_to_int: def fn(self, nums: list[int], k: int) -> int | stdin: "1 2 3\\n4"
+- int_arr_int_to_int_arr: def fn(self, nums: list[int], k: int) -> list[int] | stdin: "1 2 3\\n4"
+- two_int_arr_to_int_arr: def fn(self, a: list[int], b: list[int]) -> list[int] | stdin: "1 2\\n3 4"
+- int_to_int: def fn(self, n: int) -> int | stdin: "5"
+- int_to_int_arr: def fn(self, n: int) -> list[int] | stdin: "5"
+- str_to_int: def fn(self, data: str) -> int | stdin: full raw string
+- str_to_bool: def fn(self, data: str) -> bool | stdin: full raw string (stdout: "true"/"false")
+- str_to_str: def fn(self, data: str) -> str | stdin: full raw string (use this for matrices / multi-line inputs!)
+- two_str_to_bool: def fn(self, s: str, t: str) -> bool | stdin: "abc\\ndef"
+- two_str_to_int: def fn(self, s: str, t: str) -> int | stdin: "abc\\ndef"
+- two_str_to_str: def fn(self, s: str, t: str) -> str | stdin: "abc\\ndef"
+- str_int_to_int: def fn(self, s: str, k: int) -> int | stdin: "abc\\n2"
+- str_arr_to_int: def fn(self, words: list[str]) -> int | stdin: "a b c"
+- str_arr_to_str: def fn(self, words: list[str]) -> str | stdin: "a b c" """
     return f"""Create an ORIGINAL coding interview problem inspired by the concept "{candidate['title']}" ({candidate.get('difficulty', 'Medium')}, tags: {candidate.get('tags', [])}).
 Do NOT copy any copyrighted problem text verbatim — write an original, crystal-clear description and original examples.
+
+{shape_guide}
 
 Return ONLY valid JSON with these exact keys:
 {{
@@ -147,7 +166,7 @@ Return ONLY valid JSON with these exact keys:
   "description": "original markdown description using backticks for parameter names and **bold** for key phrases",
   "constraints": ["string", ...],
   "entry_fn": "unique camelCase method name (not in {sorted(list(existing_fn_names))[:15]})",
-  "io_shape": "one of: {shapes}",
+  "io_shape": "one of the exact io_shape names above",
   "examples": [
     {{"input": "raw stdin", "output": "exact expected stdout", "display_input": "arg = ...", "display_output": "...", "explanation": "short explanation"}}
   ],
@@ -159,7 +178,7 @@ Return ONLY valid JSON with these exact keys:
     "java": "class Solution {{\\n    public ... <entry_fn>(...) {{\\n        \\n    }}\\n}}\\n",
     "cpp": "class Solution {{\\npublic:\\n    ... <entry_fn>(...) {{\\n        \\n    }}\\n}};\\n"
   }},
-  "reference_python": "complete working Python Solution class matching entry_fn and io_shape"
+  "reference_python": "complete working Python Solution class matching entry_fn and exact io_shape signature above"
 }}
 Ensure at least 2 sample_tests and 3 hidden_tests (including edge cases), and ensure reference_python passes ALL tests."""
 
@@ -198,7 +217,7 @@ def _call_free_llm(prompt: str) -> Optional[str]:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
                 payload = json.dumps({
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 4096, "responseMimeType": "application/json"},
                 }).encode("utf-8")
                 req = urllib.request.Request(
                     url,
@@ -228,6 +247,7 @@ def _call_free_llm(prompt: str) -> Optional[str]:
                     "model": model,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.2,
+                    "max_tokens": 4096,
                     "response_format": {"type": "json_object"},
                 }).encode("utf-8")
                 req = urllib.request.Request(
@@ -417,18 +437,30 @@ def main() -> int:
     status = "published" if args.auto_publish else "pending_review"
     ingested = 0
     for cand in picked:
-        prompt = _build_prompt(cand, existing_fns)
-        try:
-            raw = _call_free_llm(prompt)
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
-            print(f"SKIP {cand['title']}: LLM error: {exc}")
-            continue
-        obj = _extract_json_obj(raw or "")
-        if not obj:
-            print(f"SKIP {cand['title']}: invalid JSON output")
-            continue
-        ok, reason = verify_generated_problem(obj, existing_fn_names=existing_fns)
-        if not ok:
+        base_prompt = _build_prompt(cand, existing_fns)
+        prompt = base_prompt
+        obj = None
+        reason = ""
+        ok = False
+        for attempt in range(1, 3):
+            try:
+                raw = _call_free_llm(prompt)
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
+                reason = f"LLM error: {exc}"
+                print(f"SKIP {cand['title']} (attempt {attempt}): {reason}")
+                break
+            obj = _extract_json_obj(raw or "")
+            if not obj:
+                reason = "invalid JSON output (return the complete JSON object with all required keys)"
+                print(f"RETRY {cand['title']} (attempt {attempt}): {reason}")
+                prompt = base_prompt + f"\n\nPREVIOUS ATTEMPT FAILED: {reason}. Fix it and return complete valid JSON."
+                continue
+            ok, reason = verify_generated_problem(obj, existing_fn_names=existing_fns)
+            if ok:
+                break
+            print(f"RETRY {cand['title']} (attempt {attempt}): {reason}")
+            prompt = base_prompt + f"\n\nPREVIOUS ATTEMPT FAILED: {reason}. Fix the issue and return the COMPLETE JSON including all 4 starter_codes and a working reference_python that passes every test."
+        if not ok or not obj:
             print(f"REJECT {cand['title']}: {reason}")
             continue
         print(f"VERIFIED {cand['title']} ({obj['entry_fn']} / {obj['io_shape']}): {reason}")
