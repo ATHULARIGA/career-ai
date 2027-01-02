@@ -3236,7 +3236,7 @@ def _rm_dispatch(_ns, data):
 
 
 def _runner_script_python(user_code: str) -> str:
-    specs_literal = repr(_SIGNATURE_SPECS)
+    specs_literal = repr(get_effective_signature_specs())
     return f"""import __future__, sys
 _RM_SPECS = {specs_literal}
 {_PY_DISPATCH_HELPER}
@@ -3251,7 +3251,7 @@ sys.stdout.write("" if result is None else str(result))
 def _runner_script_python_batch(user_code: str, inputs: list[str]) -> str:
     import json
 
-    specs_literal = repr(_SIGNATURE_SPECS)
+    specs_literal = repr(get_effective_signature_specs())
     inputs_literal = json.dumps(inputs)
     return f"""import __future__, io, json, sys, time, traceback
 _RM_SPECS = {specs_literal}
@@ -3293,7 +3293,7 @@ _orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
 def _runner_script_js(user_code: str) -> str:
     import json
 
-    specs_json = json.dumps(_SIGNATURE_SPECS)
+    specs_json = json.dumps(get_effective_signature_specs())
     return f"""{user_code}
 
 const fs = require("fs");
@@ -3422,7 +3422,7 @@ def _match_signature_spec(user_code: str) -> Optional[tuple[str, str]]:
         return None
     if "class LRUCache" in src:
         return "LRUCache", "lru_cache_ops"
-    for fn_name, kind in _SIGNATURE_SPECS:
+    for fn_name, kind in get_effective_signature_specs():
         if kind == "lru_cache_ops":
             continue
         if f"{fn_name}(" in src:
@@ -3691,7 +3691,7 @@ def _parse_batch_results(stdout: str, expected_count: int) -> Optional[list[tupl
 def _runner_script_js_batch(user_code: str, inputs: list[str]) -> str:
     import json
 
-    specs_json = json.dumps(_SIGNATURE_SPECS)
+    specs_json = json.dumps(get_effective_signature_specs())
     inputs_json = json.dumps(inputs)
     return f"""const _RM_ORIG_WRITE = process.stdout.write.bind(process.stdout);
 const _RM_ORIG_LOG = console.log.bind(console);

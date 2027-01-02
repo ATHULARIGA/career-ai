@@ -61,3 +61,28 @@ def test_get_effective_signature_specs_merges_custom(monkeypatch):
     specs = coding_platform.get_effective_signature_specs()
     assert ("customAutoFn", "int_to_int") in specs
     assert sum(1 for fn, _ in specs if fn == "twoSum") == 1
+    # Server runners must also include dynamic custom specs
+    assert "customAutoFn" in coding_platform._runner_script_python("pass")
+    assert "customAutoFn" in coding_platform._runner_script_python_batch("pass", ["1"])
+    assert "customAutoFn" in coding_platform._runner_script_js("/* js */")
+    assert "customAutoFn" in coding_platform._runner_script_js_batch("/* js */", ["1"])
+    assert coding_platform._match_signature_spec("class Solution { int customAutoFn(int n) { return n; } }") == ("customAutoFn", "int_to_int")
+
+
+def test_auto_ingest_dedupe_includes_pending_review(monkeypatch):
+    class _FakeCur:
+        def fetchall(self):
+            return [("Rotate Image", "rotateImageCustom")]
+
+    class _FakeConn:
+        def cursor(self):
+            return _FakeCur()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(coding_platform, "_conn", lambda: _FakeConn())
+    monkeypatch.setattr(coding_platform.db, "execute", lambda cur, sql, params=(): None)
+    titles, fns = ingest._load_all_db_titles_and_fns()
+    assert "Rotate Image" in titles
+    assert "rotateImageCustom" in fns

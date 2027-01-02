@@ -338,6 +338,24 @@ def insert_verified_problem(problem: dict[str, Any], status: str = "pending_revi
     return pid
 
 
+def _load_all_db_titles_and_fns() -> tuple[list[str], set[str]]:
+    """Load titles and entry_fn values across ALL statuses (incl. pending_review/rejected)."""
+    titles: list[str] = []
+    fns: set[str] = set()
+    conn = coding_platform._conn()
+    try:
+        cur = conn.cursor()
+        coding_platform.db.execute(cur, "SELECT title, entry_fn FROM coding_problems")
+        for row in cur.fetchall():
+            if row and row[0]:
+                titles.append(str(row[0]))
+            if row and len(row) > 1 and row[1]:
+                fns.add(str(row[1]).strip())
+    finally:
+        conn.close()
+    return titles, fns
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Free verification-gated coding problem ingester")
     parser.add_argument("--limit", type=int, default=3, help="Max problems to ingest per run")
@@ -348,10 +366,9 @@ def main() -> int:
     existing_titles = [p.get("title", "") for p in coding_platform.DEFAULT_PROBLEMS]
     existing_fns = {fn for fn, _ in coding_platform._SIGNATURE_SPECS}
     try:
-        for p in coding_platform.get_all_problems():
-            existing_titles.append(p.get("title", ""))
-            if p.get("entry_fn"):
-                existing_fns.add(p["entry_fn"])
+        db_titles, db_fns = _load_all_db_titles_and_fns()
+        existing_titles.extend(db_titles)
+        existing_fns.update(db_fns)
     except Exception:
         pass
 
