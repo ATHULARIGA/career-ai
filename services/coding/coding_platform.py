@@ -3005,6 +3005,18 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("removeNthFromEnd", "int_arr_int_to_int_arr_or_empty"),
     ("addTwoNumbers", "two_int_arr_to_int_arr"),
     ("findMedianSortedArrays", "two_int_arr_to_float1"),
+    ("invertTree", "str_to_str"),
+    ("maxDepth", "str_to_int"),
+    ("diameterOfBinaryTree", "str_to_int"),
+    ("isBalanced", "str_to_bool"),
+    ("isSameTree", "two_str_to_bool"),
+    ("isSubtree", "two_str_to_bool"),
+    ("levelOrder", "str_to_str"),
+    ("rightSideView", "str_to_str"),
+    ("isValidBST", "str_to_bool"),
+    ("maxPathSum", "str_to_int"),
+    ("goodNodes", "str_to_int"),
+    ("lastStoneWeight", "int_arr_to_int"),
 ]
 
 

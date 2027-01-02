@@ -1811,6 +1811,173 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    double findMedianSortedArrays(vector<int>& nums1, vector<int>& nums2) {\n        \n    }\n};\n",
         ),
     },
+    "invert-binary-tree": {
+        "constraints": ["0 <= nodes <= 100", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "Given the level-order serialization `root` of a binary tree, **invert the tree** (swap every node's left and right children) and return its level-order representation.",
+        "examples": [
+            {"input": "4 2 7 1 3 6 9", "output": "4 7 2 9 6 3 1", "display_input": "root = [4,2,7,1,3,6,9]", "display_output": "[4,7,2,9,6,3,1]", "explanation": "Every subtree swaps left and right children."},
+            {"input": "2 1 3", "output": "2 3 1", "display_input": "root = [2,1,3]", "display_output": "[2,3,1]", "explanation": "`1` and `3` swap positions."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def invertTree(self, root: str) -> str:\n        \n",
+            "/**\n * @param {string} root\n * @return {string}\n */\nvar invertTree = function(root) {\n    \n};\n",
+            "class Solution {\n    public String invertTree(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string invertTree(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "max-depth-binary-tree": {
+        "constraints": ["0 <= nodes <= 10^4", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "Given the level-order serialization `root` of a binary tree, return its **maximum depth** (number of nodes along the longest path from root to farthest leaf).",
+        "examples": [
+            {"input": "3 9 20 null null 15 7", "output": "3", "display_input": "root = [3,9,20,null,null,15,7]", "display_output": "3", "explanation": "Longest path is `3 -> 20 -> 15` (or `7`) with `3` nodes."},
+            {"input": "1 null 2", "output": "2", "display_input": "root = [1,null,2]", "display_output": "2", "explanation": "Depth is `2`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxDepth(self, root: str) -> int:\n        \n",
+            "/**\n * @param {string} root\n * @return {number}\n */\nvar maxDepth = function(root) {\n    \n};\n",
+            "class Solution {\n    public int maxDepth(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxDepth(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "diameter-binary-tree": {
+        "constraints": ["1 <= nodes <= 10^4", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "Given the level-order serialization `root` of a binary tree, return the length of its **diameter** (number of *edges* on the longest path between any two nodes).",
+        "examples": [
+            {"input": "1 2 3 4 5", "output": "3", "display_input": "root = [1,2,3,4,5]", "display_output": "3", "explanation": "Longest path is `[4,2,1,3]` or `[5,2,1,3]` (`3` edges)."},
+            {"input": "1 2", "output": "1", "display_input": "root = [1,2]", "display_output": "1", "explanation": "Single edge between `1` and `2`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def diameterOfBinaryTree(self, root: str) -> int:\n        \n",
+            "/**\n * @param {string} root\n * @return {number}\n */\nvar diameterOfBinaryTree = function(root) {\n    \n};\n",
+            "class Solution {\n    public int diameterOfBinaryTree(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int diameterOfBinaryTree(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "balanced-binary-tree": {
+        "constraints": ["0 <= nodes <= 5000", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "Given the level-order serialization `root` of a binary tree, return `true` if it is **height-balanced** (left and right subtree heights differ by at most `1` for every node), or `false` otherwise.",
+        "examples": [
+            {"input": "3 9 20 null null 15 7", "output": "true", "display_input": "root = [3,9,20,null,null,15,7]", "display_output": "true", "explanation": "Every node satisfies the balance condition."},
+            {"input": "1 2 2 3 3 null null 4 4", "output": "false", "display_input": "root = [1,2,2,3,3,null,null,4,4]", "display_output": "false", "explanation": "The root's left subtree is `2` levels taller than the right."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def isBalanced(self, root: str) -> bool:\n        \n",
+            "/**\n * @param {string} root\n * @return {boolean}\n */\nvar isBalanced = function(root) {\n    \n};\n",
+            "class Solution {\n    public boolean isBalanced(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isBalanced(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "same-tree": {
+        "constraints": ["0 <= nodes <= 100", "Each line is a space-separated level-order tree (`null` for missing nodes)."],
+        "description": "Given two level-order serialized binary trees `p` and `q`, return `true` if they are **structurally identical** with the same node values, or `false` otherwise.",
+        "examples": [
+            {"input": "1 2 3\n1 2 3", "output": "true", "display_input": "p = [1,2,3], q = [1,2,3]", "display_output": "true", "explanation": "Both trees have identical structure and values."},
+            {"input": "1 2\n1 null 2", "output": "false", "display_input": "p = [1,2], q = [1,null,2]", "display_output": "false", "explanation": "Node `2` is a left child in `p` and a right child in `q`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def isSameTree(self, p: str, q: str) -> bool:\n        \n",
+            "/**\n * @param {string} p\n * @param {string} q\n * @return {boolean}\n */\nvar isSameTree = function(p, q) {\n    \n};\n",
+            "class Solution {\n    public boolean isSameTree(String p, String q) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isSameTree(string p, string q) {\n        \n    }\n};\n",
+        ),
+    },
+    "subtree-of-another-tree": {
+        "constraints": ["1 <= root.nodes <= 2000", "1 <= subRoot.nodes <= 1000"],
+        "description": "Given two level-order serialized binary trees `root` and `subRoot`, return `true` if there is a subtree of `root` identical to `subRoot`, or `false` otherwise.",
+        "examples": [
+            {"input": "3 4 5 1 2\n4 1 2", "output": "true", "display_input": "root = [3,4,5,1,2], subRoot = [4,1,2]", "display_output": "true", "explanation": "Subtree rooted at `4` matches `subRoot`."},
+            {"input": "3 4 5 1 2 null null null null 0\n4 1 2", "output": "false", "display_input": "root = [3,4,5,1,2,null,null,null,null,0], subRoot = [4,1,2]", "display_output": "false", "explanation": "Node `2` has an extra child `0`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def isSubtree(self, root: str, subRoot: str) -> bool:\n        \n",
+            "/**\n * @param {string} root\n * @param {string} subRoot\n * @return {boolean}\n */\nvar isSubtree = function(root, subRoot) {\n    \n};\n",
+            "class Solution {\n    public boolean isSubtree(String root, String subRoot) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isSubtree(string root, string subRoot) {\n        \n    }\n};\n",
+        ),
+    },
+    "binary-tree-level-order": {
+        "constraints": ["0 <= nodes <= 2000", "Output one line per level with space-separated node values."],
+        "description": "Given the level-order serialization `root` of a binary tree, return its **level-order traversal** (nodes grouped by depth, one line per level).",
+        "examples": [
+            {"input": "3 9 20 null null 15 7", "output": "3\n9 20\n15 7", "display_input": "root = [3,9,20,null,null,15,7]", "display_output": "[[3],[9,20],[15,7]]", "explanation": "Levels are `3`, `9 20`, and `15 7`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def levelOrder(self, root: str) -> str:\n        \n",
+            "/**\n * @param {string} root\n * @return {string}\n */\nvar levelOrder = function(root) {\n    \n};\n",
+            "class Solution {\n    public String levelOrder(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string levelOrder(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "binary-tree-right-side-view": {
+        "constraints": ["0 <= nodes <= 100", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "Given the level-order serialization `root` of a binary tree, imagine standing on the **right side** of it and return the visible node values from top to bottom.",
+        "examples": [
+            {"input": "1 2 3 null 5 null 4", "output": "1 3 4", "display_input": "root = [1,2,3,null,5,null,4]", "display_output": "[1,3,4]", "explanation": "The rightmost nodes on each level are `1`, `3`, and `4`."},
+            {"input": "1 null 3", "output": "1 3", "display_input": "root = [1,null,3]", "display_output": "[1,3]", "explanation": "Rightmost nodes are `1` and `3`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def rightSideView(self, root: str) -> str:\n        \n",
+            "/**\n * @param {string} root\n * @return {string}\n */\nvar rightSideView = function(root) {\n    \n};\n",
+            "class Solution {\n    public String rightSideView(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string rightSideView(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "validate-bst": {
+        "constraints": ["1 <= nodes <= 10^4", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "Given the level-order serialization `root` of a binary tree, return `true` if it is a **valid Binary Search Tree (BST)**, or `false` otherwise.",
+        "examples": [
+            {"input": "2 1 3", "output": "true", "display_input": "root = [2,1,3]", "display_output": "true", "explanation": "`1 < 2 < 3` satisfies BST ordering."},
+            {"input": "5 1 4 null null 3 6", "output": "false", "display_input": "root = [5,1,4,null,null,3,6]", "display_output": "false", "explanation": "Right child `4` is less than root `5`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def isValidBST(self, root: str) -> bool:\n        \n",
+            "/**\n * @param {string} root\n * @return {boolean}\n */\nvar isValidBST = function(root) {\n    \n};\n",
+            "class Solution {\n    public boolean isValidBST(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isValidBST(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "binary-tree-max-path-sum": {
+        "constraints": ["1 <= nodes <= 3 * 10^4", "-1000 <= node.val <= 1000"],
+        "description": "A **path** in a binary tree is any sequence of nodes connected by edges (each node appears at most once).\n\nGiven the level-order serialization `root`, return the **maximum path sum** of any non-empty path.",
+        "examples": [
+            {"input": "1 2 3", "output": "6", "display_input": "root = [1,2,3]", "display_output": "6", "explanation": "Optimal path is `2 -> 1 -> 3` with sum `6`."},
+            {"input": "-10 9 20 null null 15 7", "output": "42", "display_input": "root = [-10,9,20,null,null,15,7]", "display_output": "42", "explanation": "Optimal path is `15 -> 20 -> 7` with sum `42`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def maxPathSum(self, root: str) -> int:\n        \n",
+            "/**\n * @param {string} root\n * @return {number}\n */\nvar maxPathSum = function(root) {\n    \n};\n",
+            "class Solution {\n    public int maxPathSum(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxPathSum(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "count-good-nodes-tree": {
+        "constraints": ["1 <= nodes <= 10^5", "Input is space-separated level-order values (`null` for missing nodes)."],
+        "description": "A node `X` in a binary tree is **good** if the path from the root to `X` contains no node with a value strictly greater than `X`.\n\nReturn the number of *good nodes*.",
+        "examples": [
+            {"input": "3 1 4 3 null 1 5", "output": "4", "display_input": "root = [3,1,4,3,null,1,5]", "display_output": "4", "explanation": "Good nodes are `3` (root), `4`, `3` (left leaf), and `5`."},
+            {"input": "3 3 null 4 2", "output": "3", "display_input": "root = [3,3,null,4,2]", "display_output": "3", "explanation": "Node `2` is blocked by `3`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def goodNodes(self, root: str) -> int:\n        \n",
+            "/**\n * @param {string} root\n * @return {number}\n */\nvar goodNodes = function(root) {\n    \n};\n",
+            "class Solution {\n    public int goodNodes(String root) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int goodNodes(string root) {\n        \n    }\n};\n",
+        ),
+    },
+    "last-stone-weight": {
+        "constraints": ["1 <= stones.length <= 30", "1 <= stones[i] <= 1000"],
+        "description": "Repeatedly smash the **two heaviest stones** `x <= y`: if `x == y`, both are destroyed; otherwise `y - x` remains.\n\nReturn the weight of the last remaining stone (or `0` if none remain).",
+        "examples": [
+            {"input": "2 7 4 1 8 1", "output": "1", "display_input": "stones = [2,7,4,1,8,1]", "display_output": "1", "explanation": "After smashing heaviest pairs, only stone `1` remains."},
+            {"input": "1", "output": "1", "display_input": "stones = [1]", "display_output": "1", "explanation": "Only one stone exists."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def lastStoneWeight(self, stones: list[int]) -> int:\n        \n",
+            "/**\n * @param {number[]} stones\n * @return {number}\n */\nvar lastStoneWeight = function(stones) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int lastStoneWeight(int[] stones) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int lastStoneWeight(vector<int>& stones) {\n        \n    }\n};\n",
+        ),
+    },
 }
 
 for _entry in EXTRA_PROBLEMS:
