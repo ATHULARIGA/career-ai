@@ -3095,7 +3095,7 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             }
     },
     'partition-equal-subset-sum': {
-            "description": "Given an integer array `nums`, return `true` if it can be partitioned into **two subsets with equal sum**.",
+            "description": "Given an integer array `nums`, return `true` if it can be partitioned into **two subsets with equal sum** (if one subset reaches half the total, the remaining numbers make the other half).",
             "examples": [
             {
                     "input": "1 5 11 5",
@@ -3267,7 +3267,7 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             }
     },
     'distinct-subsequences': {
-            "description": "Given two strings `s` and `t`, return the **number of distinct subsequences** of `s` that equal `t`.",
+            "description": "Given two strings `s` and `t`, return the **number of distinct subsequences** of `s` that equal `t`. Different index choices count separately even when the letters are identical.",
             "examples": [
             {
                     "input": "rabbbit\nrabbit",
