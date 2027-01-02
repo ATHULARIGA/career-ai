@@ -222,6 +222,22 @@ def _lc_prose(value) -> str:
     return Markup(escaped)
 
 
+def _plain_prose(value: str) -> str:
+    """Strip inline Markdown markers for clean plain-text card previews."""
+    import re
+
+    text = str(value or "")
+    text = re.sub(r"`([^`]*)`", r"\1", text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    text = re.sub(r"__([^_]+)__", r"\1", text)
+    text = re.sub(r"\*([^*]+)\*", r"\1", text)
+    text = re.sub(r"(?m)^#+\s*", "", text)
+    text = text.replace("**", "").replace("`", "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
 templates.env.filters["format_ts"] = _format_ts
 templates.env.filters["format_ts_utc"] = _format_ts_utc
 templates.env.filters["lc_prose"] = _lc_prose
+templates.env.filters["plain_prose"] = _plain_prose

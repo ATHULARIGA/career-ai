@@ -220,7 +220,8 @@
           <button type="button" class="cp-star-btn" data-star-id="{{ p.id }}" onclick="toggleBookmark('{{ p.id }}', this)" aria-label="Bookmark {{ p.title }}" title="Bookmark problem">{{ icon('bookmark',18) }}</button>
           <div class="cp-library-problem-body">
             <h3 class="cp-library-problem-name">{% if not p.custom %}<a href="/coding/problems/{{ p.id }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h3>
-            <p class="cp-library-problem-desc">{{ p.description[:170] }}{% if p.description|length > 170 %}…{% endif %}</p>
+            {% set plain_desc = (p.description or '')|plain_prose %}
+            <p class="cp-library-problem-desc">{{ plain_desc[:170] }}{% if plain_desc|length > 170 %}…{% endif %}</p>
             <div class="cp-library-tag-group">
               {% if p_status == 'solved' %}<span class="solved">✓ Solved</span>{% elif p_status == 'attempted' %}<span>Attempted</span>{% endif %}
               {% if freq_pair[0] in ['high', 'medium'] %}<span class="cp-frequency">{{ 'High' if freq_pair[0] == 'high' else 'Medium' }} Frequency</span>{% endif %}

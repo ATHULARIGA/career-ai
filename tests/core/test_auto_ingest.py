@@ -95,6 +95,15 @@ def test_normalize_prose_cleans_unicode_quirks():
     assert ingest._normalize_prose(raw) == "1 <= n <= 100, 3x3, 32-bit, row 1"
 
 
+def test_plain_prose_strips_markdown_for_card_previews():
+    from core.config import _plain_prose
+
+    raw = "Given an `n x n` matrix `data`,\n\nrotate **90 degrees clockwise** and return *result*."
+    assert _plain_prose(raw) == "Given an n x n matrix data, rotate 90 degrees clockwise and return result."
+    assert "**" not in _plain_prose("Keep **unclosed bold clean")
+    assert "`" not in _plain_prose("Keep `unclosed code clean")
+
+
 def test_discover_candidates_via_llm_dedupes_and_expands(monkeypatch):
     existing = [p["title"] for p in coding_platform.DEFAULT_PROBLEMS]
     dups = [c["title"] for c in ingest.CURATED_CANDIDATES if ingest.is_duplicate_title(c["title"], existing)]
