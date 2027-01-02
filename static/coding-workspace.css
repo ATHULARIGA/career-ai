@@ -215,7 +215,7 @@
 .lc-io-label { display:block; font-size:12px; color:var(--muted); font-weight:700; margin-bottom:5px }
 .lc-page .lc-ex-pre,.lc-page .lc-constraint-code,.lc-page .lc-err-box,.lc-page .lc-case pre {
   white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.55 var(--mono); color:var(--ink);
-  border:none; background:none; padding:0;
+  border:none; background:none; padding:0 0 6px;
 }
 .lc-page .lc-muted { color:var(--muted); font-size:13px }
 .lc-page .lc-case { overflow-wrap:anywhere; background:var(--inset); padding:14px; border-radius:10px; line-height:1.7 }

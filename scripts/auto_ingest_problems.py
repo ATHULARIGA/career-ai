@@ -88,6 +88,26 @@ CURATED_CANDIDATES: list[dict[str, Any]] = [
     {"title": "Roman to Integer", "difficulty": "Easy", "tags": ["Hash Map", "String"]},
     {"title": "Integer to Roman", "difficulty": "Medium", "tags": ["Hash Map", "String"]},
     {"title": "Pow(x, n)", "difficulty": "Medium", "tags": ["Math", "Recursion"]},
+    {"title": "N-Queens", "difficulty": "Hard", "tags": ["Backtracking"]},
+    {"title": "Sudoku Solver", "difficulty": "Hard", "tags": ["Backtracking"]},
+    {"title": "Letter Combinations of a Phone Number", "difficulty": "Medium", "tags": ["Backtracking", "String"]},
+    {"title": "Palindrome Partitioning", "difficulty": "Medium", "tags": ["Backtracking", "Dynamic Programming"]},
+    {"title": "Restore IP Addresses", "difficulty": "Medium", "tags": ["Backtracking", "String"]},
+    {"title": "Zigzag Conversion", "difficulty": "Medium", "tags": ["String"]},
+    {"title": "Longest Common Prefix", "difficulty": "Easy", "tags": ["String"]},
+    {"title": "Implement Trie (Prefix Tree)", "difficulty": "Medium", "tags": ["Trie", "Design"]},
+    {"title": "Min Stack", "difficulty": "Medium", "tags": ["Stack", "Design"]},
+    {"title": "Evaluate Reverse Polish Notation", "difficulty": "Medium", "tags": ["Stack"]},
+    {"title": "Basic Calculator", "difficulty": "Hard", "tags": ["Stack", "Math"]},
+    {"title": "Simplify Path", "difficulty": "Medium", "tags": ["Stack", "String"]},
+    {"title": "Next Greater Element", "difficulty": "Easy", "tags": ["Monotonic Stack"]},
+    {"title": "Car Fleet", "difficulty": "Medium", "tags": ["Monotonic Stack", "Sorting"]},
+    {"title": "Gas Station", "difficulty": "Medium", "tags": ["Greedy"]},
+    {"title": "Candy", "difficulty": "Hard", "tags": ["Greedy"]},
+    {"title": "Partition Labels", "difficulty": "Medium", "tags": ["Greedy", "Two Pointers"]},
+    {"title": "Boats to Save People", "difficulty": "Medium", "tags": ["Greedy", "Two Pointers"]},
+    {"title": "Sort Colors", "difficulty": "Medium", "tags": ["Two Pointers", "Sorting"]},
+    {"title": "Reverse Integer", "difficulty": "Medium", "tags": ["Math"]},
 ]
 
 _STOP_WORDS = {"the", "a", "an", "of", "in", "to", "and", "or", "with", "for"}
@@ -133,6 +153,45 @@ def pick_missing_candidates(
         if len(picked) >= max(1, limit):
             break
     return picked
+
+
+def discover_candidates_via_llm(
+    existing_titles: list[str],
+    count: int = 5,
+) -> list[dict[str, Any]]:
+    """Ask free-tier Gemini/Groq for popular missing interview problem concepts.
+
+    Used automatically as Phase 2 overflow once demand + curated seeds are exhausted.
+    """
+    if count <= 0 or not (os.getenv("GEMINI_API_KEY") or os.getenv("GROQ_API_KEY")):
+        return []
+    sample_existing = sorted({t.strip() for t in existing_titles if t and t.strip()})[:120]
+    prompt = (
+        f"List {max(3, count + 2)} widely asked software engineering coding interview problem concepts "
+        f"(short canonical titles, difficulty Easy/Medium/Hard, 1-2 tags) that are NOT in this existing list: "
+        f"{json.dumps(sample_existing)}.\n"
+        'Return ONLY valid JSON: {"candidates": [{"title": "...", "difficulty": "Easy"|"Medium"|"Hard", "tags": ["..."]}]}'
+    )
+    try:
+        raw = _call_free_llm(prompt)
+        obj = _extract_json_obj(raw or "")
+        items = obj.get("candidates") if isinstance(obj, dict) else None
+        if not isinstance(items, list):
+            return []
+        cleaned: list[dict[str, Any]] = []
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            title = _normalize_prose(it.get("title") or "")
+            diff = str(it.get("difficulty") or "Medium").strip()
+            if diff not in ("Easy", "Medium", "Hard"):
+                diff = "Medium"
+            tags = [str(t).strip() for t in (it.get("tags") or []) if str(t).strip()][:3]
+            if title and not is_duplicate_title(title, existing_titles):
+                cleaned.append({"title": title, "difficulty": diff, "tags": tags or ["Algorithms"]})
+        return pick_missing_candidates(cleaned, existing_titles, limit=count)
+    except Exception:
+        return []
 
 
 def _normalize_prose(text: str) -> str:
@@ -510,6 +569,12 @@ def main() -> int:
 
     combined_candidates = demand_candidates + list(CURATED_CANDIDATES)
     picked = pick_missing_candidates(combined_candidates, existing_titles, limit=args.limit)
+    if len(picked) < args.limit:
+        already = existing_titles + [c["title"] for c in picked]
+        extra = discover_candidates_via_llm(already, count=args.limit - len(picked))
+        if extra:
+            print(f"Discovered {len(extra)} additional candidate(s) via free LLM: {[c['title'] for c in extra]}")
+            picked.extend(extra)
     print(f"Selected {len(picked)} missing candidate(s): {[c['title'] for c in picked]}")
     if not picked:
         return 0

@@ -95,6 +95,18 @@ def test_normalize_prose_cleans_unicode_quirks():
     assert ingest._normalize_prose(raw) == "1 <= n <= 100, 3x3, 32-bit, row 1"
 
 
+def test_discover_candidates_via_llm_dedupes_and_expands(monkeypatch):
+    assert len(ingest.CURATED_CANDIDATES) >= 50
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        ingest,
+        "_call_free_llm",
+        lambda prompt: '{"candidates": [{"title": "Rotate Image", "difficulty": "Medium", "tags": ["Matrix"]}, {"title": "Wildcard Pattern DP", "difficulty": "Hard", "tags": ["DP"]}]}',
+    )
+    found = ingest.discover_candidates_via_llm(["Rotate Image"], count=2)
+    assert [c["title"] for c in found] == ["Wildcard Pattern DP"]
+
+
 def test_auto_ingest_verifies_js_reference_when_node_present():
     import shutil
 
