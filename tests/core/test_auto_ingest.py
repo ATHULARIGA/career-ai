@@ -1,0 +1,63 @@
+from scripts import auto_ingest_problems as ingest
+from services.coding import coding_platform
+
+
+def test_auto_ingest_dedupe_and_candidate_selection():
+    existing = [p["title"] for p in coding_platform.DEFAULT_PROBLEMS]
+    assert ingest.is_duplicate_title("Two Sum Indices", existing) is True
+    assert ingest.is_duplicate_title("Number of Islands", existing) is True
+    assert ingest.is_duplicate_title("Rotate Image", existing) is False
+
+    picked = ingest.pick_missing_candidates(
+        [
+            {"title": "Number of Islands", "difficulty": "Medium", "tags": ["Graph"]},
+            {"title": "Rotate Image", "difficulty": "Medium", "tags": ["Matrix"]},
+            {"title": "Set Matrix Zeroes", "difficulty": "Medium", "tags": ["Matrix"]},
+        ],
+        existing,
+        limit=2,
+    )
+    assert [c["title"] for c in picked] == ["Rotate Image", "Set Matrix Zeroes"]
+
+
+def test_auto_ingest_verification_gate():
+    base = {
+        "title": "Demo Double Sum",
+        "difficulty": "Easy",
+        "tags": ["Array"],
+        "description": "Given `nums`, return twice the sum.",
+        "constraints": ["1 <= nums.length <= 100"],
+        "entry_fn": "demoDoubleSumUnique",
+        "io_shape": "int_arr_to_int",
+        "examples": [{"input": "1 2 3", "output": "12", "display_input": "nums = [1,2,3]", "display_output": "12"}],
+        "sample_tests": [{"input": "1 2 3", "expected": "12"}],
+        "hidden_tests": [{"input": "0", "expected": "0"}],
+        "starter_codes": {
+            "python": "class Solution:\n    def demoDoubleSumUnique(self, nums: list[int]) -> int:\n        \n",
+            "javascript": "var demoDoubleSumUnique = function(nums) {};",
+            "java": "class Solution { public int demoDoubleSumUnique(int[] nums) { return 0; } }",
+            "cpp": "class Solution { public: int demoDoubleSumUnique(vector<int>& nums) { return 0; } };",
+        },
+        "reference_python": "class Solution:\n    def demoDoubleSumUnique(self, nums):\n        return sum(nums) * 2\n",
+    }
+    ok, msg = ingest.verify_generated_problem(base)
+    assert ok is True, msg
+
+    bad_ans = dict(base, reference_python="class Solution:\n    def demoDoubleSumUnique(self, nums):\n        return sum(nums)\n")
+    ok_bad, msg_bad = ingest.verify_generated_problem(bad_ans)
+    assert ok_bad is False and "mismatch" in msg_bad
+
+    bad_shape = dict(base, io_shape="not_a_real_shape")
+    ok_shape, msg_shape = ingest.verify_generated_problem(bad_shape)
+    assert ok_shape is False and "io_shape" in msg_shape
+
+
+def test_get_effective_signature_specs_merges_custom(monkeypatch):
+    monkeypatch.setattr(
+        coding_platform,
+        "_load_custom_problem_rows",
+        lambda: [{"entry_fn": "customAutoFn", "io_shape": "int_to_int"}, {"entry_fn": "twoSum", "io_shape": "int_to_int"}],
+    )
+    specs = coding_platform.get_effective_signature_specs()
+    assert ("customAutoFn", "int_to_int") in specs
+    assert sum(1 for fn, _ in specs if fn == "twoSum") == 1

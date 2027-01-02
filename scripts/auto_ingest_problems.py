@@ -1,0 +1,399 @@
+"""Free, verification-gated automated problem ingestion pipeline (Phase 1).
+
+Discovers classic interview problem concepts missing from the current bank,
+generates ORIGINAL problem statements + 4-language starters + a Python
+reference solution via free-tier Gemini or Groq APIs, verifies 100% pass rate
+locally via `_runner_script_python_batch()` (zero remote sandbox cost), and
+saves passing drafts to `coding_problems` as `pending_review` (or `published`
+with `--auto-publish`).
+
+Usage:
+    python scripts/auto_ingest_problems.py --dry-run --limit 3
+    python scripts/auto_ingest_problems.py --limit 3
+    python scripts/auto_ingest_problems.py --limit 3 --auto-publish
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Optional
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from services.coding import coding_platform  # noqa: E402
+
+SUPPORTED_IO_SHAPES = {
+    "int_arr_to_int",
+    "int_arr_to_bool",
+    "int_arr_to_int_arr",
+    "int_arr_int_to_int",
+    "int_arr_int_to_int_arr",
+    "two_int_arr_to_int_arr",
+    "two_int_arr_to_float1",
+    "int_to_int",
+    "int_to_int_arr",
+    "int_to_str_lines",
+    "str_to_int",
+    "str_to_bool",
+    "str_to_str",
+    "str_int_to_int",
+    "str_arr_to_int",
+    "str_arr_to_str",
+    "two_str_to_bool",
+    "two_str_to_int",
+    "two_str_to_str",
+}
+
+# Curated seed list of famous classic interview concepts (titles/topics only —
+# original problem statements and tests are generated fresh).
+CURATED_CANDIDATES: list[dict[str, Any]] = [
+    {"title": "Rotate Image", "difficulty": "Medium", "tags": ["Array", "Matrix"]},
+    {"title": "Set Matrix Zeroes", "difficulty": "Medium", "tags": ["Array", "Matrix"]},
+    {"title": "Word Search II", "difficulty": "Hard", "tags": ["Trie", "Backtracking"]},
+    {"title": "Alien Dictionary", "difficulty": "Hard", "tags": ["Graph", "Topological Sort"]},
+    {"title": "Cheapest Flights Within K Stops", "difficulty": "Medium", "tags": ["Graph", "BFS"]},
+    {"title": "Clone Graph", "difficulty": "Medium", "tags": ["Graph", "DFS"]},
+    {"title": "Redundant Connection", "difficulty": "Medium", "tags": ["Union Find", "Graph"]},
+    {"title": "Burst Balloons", "difficulty": "Hard", "tags": ["Dynamic Programming"]},
+    {"title": "Regular Expression Matching", "difficulty": "Hard", "tags": ["Dynamic Programming", "String"]},
+    {"title": "Wildcard Matching", "difficulty": "Hard", "tags": ["Dynamic Programming", "String"]},
+    {"title": "Maximal Square", "difficulty": "Medium", "tags": ["Dynamic Programming", "Matrix"]},
+    {"title": "Word Ladder II", "difficulty": "Hard", "tags": ["BFS", "Backtracking"]},
+    {"title": "Minimum Height Trees", "difficulty": "Medium", "tags": ["Graph", "Topological Sort"]},
+    {"title": "Serialize and Deserialize Binary Tree", "difficulty": "Hard", "tags": ["Tree", "BFS"]},
+    {"title": "Flatten Binary Tree to Linked List", "difficulty": "Medium", "tags": ["Tree", "DFS"]},
+    {"title": "Course Schedule IV", "difficulty": "Medium", "tags": ["Graph", "Topological Sort"]},
+    {"title": "Accounts Merge", "difficulty": "Medium", "tags": ["Union Find", "Hash Map"]},
+    {"title": "Maximum Profit in Job Scheduling", "difficulty": "Hard", "tags": ["Dynamic Programming", "Binary Search"]},
+    {"title": "Split Array Largest Sum", "difficulty": "Hard", "tags": ["Binary Search", "Dynamic Programming"]},
+    {"title": "Sum of Two Integers", "difficulty": "Medium", "tags": ["Bit Manipulation"]},
+    {"title": "Missing Ranges", "difficulty": "Easy", "tags": ["Array"]},
+    {"title": "Bulls and Cows", "difficulty": "Medium", "tags": ["Hash Map", "String"]},
+    {"title": "Ransom Note", "difficulty": "Easy", "tags": ["Hash Map", "String"]},
+    {"title": "Isomorphic Strings", "difficulty": "Easy", "tags": ["Hash Map", "String"]},
+    {"title": "Word Pattern", "difficulty": "Easy", "tags": ["Hash Map", "String"]},
+    {"title": "Happy Number", "difficulty": "Easy", "tags": ["Hash Map", "Math"]},
+    {"title": "Pascal's Triangle", "difficulty": "Easy", "tags": ["Array", "Dynamic Programming"]},
+    {"title": "Roman to Integer", "difficulty": "Easy", "tags": ["Hash Map", "String"]},
+    {"title": "Integer to Roman", "difficulty": "Medium", "tags": ["Hash Map", "String"]},
+    {"title": "Pow(x, n)", "difficulty": "Medium", "tags": ["Math", "Recursion"]},
+]
+
+_STOP_WORDS = {"the", "a", "an", "of", "in", "to", "and", "or", "with", "for"}
+
+
+def normalize_slug(title: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", (title or "").strip().lower()).strip("-")
+    return s
+
+
+def _title_tokens(title: str) -> set[str]:
+    return {t for t in re.findall(r"[a-z0-9]+", (title or "").lower()) if t not in _STOP_WORDS}
+
+
+def is_duplicate_title(candidate_title: str, existing_titles: list[str], jaccard_threshold: float = 0.8) -> bool:
+    cand_slug = normalize_slug(candidate_title)
+    cand_toks = _title_tokens(candidate_title)
+    for ex in existing_titles:
+        ex_slug = normalize_slug(ex)
+        if cand_slug == ex_slug:
+            return True
+        ex_toks = _title_tokens(ex)
+        if cand_toks and ex_toks:
+            overlap = len(cand_toks & ex_toks) / len(cand_toks | ex_toks)
+            if overlap >= jaccard_threshold:
+                return True
+    return False
+
+
+def pick_missing_candidates(
+    candidates: list[dict[str, Any]],
+    existing_titles: list[str],
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    picked: list[dict[str, Any]] = []
+    seen = list(existing_titles)
+    for c in candidates:
+        title = str(c.get("title") or "").strip()
+        if not title or is_duplicate_title(title, seen):
+            continue
+        picked.append(c)
+        seen.append(title)
+        if len(picked) >= max(1, limit):
+            break
+    return picked
+
+
+def _build_prompt(candidate: dict[str, Any], existing_fn_names: set[str]) -> str:
+    shapes = ", ".join(sorted(SUPPORTED_IO_SHAPES))
+    return f"""Create an ORIGINAL coding interview problem inspired by the concept "{candidate['title']}" ({candidate.get('difficulty', 'Medium')}, tags: {candidate.get('tags', [])}).
+Do NOT copy any copyrighted problem text verbatim — write an original, crystal-clear description and original examples.
+
+Return ONLY valid JSON with these exact keys:
+{{
+  "title": "string",
+  "difficulty": "Easy" | "Medium" | "Hard",
+  "tags": ["string", ...],
+  "description": "original markdown description using backticks for parameter names and **bold** for key phrases",
+  "constraints": ["string", ...],
+  "entry_fn": "unique camelCase method name (not in {sorted(list(existing_fn_names))[:15]})",
+  "io_shape": "one of: {shapes}",
+  "examples": [
+    {{"input": "raw stdin", "output": "exact expected stdout", "display_input": "arg = ...", "display_output": "...", "explanation": "short explanation"}}
+  ],
+  "sample_tests": [{{"input": "raw stdin", "expected": "exact expected stdout"}}],
+  "hidden_tests": [{{"input": "raw stdin", "expected": "exact expected stdout"}}],
+  "starter_codes": {{
+    "python": "class Solution:\\n    def <entry_fn>(self, ...) -> ...:\\n        \\n",
+    "javascript": "var <entry_fn> = function(...) {{\\n    \\n}};\\n",
+    "java": "class Solution {{\\n    public ... <entry_fn>(...) {{\\n        \\n    }}\\n}}\\n",
+    "cpp": "class Solution {{\\npublic:\\n    ... <entry_fn>(...) {{\\n        \\n    }}\\n}};\\n"
+  }},
+  "reference_python": "complete working Python Solution class matching entry_fn and io_shape"
+}}
+Ensure at least 2 sample_tests and 3 hidden_tests (including edge cases), and ensure reference_python passes ALL tests."""
+
+
+def _extract_json_obj(text: str) -> Optional[dict[str, Any]]:
+    raw = (text or "").strip()
+    if raw.startswith("```"):
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.S).strip()
+    try:
+        obj = json.loads(raw)
+        return obj if isinstance(obj, dict) else None
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", raw, flags=re.S)
+        if not m:
+            return None
+        try:
+            obj = json.loads(m.group(0))
+            return obj if isinstance(obj, dict) else None
+        except json.JSONDecodeError:
+            return None
+
+
+def _call_free_llm(prompt: str) -> Optional[str]:
+    gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if gemini_key:
+        model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
+        payload = json.dumps({
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+
+    groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    if groq_key:
+        model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        payload = json.dumps({
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data["choices"][0]["message"]["content"]
+    return None
+
+
+def verify_generated_problem(
+    problem: dict[str, Any],
+    existing_fn_names: Optional[set[str]] = None,
+    timeout_sec: float = 8.0,
+) -> tuple[bool, str]:
+    """Strict automated verification gate. Returns (ok, reason)."""
+    required = ("title", "difficulty", "description", "entry_fn", "io_shape", "sample_tests", "hidden_tests", "starter_codes", "reference_python")
+    for k in required:
+        if not problem.get(k):
+            return False, f"Missing required field: {k}"
+    if problem["difficulty"] not in ("Easy", "Medium", "Hard"):
+        return False, f"Invalid difficulty: {problem['difficulty']}"
+    io_shape = str(problem["io_shape"]).strip()
+    if io_shape not in SUPPORTED_IO_SHAPES:
+        return False, f"Unsupported io_shape: {io_shape}"
+    entry_fn = str(problem["entry_fn"]).strip()
+    if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", entry_fn):
+        return False, f"Invalid entry_fn: {entry_fn}"
+    if existing_fn_names and entry_fn in existing_fn_names:
+        return False, f"Duplicate entry_fn: {entry_fn}"
+    starters = problem.get("starter_codes") or {}
+    for lang in ("python", "javascript", "java", "cpp"):
+        if not str(starters.get(lang) or "").strip():
+            return False, f"Missing starter for {lang}"
+    all_tests = list(problem.get("sample_tests") or []) + list(problem.get("hidden_tests") or [])
+    if len(all_tests) < 2:
+        return False, "Need at least 2 total tests"
+
+    # Build temporary script using the candidate's (entry_fn, io_shape)
+    specs_literal = repr([(entry_fn, io_shape)])
+    inputs_literal = json.dumps([str(t.get("input", "")) for t in all_tests])
+    ref_code = str(problem["reference_python"])
+    script = f"""import __future__, io, json, sys, time, traceback
+_RM_SPECS = {specs_literal}
+{coding_platform._PY_DISPATCH_HELPER}
+_user_code = {ref_code!r}
+_inputs = {inputs_literal}
+_orig_stdout = sys.stdout
+_out = []
+try:
+    _ns = {{"__name__": "__main__"}}
+    sys.stdout = io.StringIO()
+    exec(compile(_user_code, "<solution>", "exec", flags=__future__.annotations.compiler_flag), _ns)
+    sys.stdout = _orig_stdout
+    for _inp in _inputs:
+        _buf = io.StringIO()
+        try:
+            sys.stdout = _buf
+            _val = _rm_dispatch(_ns, _inp)
+            _out.append({{"ok": True, "out": "" if _val is None else str(_val), "err": ""}})
+        except Exception as _exc:
+            _out.append({{"ok": False, "out": "", "err": f"{{type(_exc).__name__}}: {{_exc}}"}})
+        finally:
+            sys.stdout = _orig_stdout
+except Exception as _exc:
+    sys.stdout = _orig_stdout
+    _out = [{{"ok": False, "out": "", "err": f"{{type(_exc).__name__}}: {{_exc}}"}} for _ in _inputs]
+_orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
+"""
+    try:
+        proc = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=timeout_sec)
+    except subprocess.TimeoutExpired:
+        return False, "Reference solution timed out"
+    if proc.returncode != 0:
+        return False, f"Reference script crashed: {proc.stderr.strip()[:200]}"
+    parsed = coding_platform._parse_batch_results(proc.stdout, len(all_tests))
+    if parsed is None:
+        return False, "Malformed batch output"
+    for idx, (tc, (ok, out, err, _ms)) in enumerate(zip(all_tests, parsed), start=1):
+        exp = str(tc.get("expected", "")).strip()
+        if not ok:
+            return False, f"Test #{idx} runtime error: {err}"
+        if out.strip() != exp:
+            return False, f"Test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
+    return True, f"All {len(all_tests)} tests passed"
+
+
+def insert_verified_problem(problem: dict[str, Any], status: str = "pending_review", source_note: str = "auto-ingest") -> str:
+    pid = "custom-" + normalize_slug(problem["title"])[:48]
+    starters = problem["starter_codes"]
+    conn = coding_platform._conn()
+    try:
+        cur = conn.cursor()
+        coding_platform.db.execute(
+            cur,
+            """
+            INSERT INTO coding_problems(
+                id,title,difficulty,description,tags_json,constraints_json,examples_json,
+                sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
+                entry_fn,io_shape,status,source_note,created_ts
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                pid,
+                problem["title"].strip(),
+                problem["difficulty"],
+                problem["description"].strip(),
+                json.dumps(list(problem.get("tags") or [])),
+                json.dumps(list(problem.get("constraints") or [])),
+                json.dumps(list(problem.get("examples") or [])),
+                json.dumps(list(problem.get("sample_tests") or [])),
+                json.dumps(list(problem.get("hidden_tests") or [])),
+                starters["python"],
+                starters["javascript"],
+                starters["java"],
+                starters["cpp"],
+                problem["entry_fn"].strip(),
+                problem["io_shape"].strip(),
+                status,
+                source_note,
+                int(time.time()),
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    coding_platform.invalidate_custom_problems_cache()
+    return pid
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Free verification-gated coding problem ingester")
+    parser.add_argument("--limit", type=int, default=3, help="Max problems to ingest per run")
+    parser.add_argument("--dry-run", action="store_true", help="Do not write to DB")
+    parser.add_argument("--auto-publish", action="store_true", help="Publish directly instead of pending_review")
+    args = parser.parse_args()
+
+    existing_titles = [p.get("title", "") for p in coding_platform.DEFAULT_PROBLEMS]
+    existing_fns = {fn for fn, _ in coding_platform._SIGNATURE_SPECS}
+    try:
+        for p in coding_platform.get_all_problems():
+            existing_titles.append(p.get("title", ""))
+            if p.get("entry_fn"):
+                existing_fns.add(p["entry_fn"])
+    except Exception:
+        pass
+
+    picked = pick_missing_candidates(CURATED_CANDIDATES, existing_titles, limit=args.limit)
+    print(f"Selected {len(picked)} missing candidate(s): {[c['title'] for c in picked]}")
+    if not picked:
+        return 0
+
+    if not (os.getenv("GEMINI_API_KEY") or os.getenv("GROQ_API_KEY")):
+        print("No free LLM key set (GEMINI_API_KEY or GROQ_API_KEY). Exiting cleanly.")
+        return 0
+
+    status = "published" if args.auto_publish else "pending_review"
+    ingested = 0
+    for cand in picked:
+        prompt = _build_prompt(cand, existing_fns)
+        try:
+            raw = _call_free_llm(prompt)
+        except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
+            print(f"SKIP {cand['title']}: LLM error: {exc}")
+            continue
+        obj = _extract_json_obj(raw or "")
+        if not obj:
+            print(f"SKIP {cand['title']}: invalid JSON output")
+            continue
+        ok, reason = verify_generated_problem(obj, existing_fn_names=existing_fns)
+        if not ok:
+            print(f"REJECT {cand['title']}: {reason}")
+            continue
+        print(f"VERIFIED {cand['title']} ({obj['entry_fn']} / {obj['io_shape']}): {reason}")
+        if args.dry_run:
+            existing_fns.add(obj["entry_fn"])
+            ingested += 1
+            continue
+        pid = insert_verified_problem(obj, status=status, source_note=f"auto-ingest:{cand['title']}")
+        existing_fns.add(obj["entry_fn"])
+        print(f"SAVED {pid} with status={status}")
+        ingested += 1
+
+    print(f"Done. Verified/ingested: {ingested}/{len(picked)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

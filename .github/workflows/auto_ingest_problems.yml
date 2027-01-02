@@ -1,0 +1,45 @@
+name: Auto-Ingest Coding Problems (Free Tier)
+
+on:
+  schedule:
+    # Weekly every Monday at 04:00 UTC (~8 free min/month)
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max new problems to generate and verify'
+        required: false
+        default: '3'
+      dry_run:
+        description: 'Verify only without writing to Postgres (true/false)'
+        required: false
+        default: 'true'
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install minimal dependencies
+        run: pip install -q requests psycopg2-binary
+
+      - name: Run verification-gated ingester
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '3' }}"
+          DRY_FLAG=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+          python scripts/auto_ingest_problems.py --limit "$LIMIT" $DRY_FLAG

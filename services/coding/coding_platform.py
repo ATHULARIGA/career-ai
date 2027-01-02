@@ -887,6 +887,10 @@ def _init_coding_tables_with_conn(conn) -> None:
     )
     _ensure_column(conn, "coding_problems", "starter_java", "starter_java TEXT")
     _ensure_column(conn, "coding_problems", "starter_cpp", "starter_cpp TEXT")
+    _ensure_column(conn, "coding_problems", "entry_fn", "entry_fn TEXT")
+    _ensure_column(conn, "coding_problems", "io_shape", "io_shape TEXT")
+    _ensure_column(conn, "coding_problems", "status", "status TEXT DEFAULT 'published'")
+    _ensure_column(conn, "coding_problems", "source_note", "source_note TEXT")
 
     db.execute(cur,
         f"""
@@ -1040,7 +1044,8 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
         db.execute(cur,
             """
             SELECT id,title,difficulty,description,tags_json,constraints_json,examples_json,
-                   sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp
+                   sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
+                   entry_fn,io_shape,status,source_note
             FROM coding_problems ORDER BY created_ts DESC
             """
         )
@@ -1049,6 +1054,9 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
         conn.close()
     parsed: list[dict[str, Any]] = []
     for r in rows:
+        row_status = str(r[15] or "published").strip().lower()
+        if row_status not in ("", "published"):
+            continue
         parsed.append(
             {
                 "id": r[0],
@@ -1067,6 +1075,10 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
                 },
                 "sample_tests": _json_load(r[7], []),
                 "hidden_tests": _json_load(r[8], []),
+                "entry_fn": str(r[13] or "").strip(),
+                "io_shape": str(r[14] or "").strip(),
+                "status": row_status or "published",
+                "source_note": str(r[16] or "").strip(),
                 "custom": True,
             }
         )
@@ -3088,6 +3100,22 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("minAddToMakeValid", "str_to_int"),
     ("minRemoveToMakeValid", "str_to_str"),
 ]
+
+
+def get_effective_signature_specs() -> list[tuple[str, str]]:
+    """Return built-in _SIGNATURE_SPECS merged with any published custom DB problem specs."""
+    merged = list(_SIGNATURE_SPECS)
+    seen = {fn for fn, _ in merged}
+    try:
+        for p in _load_custom_problem_rows():
+            fn = str(p.get("entry_fn") or "").strip()
+            shape = str(p.get("io_shape") or "").strip()
+            if fn and shape and fn not in seen:
+                merged.append((fn, shape))
+                seen.add(fn)
+    except Exception:
+        pass
+    return merged
 
 
 _PY_DISPATCH_HELPER = """

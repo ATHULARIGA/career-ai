@@ -755,9 +755,9 @@ def invalidate_user_insights_cache(email: str = "") -> None:
 
 
 def _get_signature_specs() -> list:
-    from services.coding.coding_platform import _SIGNATURE_SPECS
+    from services.coding.coding_platform import get_effective_signature_specs
 
-    return list(_SIGNATURE_SPECS)
+    return get_effective_signature_specs()
 
 
 def coding_context_payload(request: Request, problem_id: str, **extra):
