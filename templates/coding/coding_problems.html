@@ -219,7 +219,7 @@
         >
           <button type="button" class="cp-star-btn" data-star-id="{{ p.id }}" onclick="toggleBookmark('{{ p.id }}', this)" aria-label="Bookmark {{ p.title }}" title="Bookmark problem">{{ icon('bookmark',18) }}</button>
           <div class="cp-library-problem-body">
-            <h3 class="cp-library-problem-name">{% if not p.custom %}<a href="/coding/problems/{{ p.id }}">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h3>
+            <h3 class="cp-library-problem-name"><a href="/coding/problems/{{ p.id }}">{{ p.title }}</a></h3>
             {% set plain_desc = (p.description or '')|plain_prose %}
             <p class="cp-library-problem-desc">{{ plain_desc[:170] }}{% if plain_desc|length > 170 %}…{% endif %}</p>
             <div class="cp-library-tag-group">
@@ -253,7 +253,7 @@
       {% if daily_challenge %}
       {% set daily_status = (statuses or {}).get(daily_challenge.id, '') %}
       <section class="practice-panel cp-daily-card">
-        <div class="cp-day">{{ icon('calendar',18) }} Daily Challenge <time datetime="{{ daily_date }}">{{ daily_date[8:] }} {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][daily_date[5:7]|int - 1] }}</time></div>
+        <div class="cp-day">{{ icon('calendar',18) }} {{ 'Recommended for You' if daily_is_personalized else 'Daily Challenge' }} <time datetime="{{ daily_date }}">{{ daily_date[8:] }} {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][daily_date[5:7]|int - 1] }}</time></div>
         <h2>{{ daily_challenge.title }}</h2>
         <div class="cp-daily-action">
           <span class="level {{ daily_challenge.difficulty|lower }}">{{ daily_challenge.difficulty }}</span>

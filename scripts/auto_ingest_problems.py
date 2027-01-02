@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -248,8 +249,20 @@ Return ONLY valid JSON with these exact keys:
     "java": "class Solution {{\\n    public ... <entry_fn>(...) {{\\n        \\n    }}\\n}}\\n",
     "cpp": "class Solution {{\\npublic:\\n    ... <entry_fn>(...) {{\\n        \\n    }}\\n}};\\n"
   }},
+  "hints": [
+    "Level 1 concept hint",
+    "Level 2 edge-case hint",
+    "Level 3 approach hint"
+  ],
+  "editorial": {{
+    "approach": "concise 1-2 sentence explanation of the optimal approach",
+    "optimal_complexity": "e.g. O(n) time, O(1) extra space",
+    "pitfalls": ["common mistake 1", "common mistake 2"]
+  }},
   "reference_python": "complete working Python Solution class matching entry_fn and exact io_shape signature above",
-  "reference_javascript": "complete working JavaScript function matching entry_fn and exact io_shape signature above"
+  "reference_javascript": "complete working JavaScript function matching entry_fn and exact io_shape signature above",
+  "reference_java": "optional complete Java Solution class matching entry_fn and exact io_shape signature above",
+  "reference_cpp": "optional complete C++ Solution class matching entry_fn and exact io_shape signature above"
 }}
 VERIFICATION & FORMAT RULES:
 - Write `description` in crisp LeetCode style: 1-2 short paragraphs using backticks for parameter names (e.g. `data`, `nums`) and **bold** only for key goals. Do NOT include `**Parameters**` or `**Return**` headings, and avoid contradictory phrasing (e.g. do not say "must be in-place, or allocate a new one").
@@ -426,6 +439,7 @@ _orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
         if out.strip() != exp:
             return False, f"Test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
 
+    verified_langs = ["Python"]
     # Optional cross-check of reference_javascript when provided and node is available
     ref_js = str(problem.get("reference_javascript") or "").strip()
     node_bin = shutil.which("node")
@@ -451,9 +465,84 @@ _orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
                 return False, f"JS test #{idx} runtime error: {err}"
             if out.strip() != exp:
                 return False, f"JS test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
-        return True, f"All {len(all_tests)} tests passed (Python + JS)"
+        verified_langs.append("JS")
 
-    return True, f"All {len(all_tests)} tests passed"
+    encoded_stdin = coding_platform._encode_length_prefixed_inputs([str(t.get("input", "")) for t in all_tests])
+
+    # Optional compile+run cross-check of reference_java when javac + java are available
+    ref_java = str(problem.get("reference_java") or "").strip()
+    javac_bin = shutil.which("javac")
+    java_bin = shutil.which("java")
+    if ref_java and javac_bin and java_bin:
+        sol_src, main_src = coding_platform._runner_script_java_batch(ref_java, spec_override=(entry_fn, io_shape))
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sol_path = Path(tmpdir) / "Solution.java"
+            main_path = Path(tmpdir) / "Main.java"
+            sol_path.write_text(sol_src, encoding="utf-8")
+            main_path.write_text(main_src, encoding="utf-8")
+            try:
+                comp = subprocess.run([javac_bin, str(sol_path), str(main_path)], capture_output=True, text=True, timeout=15)
+                if comp.returncode != 0:
+                    return False, f"Java compile failed: {comp.stderr.strip()[:200]}"
+                jrun = subprocess.run(
+                    [java_bin, "-cp", tmpdir, "Main"],
+                    input=encoded_stdin,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_sec,
+                )
+            except subprocess.TimeoutExpired:
+                return False, "Java reference solution timed out"
+            if jrun.returncode != 0:
+                return False, f"Java runtime crashed: {jrun.stderr.strip()[:200]}"
+            j_parsed = coding_platform._parse_batch_results(jrun.stdout, len(all_tests))
+            if j_parsed is None:
+                return False, "Java malformed batch output"
+            for idx, (tc, (ok, out, err, _ms)) in enumerate(zip(all_tests, j_parsed), start=1):
+                exp = str(tc.get("expected", "")).strip()
+                if not ok:
+                    return False, f"Java test #{idx} runtime error: {err}"
+                if out.strip() != exp:
+                    return False, f"Java test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
+            verified_langs.append("Java")
+
+    # Optional compile+run cross-check of reference_cpp when g++ is available
+    ref_cpp = str(problem.get("reference_cpp") or "").strip()
+    gpp_bin = shutil.which("g++")
+    if ref_cpp and gpp_bin:
+        cpp_src = coding_platform._runner_script_cpp_batch(ref_cpp, spec_override=(entry_fn, io_shape))
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src_path = Path(tmpdir) / "sol.cpp"
+            bin_path = Path(tmpdir) / "sol_bin"
+            src_path.write_text(cpp_src, encoding="utf-8")
+            try:
+                comp = subprocess.run([gpp_bin, "-std=c++17", "-O1", str(src_path), "-o", str(bin_path)], capture_output=True, text=True, timeout=15)
+                if comp.returncode != 0:
+                    return False, f"C++ compile failed: {comp.stderr.strip()[:200]}"
+                crun = subprocess.run(
+                    [str(bin_path)],
+                    input=encoded_stdin,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_sec,
+                )
+            except subprocess.TimeoutExpired:
+                return False, "C++ reference solution timed out"
+            if crun.returncode != 0:
+                return False, f"C++ runtime crashed: {crun.stderr.strip()[:200]}"
+            c_parsed = coding_platform._parse_batch_results(crun.stdout, len(all_tests))
+            if c_parsed is None:
+                return False, "C++ malformed batch output"
+            for idx, (tc, (ok, out, err, _ms)) in enumerate(zip(all_tests, c_parsed), start=1):
+                exp = str(tc.get("expected", "")).strip()
+                if not ok:
+                    return False, f"C++ test #{idx} runtime error: {err}"
+                if out.strip() != exp:
+                    return False, f"C++ test #{idx} mismatch: expected {exp!r}, got {out.strip()!r}"
+            verified_langs.append("C++")
+
+    lang_note = f" ({' + '.join(verified_langs)})" if len(verified_langs) > 1 else ""
+    return True, f"All {len(all_tests)} tests passed{lang_note}"
 
 
 def insert_verified_problem(problem: dict[str, Any], status: str = "pending_review", source_note: str = "auto-ingest") -> str:
@@ -468,8 +557,8 @@ def insert_verified_problem(problem: dict[str, Any], status: str = "pending_revi
             INSERT INTO coding_problems(
                 id,title,difficulty,description,tags_json,constraints_json,examples_json,
                 sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
-                entry_fn,io_shape,status,source_note,created_ts
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                entry_fn,io_shape,status,source_note,hints_json,editorial_json,created_ts
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(id) DO NOTHING
             """,
             (
@@ -497,6 +586,12 @@ def insert_verified_problem(problem: dict[str, Any], status: str = "pending_revi
                 problem["io_shape"].strip(),
                 status,
                 source_note,
+                json.dumps([_normalize_prose(h) for h in (problem.get("hints") or []) if str(h).strip()][:3]),
+                json.dumps({
+                    "approach": _normalize_prose((problem.get("editorial") or {}).get("approach", "")),
+                    "optimal_complexity": _normalize_prose((problem.get("editorial") or {}).get("optimal_complexity", "")),
+                    "pitfalls": [_normalize_prose(x) for x in ((problem.get("editorial") or {}).get("pitfalls") or []) if str(x).strip()][:4],
+                }) if isinstance(problem.get("editorial"), dict) else "{}",
                 int(time.time()),
             ),
         )

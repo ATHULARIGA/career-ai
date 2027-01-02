@@ -1035,16 +1035,24 @@ def coding_page(request: Request, background_tasks: BackgroundTasks, problem: st
 @router.api_route("/coding/problems/{problem_id}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def coding_problem_detail(request: Request, problem_id: str):
     problem = CURATED_CODING_PROBLEMS.get(problem_id)
+    custom_hints = []
+    custom_ed = {}
     if problem is None:
-        raise HTTPException(status_code=404)
+        custom_match = next((p for p in get_custom_problems() if p.get("id") == problem_id), None)
+        if custom_match is None:
+            raise HTTPException(status_code=404)
+        problem = custom_match
+        custom_hints = [str(h).strip() for h in (problem.get("hints") or []) if str(h).strip()]
+        custom_ed = problem.get("editorial") if isinstance(problem.get("editorial"), dict) else {}
 
-    tags = set(problem["tags"])
+    tags = set(problem.get("tags") or [])
     neighbors = STUDY_NEIGHBORS.get(problem_id, ())
     companions = next((keys for keys in PRACTICE_PATHS.values() if problem_id in keys), ())
+    pool = list(CURATED_CODING_PROBLEMS.values()) + list(get_custom_problems())
     candidates = [
-        candidate for candidate in CURATED_CODING_PROBLEMS.values()
+        candidate for candidate in pool
         if candidate["id"] != problem_id and (
-            candidate["id"] in neighbors or candidate["id"] in companions or tags.intersection(candidate["tags"])
+            candidate["id"] in neighbors or candidate["id"] in companions or tags.intersection(candidate.get("tags") or [])
         )
     ]
     # Reserve room for adjacent exercises before filling from broader tags.
@@ -1053,7 +1061,7 @@ def coding_problem_detail(request: Request, problem_id: str):
         key=lambda other: (
             other["id"] in neighbors,
             other["id"] in companions,
-            len(tags.intersection(other["tags"])),
+            len(tags.intersection(other.get("tags") or [])),
             other["difficulty"] == problem["difficulty"],
         ),
         reverse=True,
@@ -1062,6 +1070,14 @@ def coding_problem_detail(request: Request, problem_id: str):
         track for track in get_all_tracks()
         if problem_id in track.get("project", {}).get("problems", [])
     ]
+    walkthrough = WALKTHROUGHS.get(problem_id)
+    if not walkthrough and custom_ed.get("approach"):
+        walkthrough = {
+            "method": "Optimal Approach",
+            "summary": custom_ed.get("approach", ""),
+            "technique": ", ".join((problem.get("tags") or [])[:2]),
+            "complexity": custom_ed.get("optimal_complexity", ""),
+        }
     return templates.TemplateResponse(
         request=request,
         name="coding_problem_detail.html",
@@ -1070,7 +1086,8 @@ def coding_problem_detail(request: Request, problem_id: str):
             "python_solution": PYTHON_SOLUTIONS.get(problem_id),
             "search_title": SEARCH_TITLES.get(problem_id),
             "search_snippet": SEARCH_SNIPPETS.get(problem_id),
-            "hint": HINTS.get(problem_id), "walkthrough": WALKTHROUGHS.get(problem_id),
+            "hint": HINTS.get(problem_id) or (custom_hints[0] if custom_hints else None),
+            "walkthrough": walkthrough,
         },
     )
 
@@ -1110,6 +1127,23 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
     pick_random_id = random.choice(unsolved_ids) if unsolved_ids else (all_problems[0]["id"] if all_problems else "")
     today_date = datetime.date.today()
     daily_challenge = all_problems[today_date.toordinal() % len(all_problems)] if all_problems else None
+    daily_is_personalized = False
+    if user_email and unsolved_ids:
+        try:
+            weak_rows = weak_tags_for_user(user_email)
+            weak_tag_names = {str(r.get("tag") or "").lower() for r in (weak_rows or []) if r.get("tag")}
+            if weak_tag_names:
+                weak_pool = [
+                    p for p in all_problems
+                    if p["id"] in unsolved_ids
+                    and any(str(t).lower() in weak_tag_names for t in (p.get("tags") or []))
+                ]
+                if weak_pool:
+                    seed = today_date.toordinal() + sum(ord(ch) for ch in user_email)
+                    daily_challenge = weak_pool[seed % len(weak_pool)]
+                    daily_is_personalized = True
+        except Exception:
+            pass
     topic_counts = sorted(tag_counter.items(), key=lambda x: (-x[1], x[0]))
 
     problem_companies: dict[str, list[str]] = {}
@@ -1237,6 +1271,7 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
             "progress": progress,
             "pick_random_id": pick_random_id,
             "daily_challenge": daily_challenge,
+            "daily_is_personalized": daily_is_personalized,
             "daily_date": today_date.isoformat(),
             "coding_profile": coding_profile,
             "coding_share_url": coding_share_url,

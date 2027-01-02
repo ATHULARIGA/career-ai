@@ -891,6 +891,8 @@ def _init_coding_tables_with_conn(conn) -> None:
     _ensure_column(conn, "coding_problems", "io_shape", "io_shape TEXT")
     _ensure_column(conn, "coding_problems", "status", "status TEXT DEFAULT 'published'")
     _ensure_column(conn, "coding_problems", "source_note", "source_note TEXT")
+    _ensure_column(conn, "coding_problems", "hints_json", "hints_json TEXT")
+    _ensure_column(conn, "coding_problems", "editorial_json", "editorial_json TEXT")
 
     db.execute(
         cur,
@@ -1057,7 +1059,7 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
             """
             SELECT id,title,difficulty,description,tags_json,constraints_json,examples_json,
                    sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
-                   entry_fn,io_shape,status,source_note
+                   entry_fn,io_shape,status,source_note,hints_json,editorial_json
             FROM coding_problems ORDER BY created_ts DESC
             """
         )
@@ -1091,6 +1093,8 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
                 "io_shape": str(r[14] or "").strip(),
                 "status": row_status or "published",
                 "source_note": str(r[16] or "").strip(),
+                "hints": _json_load(r[17], []) if len(r) > 17 else [],
+                "editorial": _json_load(r[18], {}) if len(r) > 18 else {},
                 "custom": True,
             }
         )
@@ -2457,6 +2461,9 @@ def store_idempotent_response(
 
 def hint_ladder(problem: dict[str, Any], code: str, result: dict[str, Any], level: int = 1) -> dict[str, str]:
     lvl = max(1, min(3, int(level or 1)))
+    custom_hints = [str(h).strip() for h in (problem.get("hints") or []) if str(h).strip()]
+    if lvl - 1 < len(custom_hints):
+        return {"level": str(lvl), "hint": custom_hints[lvl - 1]}
     tags = ", ".join(problem.get("tags", [])[:3]) or "problem decomposition"
     fail = classify_failure_reason(result or {})
     if lvl == 1:
@@ -2883,14 +2890,16 @@ def personalized_practice_queue(user_email: str, current_problem_id: str = "", l
 def editorial_bundle(problem: dict[str, Any], result: dict[str, Any], code: str = "", language: str = "python") -> dict[str, Any]:
     p = dict(problem or {})
     r = dict(result or {})
+    custom_ed = p.get("editorial") if isinstance(p.get("editorial"), dict) else {}
     difficulty = str(p.get("difficulty") or "Easy")
     tags = [str(t) for t in (p.get("tags") or [])]
     tag_hint = ", ".join(tags[:3]) if tags else "core data structures"
-    target_complexity = "O(n)"
-    if difficulty == "Medium":
-        target_complexity = "O(n log n)"
-    elif difficulty == "Hard":
-        target_complexity = "O(n log n) or better"
+    target_complexity = str(custom_ed.get("optimal_complexity") or "").strip() or "O(n)"
+    if not custom_ed.get("optimal_complexity"):
+        if difficulty == "Medium":
+            target_complexity = "O(n log n)"
+        elif difficulty == "Hard":
+            target_complexity = "O(n log n) or better"
     user_est = ((r.get("complexity") or {}).get("estimated") or "Unknown")
     compare = "Aligned with expected constraints"
     if user_est not in ("Unknown", target_complexity):
@@ -2898,13 +2907,15 @@ def editorial_bundle(problem: dict[str, Any], result: dict[str, Any], code: str 
             compare = "Likely slower than ideal. Consider hash/prefix/heap strategy."
         elif "2^n" in str(user_est).lower():
             compare = "Brute-force complexity detected; optimize with memoization/dp."
-    pitfalls = [
+    custom_pitfalls = [str(x).strip() for x in (custom_ed.get("pitfalls") or []) if str(x).strip()]
+    pitfalls = custom_pitfalls or [
         "Input parsing edge cases (empty line, trailing spaces).",
         "Off-by-one conditions around loops or pointers.",
         "Output formatting must exactly match expected result.",
     ]
+    approach = str(custom_ed.get("approach") or "").strip() or f"Use {tag_hint} to build a deterministic solution with clear state transitions."
     return {
-        "approach": f"Use {tag_hint} to build a deterministic solution with clear state transitions.",
+        "approach": approach,
         "optimal_complexity": target_complexity,
         "user_complexity": str(user_est),
         "comparison": compare,
@@ -3973,8 +3984,8 @@ function _rmDispatch(data) {{
 """
 
 
-def _java_case_body(user_code: str) -> Optional[str]:
-    matched = _match_signature_spec(user_code)
+def _java_case_body(user_code: str, spec_override: Optional[tuple[str, str]] = None) -> Optional[str]:
+    matched = spec_override or _match_signature_spec(user_code)
     if not matched:
         return None
     fn_name, kind = matched
@@ -4008,8 +4019,8 @@ def _java_case_body(user_code: str) -> Optional[str]:
     return bodies[kind]
 
 
-def _runner_script_java_batch(user_code: str) -> tuple[str, str]:
-    body = _java_case_body(user_code) or 'String _o = Solution.solve(all); System.out.print(_o == null ? "" : _o);'
+def _runner_script_java_batch(user_code: str, spec_override: Optional[tuple[str, str]] = None) -> tuple[str, str]:
+    body = _java_case_body(user_code, spec_override=spec_override) or 'String _o = Solution.solve(all); System.out.print(_o == null ? "" : _o);'
     helpers = """
   static int[] parseInts(String line) {
     if (line == null || line.trim().isEmpty()) return new int[0];
@@ -4101,8 +4112,8 @@ public class Main {{{helpers}
     return user_code, runner
 
 
-def _cpp_case_body(user_code: str) -> Optional[str]:
-    matched = _match_signature_spec(user_code)
+def _cpp_case_body(user_code: str, spec_override: Optional[tuple[str, str]] = None) -> Optional[str]:
+    matched = spec_override or _match_signature_spec(user_code)
     if not matched:
         return None
     fn_name, kind = matched
@@ -4136,8 +4147,8 @@ def _cpp_case_body(user_code: str) -> Optional[str]:
     return bodies[kind]
 
 
-def _runner_script_cpp_batch(user_code: str) -> str:
-    body = _cpp_case_body(user_code) or "std::cout << solve(all);"
+def _runner_script_cpp_batch(user_code: str, spec_override: Optional[tuple[str, str]] = None) -> str:
+    body = _cpp_case_body(user_code, spec_override=spec_override) or "std::cout << solve(all);"
     return f"""#include <algorithm>
 #include <chrono>
 #include <iomanip>

@@ -279,3 +279,45 @@ def test_admin_review_routes_and_search_miss_trigger(monkeypatch):
     r_filtered = client.get("/coding/problems?q=xyznonexistentproblem&difficulty=Hard")
     assert r_filtered.status_code == 200
     assert missed == ["xyznonexistentproblem"]
+
+
+def test_custom_hints_editorial_and_detail_page(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    import routers.pages as pages_router
+
+    custom = {
+        "id": "custom-rotate-demo",
+        "title": "Rotate Demo Matrix",
+        "difficulty": "Medium",
+        "tags": ["Array", "Matrix"],
+        "description": "Rotate an `n x n` matrix `data` clockwise.",
+        "constraints": ["1 <= n <= 100"],
+        "examples": [{"input": "1 2\n3 4", "output": "3 1\n4 2", "display_input": "data = ...", "display_output": "..."}],
+        "sample_tests": [{"input": "1 2\n3 4", "expected": "3 1\n4 2"}],
+        "hidden_tests": [{"input": "5", "expected": "5"}],
+        "starter_codes": {"python": "class Solution:\n    pass\n", "javascript": "", "java": "", "cpp": ""},
+        "hints": ["Transpose first.", "Watch index bounds.", "Reverse each row."],
+        "editorial": {
+            "approach": "Transpose the matrix then reverse each row.",
+            "optimal_complexity": "O(n^2) time, O(1) extra space",
+            "pitfalls": ["Forgetting to reverse rows after transpose."],
+        },
+        "custom": True,
+    }
+    assert coding_platform.hint_ladder(custom, "", {}, level=1)["hint"] == "Transpose first."
+    assert coding_platform.hint_ladder(custom, "", {}, level=3)["hint"] == "Reverse each row."
+    ed = coding_platform.editorial_bundle(custom, {}, "", "python")
+    assert ed["approach"] == "Transpose the matrix then reverse each row."
+    assert ed["optimal_complexity"] == "O(n^2) time, O(1) extra space"
+    assert ed["pitfalls"] == ["Forgetting to reverse rows after transpose."]
+
+    monkeypatch.setattr(pages_router, "get_custom_problems", lambda: [custom])
+    client = TestClient(main.app)
+    r_ok = client.get("/coding/problems/custom-rotate-demo")
+    assert r_ok.status_code == 200
+    assert "Rotate Demo Matrix" in r_ok.text
+    assert "Transpose the matrix then reverse each row." in r_ok.text
+    r_404 = client.get("/coding/problems/custom-does-not-exist")
+    assert r_404.status_code == 404
