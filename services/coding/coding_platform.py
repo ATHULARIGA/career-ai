@@ -3452,6 +3452,380 @@ def run_code_once(
     return ok, stdout, normalize_runtime_error(stderr), elapsed
 
 
+def _encode_length_prefixed_inputs(inputs: list[str]) -> str:
+    parts = [f"{len(inputs)}\n"]
+    for item in inputs:
+        raw = str(item or "")
+        parts.append(f"{len(raw.encode('utf-8'))}\n{raw}")
+    return "".join(parts)
+
+
+def _parse_batch_results(stdout: str, expected_count: int) -> Optional[list[tuple[bool, str, str, float]]]:
+    marker = "__RM_BATCH__:"
+    if marker not in (stdout or ""):
+        return None
+    raw = stdout.rsplit(marker, 1)[1].strip()
+    try:
+        items = json.loads(raw)
+        if isinstance(items, list) and len(items) == expected_count:
+            return [
+                (
+                    bool(it.get("ok")),
+                    str(it.get("out") or ""),
+                    normalize_runtime_error(str(it.get("err") or "")) if str(it.get("err") or "").strip() else "",
+                    float(it.get("ms") or 0.0),
+                )
+                for it in items
+            ]
+    except Exception:
+        return None
+    return None
+
+
+def _runner_script_js_batch(user_code: str, inputs: list[str]) -> str:
+    import json
+
+    specs_json = json.dumps(_SIGNATURE_SPECS)
+    inputs_json = json.dumps(inputs)
+    return f"""const _RM_ORIG_WRITE = process.stdout.write.bind(process.stdout);
+const _RM_ORIG_LOG = console.log.bind(console);
+const _RM_INPUTS = {inputs_json};
+const _RM_SPECS = {specs_json};
+const _RM_OUT = [];
+function _rmDispatch(data) {{
+  if (typeof solve === "function") return solve(data);
+  if (typeof LRUCache === "function") {{
+    const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+    const _cache = new LRUCache(_lines[0] ? Number(_lines[0]) : 0);
+    const _outs = [];
+    for (let _k = 1; _k < _lines.length; _k++) {{
+      const _ps = _lines[_k].split(/\\s+/);
+      if (_ps[0] === "put" && _ps.length >= 3) _cache.put(Number(_ps[1]), Number(_ps[2]));
+      else if (_ps[0] === "get" && _ps.length >= 2) _outs.push(String(_cache.get(Number(_ps[1]))));
+    }}
+    return _outs.join(" ");
+  }}
+  const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+  for (const [_name, _kind] of _RM_SPECS) {{
+    if (_kind === "lru_cache_ops") continue;
+    let _fn = null;
+    try {{ _fn = eval("typeof " + _name + " === 'function' ? " + _name + " : null"); }} catch (_) {{}}
+    if (!_fn) continue;
+    if (_kind === "int_arr_int_to_int_arr") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      const _target = _lines[1] !== undefined ? Number(_lines[1]) : 0;
+      const _ans = _fn(_nums, _target);
+      return Array.isArray(_ans) ? _ans.join(" ") : _ans;
+    }} else if (_kind === "int_to_str_lines") {{
+      const _ans = _fn(_lines[0] ? Number(_lines[0]) : 0);
+      return Array.isArray(_ans) ? _ans.join("\\n") : _ans;
+    }} else if (_kind === "str_to_bool") {{
+      return _fn(String(data || "").trim()) ? "true" : "false";
+    }} else if (_kind === "int_arr_int_to_int") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      const _target = _lines[1] !== undefined ? Number(_lines[1]) : 0;
+      return String(_fn(_nums, _target));
+    }} else if (_kind === "two_int_arr_to_int_arr") {{
+      const _a = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      const _b = _lines[1] ? _lines[1].split(/\\s+/).map(Number) : [];
+      const _ans = _fn(_a, _b);
+      return Array.isArray(_ans) ? _ans.join(" ") : _ans;
+    }} else if (_kind === "two_str_to_bool") {{
+      return _fn(_lines[0] || "", _lines[1] || "") ? "true" : "false";
+    }} else if (_kind === "str_to_str" || _kind === "str_to_int") {{
+      return String(_fn(String(data || "").trim()));
+    }} else if (_kind === "int_to_int") {{
+      return String(_fn(_lines[0] ? Number(_lines[0]) : 0));
+    }} else if (_kind === "three_int_to_int") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [0, 0, 0];
+      return String(_fn(_nums[0], _nums[1], _nums[2]));
+    }} else if (_kind === "int_arr_to_int") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      return String(_fn(_nums));
+    }} else if (_kind === "int_arr_to_int_arr") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      const _ans = _fn(_nums);
+      return Array.isArray(_ans) ? _ans.join(" ") : _ans;
+    }} else if (_kind === "int_arr_to_bool") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      return _fn(_nums) ? "true" : "false";
+    }} else if (_kind === "int_arr_to_int_arr_or_none") {{
+      const _nums = _lines[0] ? _lines[0].split(/\\s+/).map(Number) : [];
+      const _ans = _fn(_nums);
+      return (!Array.isArray(_ans) || !_ans.length) ? "none" : _ans.slice().sort((a, b) => a - b).join(" ");
+    }} else if (_kind === "str_arr_to_str_groups") {{
+      const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
+      const _groups = (_fn(_words) || []).map((g) => g.slice().sort()).sort((a, b) => (b.length - a.length) || String(a[0] || "").localeCompare(String(b[0] || "")));
+      return _groups.map((g) => g.join(" ")).join("|");
+    }} else if (_kind === "str_arr_to_str") {{
+      const _words = _lines[0] ? _lines[0].split(/\\s+/).filter(Boolean) : [];
+      return String(_fn(_words));
+    }}
+  }}
+  throw new TypeError("Define solve(inputData) or a matching Solution function.");
+}}
+{user_code}
+(async () => {{
+  process.stdout.write = () => true;
+  console.log = () => {{}};
+  for (const _inp of _RM_INPUTS) {{
+    const _t0 = Date.now();
+    try {{
+      const _val = await Promise.resolve(_rmDispatch(_inp));
+      _RM_OUT.push({{ ok: true, out: _val === null || _val === undefined ? "" : String(_val), err: "", ms: Date.now() - _t0 }});
+    }} catch (_err) {{
+      _RM_OUT.push({{ ok: false, out: "", err: String(_err && _err.message ? (_err.name ? _err.name + ": " + _err.message : _err.message) : _err), ms: Date.now() - _t0 }});
+    }}
+  }}
+  process.stdout.write = _RM_ORIG_WRITE;
+  console.log = _RM_ORIG_LOG;
+  _RM_ORIG_WRITE("\\n__RM_BATCH__:" + JSON.stringify(_RM_OUT));
+}})();
+"""
+
+
+def _java_case_body(user_code: str) -> Optional[str]:
+    matched = _match_signature_spec(user_code)
+    if not matched:
+        return None
+    fn_name, kind = matched
+    bodies = {
+        "int_arr_int_to_int_arr": f"int[] a = parseInts(l0); int b = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); System.out.print(joinInts(new Solution().{fn_name}(a, b)));",
+        "int_to_str_lines": f"int n = Integer.parseInt((l0 == null ? \"0\" : l0.trim())); java.util.List<String> ans = new Solution().{fn_name}(n); System.out.print(ans == null ? \"\" : String.join(\"\\n\", ans));",
+        "str_to_bool": f"System.out.print(new Solution().{fn_name}(all.trim()) ? \"true\" : \"false\");",
+        "int_arr_int_to_int": f"int[] a = parseInts(l0); int b = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); System.out.print(new Solution().{fn_name}(a, b));",
+        "two_int_arr_to_int_arr": f"int[] a = parseInts(l0); int[] b = parseInts(l1); System.out.print(joinInts(new Solution().{fn_name}(a, b)));",
+        "two_str_to_bool": f"System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()) ? \"true\" : \"false\");",
+        "str_to_str": f"String out = new Solution().{fn_name}(all.trim()); System.out.print(out == null ? \"\" : out);",
+        "str_to_int": f"System.out.print(new Solution().{fn_name}(all.trim()));",
+        "int_to_int": f"int n = Integer.parseInt((l0 == null ? \"0\" : l0.trim())); System.out.print(new Solution().{fn_name}(n));",
+        "three_int_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a[0], a[1], a[2]));",
+        "int_arr_to_int": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a));",
+        "int_arr_to_int_arr": f"int[] a = parseInts(l0); System.out.print(joinInts(new Solution().{fn_name}(a)));",
+        "int_arr_to_bool": f"int[] a = parseInts(l0); System.out.print(new Solution().{fn_name}(a) ? \"true\" : \"false\");",
+        "int_arr_to_int_arr_or_none": f"int[] a = parseInts(l0); int[] r = new Solution().{fn_name}(a); if (r == null || r.length == 0) System.out.print(\"none\"); else {{ java.util.Arrays.sort(r); System.out.print(joinInts(r)); }}",
+        "str_arr_to_str_groups": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); java.util.List<java.util.List<String>> gs = new Solution().{fn_name}(w); java.util.List<java.util.List<String>> norm = new java.util.ArrayList<>(); if (gs != null) for (java.util.List<String> g : gs) {{ java.util.List<String> c = new java.util.ArrayList<>(g); java.util.Collections.sort(c); norm.add(c); }} norm.sort((x, y) -> x.size() != y.size() ? y.size() - x.size() : (x.isEmpty() ? \"\" : x.get(0)).compareTo(y.isEmpty() ? \"\" : y.get(0))); java.util.List<String> out = new java.util.ArrayList<>(); for (java.util.List<String> g : norm) out.add(String.join(\" \", g)); System.out.print(String.join(\"|\", out));",
+        "lru_cache_ops": "String[] ls = all.trim().split(\"\\\\n+\"); LRUCache cache = new LRUCache(Integer.parseInt(ls[0].trim())); java.util.List<String> outs = new java.util.ArrayList<>(); for (int i = 1; i < ls.length; i++) { String[] ps = ls[i].trim().split(\"\\\\s+\"); if (ps[0].equals(\"put\") && ps.length >= 3) cache.put(Integer.parseInt(ps[1]), Integer.parseInt(ps[2])); else if (ps[0].equals(\"get\") && ps.length >= 2) outs.add(String.valueOf(cache.get(Integer.parseInt(ps[1])))); } System.out.print(String.join(\" \", outs));",
+        "str_arr_to_str": f"String[] w = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); String out = new Solution().{fn_name}(w); System.out.print(out == null ? \"\" : out);",
+    }
+    return bodies[kind]
+
+
+def _runner_script_java_batch(user_code: str) -> tuple[str, str]:
+    body = _java_case_body(user_code) or 'String _o = Solution.solve(all); System.out.print(_o == null ? "" : _o);'
+    helpers = """
+  static int[] parseInts(String line) {
+    if (line == null || line.trim().isEmpty()) return new int[0];
+    String[] parts = line.trim().split("\\\\s+");
+    int[] arr = new int[parts.length];
+    for (int i = 0; i < parts.length; i++) arr[i] = Integer.parseInt(parts[i]);
+    return arr;
+  }
+  static String joinInts(int[] arr) {
+    if (arr == null || arr.length == 0) return "";
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < arr.length; i++) {
+      if (i > 0) sb.append(" ");
+      sb.append(arr[i]);
+    }
+    return sb.toString();
+  }
+  static String jsonEsc(String s) {
+    if (s == null) return "";
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c == '\\\\') sb.append("\\\\\\\\");
+      else if (c == '"') sb.append("\\\\\\"");
+      else if (c == '\\n') sb.append("\\\\n");
+      else if (c == '\\r') sb.append("\\\\r");
+      else if (c == '\\t') sb.append("\\\\t");
+      else if (c < 0x20) sb.append(String.format("\\\\u%04x", (int) c));
+      else sb.append(c);
+    }
+    return sb.toString();
+  }
+  static String readLineUtf8(InputStream in) throws IOException {
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    int b;
+    while ((b = in.read()) != -1) {
+      if (b == '\\n') break;
+      baos.write(b);
+    }
+    return baos.toString("UTF-8");
+  }
+"""
+    runner = f"""
+import java.io.*;
+
+public class Main {{{helpers}
+  public static void main(String[] args) throws Exception {{
+    PrintStream origOut = System.out;
+    InputStream in = System.in;
+    String countStr = readLineUtf8(in).trim();
+    int count = countStr.isEmpty() ? 0 : Integer.parseInt(countStr);
+    StringBuilder json = new StringBuilder("[");
+    for (int _c = 0; _c < count; _c++) {{
+      if (_c > 0) json.append(",");
+      int len = Integer.parseInt(readLineUtf8(in).trim());
+      byte[] buf = new byte[len];
+      int off = 0;
+      while (off < len) {{
+        int n = in.read(buf, off, len - off);
+        if (n < 0) break;
+        off += n;
+      }}
+      String all = new String(buf, 0, off, "UTF-8");
+      String[] rawLines = all.split("\\r?\\n", -1);
+      String l0 = rawLines.length > 0 ? rawLines[0] : null;
+      String l1 = rawLines.length > 1 ? rawLines[1] : null;
+      ByteArrayOutputStream cap = new ByteArrayOutputStream();
+      long t0 = System.nanoTime();
+      try {{
+        System.setOut(new PrintStream(cap, true, "UTF-8"));
+        {body}
+        System.setOut(origOut);
+        double ms = (System.nanoTime() - t0) / 1e6;
+        json.append("{{\\"ok\\":true,\\"out\\":\\"").append(jsonEsc(cap.toString("UTF-8")))
+            .append("\\",\\"err\\":\\"\\",\\"ms\\":").append(String.format(java.util.Locale.US, "%.2f", ms)).append("}}");
+      }} catch (Throwable ex) {{
+        System.setOut(origOut);
+        double ms = (System.nanoTime() - t0) / 1e6;
+        String msg = ex.getClass().getSimpleName() + (ex.getMessage() == null ? "" : ": " + ex.getMessage());
+        json.append("{{\\"ok\\":false,\\"out\\":\\"\\",\\"err\\":\\"").append(jsonEsc(msg))
+            .append("\\",\\"ms\\":").append(String.format(java.util.Locale.US, "%.2f", ms)).append("}}");
+      }}
+    }}
+    json.append("]");
+    origOut.print("\\n__RM_BATCH__:" + json.toString());
+  }}
+}}
+"""
+    return user_code, runner
+
+
+def _cpp_case_body(user_code: str) -> Optional[str]:
+    matched = _match_signature_spec(user_code)
+    if not matched:
+        return None
+    fn_name, kind = matched
+    bodies = {
+        "int_arr_int_to_int_arr": f"auto a = _parse_ints(l0); int b = l1.empty() ? 0 : std::stoi(l1); std::cout << _join_ints(Solution().{fn_name}(a, b));",
+        "int_to_str_lines": f"int n = l0.empty() ? 0 : std::stoi(l0); auto ans = Solution().{fn_name}(n); for (size_t i = 0; i < ans.size(); ++i) {{ if (i) std::cout << \"\\n\"; std::cout << ans[i]; }}",
+        "str_to_bool": f"std::cout << (Solution().{fn_name}(_trim(all)) ? \"true\" : \"false\");",
+        "int_arr_int_to_int": f"auto a = _parse_ints(l0); int b = l1.empty() ? 0 : std::stoi(l1); std::cout << Solution().{fn_name}(a, b);",
+        "two_int_arr_to_int_arr": f"auto a = _parse_ints(l0); auto b = _parse_ints(l1); std::cout << _join_ints(Solution().{fn_name}(a, b));",
+        "two_str_to_bool": f"std::cout << (Solution().{fn_name}(_trim(l0), _trim(l1)) ? \"true\" : \"false\");",
+        "str_to_str": f"std::cout << Solution().{fn_name}(_trim(all));",
+        "str_to_int": f"std::cout << Solution().{fn_name}(_trim(all));",
+        "int_to_int": f"int n = l0.empty() ? 0 : std::stoi(l0); std::cout << Solution().{fn_name}(n);",
+        "three_int_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a[0], a[1], a[2]);",
+        "int_arr_to_int": f"auto a = _parse_ints(l0); std::cout << Solution().{fn_name}(a);",
+        "int_arr_to_int_arr": f"auto a = _parse_ints(l0); std::cout << _join_ints(Solution().{fn_name}(a));",
+        "int_arr_to_bool": f"auto a = _parse_ints(l0); std::cout << (Solution().{fn_name}(a) ? \"true\" : \"false\");",
+        "int_arr_to_int_arr_or_none": f"auto a = _parse_ints(l0); auto r = Solution().{fn_name}(a); if (r.empty()) std::cout << \"none\"; else {{ std::sort(r.begin(), r.end()); std::cout << _join_ints(r); }}",
+        "str_arr_to_str_groups": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); auto gs = Solution().{fn_name}(w); for (auto& g : gs) std::sort(g.begin(), g.end()); std::sort(gs.begin(), gs.end(), [](const auto& a, const auto& b){{ return a.size() != b.size() ? a.size() > b.size() : (a.empty()?\"\":a[0]) < (b.empty()?\"\":b[0]); }}); for (size_t i=0;i<gs.size();++i){{ if(i) std::cout<<\"|\"; for(size_t j=0;j<gs[i].size();++j){{ if(j) std::cout<<\" \"; std::cout<<gs[i][j]; }} }}",
+        "lru_cache_ops": "int cap = l0.empty() ? 0 : std::stoi(l0); LRUCache cache(cap); std::istringstream _all(all); std::string _ln; std::getline(_all, _ln); bool _first = true; while (std::getline(_all, _ln)) { std::istringstream _ps(_ln); std::string op; if (!(_ps >> op)) continue; if (op == \"put\") { int k=0, v=0; _ps >> k >> v; cache.put(k, v); } else if (op == \"get\") { int k=0; _ps >> k; if (!_first) std::cout << \" \"; _first = false; std::cout << cache.get(k); } }",
+        "str_arr_to_str": f"std::istringstream iss(l0); std::vector<std::string> w; std::string tok; while (iss >> tok) w.push_back(tok); std::cout << Solution().{fn_name}(w);",
+    }
+    return bodies[kind]
+
+
+def _runner_script_cpp_batch(user_code: str) -> str:
+    body = _cpp_case_body(user_code) or "std::cout << solve(all);"
+    return f"""#include <algorithm>
+#include <chrono>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+{user_code}
+
+static std::string _trim(const std::string& s) {{
+    size_t a = s.find_first_not_of(" \\t\\r\\n");
+    if (a == std::string::npos) return "";
+    size_t b = s.find_last_not_of(" \\t\\r\\n");
+    return s.substr(a, b - a + 1);
+}}
+static std::vector<int> _parse_ints(const std::string& s) {{
+    std::istringstream iss(s);
+    std::vector<int> v;
+    int x = 0;
+    while (iss >> x) v.push_back(x);
+    return v;
+}}
+static std::string _join_ints(const std::vector<int>& v) {{
+    std::string out;
+    for (size_t i = 0; i < v.size(); ++i) {{
+        if (i) out += " ";
+        out += std::to_string(v[i]);
+    }}
+    return out;
+}}
+static std::string _json_esc(const std::string& s) {{
+    std::string out;
+    for (unsigned char c : s) {{
+        if (c == '\\\\') out += "\\\\\\\\";
+        else if (c == '"') out += "\\\\\\"";
+        else if (c == '\\n') out += "\\\\n";
+        else if (c == '\\r') out += "\\\\r";
+        else if (c == '\\t') out += "\\\\t";
+        else if (c < 0x20) {{
+            std::ostringstream hx;
+            hx << "\\\\u" << std::hex << std::setw(4) << std::setfill('0') << (int)c;
+            out += hx.str();
+        }} else out += (char)c;
+    }}
+    return out;
+}}
+
+int main() {{
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    std::string count_line;
+    if (!std::getline(std::cin, count_line)) return 0;
+    int count = count_line.empty() ? 0 : std::stoi(count_line);
+    std::ostringstream json;
+    json << "[";
+    std::streambuf* orig_buf = std::cout.rdbuf();
+    for (int _c = 0; _c < count; ++_c) {{
+        if (_c > 0) json << ",";
+        std::string len_line;
+        std::getline(std::cin, len_line);
+        int len = len_line.empty() ? 0 : std::stoi(len_line);
+        std::string all(len, '\\0');
+        if (len > 0) std::cin.read(&all[0], len);
+        std::string l0, l1, line;
+        std::istringstream _ls(all);
+        if (std::getline(_ls, line)) l0 = line;
+        if (std::getline(_ls, line)) l1 = line;
+        std::ostringstream cap;
+        auto t0 = std::chrono::steady_clock::now();
+        try {{
+            std::cout.rdbuf(cap.rdbuf());
+            {body}
+            std::cout.rdbuf(orig_buf);
+            double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            json << "{{\\"ok\\":true,\\"out\\":\\"" << _json_esc(cap.str()) << "\\",\\"err\\":\\"\\",\\"ms\\":" << std::fixed << std::setprecision(2) << ms << "}}";
+        }} catch (const std::exception& ex) {{
+            std::cout.rdbuf(orig_buf);
+            double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            json << "{{\\"ok\\":false,\\"out\\":\\"\\",\\"err\\":\\"" << _json_esc(ex.what()) << "\\",\\"ms\\":" << std::fixed << std::setprecision(2) << ms << "}}";
+        }} catch (...) {{
+            std::cout.rdbuf(orig_buf);
+            double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            json << "{{\\"ok\\":false,\\"out\\":\\"\\",\\"err\\":\\"Runtime Error\\",\\"ms\\":" << std::fixed << std::setprecision(2) << ms << "}}";
+        }}
+    }}
+    json << "]";
+    std::cout.rdbuf(orig_buf);
+    std::cout << "\\n__RM_BATCH__:" << json.str();
+    return 0;
+}}
+"""
+
+
 def run_python_batch(
     code: str,
     inputs: list[str],
@@ -3471,24 +3845,53 @@ def run_python_batch(
     )
     if not ok and is_sandbox_unavailable(stderr):
         return [(False, "", normalize_runtime_error(stderr), elapsed)]
-    marker = "__RM_BATCH__:"
-    if marker in (stdout or ""):
-        raw = stdout.rsplit(marker, 1)[1].strip()
-        try:
-            items = json.loads(raw)
-            if isinstance(items, list) and len(items) == len(inputs):
-                return [
-                    (
-                        bool(it.get("ok")),
-                        str(it.get("out") or ""),
-                        normalize_runtime_error(str(it.get("err") or "")),
-                        float(it.get("ms") or 0.0),
-                    )
-                    for it in items
-                ]
-        except Exception:
-            pass
-    return None
+    return _parse_batch_results(stdout, len(inputs))
+
+
+def run_language_batch(
+    code: str,
+    inputs: list[str],
+    language: str,
+    timeout_sec: float = 5.0,
+) -> Optional[list[tuple[bool, str, str, float]]]:
+    """Run multiple JS/Java/C++ test cases in a single sandbox call. Returns None to fall back."""
+    from services.coding.sandbox import run_sandboxed
+
+    lang = (language or "python").lower()
+    if lang == "python":
+        return run_python_batch(code, inputs, timeout_sec=timeout_sec)
+    if lang == "javascript":
+        ok, stdout, stderr, elapsed = run_sandboxed(
+            user_code=code,
+            wrapped_code=_runner_script_js_batch(code, inputs),
+            input_data="",
+            language="javascript",
+            timeout_sec=timeout_sec,
+            java_pair=None,
+        )
+    elif lang == "java":
+        ok, stdout, stderr, elapsed = run_sandboxed(
+            user_code=code,
+            wrapped_code="",
+            input_data=_encode_length_prefixed_inputs(inputs),
+            language="java",
+            timeout_sec=timeout_sec,
+            java_pair=_runner_script_java_batch(code),
+        )
+    elif lang == "cpp":
+        ok, stdout, stderr, elapsed = run_sandboxed(
+            user_code=code,
+            wrapped_code=_runner_script_cpp_batch(code),
+            input_data=_encode_length_prefixed_inputs(inputs),
+            language="cpp",
+            timeout_sec=timeout_sec,
+            java_pair=None,
+        )
+    else:
+        return None
+    if not ok and is_sandbox_unavailable(stderr):
+        return [(False, "", normalize_runtime_error(stderr), elapsed)]
+    return _parse_batch_results(stdout, len(inputs))
 
 
 def _run_cases_parallel(
@@ -3561,8 +3964,8 @@ def evaluate_submission(
     wall_start = time.perf_counter()
     sample_count = len(problem.get("sample_tests", []))
 
-    if language == "python" and len(tests) > 1 and run_code_once is _ORIG_RUN_CODE_ONCE:
-        batched = run_python_batch(code, [c["input"] for c in tests], timeout_sec=max(4.0, 1.5 * len(tests)))
+    if language in ("python", "javascript", "java", "cpp") and len(tests) > 1 and run_code_once is _ORIG_RUN_CODE_ONCE:
+        batched = run_language_batch(code, [c["input"] for c in tests], language=language, timeout_sec=max(4.5, 1.5 * len(tests)))
         outcomes = batched if batched is not None else _run_cases_parallel(code, tests, language)
     else:
         outcomes = _run_cases_parallel(code, tests, language)

@@ -888,3 +888,30 @@ def test_coding_api_csrf_origin_rate_limit_and_ticket_replay(monkeypatch, tmp_pa
     ticket = coding_router._make_browser_submit_ticket(req_fake, "two-sum-indices", "python")
     assert coding_router._verify_browser_submit_ticket(req_fake, ticket, "two-sum-indices", "python") is True
     assert coding_router._verify_browser_submit_ticket(req_fake, ticket, "two-sum-indices", "python") is False
+
+
+def test_p1_batch_parse_and_user_insights_cache(monkeypatch):
+    import json
+    from core import helpers
+
+    # 1. _parse_batch_results keeps empty error strings empty (not "Runtime Error")
+    raw = 'noise\n__RM_BATCH__:' + json.dumps([
+        {"ok": True, "out": "0 1", "err": "", "ms": 1.2},
+        {"ok": False, "out": "", "err": "ZeroDivisionError: boom", "ms": 0.5},
+    ])
+    parsed = coding_platform._parse_batch_results(raw, 2)
+    assert parsed == [(True, "0 1", "", 1.2), (False, "", "ZeroDivisionError: boom", 0.5)]
+    assert coding_platform._parse_batch_results(raw, 3) is None
+
+    # 2. _encode_length_prefixed_inputs preserves multi-line payloads
+    encoded = coding_platform._encode_length_prefixed_inputs(["a\nb", "c"])
+    assert encoded == "2\n3\na\nb1\nc"
+
+    # 3. invalidate_user_insights_cache clears only the targeted user
+    helpers._user_insights_cache.clear()
+    helpers._user_insights_cache[("a@example.test", "two-sum-indices")] = (9e9, {"weak": []})
+    helpers._user_insights_cache[("b@example.test", "two-sum-indices")] = (9e9, {"weak": []})
+    helpers.invalidate_user_insights_cache("a@example.test")
+    assert ("a@example.test", "two-sum-indices") not in helpers._user_insights_cache
+    assert ("b@example.test", "two-sum-indices") in helpers._user_insights_cache
+    helpers._user_insights_cache.clear()

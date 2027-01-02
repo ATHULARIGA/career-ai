@@ -737,6 +737,23 @@ def _light_contest_snapshot(problems: list) -> dict[str, Any]:
     }
 
 
+import threading as _insights_threading
+
+_USER_INSIGHTS_TTL_SEC = 60.0
+_user_insights_lock = _insights_threading.Lock()
+_user_insights_cache: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+
+
+def invalidate_user_insights_cache(email: str = "") -> None:
+    norm = (email or "").strip().lower()
+    with _user_insights_lock:
+        if not norm:
+            _user_insights_cache.clear()
+        else:
+            for k in [k for k in _user_insights_cache if k[0] == norm]:
+                _user_insights_cache.pop(k, None)
+
+
 def _get_signature_specs() -> list:
     from services.coding.coding_platform import _SIGNATURE_SPECS
 
@@ -775,15 +792,36 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
 
     problem_timeline = _safe_call(get_problem_timeline, [], email, selected["id"], 20) if email else []
     if CODING_DEEP_INSIGHTS and email:
-        weak = _safe_call(weak_tags_for_user, [], email, 30)
-        readiness = _safe_call(interview_readiness_score, _readiness_from_summary(user_summary), email)
-        plan_7 = _safe_call(study_plan, ["Day 1-2: Solve 2 Easy problems.", "Day 3-4: Solve 2 Medium problems."], email, 7)
-        plan_30 = _safe_call(study_plan, ["Week 1: Foundation review.", "Week 2: Medium optimization practice."], email, 30)
-        recommended = _safe_call(recommend_next_problem, _recommended_from_problems(problems, selected["id"], attempts), email, selected["id"])
-        queue = _safe_call(personalized_practice_queue, _practice_queue_from_problems(problems, selected["id"], attempts, 5), email, selected["id"], 5)
-        mastery = _safe_call(topic_mastery_report, [], email, 45)
-        daily_goal = _safe_call(daily_goal_progress, _daily_goal_from_attempts(attempts), email)
-        contest = _safe_call(contest_snapshot, _light_contest_snapshot(problems), email, 10)
+        cache_key = (email, selected["id"])
+        now_mono = time.monotonic()
+        cached_insights = None
+        with _user_insights_lock:
+            hit = _user_insights_cache.get(cache_key)
+            if hit is not None and (now_mono - hit[0]) < _USER_INSIGHTS_TTL_SEC:
+                cached_insights = hit[1]
+        if cached_insights is None:
+            cached_insights = {
+                "weak": _safe_call(weak_tags_for_user, [], email, 30),
+                "readiness": _safe_call(interview_readiness_score, _readiness_from_summary(user_summary), email),
+                "plan_7": _safe_call(study_plan, ["Day 1-2: Solve 2 Easy problems.", "Day 3-4: Solve 2 Medium problems."], email, 7),
+                "plan_30": _safe_call(study_plan, ["Week 1: Foundation review.", "Week 2: Medium optimization practice."], email, 30),
+                "recommended": _safe_call(recommend_next_problem, _recommended_from_problems(problems, selected["id"], attempts), email, selected["id"]),
+                "queue": _safe_call(personalized_practice_queue, _practice_queue_from_problems(problems, selected["id"], attempts, 5), email, selected["id"], 5),
+                "mastery": _safe_call(topic_mastery_report, [], email, 45),
+                "daily_goal": _safe_call(daily_goal_progress, _daily_goal_from_attempts(attempts), email),
+                "contest": _safe_call(contest_snapshot, _light_contest_snapshot(problems), email, 10),
+            }
+            with _user_insights_lock:
+                _user_insights_cache[cache_key] = (time.monotonic(), cached_insights)
+        weak = cached_insights["weak"]
+        readiness = cached_insights["readiness"]
+        plan_7 = cached_insights["plan_7"]
+        plan_30 = cached_insights["plan_30"]
+        recommended = cached_insights["recommended"]
+        queue = cached_insights["queue"]
+        mastery = cached_insights["mastery"]
+        daily_goal = cached_insights["daily_goal"]
+        contest = cached_insights["contest"]
     else:
         weak = []
         readiness = _readiness_from_summary(user_summary)
