@@ -1034,11 +1034,12 @@ def coding_page(request: Request, background_tasks: BackgroundTasks, problem: st
 
 @router.api_route("/coding/problems/{problem_id}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def coding_problem_detail(request: Request, problem_id: str):
+    custom_problems = list(get_custom_problems())
     problem = CURATED_CODING_PROBLEMS.get(problem_id)
     custom_hints = []
     custom_ed = {}
     if problem is None:
-        custom_match = next((p for p in get_custom_problems() if p.get("id") == problem_id), None)
+        custom_match = next((p for p in custom_problems if p.get("id") == problem_id), None)
         if custom_match is None:
             raise HTTPException(status_code=404)
         problem = custom_match
@@ -1048,7 +1049,7 @@ def coding_problem_detail(request: Request, problem_id: str):
     tags = set(problem.get("tags") or [])
     neighbors = STUDY_NEIGHBORS.get(problem_id, ())
     companions = next((keys for keys in PRACTICE_PATHS.values() if problem_id in keys), ())
-    pool = list(CURATED_CODING_PROBLEMS.values()) + list(get_custom_problems())
+    pool = list(CURATED_CODING_PROBLEMS.values()) + custom_problems
     candidates = [
         candidate for candidate in pool
         if candidate["id"] != problem_id and (
@@ -1130,12 +1131,17 @@ def coding_problem_list(request: Request, background_tasks: BackgroundTasks, q: 
     daily_is_personalized = False
     if user_email and unsolved_ids:
         try:
+            unsolved_set = set(unsolved_ids)
             weak_rows = weak_tags_for_user(user_email)
-            weak_tag_names = {str(r.get("tag") or "").lower() for r in (weak_rows or []) if r.get("tag")}
+            weak_tag_names = {
+                str(r.get("tag") or "").lower()
+                for r in (weak_rows or [])
+                if r.get("tag") and float(r.get("accept_rate", 0)) < 100.0
+            }
             if weak_tag_names:
                 weak_pool = [
                     p for p in all_problems
-                    if p["id"] in unsolved_ids
+                    if p["id"] in unsolved_set
                     and any(str(t).lower() in weak_tag_names for t in (p.get("tags") or []))
                 ]
                 if weak_pool:
