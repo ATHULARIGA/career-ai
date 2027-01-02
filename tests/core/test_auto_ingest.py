@@ -100,6 +100,8 @@ def test_plain_prose_strips_markdown_for_card_previews():
 
     raw = "Given an `n x n` matrix `data`,\n\nrotate **90 degrees clockwise** and return *result*."
     assert _plain_prose(raw) == "Given an n x n matrix data, rotate 90 degrees clockwise and return result."
+    assert _plain_prose("Given `a * b` and `n * m`, return result.") == "Given a * b and n * m, return result."
+    assert _plain_prose("Compute a * b * c without overflow.") == "Compute a * b * c without overflow."
     assert "**" not in _plain_prose("Keep **unclosed bold clean")
     assert "`" not in _plain_prose("Keep `unclosed code clean")
 

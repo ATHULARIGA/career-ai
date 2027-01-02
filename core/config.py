@@ -227,14 +227,22 @@ def _plain_prose(value: str) -> str:
     import re
 
     text = str(value or "")
-    text = re.sub(r"`([^`]*)`", r"\1", text)
-    text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
-    text = re.sub(r"__([^_]+)__", r"\1", text)
-    text = re.sub(r"\*([^*]+)\*", r"\1", text)
+    code_spans: list[str] = []
+
+    def _stash_code(match):
+        idx = len(code_spans)
+        code_spans.append(match.group(1))
+        return f"\x00PLAINCODE{idx}\x00"
+
+    text = re.sub(r"`([^`]+)`", _stash_code, text)
+    text = re.sub(r"\*\*([^\s*](?:[^*]*[^\s*])?)\*\*", r"\1", text)
+    text = re.sub(r"__([^\s_](?:[^_]*[^\s_])?)__", r"\1", text)
+    text = re.sub(r"\*([^\s*](?:[^*]*[^\s*])?)\*", r"\1", text)
     text = re.sub(r"(?m)^#+\s*", "", text)
     text = text.replace("**", "").replace("`", "")
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    for idx, inner in enumerate(code_spans):
+        text = text.replace(f"\x00PLAINCODE{idx}\x00", inner)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 templates.env.filters["format_ts"] = _format_ts
