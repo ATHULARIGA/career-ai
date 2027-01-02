@@ -397,6 +397,7 @@ def insert_verified_problem(problem: dict[str, Any], status: str = "pending_revi
                 sample_tests_json,hidden_tests_json,starter_py,starter_js,starter_java,starter_cpp,
                 entry_fn,io_shape,status,source_note,created_ts
             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(id) DO NOTHING
             """,
             (
                 pid,
@@ -427,18 +428,24 @@ def insert_verified_problem(problem: dict[str, Any], status: str = "pending_revi
 
 
 def _load_all_db_titles_and_fns() -> tuple[list[str], set[str]]:
-    """Load titles and entry_fn values across ALL statuses (incl. pending_review/rejected)."""
+    """Load titles, auto-ingest candidate source notes, and entry_fn values across ALL statuses."""
     titles: list[str] = []
     fns: set[str] = set()
     conn = coding_platform._conn()
     try:
         cur = conn.cursor()
-        coding_platform.db.execute(cur, "SELECT title, entry_fn FROM coding_problems")
+        coding_platform.db.execute(cur, "SELECT title, entry_fn, source_note FROM coding_problems")
         for row in cur.fetchall():
             if row and row[0]:
                 titles.append(str(row[0]))
             if row and len(row) > 1 and row[1]:
                 fns.add(str(row[1]).strip())
+            if row and len(row) > 2 and row[2]:
+                note = str(row[2]).strip()
+                if note.startswith("auto-ingest:"):
+                    cand_title = note[len("auto-ingest:"):].strip()
+                    if cand_title:
+                        titles.append(cand_title)
     finally:
         conn.close()
     return titles, fns
@@ -469,6 +476,8 @@ def main() -> int:
                 )
     except Exception as exc:
         print(f"WARN: could not load DB state for dedupe/demand: {exc}")
+        if not args.dry_run:
+            return 1
 
     combined_candidates = demand_candidates + list(CURATED_CANDIDATES)
     picked = pick_missing_candidates(combined_candidates, existing_titles, limit=args.limit)

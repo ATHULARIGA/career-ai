@@ -72,7 +72,7 @@ def test_get_effective_signature_specs_merges_custom(monkeypatch):
 def test_auto_ingest_dedupe_includes_pending_review(monkeypatch):
     class _FakeCur:
         def fetchall(self):
-            return [("Rotate Image", "rotateImageCustom")]
+            return [("Rotate Matrix Clockwise", "rotateMatrixClockwise", "auto-ingest:Rotate Image")]
 
     class _FakeConn:
         def cursor(self):
@@ -84,8 +84,10 @@ def test_auto_ingest_dedupe_includes_pending_review(monkeypatch):
     monkeypatch.setattr(coding_platform, "_conn", lambda: _FakeConn())
     monkeypatch.setattr(coding_platform.db, "execute", lambda cur, sql, params=(): None)
     titles, fns = ingest._load_all_db_titles_and_fns()
+    assert "Rotate Matrix Clockwise" in titles
     assert "Rotate Image" in titles
-    assert "rotateImageCustom" in fns
+    assert "rotateMatrixClockwise" in fns
+    assert ingest.is_duplicate_title("Rotate Image", titles) is True
 
 
 def test_auto_ingest_verifies_js_reference_when_node_present():
