@@ -1712,6 +1712,105 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string decodeString(string s) {\n        \n    }\n};\n",
         ),
     },
+    "permutation-in-string": {
+        "constraints": ["1 <= s1.length, s2.length <= 10^4", "s1 and s2 consist of lowercase English letters."],
+        "description": "Given two strings `s1` and `s2`, return `true` if `s2` contains a **permutation** of `s1`, or `false` otherwise.",
+        "examples": [
+            {"input": "ab\neidbaooo", "output": "true", "display_input": 's1 = "ab", s2 = "eidbaooo"', "display_output": "true", "explanation": "`s2` contains the permutation `\"ba\"` of `s1`."},
+            {"input": "ab\neidboaoo", "output": "false", "display_input": 's1 = "ab", s2 = "eidboaoo"', "display_output": "false", "explanation": "No permutation of `\"ab\"` exists in `s2`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def checkInclusion(self, s1: str, s2: str) -> bool:\n        \n",
+            "/**\n * @param {string} s1\n * @param {string} s2\n * @return {boolean}\n */\nvar checkInclusion = function(s1, s2) {\n    \n};\n",
+            "class Solution {\n    public boolean checkInclusion(String s1, String s2) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool checkInclusion(string s1, string s2) {\n        \n    }\n};\n",
+        ),
+    },
+    "minimum-window-substring": {
+        "constraints": ["1 <= s.length, t.length <= 10^5", "s and t consist of uppercase and lowercase English letters."],
+        "description": "Given two strings `s` and `t`, return the **minimum window substring** of `s` such that every character in `t` (including duplicates) is included in the window, or `\"\"` if none exists.",
+        "examples": [
+            {"input": "ADOBECODEBANC\nABC", "output": "BANC", "display_input": 's = "ADOBECODEBANC", t = "ABC"', "display_output": '"BANC"', "explanation": "The minimum window containing `A`, `B`, and `C` is `\"BANC\"`."},
+            {"input": "a\na", "output": "a", "display_input": 's = "a", t = "a"', "display_output": '"a"', "explanation": "The entire string `s` is the minimum window."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def minWindow(self, s: str, t: str) -> str:\n        \n",
+            "/**\n * @param {string} s\n * @param {string} t\n * @return {string}\n */\nvar minWindow = function(s, t) {\n    \n};\n",
+            "class Solution {\n    public String minWindow(String s, String t) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string minWindow(string s, string t) {\n        \n    }\n};\n",
+        ),
+    },
+    "longest-repeating-char-replacement": {
+        "constraints": ["1 <= s.length <= 10^5", "0 <= k <= s.length"],
+        "description": "You are given a string `s` of uppercase English letters and an integer `k`. You may replace at most `k` characters with any uppercase letter.\n\nReturn the length of the **longest substring** containing the same letter after at most `k` replacements.",
+        "examples": [
+            {"input": "ABAB\n2", "output": "4", "display_input": 's = "ABAB", k = 2', "display_output": "4", "explanation": "Replace the two `A`s with `B`s (or vice versa)."},
+            {"input": "AABABBA\n1", "output": "4", "display_input": 's = "AABABBA", k = 1', "display_output": "4", "explanation": "Replace one `A` in `AABA` or `BABB` to get length `4`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def characterReplacement(self, s: str, k: int) -> int:\n        \n",
+            "/**\n * @param {string} s\n * @param {number} k\n * @return {number}\n */\nvar characterReplacement = function(s, k) {\n    \n};\n",
+            "class Solution {\n    public int characterReplacement(String s, int k) {\n        \n    }\n}\n",
+            "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int characterReplacement(string s, int k) {\n        \n    }\n};\n",
+        ),
+    },
+    "eval-reverse-polish-notation": {
+        "constraints": ["1 <= tokens.length <= 10^4", "Division between two integers truncates toward zero."],
+        "description": "Evaluate an arithmetic expression in **Reverse Polish Notation** (`tokens`). Valid operators are `+`, `-`, `*`, and `/`.\n\nReturn the integer value of the expression.",
+        "examples": [
+            {"input": "2 1 + 3 *", "output": "9", "display_input": 'tokens = ["2","1","+","3","*"]', "display_output": "9", "explanation": "`((2 + 1) * 3) = 9`."},
+            {"input": "4 13 5 / +", "output": "6", "display_input": 'tokens = ["4","13","5","/","+"]', "display_output": "6", "explanation": "`(4 + (13 / 5)) = 6`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def evalRPN(self, tokens: list[str]) -> int:\n        \n",
+            "/**\n * @param {string[]} tokens\n * @return {number}\n */\nvar evalRPN = function(tokens) {\n    \n};\n",
+            "import java.util.*;\n\nclass Solution {\n    public int evalRPN(String[] tokens) {\n        \n    }\n}\n",
+            "#include <string>\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int evalRPN(vector<string>& tokens) {\n        \n    }\n};\n",
+        ),
+    },
+    "remove-nth-from-end": {
+        "constraints": ["1 <= sz <= 30", "1 <= n <= sz"],
+        "description": "Given the node values of a singly linked list as `values`, remove the **`n`-th node from the end** and return the remaining values (empty list `[]` displays as `empty`).",
+        "examples": [
+            {"input": "1 2 3 4 5\n2", "output": "1 2 3 5", "display_input": "values = [1,2,3,4,5], n = 2", "display_output": "[1,2,3,5]", "explanation": "Removing `4` (2nd from end) leaves `[1,2,3,5]`."},
+            {"input": "1\n1", "output": "empty", "display_input": "values = [1], n = 1", "display_output": "[]", "explanation": "Removing the only node leaves an empty list (`empty`)."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def removeNthFromEnd(self, values: list[int], n: int) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} values\n * @param {number} n\n * @return {number[]}\n */\nvar removeNthFromEnd = function(values, n) {\n    \n};\n",
+            "class Solution {\n    public int[] removeNthFromEnd(int[] values, int n) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> removeNthFromEnd(vector<int>& values, int n) {\n        \n    }\n};\n",
+        ),
+    },
+    "add-two-numbers-lists": {
+        "constraints": ["1 <= l1.length, l2.length <= 100", "0 <= digit <= 9"],
+        "description": "You are given two non-empty arrays `l1` and `l2` representing non-negative integers stored in **reverse digit order**.\n\nAdd the two numbers and return the sum in the same reverse digit order.",
+        "examples": [
+            {"input": "2 4 3\n5 6 4", "output": "7 0 8", "display_input": "l1 = [2,4,3], l2 = [5,6,4]", "display_output": "[7,0,8]", "explanation": "`342 + 465 = 807`."},
+            {"input": "0\n0", "output": "0", "display_input": "l1 = [0], l2 = [0]", "display_output": "[0]", "explanation": "`0 + 0 = 0`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def addTwoNumbers(self, l1: list[int], l2: list[int]) -> list[int]:\n        \n",
+            "/**\n * @param {number[]} l1\n * @param {number[]} l2\n * @return {number[]}\n */\nvar addTwoNumbers = function(l1, l2) {\n    \n};\n",
+            "class Solution {\n    public int[] addTwoNumbers(int[] l1, int[] l2) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> addTwoNumbers(vector<int>& l1, vector<int>& l2) {\n        \n    }\n};\n",
+        ),
+    },
+    "median-two-sorted-arrays": {
+        "constraints": ["0 <= m, n <= 1000", "1 <= m + n <= 2000"],
+        "follow_up": "The overall runtime complexity should be `O(log (m+n))`.",
+        "description": "Given two sorted arrays `nums1` and `nums2` of sizes `m` and `n`, return the **median** of the two sorted arrays (formatted to `1` decimal place).",
+        "examples": [
+            {"input": "1 3\n2", "output": "2.0", "display_input": "nums1 = [1,3], nums2 = [2]", "display_output": "2.0", "explanation": "Merged array is `[1,2,3]` and median is `2.0`."},
+            {"input": "1 2\n3 4", "output": "2.5", "display_input": "nums1 = [1,2], nums2 = [3,4]", "display_output": "2.5", "explanation": "Merged array is `[1,2,3,4]` and median is `(2 + 3) / 2 = 2.5`."},
+        ],
+        "starter_codes": _starters(
+            "class Solution:\n    def findMedianSortedArrays(self, nums1: list[int], nums2: list[int]) -> float:\n        \n",
+            "/**\n * @param {number[]} nums1\n * @param {number[]} nums2\n * @return {number}\n */\nvar findMedianSortedArrays = function(nums1, nums2) {\n    \n};\n",
+            "class Solution {\n    public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n        \n    }\n}\n",
+            "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    double findMedianSortedArrays(vector<int>& nums1, vector<int>& nums2) {\n        \n    }\n};\n",
+        ),
+    },
 }
 
 for _entry in EXTRA_PROBLEMS:
