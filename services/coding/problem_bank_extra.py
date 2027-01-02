@@ -1978,6 +1978,721 @@ _LEETCODE_OVERRIDES: dict[str, dict[str, Any]] = {
             "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int lastStoneWeight(vector<int>& stones) {\n        \n    }\n};\n",
         ),
     },
+    'valid-sudoku-rows': {
+            "description": "Determine whether a 9×9 Sudoku `board` (rows, columns, and 3×3 sub-boxes) is **valid** (ignoring `.` empty cells).",
+            "examples": [
+                    {
+                            "input": "5 3 . . 7 . . . .\n6 . . 1 9 5 . . .\n. 9 8 . . . . 6 .\n8 . . . 6 . . . 3\n4 . . 8 . 3 . . 1\n7 . . . 2 . . . 6\n. 6 . . . . 2 8 .\n. . . 4 1 9 . . 5\n. . . . 8 . . 7 9",
+                            "output": "true",
+                            "display_input": "5 3 . . 7 . . . .\n6 . . 1 9 5 . . .\n. 9 8 . . . . 6 .\n8 . . . 6 . . . 3\n4 . . 8 . 3 . . 1\n7 . . . 2 . . . 6\n. 6 . . . . 2 8 .\n. . . 4 1 9 . . 5\n. . . . 8 . . 7 9",
+                            "display_output": "true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def isValidSudoku(self, board: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} board\n * @return {boolean}\n */\nvar isValidSudoku = function(board) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean isValidSudoku(String board) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isValidSudoku(string board) {\n        \n    }\n};\n"
+            }
+    },
+    'encode-decode-strings': {
+            "description": "Encode a newline-separated list of strings `strs` into a single length-prefixed string using `<length>#<word>` chunks.",
+            "examples": [
+                    {
+                            "input": "lint\ncode\nlove\nyou",
+                            "output": "4#lint4#code4#love3#you",
+                            "display_input": "lint\ncode\nlove\nyou",
+                            "display_output": "4#lint4#code4#love3#you"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def encodeStrings(self, strs: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} strs\n * @return {string}\n */\nvar encodeStrings = function(strs) {\n    \n};\n",
+                    "java": "class Solution {\n    public String encodeStrings(String strs) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string encodeStrings(string strs) {\n        \n    }\n};\n"
+            }
+    },
+    'three-sum': {
+            "description": "Given space-separated integers `nums`, return all unique triplets summing to `0` (one sorted triplet per line, or `none`).",
+            "examples": [
+                    {
+                            "input": "-1 0 1 2 -1 -4",
+                            "output": "-1 -1 2\n-1 0 1",
+                            "display_input": "-1 0 1 2 -1 -4",
+                            "display_output": "-1 -1 2\n-1 0 1"
+                    },
+                    {
+                            "input": "0 1 1",
+                            "output": "none",
+                            "display_input": "0 1 1",
+                            "display_output": "none"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def threeSum(self, nums: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} nums\n * @return {string}\n */\nvar threeSum = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public String threeSum(String nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string threeSum(string nums) {\n        \n    }\n};\n"
+            }
+    },
+    'min-stack-ops': {
+            "description": "Simulate a **Min Stack** supporting `push x`, `pop`, `top`, and `getMin` in `O(1)` time, returning query outputs comma-separated.",
+            "examples": [
+                    {
+                            "input": "push -2\npush 0\npush -3\ngetMin\npop\ntop\ngetMin",
+                            "output": "-3,0,-2",
+                            "display_input": "push -2\npush 0\npush -3\ngetMin\npop\ntop\ngetMin",
+                            "display_output": "-3,0,-2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def minStackOps(self, ops: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar minStackOps = function(ops) {\n    \n};\n",
+                    "java": "class Solution {\n    public String minStackOps(String ops) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string minStackOps(string ops) {\n        \n    }\n};\n"
+            }
+    },
+    'car-fleet': {
+            "description": "Given target distance on line 1, car positions on line 2, and speeds on line 3, return the number of **car fleets** arriving at the destination.",
+            "examples": [
+                    {
+                            "input": "12\n10 8 0 5 3\n2 4 1 1 3",
+                            "output": "3",
+                            "display_input": "12\n10 8 0 5 3\n2 4 1 1 3",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "10\n3\n3",
+                            "output": "1",
+                            "display_input": "10\n3\n3",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def carFleet(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar carFleet = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int carFleet(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int carFleet(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'search-2d-matrix': {
+            "description": "Given `target` on line 1 and a row-sorted 2D matrix on the following lines, return `true` if `target` exists in the matrix.",
+            "examples": [
+                    {
+                            "input": "3\n1 3 5 7\n10 11 16 20\n23 30 34 60",
+                            "output": "true",
+                            "display_input": "3\n1 3 5 7\n10 11 16 20\n23 30 34 60",
+                            "display_output": "true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def searchMatrix(self, data: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar searchMatrix = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean searchMatrix(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool searchMatrix(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'time-based-kv-store': {
+            "description": "Simulate a **Time Based Key-Value Store** supporting `set key value timestamp` and `get key timestamp`, returning `get` outputs comma-separated.",
+            "examples": [
+                    {
+                            "input": "set foo bar 1\nget foo 1\nget foo 3\nset foo bar2 4\nget foo 4\nget foo 5",
+                            "output": "bar,bar,bar2,bar2",
+                            "display_input": "set foo bar 1\nget foo 1\nget foo 3\nset foo bar2 4\nget foo 4\nget foo 5",
+                            "display_output": "bar,bar,bar2,bar2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def timeMapOps(self, ops: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar timeMapOps = function(ops) {\n    \n};\n",
+                    "java": "class Solution {\n    public String timeMapOps(String ops) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string timeMapOps(string ops) {\n        \n    }\n};\n"
+            }
+    },
+    'merge-k-sorted-lists': {
+            "description": "Given multiple sorted lists (one space-separated list per line), **merge all k lists** into one sorted space-separated line.",
+            "examples": [
+                    {
+                            "input": "1 4 5\n1 3 4\n2 6",
+                            "output": "1 1 2 3 4 4 5 6",
+                            "display_input": "1 4 5\n1 3 4\n2 6",
+                            "display_output": "1 1 2 3 4 4 5 6"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def mergeKLists(self, lists: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} lists\n * @return {string}\n */\nvar mergeKLists = function(lists) {\n    \n};\n",
+                    "java": "class Solution {\n    public String mergeKLists(String lists) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string mergeKLists(string lists) {\n        \n    }\n};\n"
+            }
+    },
+    'lca-of-bst': {
+            "description": "Given a level-order BST on line 1 and two node values `p q` on line 2, return the value of their **lowest common ancestor**.",
+            "examples": [
+                    {
+                            "input": "6 2 8 0 4 7 9 null null 3 5\n2 8",
+                            "output": "6",
+                            "display_input": "6 2 8 0 4 7 9 null null 3 5\n2 8",
+                            "display_output": "6"
+                    },
+                    {
+                            "input": "6 2 8 0 4 7 9 null null 3 5\n2 4",
+                            "output": "2",
+                            "display_input": "6 2 8 0 4 7 9 null null 3 5\n2 4",
+                            "display_output": "2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def lowestCommonAncestor(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar lowestCommonAncestor = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int lowestCommonAncestor(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int lowestCommonAncestor(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'kth-smallest-in-bst': {
+            "description": "Given a level-order BST on line 1 and integer `k` on line 2, return the **`k`-th smallest** value (1-indexed).",
+            "examples": [
+                    {
+                            "input": "3 1 4 null 2\n1",
+                            "output": "1",
+                            "display_input": "3 1 4 null 2\n1",
+                            "display_output": "1"
+                    },
+                    {
+                            "input": "5 3 6 2 4 null null 1\n3",
+                            "output": "3",
+                            "display_input": "5 3 6 2 4 null null 1\n3",
+                            "display_output": "3"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def kthSmallest(self, data: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {number}\n */\nvar kthSmallest = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public int kthSmallest(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int kthSmallest(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'construct-tree-preorder-inorder': {
+            "description": "Given `preorder` traversal on line 1 and `inorder` traversal on line 2, reconstruct the binary tree and return its level-order values.",
+            "examples": [
+                    {
+                            "input": "3 9 20 15 7\n9 3 15 20 7",
+                            "output": "3 9 20 null null 15 7",
+                            "display_input": "3 9 20 15 7\n9 3 15 20 7",
+                            "display_output": "3 9 20 null null 15 7"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def buildTree(self, data: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar buildTree = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public String buildTree(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string buildTree(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'implement-trie-ops': {
+            "description": "Simulate a **Trie (Prefix Tree)** supporting `insert`, `search`, and `startsWith`, returning boolean query outputs comma-separated.",
+            "examples": [
+                    {
+                            "input": "insert apple\nsearch apple\nsearch app\nstartsWith app\ninsert app\nsearch app",
+                            "output": "true,false,true,true",
+                            "display_input": "insert apple\nsearch apple\nsearch app\nstartsWith app\ninsert app\nsearch app",
+                            "display_output": "true,false,true,true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def trieOps(self, ops: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar trieOps = function(ops) {\n    \n};\n",
+                    "java": "class Solution {\n    public String trieOps(String ops) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string trieOps(string ops) {\n        \n    }\n};\n"
+            }
+    },
+    'k-closest-points-origin': {
+            "description": "Given integer `k` on line 1 and points `x y` on the following lines, return the **`k` closest points** to the origin.",
+            "examples": [
+                    {
+                            "input": "1\n1 3\n-2 2",
+                            "output": "-2,2",
+                            "display_input": "1\n1 3\n-2 2",
+                            "display_output": "-2,2"
+                    },
+                    {
+                            "input": "2\n3 3\n5 -1\n-2 4",
+                            "output": "3,3\n-2,4",
+                            "display_input": "2\n3 3\n5 -1\n-2 4",
+                            "display_output": "3,3\n-2,4"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def kClosest(self, data: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar kClosest = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public String kClosest(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string kClosest(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'task-scheduler': {
+            "description": "Given space-separated CPU `tasks` on line 1 and cooldown `n` on line 2, return the **minimum intervals** needed to finish all tasks.",
+            "examples": [
+                    {
+                            "input": "A A A B B B\n2",
+                            "output": "8",
+                            "display_input": "A A A B B B\n2",
+                            "display_output": "8"
+                    },
+                    {
+                            "input": "A C A B D B\n1",
+                            "output": "6",
+                            "display_input": "A C A B D B\n1",
+                            "display_output": "6"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def leastInterval(self, tasks: str, n: int) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} tasks\n * @param {number} n\n * @return {number}\n */\nvar leastInterval = function(tasks, n) {\n    \n};\n",
+                    "java": "class Solution {\n    public int leastInterval(String tasks, int n) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int leastInterval(string tasks, int n) {\n        \n    }\n};\n"
+            }
+    },
+    'find-median-data-stream': {
+            "description": "Simulate a **Median Finder** supporting `addNum x` and `findMedian`, returning medians formatted to 1 decimal place comma-separated.",
+            "examples": [
+                    {
+                            "input": "addNum 1\naddNum 2\nfindMedian\naddNum 3\nfindMedian",
+                            "output": "1.5,2.0",
+                            "display_input": "addNum 1\naddNum 2\nfindMedian\naddNum 3\nfindMedian",
+                            "display_output": "1.5,2.0"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def medianFinderOps(self, ops: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} ops\n * @return {string}\n */\nvar medianFinderOps = function(ops) {\n    \n};\n",
+                    "java": "class Solution {\n    public String medianFinderOps(String ops) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string medianFinderOps(string ops) {\n        \n    }\n};\n"
+            }
+    },
+    'top-k-frequent-words': {
+            "description": "Given space-separated words on line 1 and integer `k` on line 2, return the **`k` most frequent words** (ties broken lexicographically).",
+            "examples": [
+                    {
+                            "input": "i love leetcode i love coding\n2",
+                            "output": "i love",
+                            "display_input": "i love leetcode i love coding\n2",
+                            "display_output": "i love"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def topKFrequentWords(self, data: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar topKFrequentWords = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public String topKFrequentWords(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string topKFrequentWords(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'reorganize-string': {
+            "description": "Given a string `s`, return `possible` if its characters can be rearranged so no two adjacent characters match, or `impossible` otherwise.",
+            "examples": [
+                    {
+                            "input": "aab",
+                            "output": "possible",
+                            "display_input": "aab",
+                            "display_output": "possible"
+                    },
+                    {
+                            "input": "aaab",
+                            "output": "impossible",
+                            "display_input": "aaab",
+                            "display_output": "impossible"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def reorganizeString(self, s: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {string}\n */\nvar reorganizeString = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public String reorganizeString(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string reorganizeString(string s) {\n        \n    }\n};\n"
+            }
+    },
+    'kth-largest-in-stream': {
+            "description": "Given `k` on line 1, initial stream values on line 2, and added values on line 3, return the **`k`-th largest** value after each addition comma-separated.",
+            "examples": [
+                    {
+                            "input": "3\n4 5 8 2\n3 5 10 9 4",
+                            "output": "4,5,5,8,8",
+                            "display_input": "3\n4 5 8 2\n3 5 10 9 4",
+                            "display_output": "4,5,5,8,8"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def kthLargestStream(self, data: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar kthLargestStream = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public String kthLargestStream(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string kthLargestStream(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'merge-intervals': {
+            "description": "Given intervals `start end` (one per line), **merge all overlapping intervals** and output one merged interval per line.",
+            "examples": [
+                    {
+                            "input": "1 3\n2 6\n8 10\n15 18",
+                            "output": "1 6\n8 10\n15 18",
+                            "display_input": "1 3\n2 6\n8 10\n15 18",
+                            "display_output": "1 6\n8 10\n15 18"
+                    },
+                    {
+                            "input": "1 4\n4 5",
+                            "output": "1 5",
+                            "display_input": "1 4\n4 5",
+                            "display_output": "1 5"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def mergeIntervals(self, intervals: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} intervals\n * @return {string}\n */\nvar mergeIntervals = function(intervals) {\n    \n};\n",
+                    "java": "class Solution {\n    public String mergeIntervals(String intervals) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string mergeIntervals(string intervals) {\n        \n    }\n};\n"
+            }
+    },
+    'insert-interval': {
+            "description": "Given a new interval on line 1 and sorted non-overlapping intervals on following lines, **insert and merge** the interval.",
+            "examples": [
+                    {
+                            "input": "2 5\n1 3\n6 9",
+                            "output": "1 5\n6 9",
+                            "display_input": "2 5\n1 3\n6 9",
+                            "display_output": "1 5\n6 9"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def insertInterval(self, data: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {string}\n */\nvar insertInterval = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public String insertInterval(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string insertInterval(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'non-overlapping-intervals': {
+            "description": "Given intervals `start end` (one per line), return the **minimum number of intervals** to remove so the rest do not overlap.",
+            "examples": [
+                    {
+                            "input": "1 2\n2 3\n3 4\n1 3",
+                            "output": "1",
+                            "display_input": "1 2\n2 3\n3 4\n1 3",
+                            "display_output": "1"
+                    },
+                    {
+                            "input": "1 2\n1 2\n1 2",
+                            "output": "2",
+                            "display_input": "1 2\n1 2\n1 2",
+                            "display_output": "2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def eraseOverlapIntervals(self, intervals: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} intervals\n * @return {number}\n */\nvar eraseOverlapIntervals = function(intervals) {\n    \n};\n",
+                    "java": "class Solution {\n    public int eraseOverlapIntervals(String intervals) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int eraseOverlapIntervals(string intervals) {\n        \n    }\n};\n"
+            }
+    },
+    'meeting-rooms': {
+            "description": "Given meeting intervals `start end` (one per line), return `true` if a person can attend **all meetings** without overlap.",
+            "examples": [
+                    {
+                            "input": "0 30\n5 10\n15 20",
+                            "output": "false",
+                            "display_input": "0 30\n5 10\n15 20",
+                            "display_output": "false"
+                    },
+                    {
+                            "input": "7 10\n2 4",
+                            "output": "true",
+                            "display_input": "7 10\n2 4",
+                            "display_output": "true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def canAttendMeetings(self, intervals: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} intervals\n * @return {boolean}\n */\nvar canAttendMeetings = function(intervals) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean canAttendMeetings(String intervals) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool canAttendMeetings(string intervals) {\n        \n    }\n};\n"
+            }
+    },
+    'meeting-rooms-ii': {
+            "description": "Given meeting intervals `start end` (one per line), return the **minimum number of conference rooms** required.",
+            "examples": [
+                    {
+                            "input": "0 30\n5 10\n15 20",
+                            "output": "2",
+                            "display_input": "0 30\n5 10\n15 20",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "7 10\n2 4",
+                            "output": "1",
+                            "display_input": "7 10\n2 4",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def minMeetingRooms(self, intervals: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} intervals\n * @return {number}\n */\nvar minMeetingRooms = function(intervals) {\n    \n};\n",
+                    "java": "class Solution {\n    public int minMeetingRooms(String intervals) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int minMeetingRooms(string intervals) {\n        \n    }\n};\n"
+            }
+    },
+    'jump-game': {
+            "description": "Given an array `nums` where `nums[i]` is the maximum jump length from index `i`, return `true` if you can reach the **last index**.",
+            "examples": [
+                    {
+                            "input": "2 3 1 1 4",
+                            "output": "true",
+                            "display_input": "2 3 1 1 4",
+                            "display_output": "true"
+                    },
+                    {
+                            "input": "3 2 1 0 4",
+                            "output": "false",
+                            "display_input": "3 2 1 0 4",
+                            "display_output": "false"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def canJump(self, nums: list[int]) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {boolean}\n */\nvar canJump = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean canJump(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool canJump(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'jump-game-ii': {
+            "description": "Given an array `nums` of maximum jump lengths from each index, return the **minimum number of jumps** to reach the last index.",
+            "examples": [
+                    {
+                            "input": "2 3 1 1 4",
+                            "output": "2",
+                            "display_input": "2 3 1 1 4",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "2 3 0 1 4",
+                            "output": "2",
+                            "display_input": "2 3 0 1 4",
+                            "display_output": "2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def jumpMin(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar jumpMin = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int jumpMin(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int jumpMin(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'gas-station': {
+            "description": "Given `gas` on line 1 and `cost` on line 2, return the starting station index to complete the circular route (or `-1`).",
+            "examples": [
+                    {
+                            "input": "1 2 3 4 5\n3 4 5 1 2",
+                            "output": "3",
+                            "display_input": "1 2 3 4 5\n3 4 5 1 2",
+                            "display_output": "3"
+                    },
+                    {
+                            "input": "2 3 4\n3 4 3",
+                            "output": "-1",
+                            "display_input": "2 3 4\n3 4 3",
+                            "display_output": "-1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def canCompleteCircuit(self, gas: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} gas\n * @return {number}\n */\nvar canCompleteCircuit = function(gas) {\n    \n};\n",
+                    "java": "class Solution {\n    public int canCompleteCircuit(String gas) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int canCompleteCircuit(string gas) {\n        \n    }\n};\n"
+            }
+    },
+    'subsets-count-and-list': {
+            "description": "Given an integer array `nums` of unique elements, return the **total number of subsets** (the power set size).",
+            "examples": [
+                    {
+                            "input": "1 2 3",
+                            "output": "8",
+                            "display_input": "1 2 3",
+                            "display_output": "8"
+                    },
+                    {
+                            "input": "0",
+                            "output": "2",
+                            "display_input": "0",
+                            "display_output": "2"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def subsetsCount(self, nums: list[int]) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar subsetsCount = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public int subsetsCount(int[] nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int subsetsCount(vector<int>& nums) {\n        \n    }\n};\n"
+            }
+    },
+    'combination-sum': {
+            "description": "Given distinct `candidates` on line 1 and `target` on line 2, return the **number of unique combinations** summing to `target`.",
+            "examples": [
+                    {
+                            "input": "2 3 6 7\n7",
+                            "output": "2",
+                            "display_input": "2 3 6 7\n7",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "2 3 5\n8",
+                            "output": "3",
+                            "display_input": "2 3 5\n8",
+                            "display_output": "3"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def combinationSumCount(self, candidates: list[int], target: int) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number[]} candidates\n * @param {number} target\n * @return {number}\n */\nvar combinationSumCount = function(candidates, target) {\n    \n};\n",
+                    "java": "class Solution {\n    public int combinationSumCount(int[] candidates, int target) {\n        \n    }\n}\n",
+                    "cpp": "#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int combinationSumCount(vector<int>& candidates, int target) {\n        \n    }\n};\n"
+            }
+    },
+    'permutations-count': {
+            "description": "Given space-separated distinct integers `nums`, return **all permutations** (one space-separated permutation per line in lexicographic order).",
+            "examples": [
+                    {
+                            "input": "1 2",
+                            "output": "1 2\n2 1",
+                            "display_input": "1 2",
+                            "display_output": "1 2\n2 1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def permuteStr(self, nums: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} nums\n * @return {string}\n */\nvar permuteStr = function(nums) {\n    \n};\n",
+                    "java": "class Solution {\n    public String permuteStr(String nums) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string permuteStr(string nums) {\n        \n    }\n};\n"
+            }
+    },
+    'generate-parentheses': {
+            "description": "Given `n` pairs of parentheses, generate **all well-formed parentheses combinations** (one per line).",
+            "examples": [
+                    {
+                            "input": "2",
+                            "output": "(())\n()()",
+                            "display_input": "2",
+                            "display_output": "(())\n()()"
+                    },
+                    {
+                            "input": "1",
+                            "output": "()",
+                            "display_input": "1",
+                            "display_output": "()"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def generateParenthesis(self, n: int) -> list[str]:\n        \n",
+                    "javascript": "/**\n * @param {number} n\n * @return {string[]}\n */\nvar generateParenthesis = function(n) {\n    \n};\n",
+                    "java": "import java.util.*;\n\nclass Solution {\n    public List<String> generateParenthesis(int n) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\n#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<string> generateParenthesis(int n) {\n        \n    }\n};\n"
+            }
+    },
+    'word-search-grid': {
+            "description": "Given `word` on line 1 and a character grid on the following lines, return `true` if `word` exists via adjacent cells without reusing a cell.",
+            "examples": [
+                    {
+                            "input": "ABCCED\nA B C E\nS F C S\nA D E E",
+                            "output": "true",
+                            "display_input": "ABCCED\nA B C E\nS F C S\nA D E E",
+                            "display_output": "true"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def existWord(self, data: str) -> bool:\n        \n",
+                    "javascript": "/**\n * @param {string} data\n * @return {boolean}\n */\nvar existWord = function(data) {\n    \n};\n",
+                    "java": "class Solution {\n    public boolean existWord(String data) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool existWord(string data) {\n        \n    }\n};\n"
+            }
+    },
+    'letter-combinations-phone': {
+            "description": "Given a string of phone `digits` (`2`-`9`), return all **letter combinations** space-separated in lexicographic order.",
+            "examples": [
+                    {
+                            "input": "23",
+                            "output": "ad ae af bd be bf cd ce cf",
+                            "display_input": "23",
+                            "display_output": "ad ae af bd be bf cd ce cf"
+                    },
+                    {
+                            "input": "",
+                            "output": "none",
+                            "display_input": "",
+                            "display_output": "none"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def letterCombinations(self, digits: str) -> str:\n        \n",
+                    "javascript": "/**\n * @param {string} digits\n * @return {string}\n */\nvar letterCombinations = function(digits) {\n    \n};\n",
+                    "java": "class Solution {\n    public String letterCombinations(String digits) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    string letterCombinations(string digits) {\n        \n    }\n};\n"
+            }
+    },
+    'palindrome-partitioning-count': {
+            "description": "Given a string `s`, return the **number of ways** to partition `s` such that every substring is a palindrome.",
+            "examples": [
+                    {
+                            "input": "aab",
+                            "output": "2",
+                            "display_input": "aab",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "a",
+                            "output": "1",
+                            "display_input": "a",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def partitionCount(self, s: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nvar partitionCount = function(s) {\n    \n};\n",
+                    "java": "class Solution {\n    public int partitionCount(String s) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int partitionCount(string s) {\n        \n    }\n};\n"
+            }
+    },
+    'n-queens-count': {
+            "description": "Given an integer `n`, return the **number of distinct solutions** to the **`n`-queens** puzzle.",
+            "examples": [
+                    {
+                            "input": "4",
+                            "output": "2",
+                            "display_input": "4",
+                            "display_output": "2"
+                    },
+                    {
+                            "input": "1",
+                            "output": "1",
+                            "display_input": "1",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def totalNQueens(self, n: int) -> int:\n        \n",
+                    "javascript": "/**\n * @param {number} n\n * @return {number}\n */\nvar totalNQueens = function(n) {\n    \n};\n",
+                    "java": "class Solution {\n    public int totalNQueens(int n) {\n        \n    }\n}\n",
+                    "cpp": "class Solution {\npublic:\n    int totalNQueens(int n) {\n        \n    }\n};\n"
+            }
+    },
+    'number-of-islands': {
+            "description": "Given a 2D grid of `1`s (land) and `0`s (water), return the **number of islands** formed by horizontally/vertically adjacent land cells.",
+            "examples": [
+                    {
+                            "input": "1 1 1 1 0\n1 1 0 1 0\n1 1 0 0 0\n0 0 0 0 0",
+                            "output": "1",
+                            "display_input": "1 1 1 1 0\n1 1 0 1 0\n1 1 0 0 0\n0 0 0 0 0",
+                            "display_output": "1"
+                    }
+            ],
+            "starter_codes": {
+                    "python": "class Solution:\n    def numIslands(self, grid: str) -> int:\n        \n",
+                    "javascript": "/**\n * @param {string} grid\n * @return {number}\n */\nvar numIslands = function(grid) {\n    \n};\n",
+                    "java": "class Solution {\n    public int numIslands(String grid) {\n        \n    }\n}\n",
+                    "cpp": "#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    int numIslands(string grid) {\n        \n    }\n};\n"
+            }
+    },
 }
 
 for _entry in EXTRA_PROBLEMS:

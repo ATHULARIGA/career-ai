@@ -3017,6 +3017,41 @@ _SIGNATURE_SPECS: list[tuple[str, str]] = [
     ("maxPathSum", "str_to_int"),
     ("goodNodes", "str_to_int"),
     ("lastStoneWeight", "int_arr_to_int"),
+    ("isValidSudoku", "str_to_bool"),
+    ("encodeStrings", "str_to_str"),
+    ("threeSum", "str_to_str"),
+    ("minStackOps", "str_to_str"),
+    ("carFleet", "str_to_int"),
+    ("searchMatrix", "str_to_bool"),
+    ("timeMapOps", "str_to_str"),
+    ("mergeKLists", "str_to_str"),
+    ("lowestCommonAncestor", "str_to_int"),
+    ("kthSmallest", "str_to_int"),
+    ("buildTree", "str_to_str"),
+    ("trieOps", "str_to_str"),
+    ("kClosest", "str_to_str"),
+    ("leastInterval", "str_int_to_int"),
+    ("medianFinderOps", "str_to_str"),
+    ("topKFrequentWords", "str_to_str"),
+    ("reorganizeString", "str_to_str"),
+    ("kthLargestStream", "str_to_str"),
+    ("mergeIntervals", "str_to_str"),
+    ("insertInterval", "str_to_str"),
+    ("eraseOverlapIntervals", "str_to_int"),
+    ("canAttendMeetings", "str_to_bool"),
+    ("minMeetingRooms", "str_to_int"),
+    ("canJump", "int_arr_to_bool"),
+    ("jumpMin", "int_arr_to_int"),
+    ("canCompleteCircuit", "str_to_int"),
+    ("subsetsCount", "int_arr_to_int"),
+    ("combinationSumCount", "int_arr_int_to_int"),
+    ("permuteStr", "str_to_str"),
+    ("generateParenthesis", "int_to_str_lines"),
+    ("existWord", "str_to_bool"),
+    ("letterCombinations", "str_to_str"),
+    ("partitionCount", "str_to_int"),
+    ("totalNQueens", "int_to_int"),
+    ("numIslands", "str_to_int"),
 ]
 
 
@@ -3072,6 +3107,14 @@ def _rm_dispatch(_ns, data):
                 _t = _lines[1] if len(_lines) > 1 else ""
                 _ans = _fn(_s, _t)
                 return "" if _ans is None else str(_ans)
+            elif _kind == "two_str_to_int":
+                _s = _lines[0] if _lines else ""
+                _t = _lines[1] if len(_lines) > 1 else ""
+                return str(_fn(_s, _t))
+            elif _kind == "int_to_int_arr":
+                _n = int(_lines[0]) if _lines else 0
+                _ans = _fn(_n)
+                return " ".join(str(x) for x in _ans) if isinstance(_ans, (list, tuple)) else _ans
             elif _kind == "str_int_to_int":
                 _s = _lines[0] if _lines else ""
                 _k = int(_lines[1]) if len(_lines) > 1 else 0
@@ -3238,6 +3281,11 @@ try {{
       }} else if (_kind === "two_str_to_str") {{
         const _ans = _fn(_lines[0] || "", _lines[1] || "");
         out = _ans === null || _ans === undefined ? "" : String(_ans);
+      }} else if (_kind === "two_str_to_int") {{
+        out = String(_fn(_lines[0] || "", _lines[1] || ""));
+      }} else if (_kind === "int_to_int_arr") {{
+        const _ans = _fn(_lines[0] ? Number(_lines[0]) : 0);
+        out = Array.isArray(_ans) ? _ans.join(" ") : _ans;
       }} else if (_kind === "str_int_to_int") {{
         out = String(_fn(_lines[0] || "", _lines[1] !== undefined ? Number(_lines[1]) : 0));
       }} else if (_kind === "str_arr_to_int") {{
@@ -3349,6 +3397,8 @@ def _runner_script_java(user_code: str) -> tuple[str, str]:
             "two_int_arr_to_int_arr": f"int[] a = parseInts(l0); int[] b = parseInts(l1); System.out.print(joinInts(new Solution().{fn_name}(a, b)));",
             "two_str_to_bool": f"System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()) ? \"true\" : \"false\");",
         "two_str_to_str": f"String out = new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()); System.out.print(out == null ? \"\" : out);",
+        "two_str_to_int": f"System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()));",
+        "int_to_int_arr": f"int n = Integer.parseInt((l0 == null ? \"0\" : l0.trim())); System.out.print(joinInts(new Solution().{fn_name}(n)));",
         "str_int_to_int": f"int k = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), k));",
         "str_arr_to_int": f"String[] toks = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); System.out.print(new Solution().{fn_name}(toks));",
         "int_arr_int_to_int_arr_or_empty": f"int[] a = parseInts(l0); int n = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); int[] r = new Solution().{fn_name}(a, n); System.out.print((r == null || r.length == 0) ? \"empty\" : joinInts(r));",
@@ -3421,6 +3471,8 @@ def _runner_script_cpp(user_code: str) -> str:
             "two_int_arr_to_int_arr": f"auto a = _parse_ints(l0); auto b = _parse_ints(l1); std::cout << _join_ints(Solution().{fn_name}(a, b));",
             "two_str_to_bool": f"std::cout << (Solution().{fn_name}(_trim(l0), _trim(l1)) ? \"true\" : \"false\");",
         "two_str_to_str": f"std::cout << Solution().{fn_name}(_trim(l0), _trim(l1));",
+        "two_str_to_int": f"std::cout << Solution().{fn_name}(_trim(l0), _trim(l1));",
+        "int_to_int_arr": f"int n = l0.empty() ? 0 : std::stoi(l0); std::cout << _join_ints(Solution().{fn_name}(n));",
         "str_int_to_int": f"int k = l1.empty() ? 0 : std::stoi(l1); std::cout << Solution().{fn_name}(_trim(l0), k);",
         "str_arr_to_int": f"std::istringstream iss(l0); std::vector<std::string> toks; std::string tok; while (iss >> tok) toks.push_back(tok); std::cout << Solution().{fn_name}(toks);",
         "int_arr_int_to_int_arr_or_empty": f"auto a = _parse_ints(l0); int n = l1.empty() ? 0 : std::stoi(l1); auto r = Solution().{fn_name}(a, n); std::cout << (r.empty() ? \"empty\" : _join_ints(r));",
@@ -3629,6 +3681,11 @@ function _rmDispatch(data) {{
     }} else if (_kind === "two_str_to_str") {{
       const _ans = _fn(_lines[0] || "", _lines[1] || "");
       return _ans === null || _ans === undefined ? "" : String(_ans);
+    }} else if (_kind === "two_str_to_int") {{
+      return String(_fn(_lines[0] || "", _lines[1] || ""));
+    }} else if (_kind === "int_to_int_arr") {{
+      const _ans = _fn(_lines[0] ? Number(_lines[0]) : 0);
+      return Array.isArray(_ans) ? _ans.join(" ") : _ans;
     }} else if (_kind === "str_int_to_int") {{
       return String(_fn(_lines[0] || "", _lines[1] !== undefined ? Number(_lines[1]) : 0));
     }} else if (_kind === "str_arr_to_int") {{
@@ -3712,6 +3769,8 @@ def _java_case_body(user_code: str) -> Optional[str]:
         "two_int_arr_to_int_arr": f"int[] a = parseInts(l0); int[] b = parseInts(l1); System.out.print(joinInts(new Solution().{fn_name}(a, b)));",
         "two_str_to_bool": f"System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()) ? \"true\" : \"false\");",
         "two_str_to_str": f"String out = new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()); System.out.print(out == null ? \"\" : out);",
+        "two_str_to_int": f"System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), l1 == null ? \"\" : l1.trim()));",
+        "int_to_int_arr": f"int n = Integer.parseInt((l0 == null ? \"0\" : l0.trim())); System.out.print(joinInts(new Solution().{fn_name}(n)));",
         "str_int_to_int": f"int k = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); System.out.print(new Solution().{fn_name}(l0 == null ? \"\" : l0.trim(), k));",
         "str_arr_to_int": f"String[] toks = (l0 == null || l0.trim().isEmpty()) ? new String[0] : l0.trim().split(\"\\\\s+\"); System.out.print(new Solution().{fn_name}(toks));",
         "int_arr_int_to_int_arr_or_empty": f"int[] a = parseInts(l0); int n = Integer.parseInt((l1 == null ? \"0\" : l1.trim())); int[] r = new Solution().{fn_name}(a, n); System.out.print((r == null || r.length == 0) ? \"empty\" : joinInts(r));",
@@ -3838,6 +3897,8 @@ def _cpp_case_body(user_code: str) -> Optional[str]:
         "two_int_arr_to_int_arr": f"auto a = _parse_ints(l0); auto b = _parse_ints(l1); std::cout << _join_ints(Solution().{fn_name}(a, b));",
         "two_str_to_bool": f"std::cout << (Solution().{fn_name}(_trim(l0), _trim(l1)) ? \"true\" : \"false\");",
         "two_str_to_str": f"std::cout << Solution().{fn_name}(_trim(l0), _trim(l1));",
+        "two_str_to_int": f"std::cout << Solution().{fn_name}(_trim(l0), _trim(l1));",
+        "int_to_int_arr": f"int n = l0.empty() ? 0 : std::stoi(l0); std::cout << _join_ints(Solution().{fn_name}(n));",
         "str_int_to_int": f"int k = l1.empty() ? 0 : std::stoi(l1); std::cout << Solution().{fn_name}(_trim(l0), k);",
         "str_arr_to_int": f"std::istringstream iss(l0); std::vector<std::string> toks; std::string tok; while (iss >> tok) toks.push_back(tok); std::cout << Solution().{fn_name}(toks);",
         "int_arr_int_to_int_arr_or_empty": f"auto a = _parse_ints(l0); int n = l1.empty() ? 0 : std::stoi(l1); auto r = Solution().{fn_name}(a, n); std::cout << (r.empty() ? \"empty\" : _join_ints(r));",
