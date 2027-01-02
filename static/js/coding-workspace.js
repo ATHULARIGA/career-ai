@@ -1014,6 +1014,10 @@ document.addEventListener("DOMContentLoaded", function () {
       const data = await resp.json();
       if (seq !== problemFetchSeq) return;
       if (!data || !data.ok) throw new Error("Invalid problem payload");
+      if (data.timed_enabled) {
+        window.location.href = "/coding?problem=" + encodeURIComponent(data.id) + "&language=" + encodeURIComponent(lang);
+        return;
+      }
 
       currentProblemId = data.id;
       LC_BOOT.selectedProblemId = data.id;
@@ -1035,6 +1039,11 @@ document.addEventListener("DOMContentLoaded", function () {
       if (resPane) resPane.innerHTML = '<p class="lc-muted" style="padding:12px;">Run your code to see results here.</p>';
       const reviewBox = document.getElementById("lcAiReviewBox");
       if (reviewBox) reviewBox.innerHTML = "";
+      const editorialEl = document.getElementById("lcEditorialContent");
+      if (editorialEl) editorialEl.innerHTML = '<p class="lc-muted">Click Analyze My Code to review your solution for this problem.</p>';
+      if (typeof renderAjaxTimeline === "function") {
+        renderAjaxTimeline(Array.isArray(data.timeline) ? data.timeline : []);
+      }
       const leftBody = document.querySelector(".lc-left-body");
       if (leftBody) leftBody.scrollTop = 0;
 

@@ -531,6 +531,8 @@ def coding_api_problem(request: Request, problem_id: str, language: str = ""):
         lang = "python"
     timed_state = _timed_mode_state(request, selected["id"])
     last_custom_input = request.session.get(f"custom_input_{selected['id']}", "")
+    user_email = (request.session.get("user_email") or "").strip().lower()
+    attempts = request.session.get("coding_attempts", [])
 
     desc_html = templates.env.get_template("coding/_desc_pane.html").render(
         problem=selected,
@@ -553,6 +555,8 @@ def coding_api_problem(request: Request, problem_id: str, language: str = ""):
         "desc_html": desc_html,
         "testcase_html": testcase_html,
         "custom_input": last_custom_input,
+        "timed_enabled": bool(timed_state.get("enabled")),
+        "timeline": _timeline_for_response(user_email, selected["id"], attempts),
     })
 
 

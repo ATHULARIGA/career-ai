@@ -471,7 +471,7 @@ def test_guest_submit_run_timeline_streak_and_hidden_masking(monkeypatch, tmp_pa
     from pathlib import Path
     workspace_js = Path("static/js/coding-workspace.js").read_text(encoding="utf-8")
     assert "editorCodeInput" in workspace_js
-    assert "/static/js/coding-workspace.js?v=4" in html
+    assert "/static/js/coding-workspace.js?v=5" in html
 
     # Hidden test runtime error should still show diagnostic error text (not masked).
     monkeypatch.setattr(coding_platform, "run_code_once", lambda code, inp, language="python": (False, "", "ZeroDivisionError: division by zero", 5.0))
@@ -937,3 +937,5 @@ def test_p2_spa_problem_api_endpoint(monkeypatch, tmp_path):
     assert "Asteroid Collision" in data["desc_html"]
     assert "asteroids = [5,10,-5]" in data["testcase_html"]
     assert data["prev_id"] and data["next_id"]
+    assert data["timed_enabled"] is False
+    assert isinstance(data["timeline"], list)
