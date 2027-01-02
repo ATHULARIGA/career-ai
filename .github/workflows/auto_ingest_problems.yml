@@ -14,6 +14,10 @@ on:
         description: 'Verify only without writing to Postgres (true/false)'
         required: false
         default: 'true'
+      auto_publish:
+        description: 'Automatically publish high-confidence drafts (multi-language verified + hints/editorial)'
+        required: false
+        default: 'true'
 
 jobs:
   ingest:
@@ -42,4 +46,8 @@ jobs:
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             DRY_FLAG="--dry-run"
           fi
-          python scripts/auto_ingest_problems.py --limit "$LIMIT" $DRY_FLAG
+          PUBLISH_FLAG="--auto-publish"
+          if [ "${{ github.event.inputs.auto_publish }}" = "false" ]; then
+            PUBLISH_FLAG=""
+          fi
+          python scripts/auto_ingest_problems.py --limit "$LIMIT" $DRY_FLAG $PUBLISH_FLAG

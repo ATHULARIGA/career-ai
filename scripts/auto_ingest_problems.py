@@ -545,6 +545,28 @@ _orig_stdout.write("\\n__RM_BATCH__:" + json.dumps(_out))
     return True, f"All {len(all_tests)} tests passed{lang_note}"
 
 
+def should_auto_publish(problem: dict[str, Any], verify_message: str) -> bool:
+    """Strict confidence gate before publishing automatically without human review."""
+    if not isinstance(problem, dict):
+        return False
+    msg = str(verify_message or "")
+    # Must be cross-verified in Python + at least one additional language (JS / Java / C++)
+    if "+" not in msg:
+        return False
+    sample_tests = problem.get("sample_tests") or []
+    hidden_tests = problem.get("hidden_tests") or []
+    examples = problem.get("examples") or []
+    hints = [h for h in (problem.get("hints") or []) if str(h).strip()]
+    editorial = problem.get("editorial") if isinstance(problem.get("editorial"), dict) else {}
+    return (
+        len(sample_tests) >= 2
+        and len(hidden_tests) >= 3
+        and len(examples) >= len(sample_tests)
+        and len(hints) >= 2
+        and bool(str(editorial.get("approach") or "").strip())
+    )
+
+
 def insert_verified_problem(problem: dict[str, Any], status: str = "pending_review", source_note: str = "auto-ingest") -> str:
     pid = "custom-" + normalize_slug(problem["title"])[:48]
     starters = problem["starter_codes"]
@@ -670,7 +692,6 @@ def main() -> int:
         print("No free LLM key set (GEMINI_API_KEY or GROQ_API_KEY). Exiting cleanly.")
         return 0
 
-    status = "published" if args.auto_publish else "pending_review"
     ingested = 0
     for cand in picked:
         base_prompt = _build_prompt(cand, existing_fns)
@@ -700,13 +721,18 @@ def main() -> int:
             print(f"REJECT {cand['title']}: {reason}")
             continue
         print(f"VERIFIED {cand['title']} ({obj['entry_fn']} / {obj['io_shape']}): {reason}")
+        if args.auto_publish:
+            row_status = "published" if should_auto_publish(obj, reason) else "pending_review"
+        else:
+            row_status = "pending_review"
         if args.dry_run:
+            print(f"DRY-RUN would save as status={row_status}")
             existing_fns.add(obj["entry_fn"])
             ingested += 1
             continue
-        pid = insert_verified_problem(obj, status=status, source_note=f"auto-ingest:{cand['title']}")
+        pid = insert_verified_problem(obj, status=row_status, source_note=f"auto-ingest:{cand['title']}")
         existing_fns.add(obj["entry_fn"])
-        print(f"SAVED {pid} with status={status}")
+        print(f"SAVED {pid} with status={row_status}")
         ingested += 1
 
     print(f"Done. Verified/ingested: {ingested}/{len(picked)}")

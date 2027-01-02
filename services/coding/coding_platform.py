@@ -1064,6 +1064,24 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
             """
         )
         rows = cur.fetchall()
+        acc_rates: dict[str, float] = {}
+        try:
+            db.execute(
+                cur,
+                """
+                SELECT problem_id,
+                       COUNT(*) AS total_cnt,
+                       SUM(CASE WHEN status = 'Accepted' THEN 1 ELSE 0 END) AS ok_cnt
+                FROM coding_submissions
+                WHERE mode = 'submit' AND problem_id LIKE 'custom-%'
+                GROUP BY problem_id
+                """,
+            )
+            for srow in cur.fetchall():
+                if srow and srow[0] and int(srow[1] or 0) > 0:
+                    acc_rates[str(srow[0])] = round((int(srow[2] or 0) / int(srow[1])) * 100.0, 1)
+        except Exception:
+            acc_rates = {}
     finally:
         conn.close()
     parsed: list[dict[str, Any]] = []
@@ -1076,7 +1094,7 @@ def _load_custom_problem_rows() -> list[dict[str, Any]]:
                 "id": r[0],
                 "title": r[1],
                 "difficulty": r[2] or "Easy",
-                "acceptance_rate": 0.0,
+                "acceptance_rate": acc_rates.get(str(r[0]), 0.0),
                 "tags": _json_load(r[4], []),
                 "constraints": _json_load(r[5], []),
                 "examples": _json_load(r[6], []),

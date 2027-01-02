@@ -321,3 +321,20 @@ def test_custom_hints_editorial_and_detail_page(monkeypatch):
     assert "Transpose the matrix then reverse each row." in r_ok.text
     r_404 = client.get("/coding/problems/custom-does-not-exist")
     assert r_404.status_code == 404
+
+
+def test_should_auto_publish_confidence_gate():
+    strong = {
+        "sample_tests": [{"input": "1", "expected": "1"}, {"input": "2", "expected": "2"}],
+        "hidden_tests": [{"input": "3", "expected": "3"}, {"input": "4", "expected": "4"}, {"input": "5", "expected": "5"}],
+        "examples": [{"input": "1", "output": "1"}, {"input": "2", "output": "2"}],
+        "hints": ["Hint 1", "Hint 2"],
+        "editorial": {"approach": "Use a hash map for O(n) lookup."},
+    }
+    assert ingest.should_auto_publish(strong, "All 5 tests passed (Python + JS)") is True
+    assert ingest.should_auto_publish(strong, "All 5 tests passed (Python + JS + Java + C++)") is True
+    # Single-language verification stays in pending_review
+    assert ingest.should_auto_publish(strong, "All 5 tests passed") is False
+    # Missing editorial or hints stays in pending_review
+    no_ed = dict(strong, editorial={})
+    assert ingest.should_auto_publish(no_ed, "All 5 tests passed (Python + JS)") is False
