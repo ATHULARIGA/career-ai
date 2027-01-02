@@ -183,38 +183,71 @@ def _extract_json_obj(text: str) -> Optional[dict[str, Any]]:
 
 
 def _call_free_llm(prompt: str) -> Optional[str]:
+    errors: list[str] = []
     gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if gemini_key:
-        model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash").strip()
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
-        payload = json.dumps({
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
-        }).encode("utf-8")
-        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return data["candidates"][0]["content"]["parts"][0]["text"]
+        gem_models = []
+        env_gem = (os.getenv("GEMINI_MODEL") or "").strip()
+        if env_gem:
+            gem_models.append(env_gem)
+        for m in ("gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"):
+            if m not in gem_models:
+                gem_models.append(m)
+        for model in gem_models:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
+                payload = json.dumps({
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    url,
+                    data=payload,
+                    headers={"Content-Type": "application/json", "User-Agent": "ResuMateAutoIngest/1.0"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=45) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                return data["candidates"][0]["content"]["parts"][0]["text"]
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
+                errors.append(f"gemini({model}): {exc}")
 
     groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
     if groq_key:
-        model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
-        url = "https://api.groq.com/openai/v1/chat/completions"
-        payload = json.dumps({
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.2,
-            "response_format": {"type": "json_object"},
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {groq_key}"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return data["choices"][0]["message"]["content"]
+        groq_models = []
+        env_groq = (os.getenv("GROQ_MODEL") or "").strip()
+        if env_groq:
+            groq_models.append(env_groq)
+        for m in ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"):
+            if m not in groq_models:
+                groq_models.append(m)
+        for model in groq_models:
+            try:
+                url = "https://api.groq.com/openai/v1/chat/completions"
+                payload = json.dumps({
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.2,
+                    "response_format": {"type": "json_object"},
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    url,
+                    data=payload,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {groq_key}",
+                        "User-Agent": "ResuMateAutoIngest/1.0",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=45) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                return data["choices"][0]["message"]["content"]
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
+                errors.append(f"groq({model}): {exc}")
+
+    if errors:
+        raise ValueError("; ".join(errors))
     return None
 
 
