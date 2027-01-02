@@ -90,6 +90,11 @@ def test_auto_ingest_dedupe_includes_pending_review(monkeypatch):
     assert ingest.is_duplicate_title("Rotate Image", titles) is True
 
 
+def test_normalize_prose_cleans_unicode_quirks():
+    raw = "1 \u2264 n \u2264 100, 3\u00d73, 32\u2011bit, row\u202f1"
+    assert ingest._normalize_prose(raw) == "1 <= n <= 100, 3x3, 32-bit, row 1"
+
+
 def test_auto_ingest_verifies_js_reference_when_node_present():
     import shutil
 

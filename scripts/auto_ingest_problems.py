@@ -135,6 +135,24 @@ def pick_missing_candidates(
     return picked
 
 
+def _normalize_prose(text: str) -> str:
+    """Normalize LLM Unicode typography quirks into clean ASCII punctuation."""
+    s = str(text or "")
+    for src, dst in (
+        ("\u2011", "-"),
+        ("\u2010", "-"),
+        ("\u2012", "-"),
+        ("\u2013", "-"),
+        ("\u202f", " "),
+        ("\u00a0", " "),
+        ("\u2264", "<="),
+        ("\u2265", ">="),
+        ("\u00d7", "x"),
+    ):
+        s = s.replace(src, dst)
+    return s.strip()
+
+
 def _build_prompt(candidate: dict[str, Any], existing_fn_names: set[str]) -> str:
     shape_guide = """EXACT io_shape -> Python signature & stdin mapping (MUST match exactly):
 - int_arr_to_int: def fn(self, nums: list[int]) -> int | stdin: "1 2 3"
@@ -182,8 +200,12 @@ Return ONLY valid JSON with these exact keys:
   "reference_python": "complete working Python Solution class matching entry_fn and exact io_shape signature above",
   "reference_javascript": "complete working JavaScript function matching entry_fn and exact io_shape signature above"
 }}
-VERIFICATION RULES:
+VERIFICATION & FORMAT RULES:
+- Write `description` in crisp LeetCode style: 1-2 short paragraphs using backticks for parameter names (e.g. `data`, `nums`) and **bold** only for key goals. Do NOT include `**Parameters**` or `**Return**` headings, and avoid contradictory phrasing (e.g. do not say "must be in-place, or allocate a new one").
+- Use standard ASCII punctuation (`-`, `<=`, `>=`, `x`, regular spaces) — no non-breaking hyphens or narrow spaces.
 - Include at least 2 sample_tests and 3 hidden_tests (including edge cases like 1x1 or empty/minimal inputs).
+- Include one `examples` entry for EVERY `sample_test` (matching `input` and `output` verbatim, with LeetCode-style `display_input`, `display_output`, and a concise `explanation`).
+- Keep all 4 `starter_codes` clean and minimal (no verbose docstrings or comments — just `pass` in Python, empty body in JS, `return "";` / default return in Java/C++).
 - Before outputting JSON, mentally execute your reference_python line-by-line on EVERY sample_test and hidden_test (especially 2D matrices, index rotations, and in-place mutations) so every `expected` string matches actual stdout byte-for-byte.
 - For 2D matrix or multi-line input problems, prefer `io_shape: "str_to_str"` with space-separated rows joined by `\\n`.
 - Ensure starter_codes.python, starter_codes.javascript, starter_codes.java, and starter_codes.cpp ALL define the exact same `entry_fn` name.
@@ -401,12 +423,19 @@ def insert_verified_problem(problem: dict[str, Any], status: str = "pending_revi
             """,
             (
                 pid,
-                problem["title"].strip(),
+                _normalize_prose(problem["title"]),
                 problem["difficulty"],
-                problem["description"].strip(),
+                _normalize_prose(problem["description"]),
                 json.dumps(list(problem.get("tags") or [])),
-                json.dumps(list(problem.get("constraints") or [])),
-                json.dumps(list(problem.get("examples") or [])),
+                json.dumps([_normalize_prose(c) for c in (problem.get("constraints") or [])]),
+                json.dumps([
+                    {
+                        **e,
+                        "explanation": _normalize_prose(e.get("explanation", "")),
+                    }
+                    if isinstance(e, dict) else e
+                    for e in (problem.get("examples") or [])
+                ]),
                 json.dumps(list(problem.get("sample_tests") or [])),
                 json.dumps(list(problem.get("hidden_tests") or [])),
                 starters["python"],
