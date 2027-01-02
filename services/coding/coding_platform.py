@@ -3496,14 +3496,17 @@ function _rmDispatch(data) {{
   if (typeof solve === "function") return solve(data);
   if (typeof LRUCache === "function") {{
     const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
-    const _cache = new LRUCache(_lines[0] ? Number(_lines[0]) : 0);
-    const _outs = [];
-    for (let _k = 1; _k < _lines.length; _k++) {{
-      const _ps = _lines[_k].split(/\\s+/);
-      if (_ps[0] === "put" && _ps.length >= 3) _cache.put(Number(_ps[1]), Number(_ps[2]));
-      else if (_ps[0] === "get" && _ps.length >= 2) _outs.push(String(_cache.get(Number(_ps[1]))));
+    if (_lines.length && Number.isInteger(Number(_lines[0])) && _lines.slice(1).some((l) => l.startsWith("put ") || l.startsWith("get "))) {{
+      const _cache = new LRUCache(Number(_lines[0]));
+      const _outs = [];
+      for (let _k = 1; _k < _lines.length; _k++) {{
+        const _ps = _lines[_k].split(/\\s+/);
+        if (_ps[0] === "put" && _ps.length >= 3) _cache.put(Number(_ps[1]), Number(_ps[2]));
+        else if (_ps[0] === "get" && _ps.length >= 2) _outs.push(String(_cache.get(Number(_ps[1]))));
+      }}
+      return _outs.join(" ");
     }}
-    return _outs.join(" ");
+    throw new TypeError("Invalid LRUCache input: first line must be integer capacity followed by put/get operations.");
   }}
   const _lines = String(data || "").split("\\n").map((s) => s.trim()).filter(Boolean);
   for (const [_name, _kind] of _RM_SPECS) {{

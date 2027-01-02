@@ -812,7 +812,12 @@ def coding_context_payload(request: Request, problem_id: str, **extra):
                 "contest": _safe_call(contest_snapshot, _light_contest_snapshot(problems), email, 10),
             }
             with _user_insights_lock:
-                _user_insights_cache[cache_key] = (time.monotonic(), cached_insights)
+                ts_now = time.monotonic()
+                if len(_user_insights_cache) > 500:
+                    expired = [k for k, v in _user_insights_cache.items() if (ts_now - v[0]) >= _USER_INSIGHTS_TTL_SEC]
+                    for k in expired:
+                        _user_insights_cache.pop(k, None)
+                _user_insights_cache[cache_key] = (ts_now, cached_insights)
         weak = cached_insights["weak"]
         readiness = cached_insights["readiness"]
         plan_7 = cached_insights["plan_7"]

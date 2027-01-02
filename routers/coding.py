@@ -128,6 +128,10 @@ def _append_session_attempt(
                 over -= 1
         kept = kept[:max_total]
     request.session["coding_attempts"] = kept
+    if compact_entry.get("mode") == "submit":
+        from core.helpers import invalidate_user_insights_cache
+
+        invalidate_user_insights_cache(request.session.get("user_email", ""))
     pid = str(compact_entry.get("problem_id") or "")
     lang = str(compact_entry.get("language") or "")
     preserve: set[str] = set()
