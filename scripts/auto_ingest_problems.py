@@ -455,6 +455,8 @@ def main() -> int:
     existing_fns = {fn for fn, _ in coding_platform._SIGNATURE_SPECS}
     demand_candidates: list[dict[str, Any]] = []
     try:
+        if not args.dry_run:
+            coding_platform.init_coding_tables()
         db_titles, db_fns = _load_all_db_titles_and_fns()
         existing_titles.extend(db_titles)
         existing_fns.update(db_fns)
@@ -465,8 +467,8 @@ def main() -> int:
                 demand_candidates.append(
                     {"title": q_text.title(), "difficulty": "Medium", "tags": ["User Demand"]}
                 )
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"WARN: could not load DB state for dedupe/demand: {exc}")
 
     combined_candidates = demand_candidates + list(CURATED_CANDIDATES)
     picked = pick_missing_candidates(combined_candidates, existing_titles, limit=args.limit)
